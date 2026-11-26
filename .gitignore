@@ -46,3 +46,7 @@ Thumbs.db
 # Storybook
 /projects/kawai-ui/.storybook/documentation.json
 *storybook.log
+
+# Claude Code: private skills and design plans (local only)
+/.claude/skills/
+/.claude/plans/

@@ -201,7 +201,7 @@ Query through `fixture.nativeElement`, throw a clear error instead of `!` when a
 
 ## 11. Checklist: adding a component
 
-1. Ask about anything unclear first (inputs, options, defaults, null meaning, accessibility), with pros, cons and pitfalls for real decisions.
+1. If `.claude/plans/<name>.plan.md` exists and is `agreed`, build from it; when something has to differ, ask, then write it back to the plan as a decision. Otherwise ask about anything unclear first (inputs, options, defaults, null meaning, accessibility), with pros, cons and pitfalls for real decisions.
 2. Create the folder and files from section 1 (`ng generate component` already makes `.scss`).
 3. Sort the inputs (section 3). Write the model: options interfaces, `<Component>Defaults`, `<Component>DefaultsConfig`.
 4. Write the constant: `KAWAI_<COMPONENT>_DEFAULTS`.
@@ -214,6 +214,7 @@ Query through `fixture.nativeElement`, throw a clear error instead of `!` when a
 8. Spec (section 9) and stories (section 10).
 9. Playground (`projects/playground`): a page in `src/app/pages/<name>-page.ts` with one working demo, a route in `app.routes.ts`, a nav link in `app.ts`. Import from `'kawai-ui'` only.
 10. Run: `npm run lint`, `npm test`, `npm run check:theme`, `ng build kawai-ui`, `npm run build:playground`, `npm run build-storybook`, `npm run test:a11y`.
+11. If there is a plan, set its status to `implemented`, with every difference from it written back as a decision.
 
 A public directive follows the same steps with `directives/` paths, minus the template and stylesheet (see section 7 for its styles).
 

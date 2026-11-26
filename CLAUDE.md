@@ -26,6 +26,8 @@ The second project, `playground` in `projects/playground`, is a sandbox app with
 - A new component or public directive gets a page in `src/app/pages/`, a route in `app.routes.ts` and a nav link in `app.ts`.
 - The theme stylesheet is added per mode in `angular.json` (`styles`), not imported in `styles.scss`.
 
+A new component or public directive may have a design plan in `.claude/plans/<name>.plan.md` (local only, not in the repo). A plan's status is `draft` (being discussed), `agreed` (build from it) or `implemented` (built, with any differences written back).
+
 Everything public goes through the `index.ts` barrels into `src/public-api.ts`. Export every new public symbol there.
 
 Releases go through `npm run release` at the root: every check below plus `test:pack`, then `npm publish ./dist/kawai-ui` (`npm run release -- --dry-run` to try it). Never publish from `projects/kawai-ui`: that is the source, and its `prepublishOnly` refuses. `projects/kawai-ui/README.md` is the npm page; repo-only notes go in the root `README.md`. `.github/workflows/ci.yml` runs the checks on every push and pull request and deploys Storybook to GitHub Pages from `master`; keep it in step when scripts change.
