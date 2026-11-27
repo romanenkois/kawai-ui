@@ -22,9 +22,14 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-text-muted',
   '--kawai-ref-light-primary',
   '--kawai-ref-light-primary-hover',
+  '--kawai-ref-light-on-primary',
   '--kawai-ref-light-secondary',
   '--kawai-ref-light-border',
   '--kawai-ref-light-shadow',
+  '--kawai-ref-light-success',
+  '--kawai-ref-light-on-success',
+  '--kawai-ref-light-danger',
+  '--kawai-ref-light-on-danger',
   '--kawai-ref-dark-surface',
   '--kawai-ref-dark-surface-hover',
   '--kawai-ref-dark-surface-raised',
@@ -32,9 +37,14 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-text-muted',
   '--kawai-ref-dark-primary',
   '--kawai-ref-dark-primary-hover',
+  '--kawai-ref-dark-on-primary',
   '--kawai-ref-dark-secondary',
   '--kawai-ref-dark-border',
   '--kawai-ref-dark-shadow',
+  '--kawai-ref-dark-success',
+  '--kawai-ref-dark-on-success',
+  '--kawai-ref-dark-danger',
+  '--kawai-ref-dark-on-danger',
 ] as const;
 
 export const KAWAI_SYS_TOKENS = [
@@ -45,9 +55,19 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-text-muted',
   '--kawai-sys-color-primary',
   '--kawai-sys-color-primary-hover',
+  /** Text and marks on a filled `primary` background. */
+  '--kawai-sys-color-on-primary',
   '--kawai-sys-color-secondary',
   '--kawai-sys-color-border',
   '--kawai-sys-color-shadow',
+  /** Success text and marks on a surface, and the fill of a filled success state. */
+  '--kawai-sys-color-success',
+  /** Text and marks on a filled `success` background. */
+  '--kawai-sys-color-on-success',
+  /** Error and destructive text and marks on a surface, and the fill of a filled error state. */
+  '--kawai-sys-color-danger',
+  /** Text and marks on a filled `danger` background. */
+  '--kawai-sys-color-on-danger',
   '--kawai-sys-shadow-raised',
   /** Not declared by default, so components inherit the app's font. */
   '--kawai-sys-font-family',
