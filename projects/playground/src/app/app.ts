@@ -24,10 +24,12 @@ export class App {
   protected readonly mode = KAWAI_UI_MODE;
   protected readonly links: NavLink[] = [
     { path: 'accordion', label: 'Accordion' },
+    { path: 'button', label: 'Button' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
     { path: 'number-stepper', label: 'Number stepper' },
     { path: 'segmented-control', label: 'Segmented control' },
+    { path: 'spinner', label: 'Spinner' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
   protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [

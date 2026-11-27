@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/accordion-page').then((m) => m.AccordionPage),
   },
   {
+    path: 'button',
+    title: 'Button',
+    loadComponent: () => import('./pages/button-page').then((m) => m.ButtonPage),
+  },
+  {
     path: 'info-panel',
     title: 'Info panel',
     loadComponent: () => import('./pages/info-panel-page').then((m) => m.InfoPanelPage),
@@ -28,6 +33,11 @@ export const routes: Routes = [
     title: 'Segmented control',
     loadComponent: () =>
       import('./pages/segmented-control-page').then((m) => m.SegmentedControlPage),
+  },
+  {
+    path: 'spinner',
+    title: 'Spinner',
+    loadComponent: () => import('./pages/spinner-page').then((m) => m.SpinnerPage),
   },
   {
     path: 'tooltip',

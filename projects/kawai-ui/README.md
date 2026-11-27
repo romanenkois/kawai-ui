@@ -46,19 +46,23 @@ their events (`toggled`, `valueChange`).
 
 ## Components and directives
 
-| Name              | Selector                  | What it is                                                              |
-| ----------------- | ------------------------- | ----------------------------------------------------------------------- |
-| Accordion         | `kawai-accordion`         | [Collapsible section with a header button][accordion]                   |
-| Info panel        | `kawai-info-panel`        | [Titles, text, label/value fields, tables and buttons from data][info]  |
-| Number stepper    | `kawai-number-stepper`    | [Labelled whole-number field with − and + buttons][stepper]             |
-| Segmented control | `kawai-segmented-control` | [Row of mutually exclusive options on native radios][segmented]         |
-| Label             | `kawaiLabel`              | [The one-line label every component uses, for your own controls][label] |
-| Tooltip           | `kawaiTooltip`            | [Plain-text tooltip on hover and keyboard focus][tooltip]               |
+| Name              | Selector                          | What it is                                                                |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                     |
+| Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
+| Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
+| Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
+| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options on native radios][segmented]           |
+| Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
+| Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
+| Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
 
 [accordion]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs
+[button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
+[spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
 

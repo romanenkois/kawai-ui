@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordion.model';
+import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
@@ -21,6 +22,7 @@ import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.mod
  */
 export interface KawaiDefaultsConfig {
   accordion?: AccordionDefaultsConfig;
+  button?: ButtonDefaultsConfig;
   infoPanel?: InfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A

@@ -1,0 +1,43 @@
+/*
+ * One full turn takes this long. No sys duration is that slow (they are for transitions), so the
+ * default derives from the longest one.
+ */
+$duration: var(--kawai-comp-spinner-motion-duration, calc(var(--kawai-sys-motion-duration-lg) * 3));
+
+:host {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--kawai-comp-spinner-size, 1em);
+  block-size: var(--kawai-comp-spinner-size, 1em);
+  color: var(--kawai-comp-spinner-color, currentColor);
+  vertical-align: middle;
+}
+
+svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  animation: kawai-spinner-turn $duration linear infinite;
+}
+
+/* Three quarters of the ring, with round ends. */
+circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 70 100;
+}
+
+/* Slower, not stopped: a still arc would no longer say "busy". */
+@media (prefers-reduced-motion: reduce) {
+  svg {
+    animation-duration: calc(#{$duration} * 3);
+  }
+}
+
+@keyframes kawai-spinner-turn {
+  to {
+    rotate: 1turn;
+  }
+}
