@@ -2,7 +2,7 @@ import type { TemplateRef } from '@angular/core';
 
 import type {
   InfoItem,
-  InfoPanelCellContext,
+  InfoPanelCellTemplateContext,
   InfoTableAlign,
   InfoTableCell,
   InfoTableColumn,
@@ -20,8 +20,8 @@ export interface InfoPanelColumnView {
 export interface InfoPanelCellView {
   value: InfoTableCell;
   align: InfoTableAlign;
-  template: TemplateRef<InfoPanelCellContext> | null;
-  context: InfoPanelCellContext;
+  template: TemplateRef<InfoPanelCellTemplateContext> | null;
+  context: InfoPanelCellTemplateContext;
 }
 
 /** A table item, resolved for the template. */
@@ -42,13 +42,13 @@ function column(value: string | InfoTableColumn): InfoTableColumn {
  */
 export function tableView(
   table: InfoTableItem,
-  templates: ReadonlyMap<string, TemplateRef<InfoPanelCellContext>>,
+  templates: ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>,
 ): InfoPanelTableView {
   const columns = table.columns.map(column);
   const align = (index: number): InfoTableAlign => columns[index]?.align ?? 'start';
   const cells = (
     row: InfoTableRow,
-    section: InfoPanelCellContext['section'],
+    section: InfoPanelCellTemplateContext['section'],
     rowIndex: number,
   ): InfoPanelCellView[] =>
     [row.header, ...row.cells].map((value, columnIndex) => {
@@ -69,11 +69,17 @@ export function tableView(
 
 /** Template names table columns use that no projected `kawaiInfoPanelCell` has. */
 export function missingCellTemplates(
-  items: readonly InfoItem[],
+  items: readonly InfoItem<unknown>[],
   names: ReadonlySet<string>,
 ): string[] {
+  // An empty name is no template, as in `tableView`.
   const used = items.flatMap((item) =>
-    item.type === 'table' ? item.columns.map((each) => column(each).template ?? []) : [],
+    item.type === 'table'
+      ? item.columns.flatMap((each) => {
+          const name = column(each).template;
+          return name ? [name] : [];
+        })
+      : [],
   );
-  return [...new Set(used.flat())].filter((name) => !names.has(name));
+  return [...new Set(used)].filter((name) => !names.has(name));
 }

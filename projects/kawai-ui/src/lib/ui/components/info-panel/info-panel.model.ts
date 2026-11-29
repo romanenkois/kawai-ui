@@ -6,9 +6,9 @@ export type InfoPanelLinksOverflow = 'wrap' | 'scroll';
 /**
  * A clickable value; `InfoPanelComponent` emits it through `linkClicked`. `T` is the app's own
  * value type, any value at all (an id, an object, `null` for "clear"): type the items as
- * `InfoItem<T>[]` and `linkClicked` emits `InfoLink<T>`.
+ * `InfoItem<T>[]` and `linkClicked` emits `InfoLink<T>`. Left out, it is `string | null`.
  */
-export interface InfoLink<T = unknown> {
+export interface InfoLink<T = string | null> {
   text: string;
   value: T;
 }
@@ -25,10 +25,13 @@ export interface InfoTextItem {
   muted?: boolean;
 }
 
-export interface InfoField<T = unknown> {
+export interface InfoField<T = string | null> {
   label: string;
-  /** Plain value, or clickable links. With links, `value` is shown when the list is empty. */
-  value?: string;
+  /**
+   * Plain value, or clickable links. With links, `value` is shown when the list is empty. Numbers
+   * show as they are; format them (decimals, units, locale) before.
+   */
+  value?: string | number;
   links?: InfoLink<T>[];
   /**
    * How this field's links list behaves when too wide. Left out, it follows the panel's
@@ -38,7 +41,7 @@ export interface InfoField<T = unknown> {
 }
 
 /** Label/value pairs in two columns. */
-export interface InfoFieldsItem<T = unknown> {
+export interface InfoFieldsItem<T = string | null> {
   type: 'fields';
   fields: InfoField<T>[];
 }
@@ -85,17 +88,17 @@ export interface InfoTableItem {
   footer?: InfoTableRow;
 }
 
-export interface InfoButtonItem<T = unknown> {
+export interface InfoButtonItem<T = string | null> {
   type: 'button';
   link: InfoLink<T>;
 }
 
 /** One item of an info panel. `T` is the value type of its links (see {@link InfoLink}). */
-export type InfoItem<T = unknown> =
+export type InfoItem<T = string | null> =
   InfoTitleItem | InfoTextItem | InfoFieldsItem<T> | InfoTableItem | InfoButtonItem<T>;
 
 /** Context of a `kawaiInfoPanelCell` template, for one table cell. */
-export interface InfoPanelCellContext {
+export interface InfoPanelCellTemplateContext {
   /** The cell's value, also available as `let-value="value"`. */
   $implicit: InfoTableCell;
   value: InfoTableCell;

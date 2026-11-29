@@ -21,7 +21,7 @@ import { KAWAI_INFO_PANEL_DEFAULTS } from './info-panel.constant';
 import {
   InfoItem,
   InfoLink,
-  InfoPanelCellContext,
+  InfoPanelCellTemplateContext,
   InfoPanelLinksOverflow,
   InfoTableItem,
 } from './info-panel.model';
@@ -49,7 +49,7 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
   templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
 })
-export class InfoPanelComponent<T = unknown> {
+export class InfoPanelComponent<T = string | null> {
   /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
   readonly items = input.required<InfoItem<T>[]>();
   /** How link lists too wide for their field behave, unless the field sets its own. */
@@ -72,7 +72,7 @@ export class InfoPanelComponent<T = unknown> {
 
   private readonly cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
   private readonly templatesByName = computed<
-    ReadonlyMap<string, TemplateRef<InfoPanelCellContext>>
+    ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>
   >(() => new Map(this.cellTemplates().map((cell) => [cell.name(), cell.template])));
   /** Every table item, resolved for rendering: column alignment and cell templates. */
   protected readonly tableViews = computed<ReadonlyMap<InfoTableItem, InfoPanelTableView>>(

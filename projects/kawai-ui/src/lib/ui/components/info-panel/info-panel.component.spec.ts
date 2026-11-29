@@ -28,10 +28,14 @@ const ITEMS: InfoItem[] = [
   { type: 'table', columns: ['Planet', 'Moons'], rows: [{ header: 'Jupiter', cells: ['95'] }] },
 ];
 
+/**
+ * Untyped items: `open` only compiles if `linkClicked` emits `string | null` values, the default
+ * of `T`, so 0.1.0 handlers keep compiling.
+ */
 @Component({
   imports: [InfoPanelComponent],
   template: `
-    <kawai-info-panel id="plain" [items]="items" />
+    <kawai-info-panel id="plain" [items]="items" (linkClicked)="open($event.value)" />
     <kawai-info-panel
       id="panel"
       [items]="items"
@@ -39,9 +43,25 @@ const ITEMS: InfoItem[] = [
       [titleLevel]="5"
       truncatedTabStops="false"
     />
+    <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
   `,
 })
 class HostComponent {
+  readonly items = ITEMS;
+  opened: string | null | undefined;
+
+  open(value: string | null): void {
+    this.opened = value;
+  }
+}
+
+/** A local level under the app level. */
+@Component({
+  imports: [InfoPanelComponent],
+  providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
+  template: `<kawai-info-panel id="local" [items]="items" />`,
+})
+class LocalComponent {
   readonly items = ITEMS;
 }
 
@@ -117,6 +137,23 @@ describe('InfoPanelComponent', () => {
     appDefaults.set({ infoPanel: { truncatedTabStops: false } });
     await fixture.whenStable();
     expect(cellTabStop('plain')).toBe(false); // app level, live
+    expect(cellTabStop('own-stops')).toBe(true); // an instance turns them back on
+  });
+
+  it('lets a local level turn truncatedTabStops back on over the app level', async () => {
+    appDefaults.set({ infoPanel: { truncatedTabStops: false } });
+    const local = TestBed.createComponent(LocalComponent);
+    await local.whenStable();
+    const cell = (local.nativeElement as HTMLElement).querySelector('#local tbody td');
+    expect(cell?.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('emits untyped link values as string | null', () => {
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '#plain dd.links button',
+    );
+    link?.click();
+    expect(fixture.componentInstance.opened).toBe('a');
   });
 
   it('has no axe violations', async () => {
@@ -136,13 +173,16 @@ const TABLE: InfoItem<Planet | null>[] = [
       { label: 'Moons', align: 'end' },
       { label: 'Status', template: 'status' },
       { label: 'Note', align: 'center', template: 'missing' },
+      // An empty name is no template: shown as text, with no warning.
+      { label: 'Plain', template: '' },
     ],
-    rows: [{ header: 'Mars', cells: [2, 'ok', 'dusty'] }],
-    footer: { header: 'Total', cells: [2, 'ok', ''] },
+    rows: [{ header: 'Mars', cells: [2, 'ok', 'dusty', 'red'] }],
+    footer: { header: 'Total', cells: [2, 'ok', '', ''] },
   },
   {
     type: 'fields',
     fields: [
+      { label: 'Moons', value: 2 },
       {
         label: 'Go to',
         links: [
@@ -208,13 +248,14 @@ describe('InfoPanelComponent tables and links', () => {
   it('aligns each column as set, start by default, header to footer', () => {
     const align = (selector: string): string[] =>
       cells(selector).map((cell) => cell.style.textAlign);
-    expect(align('thead th')).toEqual(['start', 'end', 'start', 'center']);
-    expect(align('tbody tr > *')).toEqual(['start', 'end', 'start', 'center']);
-    expect(align('tfoot tr > *')).toEqual(['start', 'end', 'start', 'center']);
+    expect(align('thead th')).toEqual(['start', 'end', 'start', 'center', 'start']);
+    expect(align('tbody tr > *')).toEqual(['start', 'end', 'start', 'center', 'start']);
+    expect(align('tfoot tr > *')).toEqual(['start', 'end', 'start', 'center', 'start']);
   });
 
-  it('shows numbers as text', () => {
+  it('shows numbers as text, in cells and field values', () => {
     expect(nth('tbody td', 0).textContent.trim()).toBe('2');
+    expect(nth('dd', 0).textContent.trim()).toBe('2');
   });
 
   it("renders a column's cells with its template and context, without a tooltip tab stop", () => {
@@ -227,7 +268,9 @@ describe('InfoPanelComponent tables and links', () => {
 
   it('warns about a template name nothing provides, and shows the text', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('`missing`'));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('``'));
     expect(nth('tbody td', 2).textContent.trim()).toBe('dusty');
+    expect(nth('tbody td', 3).textContent.trim()).toBe('red');
   });
 
   it("emits links with the app's own value type", () => {
