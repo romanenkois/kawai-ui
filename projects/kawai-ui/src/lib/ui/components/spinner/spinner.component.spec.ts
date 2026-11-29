@@ -8,11 +8,12 @@ import { SpinnerComponent } from './spinner.component';
   imports: [SpinnerComponent],
   template: `
     <kawai-spinner id="plain" />
-    <kawai-spinner id="named" [label]="label()" />
+    <kawai-spinner id="named" [aria-label]="name()" />
+    <kawai-spinner id="static" aria-label="Loading results" />
   `,
 })
 class HostComponent {
-  readonly label = signal<string>('Loading results');
+  readonly name = signal<string>('Loading results');
 }
 
 describe('SpinnerComponent', () => {
@@ -29,17 +30,18 @@ describe('SpinnerComponent', () => {
     await fixture.whenStable();
   });
 
-  it('is hidden from screen readers without a label', () => {
+  it('is hidden from screen readers without an aria-label', () => {
     expect(spinner('plain').getAttribute('aria-hidden')).toBe('true');
     expect(spinner('plain').hasAttribute('role')).toBe(false);
   });
 
-  it('is a named progressbar with a label, and follows it', async () => {
+  it('is a named progressbar with an aria-label, and follows it', async () => {
     expect(spinner('named').getAttribute('role')).toBe('progressbar');
     expect(spinner('named').getAttribute('aria-label')).toBe('Loading results');
     expect(spinner('named').hasAttribute('aria-hidden')).toBe(false);
+    expect(spinner('static').getAttribute('role')).toBe('progressbar');
 
-    fixture.componentInstance.label.set('  ');
+    fixture.componentInstance.name.set('  ');
     await fixture.whenStable();
     expect(spinner('named').getAttribute('aria-hidden')).toBe('true'); // blank is no label
   });

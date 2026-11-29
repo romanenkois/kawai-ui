@@ -22,7 +22,7 @@ Each component lives in `src/lib/ui/components/<name>/`, each directive in `src/
 | `<name>-<part>.directive.ts`    | Internal directive only the component's own template uses (`info-panel-text.directive.ts`). Not in the barrel |
 | `index.ts`                      | The folder's barrel: `export *` of every public file in it (never the spec). Required in every folder         |
 
-A component with no configuration input (the spinner: one content input, `label`) has no model, constant or `KawaiDefaultsConfig` key: there is nothing for the defaults chain to resolve.
+A component with no configuration input (the spinner: one native input, `aria-label`) has no model, constant or `KawaiDefaultsConfig` key: there is nothing for the defaults chain to resolve.
 
 The parent barrel (`components/index.ts`, `directives/index.ts`) only re-exports the folders (`export * from './accordion';`), never individual files. A new public file goes in the folder's own `index.ts`.
 
