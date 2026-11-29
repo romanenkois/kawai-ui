@@ -1,6 +1,5 @@
-# Runs every check on each push to master and each pull request. On master, once they pass, it
-# deploys Storybook to GitHub Pages: https://romanenkois.github.io/kawai-ui/ (the npm README and
-# the package `homepage` link there). Needs Settings → Pages → Source: "GitHub Actions".
+# Runs every check on each push to master and each pull request. It deploys nothing: Storybook
+# goes to GitHub Pages with each release (release.yml), so the site documents what is on npm.
 name: CI
 
 on:
@@ -38,21 +37,3 @@ jobs:
       - run: npm run test:styles
       # The packed library on the lowest Angular its peer range allows.
       - run: npm run test:pack:floor
-      - if: github.event_name == 'push'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/storybook/kawai-ui
-
-  deploy-storybook:
-    if: github.event_name == 'push'
-    needs: check
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5

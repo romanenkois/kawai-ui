@@ -8,6 +8,10 @@
 # 3. publish: waits for approval on the `npm` environment, publishes that exact build with npm
 #    trusted publishing (no token; provenance included), then creates the GitHub Release from the
 #    version's CHANGELOG.md section.
+# 4. deploy-storybook: once the publish succeeded, deploys the Storybook built in `check` to GitHub
+#    Pages (https://romanenkois.github.io/kawai-ui/, the package `homepage`), so the site always
+#    documents the version on npm. Needs Settings → Pages → Source: "GitHub Actions", and a `v*`
+#    tag rule on the `github-pages` environment.
 #
 # GitHub runs this file from the tagged commit, so the master check alone can't stop a tag on a
 # branch whose copy of this file was changed. The `v*` tag ruleset and the approval on the `npm`
@@ -59,6 +63,10 @@ jobs:
           name: kawai-ui-dist
           path: dist/kawai-ui
           if-no-files-found: error
+      # Built by test:a11y in release:check; deployed only once the publish succeeded.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/storybook/kawai-ui
 
   publish:
     needs: [verify, check]
@@ -86,3 +94,16 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}
+
+  deploy-storybook:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

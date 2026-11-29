@@ -39,8 +39,8 @@ jsdom has no layout, so `npm test` can't judge color contrast or sizes; `npm run
 `npm run storybook` starts Storybook locally on port 6006.
 
 CI (`.github/workflows/ci.yml`) runs all of these except `test:pack` (it runs `test:pack:floor`) on every push to `master`
-and every pull request. On `master`, once they pass, it deploys Storybook to
-<https://romanenkois.github.io/kawai-ui/>.
+and every pull request. It deploys nothing: Storybook goes to
+<https://romanenkois.github.io/kawai-ui/> with each release, so the site documents what is on npm.
 
 ## Releasing
 
@@ -63,6 +63,8 @@ and every pull request. On `master`, once they pass, it deploys Storybook to
    - **publish:** waits for your approval (Actions → the run → Review deployments), publishes
      exactly the build that was checked, with provenance, and creates the GitHub Release from that
      version's `CHANGELOG.md` section.
+   - **deploy-storybook:** once the publish succeeded, deploys that release's Storybook to
+     <https://romanenkois.github.io/kawai-ui/>.
 
 Nothing is published from a machine: `npm run release` is gone, and `npm publish` in
 `projects/kawai-ui` (the TypeScript source) is refused by its `prepublishOnly` script.
@@ -82,3 +84,6 @@ GitHub runs the release workflow from the tagged commit, so a tag on a branch wh
    then accepts publishes only from that workflow and environment, without a token. Once a release
    has gone through, set Publishing access to "Require two-factor authentication and disallow
    tokens".
+4. **`github-pages` environment** (Settings → Environments → `github-pages`): under deployment
+   branches and tags, add a tag rule `v*`. It allows only `master` by default, and Storybook now
+   deploys from the release tag. Pages' source stays "GitHub Actions".
