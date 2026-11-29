@@ -210,3 +210,67 @@ describe('SegmentedControlComponent', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
+
+@Component({
+  imports: [SegmentedControlComponent],
+  template: `
+    <kawai-segmented-control
+      label="Plan"
+      [options]="options"
+      [value]="value"
+      [disabled]="disabled()"
+      (valueChange)="value = $event"
+    />
+  `,
+})
+class DisabledSegmentedComponent {
+  readonly options: SegmentedOption<'free' | 'pro' | 'team'>[] = [
+    { value: 'free', label: 'Free' },
+    { value: 'pro', label: 'Pro', disabled: true },
+    { value: 'team', label: 'Team' },
+  ];
+  value: 'free' | 'pro' | 'team' | null = 'free';
+  readonly disabled = signal<boolean>(false);
+}
+
+describe('SegmentedControlComponent disabled', () => {
+  let fixture: ComponentFixture<DisabledSegmentedComponent>;
+  function option(index: number): HTMLButtonElement {
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      'button',
+    );
+    const button = buttons.item(index) as HTMLButtonElement | null;
+    if (!button) throw new Error(`option ${index} not rendered`);
+    return button;
+  }
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(DisabledSegmentedComponent);
+    await fixture.whenStable();
+  });
+
+  it('keeps a disabled option focusable and in the arrow order, but not pressable', async () => {
+    expect(option(1).getAttribute('aria-disabled')).toBe('true');
+    expect(option(0).hasAttribute('aria-disabled')).toBe(false);
+    option(1).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe('free');
+
+    option(0).focus();
+    option(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(option(1));
+  });
+
+  it('disables every option, keeping the pressed one pressed', async () => {
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+    for (const index of [0, 1, 2]) {
+      expect(option(index).getAttribute('aria-disabled')).toBe('true');
+    }
+    option(2).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe('free');
+    expect(option(0).getAttribute('aria-pressed')).toBe('true');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});

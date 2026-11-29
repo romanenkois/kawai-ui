@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   afterRenderEffect,
+  booleanAttribute,
   computed,
   contentChild,
   input,
@@ -57,6 +58,7 @@ let nextId = 0;
   imports: [NgTemplateOutlet, LabelDirective],
   host: {
     '[class.expanded]': 'expanded()',
+    '[class.disabled]': 'disabled()',
     '[class.bordered]': 'layoutOptions().border',
     '[class.separated]': "layoutOptions().body === 'separated'",
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
@@ -90,6 +92,11 @@ export class AccordionComponent {
   readonly region = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
+  /**
+   * The header button can't toggle: it stays focusable (`aria-disabled`) and the body keeps its
+   * current state. State, not configuration: no `provideKawaiDefaults()` key.
+   */
+  readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** The value `expanded` should take after a press of the header button. */
   readonly expandedChange = output<boolean>();
   /** The header button was pressed. Fires together with `expandedChange`. */
@@ -192,6 +199,7 @@ export class AccordionComponent {
   }
 
   protected toggle(): void {
+    if (this.disabled()) return;
     this.expandedChange.emit(!this.expanded());
     this.toggled.emit();
   }

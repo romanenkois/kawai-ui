@@ -121,3 +121,54 @@ describe('NumberStepperComponent', () => {
     expect(increase.getAttribute('aria-disabled')).toBe('true');
   });
 });
+
+@Component({
+  imports: [NumberStepperComponent],
+  template: `
+    <kawai-number-stepper
+      label="Guests"
+      [value]="value"
+      [min]="0"
+      [max]="9"
+      [disabled]="disabled()"
+      (valueChange)="value = $event"
+    />
+  `,
+})
+class DisabledStepperComponent {
+  value = 3;
+  readonly disabled = signal<boolean>(true);
+}
+
+describe('NumberStepperComponent disabled', () => {
+  it('keeps the field and buttons focusable, but nothing changes the value', async () => {
+    const fixture = TestBed.createComponent(DisabledStepperComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('input');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    const [decrease, increase] = buttons;
+
+    expect(field.readOnly).toBe(true);
+    expect(field.disabled).toBe(false);
+    expect(field.getAttribute('aria-disabled')).toBe('true');
+    expect(decrease.getAttribute('aria-disabled')).toBe('true');
+    expect(increase.getAttribute('aria-disabled')).toBe('true');
+
+    increase.click();
+    field.value = '5';
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe(3);
+    await expectNoAxeViolations(root);
+
+    fixture.componentInstance.disabled.set(false);
+    await fixture.whenStable();
+    increase.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe(4);
+    expect(field.readOnly).toBe(false);
+    expect(field.hasAttribute('aria-disabled')).toBe(false);
+  });
+});

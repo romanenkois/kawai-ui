@@ -59,7 +59,7 @@ button + button {
   color: var(--kawai-comp-segmented-control-option-color, var(--kawai-sys-color-primary));
 }
 
-button:hover span {
+button:hover:not([aria-disabled='true']) span {
   background: var(
     --kawai-comp-segmented-control-option-background-hover,
     var(--kawai-sys-color-surface-hover)
@@ -79,6 +79,18 @@ button[aria-pressed='true'] span {
   font-weight: var(
     --kawai-comp-segmented-control-option-font-weight-checked,
     var(--kawai-sys-font-weight-bold)
+  );
+}
+
+/* Disabled: muted, and no pointer. Exempt from contrast minimums (WCAG 1.4.3). */
+button[aria-disabled='true'] {
+  cursor: default;
+}
+
+button[aria-disabled='true'] span {
+  color: var(
+    --kawai-comp-segmented-control-option-color-disabled,
+    var(--kawai-sys-color-text-muted)
   );
 }
 

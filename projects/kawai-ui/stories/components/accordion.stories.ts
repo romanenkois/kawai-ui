@@ -38,6 +38,7 @@ interface Args {
   expanded: boolean;
   overflow: AccordionOverflow;
   region: boolean;
+  disabled: boolean;
   content: string;
   expandedChange: (expanded: boolean) => void;
   toggled: () => void;
@@ -87,6 +88,7 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
         [expanded]="expanded"
         [overflow]="overflow"
         [region]="region"
+        [disabled]="disabled"
         (expandedChange)="expanded = $event; expandedChange($event)"
         (toggled)="toggled()"
       >
@@ -119,6 +121,7 @@ const meta: Meta<Args> = {
     expanded: true,
     overflow: 'hidden',
     region: true,
+    disabled: false,
     content: 'Body content. It expands and collapses with a height animation.',
     expandedChange: fn(),
     toggled: fn(),
@@ -168,6 +171,10 @@ const meta: Meta<Args> = {
         '`region`: the expanded body is a `region` landmark named by the header button. Turn off where many accordions sit together.',
       control: 'boolean',
     },
+    disabled: {
+      description:
+        '`disabled`: the header button stays focusable (`aria-disabled`) but never toggles.',
+    },
     content: { description: 'Story only: text placed in the body template.' },
   },
   render: render(BODY),
@@ -178,6 +185,9 @@ type Story = StoryObj<Args>;
 export const Expanded: Story = {};
 
 export const Collapsed: Story = { args: { expanded: false } };
+
+/** `disabled`: the header button stays focusable but never toggles; the body keeps its state. */
+export const Disabled: Story = { args: { disabled: true } };
 
 /** `indicator="start"` puts the chevron before the heading. */
 export const IndicatorAtStart: Story = { args: { indicatorPosition: 'start' } };

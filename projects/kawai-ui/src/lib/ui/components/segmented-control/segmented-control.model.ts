@@ -8,6 +8,11 @@ export interface SegmentedOption<T extends string> {
   value: T;
   /** Shown on one line; truncated with a tooltip when it doesn't fit. */
   label: string;
+  /**
+   * The option can't be pressed. It stays focusable (`aria-disabled`) and in the arrow-key
+   * order; when it is the selected one, it stays pressed.
+   */
+  disabled?: boolean;
 }
 
 /**

@@ -1,4 +1,12 @@
-import { Component, computed, effect, input, isDevMode, output } from '@angular/core';
+import {
+  Component,
+  booleanAttribute,
+  computed,
+  effect,
+  input,
+  isDevMode,
+  output,
+} from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
@@ -16,7 +24,8 @@ let nextId = 0;
  * A labelled integer field with − and + buttons. Stateless: the parent owns `value`.
  * `valueChange` fires on every step and on every typed value that is a whole number within
  * `min`..`max`; anything else is left in the field until blur, which restores `value`.
- * The buttons use `aria-disabled` at the bounds so they keep focus while clicking.
+ * The buttons use `aria-disabled` at the bounds so they keep focus while clicking. `disabled`
+ * keeps the field and buttons focusable too, but read-only.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
  * with `position: 'start'`. `decreaseLabel` and `increaseLabel` name
@@ -25,7 +34,10 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-number-stepper',
-  host: { '[class.label-start]': "labelOptions().position === 'start'" },
+  host: {
+    '[class.label-start]': "labelOptions().position === 'start'",
+    '[class.disabled]': 'disabled()',
+  },
   imports: [LabelDirective],
   templateUrl: './number-stepper.component.html',
   styleUrl: './number-stepper.component.scss',
@@ -46,6 +58,11 @@ export class NumberStepperComponent {
   readonly value = input.required<number>();
   readonly min = input.required<number>();
   readonly max = input.required<number>();
+  /**
+   * Nothing changes the value: the field is read-only and the buttons do nothing. Both stay
+   * focusable (`aria-disabled`), so screen reader users still find the field and hear its value.
+   */
+  readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   readonly valueChange = output<number>();
 
   private readonly defaultLevels = injectKawaiDefaults();
@@ -103,6 +120,7 @@ export class NumberStepperComponent {
   }
 
   private commit(value: number): void {
+    if (this.disabled()) return;
     const valid = Number.isInteger(value) && value >= this.min() && value <= this.max();
     if (valid && value !== this.value()) this.valueChange.emit(value);
   }

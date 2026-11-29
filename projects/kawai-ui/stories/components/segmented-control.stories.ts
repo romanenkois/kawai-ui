@@ -13,6 +13,7 @@ interface Args extends LabelArgs {
   options: SegmentedOption<string>[];
   value: string | null;
   deselectable: boolean;
+  disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
   valueChange: (value: string | null) => void;
@@ -34,6 +35,7 @@ const meta: Meta<Args> = {
     ],
     value: 'list',
     deselectable: false,
+    disabled: false,
     labelWidth: '',
     valueChange: fn(),
   },
@@ -42,6 +44,10 @@ const meta: Meta<Args> = {
     deselectable: {
       description:
         'Pressing the selected option clears the value: `valueChange` emits `null`. Off: pressing it does nothing.',
+    },
+    disabled: {
+      description:
+        '`disabled`: every option stays focusable (`aria-disabled`) but none can be pressed. One option: its own `disabled`.',
     },
     labelWidth: {
       description:
@@ -58,6 +64,7 @@ const meta: Meta<Args> = {
         [options]="options"
         [value]="value"
         [deselectable]="deselectable"
+        [disabled]="disabled"
         (valueChange)="value = $event; valueChange($event)"
       />
     `,
@@ -80,6 +87,25 @@ export const NothingSelected: Story = {
 /** `deselectable`: pressing the selected option again clears the value (`null`). */
 export const Deselectable: Story = {
   args: { deselectable: true },
+};
+
+/**
+ * `disabled` on one option (`Map` here): it stays focusable and in the arrow-key order, but
+ * can't be pressed.
+ */
+export const DisabledOption: Story = {
+  args: {
+    options: [
+      { value: 'list', label: 'List' },
+      { value: 'grid', label: 'Grid' },
+      { value: 'map', label: 'Map', disabled: true },
+    ],
+  },
+};
+
+/** `disabled` on the control: every option stays focusable, the pressed one stays pressed. */
+export const Disabled: Story = {
+  args: { disabled: true },
 };
 
 /**

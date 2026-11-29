@@ -18,6 +18,7 @@ interface Args extends LabelArgs {
   value: number;
   min: number;
   max: number;
+  disabled: boolean;
   decreaseLabel: string;
   increaseLabel: string;
   /** Story only: `--kawai-comp-number-stepper-label-width`. */
@@ -37,6 +38,7 @@ const meta: Meta<Args> = {
     value: 3,
     min: 0,
     max: 10,
+    disabled: false,
     decreaseLabel: '',
     increaseLabel: '',
     labelWidth: '',
@@ -44,6 +46,10 @@ const meta: Meta<Args> = {
   },
   argTypes: {
     ...LABEL_ARG_TYPES,
+    disabled: {
+      description:
+        '`disabled`: the field is read-only and the buttons do nothing; all stay focusable (`aria-disabled`).',
+    },
     decreaseLabel: {
       description:
         'Accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
@@ -67,6 +73,7 @@ const meta: Meta<Args> = {
         [value]="value"
         [min]="min"
         [max]="max"
+        [disabled]="disabled"
         [decreaseLabel]="decreaseLabel || undefined"
         [increaseLabel]="increaseLabel || undefined"
         (valueChange)="value = $event; valueChange($event)"
@@ -78,6 +85,9 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Default: Story = {};
+
+/** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
+export const Disabled: Story = { args: { disabled: true } };
 
 /** At a bound, that button is `aria-disabled`: still focusable, but it does nothing. */
 export const AtMinimum: Story = { args: { value: 0 } };

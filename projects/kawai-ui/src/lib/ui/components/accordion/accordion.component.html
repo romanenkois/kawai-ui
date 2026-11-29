@@ -27,6 +27,7 @@
     [attr.aria-expanded]="expanded()"
     [attr.aria-controls]="bodyId"
     [attr.aria-label]="buttonLabel()"
+    [attr.aria-disabled]="disabled() || null"
     (click)="toggle()"
   >
     @if (headingTemplate(); as customHeading) {

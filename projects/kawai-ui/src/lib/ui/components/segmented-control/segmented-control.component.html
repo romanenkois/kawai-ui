@@ -5,7 +5,8 @@
       #optionButton
       type="button"
       [attr.aria-pressed]="option.value === value()"
-      (click)="choose(option.value)"
+      [attr.aria-disabled]="disabled() || option.disabled || null"
+      (click)="choose(option)"
       (keydown)="moveFocus($event, $index)"
     >
       <span [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }">{{

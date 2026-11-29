@@ -29,7 +29,8 @@ let nextId = 0;
  * Every option is a Tab stop, and Enter or Space selects it. Left and Right move focus to the
  * neighbouring option without selecting it (swapped in right-to-left layouts), Home and End to
  * the first and last; they stop at the ends. Pressing the selected option again does nothing,
- * or clears the value (`null`) with `deselectable`.
+ * or clears the value (`null`) with `deselectable`. `disabled`, on the whole control or on one
+ * option, keeps the options focusable (`aria-disabled`) but stops them changing the value.
  *
  * `label` takes the text or {@link KawaiLabelOptions} and sits above the options, or beside
  * them with `position: 'start'`; options left out come from
@@ -55,6 +56,11 @@ export class SegmentedControlComponent<T extends string> {
    * `provideKawaiDefaults()`, so `null` never reaches a parent that isn't written for it.
    */
   readonly deselectable = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * No option can be pressed; they stay focusable (`aria-disabled`) and the pressed one stays
+   * pressed. One option alone is disabled through its own `disabled`.
+   */
+  readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** The option the user pressed, or `null` when `deselectable` and they pressed the selected one. */
   readonly valueChange = output<T | null>();
 
@@ -83,7 +89,9 @@ export class SegmentedControlComponent<T extends string> {
     }
   }
 
-  protected choose(value: T): void {
+  protected choose(option: SegmentedOption<T>): void {
+    if (this.disabled() || option.disabled) return;
+    const { value } = option;
     if (value !== this.value()) this.valueChange.emit(value);
     else if (this.deselectable()) this.valueChange.emit(null);
   }

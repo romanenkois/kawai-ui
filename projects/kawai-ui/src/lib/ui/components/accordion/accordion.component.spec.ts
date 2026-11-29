@@ -179,3 +179,40 @@ describe('AccordionComponent events', () => {
     expect(fixture.componentInstance.toggles).toBe(2);
   });
 });
+
+@Component({
+  imports: [AccordionComponent, AccordionBodyDirective],
+  template: `
+    <kawai-accordion heading="Locked" [(expanded)]="open" [disabled]="disabled()">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+})
+class DisabledAccordionComponent {
+  readonly open = signal<boolean>(true);
+  readonly disabled = signal<boolean>(true);
+}
+
+describe('AccordionComponent disabled', () => {
+  it('keeps the header button focusable but never toggles', async () => {
+    const fixture = TestBed.createComponent(DisabledAccordionComponent);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) throw new Error('header button not rendered');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.disabled).toBe(false);
+    button.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.open()).toBe(true);
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    fixture.componentInstance.disabled.set(false);
+    await fixture.whenStable();
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+    button.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+});

@@ -50,6 +50,10 @@ input {
   appearance: textfield;
 }
 
+:host(.disabled) input {
+  color: var(--kawai-comp-number-stepper-input-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
 input::-webkit-inner-spin-button,
 input::-webkit-outer-spin-button {
   appearance: none;
