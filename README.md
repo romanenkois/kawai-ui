@@ -47,13 +47,38 @@ and every pull request. On `master`, once they pass, it deploys Storybook to
 1. Set the new `version` in `projects/kawai-ui/package.json`. npm never accepts a version twice,
    and 0.0.1 to 0.0.3 were taken by an earlier, since unpublished `kawai-ui`. In
    `projects/kawai-ui/CHANGELOG.md`, replace `Unreleased` in that version's heading with today's
-   date (`## [0.2.0] - 2026-12-01`) and add a link for it at the bottom. `npm run release` refuses
+   date (`## [0.2.0] - 2026-12-01`) and add a link for it at the bottom. The release refuses
    a version without a dated section (`npm run check:changelog`). With Claude Code,
    `/patch-notes release` does this step. Each branch's notes were written before it merged
    (`/patch-notes`).
-2. `npm run release -- --dry-run` runs every check above, then shows what would be published.
-3. `npm run release` does the same and publishes `dist/kawai-ui`; npm asks for your 2FA code.
-4. Tag the commit: `git tag v<version> && git push --tags`.
+2. Optionally, `npm run release:check` runs every check above, `test:pack` included, and shows
+   what would be published (`npm publish --dry-run`). It never publishes.
+3. Commit, merge into `master`, then tag that commit on `master` and push the tag:
+   `git tag v<version> && git push origin v<version>`.
+4. The tag runs `.github/workflows/release.yml`:
+   - **verify:** the tag is `v` plus the version in `projects/kawai-ui/package.json`, the tagged
+     commit is on `master`, and npm doesn't have that version yet (`scripts/check-release.mjs`). A
+     tag on any other branch fails here. A version already on npm stops here without error.
+   - **check:** `npm run release:check`.
+   - **publish:** waits for your approval (Actions → the run → Review deployments), publishes
+     exactly the build that was checked, with provenance, and creates the GitHub Release from that
+     version's `CHANGELOG.md` section.
 
-Never run `npm publish` in `projects/kawai-ui`: that is the TypeScript source, and its
-`prepublishOnly` script refuses.
+Nothing is published from a machine: `npm run release` is gone, and `npm publish` in
+`projects/kawai-ui` (the TypeScript source) is refused by its `prepublishOnly` script.
+
+### One-time setup
+
+GitHub runs the release workflow from the tagged commit, so a tag on a branch whose copy of
+`release.yml` was changed would skip the master check. These settings close that:
+
+1. **Tag ruleset** (Settings → Rules → Rulesets → New tag ruleset): target `v*`; restrict
+   creations, updates and deletions; only the repository admin on the bypass list. Then only you
+   can push, move or delete release tags.
+2. **`npm` environment** (Settings → Environments → New environment, named `npm`): required
+   reviewer: you; deployment branches and tags: selected, tag pattern `v*`.
+3. **npm trusted publisher** (npmjs.com → kawai-ui → Settings → Trusted publishing → GitHub
+   Actions): repository `romanenkois/kawai-ui`, workflow `release.yml`, environment `npm`. npm
+   then accepts publishes only from that workflow and environment, without a token. Once a release
+   has gone through, set Publishing access to "Require two-factor authentication and disallow
+   tokens".

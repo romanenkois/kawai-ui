@@ -17,7 +17,7 @@
   },
   "homepage": "https://romanenkois.github.io/kawai-ui/",
   "scripts": {
-    "prepublishOnly": "node -e \"console.error('This is the kawai-ui source. Publish the build with npm run release at the workspace root.'); process.exit(1)\""
+    "prepublishOnly": "node -e \"console.error('This is the kawai-ui source. Releases are published by CI from a v<version> tag on master; see Releasing in the root README.'); process.exit(1)\""
   },
   "peerDependencies": {
     "@angular/common": "^22.0.0",
