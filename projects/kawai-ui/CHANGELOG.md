@@ -2,11 +2,11 @@
 
 Every change apps can notice, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
-[Semantic Versioning](https://semver.org/), with one caveat: before 1.0, any release may break
-things, patch releases included. Breaking changes are marked **Breaking**, each with what to
-change in your app.
+[Semantic Versioning](https://semver.org/). Before 1.0, a minor release (0.2.0) may break things
+and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
+changes are marked **Breaking**, each with what to change in your app.
 
-## [0.1.1] - Unreleased
+## [0.2.0] - Unreleased
 
 ### Added
 
