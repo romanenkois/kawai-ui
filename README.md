@@ -29,10 +29,12 @@ The playground is a sandbox: it has to build, but it isn't linted and has no tes
 | `npm run build`            | The library build, into `dist/kawai-ui`                                                      |
 | `npm run build:playground` | The playground compiles                                                                      |
 | `npm run test:a11y`        | Builds Storybook and runs axe on every story in a real browser, in light and dark            |
+| `npm run test:styles`      | On that Storybook build: layout and token precedence in a real browser (needs it built)      |
 | `npm run test:pack`        | The packed tarball ships its license, installs into a clean app outside this repo and builds |
 
-jsdom has no layout, so `npm test` can't judge color contrast; `npm run test:a11y` can. Before
-its first run, download the browser with `npx playwright install chromium-headless-shell`.
+jsdom has no layout, so `npm test` can't judge color contrast or sizes; `npm run test:a11y` and
+`npm run test:styles` can. Before their first run, download the browser with
+`npx playwright install chromium-headless-shell`.
 `npm run storybook` starts Storybook locally on port 6006.
 
 CI (`.github/workflows/ci.yml`) runs all of these except `test:pack` on every push to `master`
