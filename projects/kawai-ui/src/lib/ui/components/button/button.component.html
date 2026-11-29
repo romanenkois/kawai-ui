@@ -21,7 +21,7 @@
     [attr.aria-describedby]="ariaDescribedby() ?? null"
     (click)="activate($event)"
   >
-    <span #content class="content" [id]="contentId">
+    <span #content class="content" [id]="contentId" [kawaiTooltip]="contentTooltip()">
       <ng-container [ngTemplateOutlet]="projected" />
     </span>
     @if (statusValue() !== 'default') {

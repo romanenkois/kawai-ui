@@ -607,6 +607,47 @@ describe('ButtonComponent', () => {
       expect(tooltip()).toBeNull();
     });
 
+    it('keeps truncated content on one line, its full text in a tooltip while cut off', async () => {
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 200 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent],
+        template: `
+          <kawai-button id="cut" truncate>{{ text() }}</kawai-button>
+          <kawai-button id="whole">Wraps</kawai-button>
+        `,
+      })
+      class TruncateComponent {
+        readonly text = signal<string>('Open the quarterly report');
+      }
+      const cut = TestBed.createComponent(TruncateComponent);
+      await cut.whenStable();
+      const root = cut.nativeElement as HTMLElement;
+      const find = (selector: string): HTMLElement => {
+        const element = root.querySelector<HTMLElement>(selector);
+        if (!element) throw new Error(`${selector} not rendered`);
+        return element;
+      };
+      expect(find('#cut').classList).toContain('kawai-button-truncate');
+      expect(find('#whole').classList).not.toContain('kawai-button-truncate');
+
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      find('#cut button').blur();
+
+      cut.componentInstance.text.set('Open the yearly report');
+      await cut.whenStable();
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()?.textContent).toBe('Open the yearly report'); // follows projected text
+      find('#cut button').blur();
+
+      keyboardFocus(find('#whole button'));
+      expect(tooltip()).toBeNull();
+    });
+
     it('has no axe violations in every variant and status', async () => {
       await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
       await set(() => {

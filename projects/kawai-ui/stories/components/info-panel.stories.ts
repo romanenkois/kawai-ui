@@ -71,7 +71,8 @@ export const AllItemTypes: Story = { args: { items: ALL_ITEMS } };
 
 /**
  * Text that does not fit is truncated; hover it to see the full value in a tooltip. Clipped
- * text is also a tab stop, so the keyboard reaches it too.
+ * text is also a tab stop, so the keyboard reaches it too. Links and buttons truncate inside
+ * themselves, and open their tooltip on keyboard focus.
  */
 export const Truncation: Story = {
   args: {
@@ -79,7 +80,25 @@ export const Truncation: Story = {
       { type: 'title', text: 'A title that is much too long to fit in this narrow panel' },
       {
         type: 'fields',
-        fields: [{ label: 'Address', value: '221B Baker Street, Marylebone, London NW1 6XE' }],
+        fields: [
+          { label: 'Address', value: '221B Baker Street, Marylebone, London NW1 6XE' },
+          {
+            label: 'Reports',
+            links: [
+              {
+                text: 'Quarterly revenue report for every region, product line and sales channel',
+                value: 'q3',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'button',
+        link: {
+          text: 'Open the full order history of this customer, with every invoice and refund',
+          value: 'all',
+        },
       },
     ],
   },

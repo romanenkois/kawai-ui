@@ -12,6 +12,7 @@ import {
   input,
   isDevMode,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 
@@ -22,6 +23,8 @@ import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
+import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
 import {
   ButtonErrorDirective,
@@ -105,7 +108,7 @@ const NATIVE_ATTRIBUTES = [
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep
   // working without the library depending on the router (button plan, "Links").
   selector: 'kawai-button, a[kawai-button]',
-  imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent],
+  imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent, TooltipDirective],
   host: {
     '[class.kawai-button-primary]': "variantValue() === 'primary'",
     '[class.kawai-button-secondary]': "variantValue() === 'secondary'",
@@ -116,6 +119,7 @@ const NATIVE_ATTRIBUTES = [
     '[class.kawai-button-success]': "statusValue() === 'success'",
     '[class.kawai-button-error]': "statusValue() === 'error'",
     '[class.kawai-button-full]': 'spansRow()',
+    '[class.kawai-button-truncate]': 'truncate() && !isLink',
     '[class.label-start]': "labelOptions()?.position === 'start'",
     '[style.--_kawai-button-min-size]': 'sizeOptions().minSize',
     '[style.--_kawai-button-padding-x]': 'sizeOptions().paddingX',
@@ -161,6 +165,12 @@ export class ButtonComponent {
    * See {@link ButtonWidth}.
    */
   readonly width = input<ButtonWidth>();
+  /**
+   * Keeps the content on one line, cut off with an ellipsis, with its full text in a tooltip
+   * while it is cut off. Default `false`: the content wraps. For buttons in tight rows (the info
+   * panel's). Per instance only: no `provideKawaiDefaults()` key. Not on a link.
+   */
+  readonly truncate = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Native `type` of the inner `<button>`. `button` when left out. Not on a link. */
   readonly type = input<ButtonType>();
   /**
@@ -312,6 +322,12 @@ export class ButtonComponent {
   });
 
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
+  /** The content's text, read after each render while `truncate` is on, for its tooltip. */
+  private readonly contentText = signal<string>('');
+  /** The full content in a tooltip while `truncate` cuts it off; none otherwise. */
+  protected readonly contentTooltip = computed<Partial<TooltipOptions> | null>(() =>
+    this.truncate() ? { text: this.contentText(), onlyWhenTruncated: true } : null,
+  );
 
   constructor() {
     const host = this.host.nativeElement;
@@ -345,6 +361,15 @@ export class ButtonComponent {
       for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
     }
 
+    // Projected content changes without a signal, so its text is read after every render.
+    afterEveryRender({
+      read: () => {
+        if (!this.truncate()) return;
+        const text = this.content()?.nativeElement.textContent.trim() ?? '';
+        if (text !== this.contentText()) this.contentText.set(text);
+      },
+    });
+
     if (isDevMode()) {
       effect(() => {
         const size = this.sizeName();
@@ -369,6 +394,7 @@ export class ButtonComponent {
             this.status() !== undefined && '`status`',
             this.statusLabels() !== undefined && '`statusLabels`',
             this.type() !== undefined && '`type`',
+            this.truncate() && '`truncate`',
           ].filter(Boolean);
           if (!unused.length) return;
           console.warn(

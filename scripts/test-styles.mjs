@@ -158,6 +158,25 @@ const CHECKS = [
       (status.width > content.width && near(button.contentWidth, status.width)) ||
       `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
   },
+  {
+    story: 'components-info-panel--truncation',
+    name: 'Info panel: a long link and button truncate inside the panel',
+    elements: {
+      panel: 'kawai-info-panel',
+      link: 'dd.links button',
+      linkText: 'dd.links .content',
+      button: 'p kawai-button button',
+      buttonText: 'p kawai-button .content',
+    },
+    verify: ({ panel, link, linkText, button, buttonText }) =>
+      (linkText.scrollWidth > linkText.clientWidth &&
+        buttonText.scrollWidth > buttonText.clientWidth &&
+        link.width <= panel.width + 0.5 &&
+        button.width <= panel.width + 0.5) ||
+      `panel ${panel.width}px; link ${link.width}px (text ${linkText.scrollWidth}/` +
+        `${linkText.clientWidth}px); button ${button.width}px (text ${buttonText.scrollWidth}/` +
+        `${buttonText.clientWidth}px)`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */

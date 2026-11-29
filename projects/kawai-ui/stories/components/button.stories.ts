@@ -530,6 +530,21 @@ export const LongContent: Story = {
   ],
 };
 
+/**
+ * `truncate`: the content stays on one line, cut off with an ellipsis, and its full text opens
+ * in a tooltip on hover or keyboard focus while it is cut off. For buttons in tight rows.
+ */
+export const Truncated: Story = {
+  args: { buttonText: 'Save the document and notify every reviewer on the list' },
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="inline-size: 14rem">${story}</div>`),
+  ],
+  render: (args) => ({
+    props: args,
+    template: `<kawai-button truncate [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>`,
+  }),
+};
+
 /** `type="submit"` submits its form; without it, a button never submits by accident. */
 export const SubmitInForm: Story = {
   render: (args) => {

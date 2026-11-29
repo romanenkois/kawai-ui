@@ -302,6 +302,19 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   transition: opacity $duration $easing;
 }
 
+/* `truncate`: one line with an ellipsis; the cell may shrink below the text's width. */
+:host(.kawai-button-truncate) .button {
+  grid-template-columns: minmax(0, auto);
+}
+
+:host(.kawai-button-truncate) .content {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 :host(.kawai-button-loading) .content,
 :host(.kawai-button-success) .content,
 :host(.kawai-button-error) .content {
