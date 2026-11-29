@@ -8,9 +8,12 @@
     <span class="label" [id]="labelId" [kawaiLabel]="label"></span>
   }
   <button
+    #button
     class="button"
+    [id]="buttonId"
     [attr.type]="typeValue()"
     [attr.aria-disabled]="blocked() ? 'true' : null"
+    [attr.aria-label]="ariaLabelValue()"
     [attr.aria-labelledby]="labelledBy()"
     [attr.aria-expanded]="ariaExpanded() ?? null"
     [attr.aria-controls]="ariaControls() ?? null"

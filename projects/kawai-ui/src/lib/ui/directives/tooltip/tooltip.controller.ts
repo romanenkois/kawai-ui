@@ -70,6 +70,9 @@ const CONTROL_ROLES: ReadonlySet<string> = new Set<string>([
  */
 const TRUNCATED_ATTRIBUTE = 'data-kawai-truncated';
 
+/** Start of every tooltip's id, so code that reads `aria-describedby` can tell them apart. */
+export const TOOLTIP_ID_PREFIX = 'kawai-tooltip-';
+
 let nextId = 0;
 
 /** The default for a controller's `tabStop`: a clipped host may become a tab stop. */
@@ -131,7 +134,7 @@ export class TooltipController {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
-  private readonly id = `kawai-tooltip-${nextId++}`;
+  private readonly id = `${TOOLTIP_ID_PREFIX}${nextId++}`;
   private tooltip?: HTMLElement;
   private showTimer?: ReturnType<typeof setTimeout>;
   private hideTimer?: ReturnType<typeof setTimeout>;

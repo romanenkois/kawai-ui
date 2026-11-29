@@ -50,6 +50,22 @@ const CHECKS = [
   },
   {
     story: 'components-button--widths',
+    name: 'Button: a percentage width is of the container, on a button and a link (50%)',
+    elements: { box: '#width-block', button: '#width-percent button', link: '#width-percent-link' },
+    verify: ({ box, button, link }) =>
+      (near(button.width, box.contentWidth / 2) && near(link.width, box.contentWidth / 2)) ||
+      `container ${box.contentWidth}px, button ${button.width}px, link ${link.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: in a grid the field keeps the button width, not the row',
+    elements: { box: '#widths', host: '#width-content', button: '#width-content button' },
+    verify: ({ box, host, button }) =>
+      (near(host.width, button.width) && host.width < box.contentWidth) ||
+      `row ${box.contentWidth}px, field ${host.width}px, button ${button.width}px`,
+  },
+  {
+    story: 'components-button--widths',
     name: 'Button: never wider than its container (16rem in a 10rem box)',
     elements: { box: '#width-narrow', button: '#width-clamped button' },
     verify: ({ box, button }) =>
@@ -75,6 +91,32 @@ const CHECKS = [
     verify: ({ box, host, label }) =>
       (label.scrollWidth > label.clientWidth && host.width <= box.contentWidth + 0.5) ||
       `container ${box.contentWidth}px, field ${host.width}px, label text ${label.scrollWidth}px`,
+  },
+  {
+    story: 'components-button--label-at-start',
+    name: 'Button: the label column takes --kawai-comp-button-label-width (6rem)',
+    elements: { label: '.label', button: 'button' },
+    verify: ({ label, button }) =>
+      (near(label.width, 96) && button.width > 0) ||
+      `label column ${label.width}px, button ${button.width}px`,
+  },
+  {
+    story: 'components-button--in-disabled-fieldset',
+    name: 'Button: in a disabled fieldset it looks disabled, whatever its status',
+    elements: {
+      primary: '#fieldset-primary button',
+      secondary: '#fieldset-secondary button',
+      disabledPrimary: '#disabled-primary button',
+      disabledSecondary: '#disabled-secondary button',
+    },
+    verify: ({ primary, secondary, disabledPrimary, disabledSecondary }) => {
+      const look = (each) => `${each.color} on ${each.background}, border ${each.borderColor}`;
+      return (
+        (look(primary) === look(disabledPrimary) && look(secondary) === look(disabledSecondary)) ||
+        `primary ${look(primary)} (disabled: ${look(disabledPrimary)}); ` +
+          `secondary ${look(secondary)} (disabled: ${look(disabledSecondary)})`
+      );
+    },
   },
   {
     story: 'components-button--loading',
@@ -116,6 +158,9 @@ function measure(elements) {
           scrollWidth: element.scrollWidth,
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
+          color: style.color,
+          background: style.backgroundColor,
+          borderColor: style.borderInlineStartColor,
         },
       ];
     }),
