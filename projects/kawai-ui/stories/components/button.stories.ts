@@ -1,0 +1,559 @@
+import { computed, signal, type Signal, type WritableSignal } from '@angular/core';
+import { provideRouter, RouterLink, withDisabledInitialNavigation } from '@angular/router';
+import {
+  applicationConfig,
+  componentWrapperDecorator,
+  moduleMetadata,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular';
+import { fn } from 'storybook/test';
+
+import {
+  ButtonComponent,
+  ButtonErrorDirective,
+  ButtonLoadingDirective,
+  ButtonSuccessDirective,
+  provideKawaiDefaults,
+  TooltipDirective,
+  type ButtonStatus,
+  type ButtonStatusLabels,
+  type ButtonType,
+  type ButtonVariant,
+  type ButtonWidth,
+  type KawaiDeepPartial,
+} from '../../src/public-api';
+import {
+  LABEL_ARGS,
+  LABEL_ARG_TYPES,
+  labelOptions,
+  type LabelArgs,
+} from '../shared/label-controls';
+
+/**
+ * No arg may share a name with a member of the component (such as its `content` view child):
+ * Storybook copies story props onto the component instance. So the projected text is
+ * `buttonText`, not `content`.
+ */
+interface Args extends LabelArgs {
+  buttonText: string;
+  variant: ButtonVariant;
+  size: string;
+  width: ButtonWidth;
+  disabled: boolean;
+  status: ButtonStatus;
+  type: ButtonType;
+  statusLoading: string;
+  statusSuccess: string;
+  statusError: string;
+  /** Story only: `--kawai-comp-button-label-width`. */
+  labelWidth: string;
+  clicked: () => void;
+}
+
+/** Rebuilds `statusLabels` from the flattened controls; empty ones keep their default. */
+function statusLabels(args: Args): KawaiDeepPartial<ButtonStatusLabels> | undefined {
+  const labels: KawaiDeepPartial<ButtonStatusLabels> = {
+    ...(args.statusLoading && { loading: args.statusLoading }),
+    ...(args.statusSuccess && { success: args.statusSuccess }),
+    ...(args.statusError && { error: args.statusError }),
+  };
+  return Object.keys(labels).length ? labels : undefined;
+}
+
+const meta: Meta<Args> = {
+  title: 'Components/Button',
+  component: ButtonComponent,
+  decorators: [
+    moduleMetadata({
+      imports: [ButtonLoadingDirective, ButtonSuccessDirective, ButtonErrorDirective],
+    }),
+  ],
+  args: {
+    ...LABEL_ARGS,
+    labelText: '',
+    buttonText: 'Save',
+    variant: 'secondary',
+    size: 'md',
+    width: 'content',
+    disabled: false,
+    status: 'default',
+    type: 'button',
+    statusLoading: '',
+    statusSuccess: '',
+    statusError: '',
+    labelWidth: '',
+    clicked: fn(),
+  },
+  argTypes: {
+    ...LABEL_ARG_TYPES,
+    labelText: {
+      description:
+        '`label.text`, or `label` as a shorthand: the optional field label. Empty: none.',
+    },
+    buttonText: { description: 'Story only: the projected content of the button.' },
+    variant: {
+      description: '`variant`: emphasis by role. At most one `primary` per view.',
+      control: 'inline-radio',
+      options: ['primary', 'secondary', 'tertiary'],
+    },
+    size: {
+      description: '`size`: a name from `button.sizes`. Built in: `sm`, `md`, `lg`.',
+      control: 'inline-radio',
+      options: ['sm', 'md', 'lg'],
+    },
+    width: {
+      description:
+        '`width`: `content` (default), `full`, or a CSS width such as `12rem`. Never wider than the container.',
+      control: 'text',
+    },
+    disabled: { description: '`disabled`: focusable (`aria-disabled`), but does nothing.' },
+    status: {
+      description: '`status`, owned by the parent. Only `loading` blocks clicks.',
+      control: 'inline-radio',
+      options: ['default', 'loading', 'success', 'error'],
+    },
+    type: {
+      description: '`type` of the inner button. `button` unless set.',
+      control: 'inline-radio',
+      options: ['button', 'submit', 'reset'],
+    },
+    statusLoading: {
+      description: '`statusLabels.loading`: announced on loading. Empty keeps `Loading`.',
+    },
+    statusSuccess: {
+      description: '`statusLabels.success`: announced on success. Empty keeps `Done`.',
+    },
+    statusError: {
+      description: '`statusLabels.error`: announced on error. Empty keeps `Failed`.',
+    },
+    labelWidth: {
+      description:
+        'Story only: `--kawai-comp-button-label-width`, for `label.position: start`. Empty fits the text.',
+    },
+  },
+  render: (args) => ({
+    props: {
+      ...args,
+      label: args.labelText ? labelOptions(args) : undefined,
+      statusLabels: statusLabels(args),
+    },
+    template: `
+      <kawai-button
+        [style.--kawai-comp-button-label-width]="labelWidth || null"
+        [label]="label"
+        [variant]="variant"
+        [size]="size"
+        [width]="width"
+        [disabled]="disabled"
+        [status]="status"
+        [type]="type"
+        [statusLabels]="statusLabels"
+        (clicked)="clicked()"
+      >
+        {{ buttonText }}
+      </kawai-button>
+    `,
+  }),
+};
+export default meta;
+type Story = StoryObj<Args>;
+
+/** The default variant is `secondary`: outlined, for most actions. */
+export const Default: Story = {};
+
+/** Filled: the one main action of a view. */
+export const Primary: Story = { args: { variant: 'primary' } };
+
+/** Text only: the quietest action, e.g. next to a primary one. */
+export const Tertiary: Story = { args: { variant: 'tertiary' } };
+
+/** The three variants side by side, as a view would use them. */
+export const Variants: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button variant="primary" (clicked)="clicked()">Save</kawai-button>
+        <kawai-button (clicked)="clicked()">Save as draft</kawai-button>
+        <kawai-button variant="tertiary" (clicked)="clicked()">Cancel</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
+ * usual. `variant`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
+ * doesn't navigate.
+ */
+export const Links: Story = {
+  decorators: [
+    applicationConfig({ providers: [provideRouter([], withDisabledInitialNavigation())] }),
+    moduleMetadata({ imports: [RouterLink] }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <a kawai-button variant="primary" routerLink="/">Get started</a>
+        <a kawai-button href="https://angular.dev" target="_blank">Angular docs</a>
+        <a kawai-button variant="tertiary" href="#pricing">Pricing</a>
+        <a kawai-button href="#archive" disabled>Archive</a>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The built-in sizes. Each sets height, padding, font size and radius, never the width (see
+ * Widths); `sm` stays 24px tall (WCAG 2.5.8).
+ */
+export const Sizes: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button size="sm">Small</kawai-button>
+        <kawai-button size="md">Medium</kawai-button>
+        <kawai-button size="lg">Large</kawai-button>
+        <a kawai-button size="lg" variant="primary" href="#signup">Large link</a>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Apps define their own sizes, or change the built-in ones, in `provideKawaiDefaults({ button:
+ * { sizes } })`. Fields left out of a new size come from `md`. A `--kawai-comp-button-*` token
+ * still wins over a size: the last button sets `--kawai-comp-button-radius`.
+ */
+export const CustomSize: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          button: {
+            sizes: {
+              xl: { minSize: '3rem', paddingX: '1.5rem', fontSize: '1.125rem' },
+              sm: { fontSize: 'var(--kawai-sys-font-size-md)' },
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button size="sm">Small, bigger text</kawai-button>
+        <kawai-button id="size-xl" size="xl" variant="primary">Extra large</kawai-button>
+        <kawai-button id="size-pill" size="xl" style="--kawai-comp-button-radius: 999px">Pill</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `width`: `content` (default) sizes the button to its content; `full` fills the container; any
+ * CSS width (`12rem`, `50%`) sets it. A percentage is of the container, on a button and a link
+ * alike (the dashed box). A button is never wider than its container: in the narrow box, the
+ * `16rem` button shrinks and its content wraps. In a grid like this one, a button keeps its own
+ * width instead of stretching across the row. Set it app-wide or per section with
+ * `provideKawaiDefaults({ button: { width } })`; an instance's own `width` always wins.
+ */
+export const Widths: Story = {
+  render: () => ({
+    template: `
+      <div id="widths" style="display: grid; gap: 0.75rem; max-inline-size: 28rem">
+        <kawai-button id="width-content">Content</kawai-button>
+        <kawai-button id="width-full" width="full" variant="primary">Full</kawai-button>
+        <kawai-button id="width-fixed" width="12rem">12rem</kawai-button>
+        <a kawai-button id="width-link" width="full" variant="tertiary" href="#all">Full link</a>
+        <div id="width-block" style="display: block; padding: 0.5rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="width-percent" width="50%">Half</kawai-button>
+          <a kawai-button id="width-percent-link" width="50%" variant="tertiary" href="#half">Half link</a>
+        </div>
+        <div id="width-narrow" style="inline-size: 10rem; padding: 0.5rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="width-clamped" width="16rem">Wider than the box</kawai-button>
+        </div>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * An optional field label above the button. It joins the accessible name before the content:
+ * "Avatar, Upload file".
+ */
+export const WithLabel: Story = {
+  args: { labelText: 'Avatar', buttonText: 'Upload file' },
+};
+
+/**
+ * A label longer than the button: the field is as wide as the label, the button keeps its own
+ * width. Only where the container is narrower than the label does it truncate, with the full
+ * text in a tooltip on hover and while the button has keyboard focus.
+ */
+export const LongLabel: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1.5rem; justify-items: start">
+        <kawai-button id="long-label" label="Profile photo for this account">Upload</kawai-button>
+        <div id="long-label-box" style="inline-size: 10rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="long-label-clipped" label="Profile photo for this account">Upload</kawai-button>
+        </div>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Content that isn't words (`×`, an icon) gets its name from `aria-label`. With a field label, the
+ * label still comes first: screen readers hear "Avatar, Remove avatar".
+ */
+export const AriaLabel: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: end">
+        <kawai-button variant="tertiary" aria-label="Close dialog">×</kawai-button>
+        <kawai-button label="Avatar" aria-label="Remove avatar">×</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/** `label.position: 'start'` puts the label beside the button, as in a form layout. */
+export const LabelAtStart: Story = {
+  args: {
+    labelText: 'Avatar',
+    buttonText: 'Upload file',
+    labelPosition: 'start',
+    labelWidth: '6rem',
+  },
+};
+
+/**
+ * Disabled buttons stay focusable (`aria-disabled`), so hover and keyboard focus can show a
+ * tooltip saying why, and screen readers hear it as the button's description. Clicks and form
+ * submits do nothing, and the click stops at the button as on a native disabled one: page-level
+ * "click outside" listeners see it only in the capture phase or on `pointerdown`.
+ */
+export const Disabled: Story = {
+  decorators: [moduleMetadata({ imports: [TooltipDirective] })],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button variant="primary" disabled kawaiTooltip="Fill in every field first" (clicked)="clicked()">
+          Submit
+        </kawai-button>
+        <kawai-button disabled kawaiTooltip="Nothing to export yet" (clicked)="clicked()">
+          Export
+        </kawai-button>
+        <kawai-button variant="tertiary" disabled kawaiTooltip="Already at the first page" (clicked)="clicked()">
+          Back
+        </kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Inside a `<fieldset disabled>` the inner buttons are natively disabled (the browser takes them
+ * out of the tab order), and look like disabled buttons whatever their status.
+ */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: center">
+        <fieldset disabled style="display: flex; gap: 0.5rem; margin: 0; padding: 0.5rem; border: 0">
+          <legend style="padding: 0">Shipping</legend>
+          <kawai-button id="fieldset-primary" variant="primary">Save</kawai-button>
+          <kawai-button id="fieldset-secondary" status="error">Retry</kawai-button>
+        </fieldset>
+        <kawai-button id="disabled-primary" variant="primary" disabled>Save</kawai-button>
+        <kawai-button id="disabled-secondary" disabled>Retry</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * While loading, the content turns transparent (the button keeps its width and its name) and a
+ * spinner sits in its place. Clicks and form submits do nothing; "Loading" is announced once.
+ */
+export const Loading: Story = { args: { status: 'loading' } };
+
+/** A ✓ in the success color: the filled variant fills with it. Still clickable. */
+export const Success: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button variant="primary" status="success">Save</kawai-button>
+        <kawai-button status="success">Save</kawai-button>
+        <kawai-button variant="tertiary" status="success">Save</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * A ! in the error color. Still clickable, so the user can retry at once. The mark doesn't say
+ * what went wrong: show the app's own message in text too (see Save cycle).
+ */
+export const ErrorStatus: Story = {
+  name: 'Error',
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button variant="primary" status="error">Save</kawai-button>
+        <kawai-button status="error">Save</kawai-button>
+        <kawai-button variant="tertiary" status="error">Save</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` replace the status content.
+ * Status content wider than the button's own content widens the button while it shows (last
+ * button); the built-in marks never do.
+ */
+export const CustomStatusContent: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button variant="primary" status="loading">
+          Save changes
+          <ng-template kawaiButtonLoading>Saving…</ng-template>
+        </kawai-button>
+        <kawai-button status="success">
+          Save changes
+          <ng-template kawaiButtonSuccess>Saved</ng-template>
+        </kawai-button>
+        <kawai-button status="error">
+          Save changes
+          <ng-template kawaiButtonError let-status>Retry</ng-template>
+        </kawai-button>
+        <kawai-button id="wide-status" status="loading">
+          Save
+          <ng-template kawaiButtonLoading>Saving your changes…</ng-template>
+        </kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The parent owns `status`: click → `loading` → `success` or `error` (every other save fails)
+ * → `default`. After an error, the button points at the app's own error message with
+ * `aria-describedby`.
+ */
+export const SaveCycle: Story = {
+  render: (args) => {
+    const status: WritableSignal<ButtonStatus> = signal<ButtonStatus>('default');
+    const failNext: WritableSignal<boolean> = signal<boolean>(false);
+    const failed: Signal<boolean> = computed<boolean>(() => status() === 'error');
+    // A click during the success window starts a new save: the pending reset must not cut it.
+    let reset: ReturnType<typeof setTimeout> | undefined;
+    return {
+      props: {
+        ...args,
+        status,
+        failed,
+        save: (): void => {
+          args.clicked();
+          clearTimeout(reset);
+          status.set('loading');
+          setTimeout(() => {
+            const fail = failNext();
+            failNext.set(!fail);
+            status.set(fail ? 'error' : 'success');
+            if (!fail) {
+              reset = setTimeout(() => {
+                status.set('default');
+              }, 2000);
+            }
+          }, 1500);
+        },
+      },
+      template: `
+        <div style="display: flex; gap: 0.75rem; align-items: center">
+          <kawai-button
+            variant="primary"
+            [status]="status()"
+            [aria-describedby]="failed() ? 'save-error' : undefined"
+            (clicked)="save()"
+          >
+            Save
+          </kawai-button>
+          <span id="save-error" [hidden]="!failed()">Saving failed. Check your connection and try again.</span>
+        </div>
+      `,
+    };
+  },
+};
+
+/** The library doesn't truncate the content: it wraps when the button is narrower than it. */
+export const LongContent: Story = {
+  args: { buttonText: 'Save the document and notify every reviewer on the list' },
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="inline-size: 14rem">${story}</div>`),
+  ],
+};
+
+/** `type="submit"` submits its form; without it, a button never submits by accident. */
+export const SubmitInForm: Story = {
+  render: (args) => {
+    const sent: WritableSignal<string> = signal<string>('');
+    return {
+      props: {
+        ...args,
+        sent,
+        submit: (event: SubmitEvent, field: HTMLInputElement): void => {
+          event.preventDefault();
+          sent.set(field.value);
+        },
+      },
+      template: `
+        <form style="display: flex; gap: 0.5rem; align-items: end" (submit)="submit($event, email)">
+          <label style="display: grid; gap: 0.25rem">
+            Email
+            <input #email type="email" value="ada@example.com" />
+          </label>
+          <kawai-button type="submit" variant="primary">Subscribe</kawai-button>
+          <kawai-button type="reset" variant="tertiary">Reset</kawai-button>
+        </form>
+        <p aria-live="polite">{{ sent() ? 'Subscribed ' + sent() : '' }}</p>
+      `,
+    };
+  },
+};
+
+/**
+ * App-wide defaults: every button below is `primary` and `sm` and announces its status in
+ * German, set once with `provideKawaiDefaults()`.
+ */
+export const AppDefaults: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          button: {
+            variant: 'primary',
+            size: 'sm',
+            statusLabels: { loading: 'Lädt', success: 'Gespeichert', error: 'Fehlgeschlagen' },
+          },
+        }),
+      ],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button>Speichern</kawai-button>
+        <kawai-button status="loading">Speichern</kawai-button>
+        <kawai-button variant="secondary">Abbrechen</kawai-button>
+      </div>
+    `,
+  }),
+};

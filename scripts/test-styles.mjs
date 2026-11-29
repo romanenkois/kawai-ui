@@ -1,0 +1,206 @@
+// Checks what only CSS decides, in a real browser: layout and token precedence that jsdom (no
+// layout, no `var()`) can't see in the unit tests. Each check opens a story, measures the
+// elements it names and compares. Needs the static Storybook from `npm run build-storybook`
+// (`npm run test:a11y` builds it). Exits 1 on any failed check or story that fails to render.
+import { chromium } from 'playwright';
+
+import { openStory, serveStorybook, readStories } from './storybook-browser.mjs';
+
+/** Sub-pixel rounding differs between engines and fonts. */
+const near = (a, b) => Math.abs(a - b) <= 0.5;
+
+/**
+ * `elements` maps names to selectors inside the story root; `verify` gets each one's
+ * measurements (see `measure` below) and returns `true` or why it failed.
+ */
+const CHECKS = [
+  {
+    story: 'components-button--custom-size',
+    name: 'Button: a size sets its values (xl: min height 3rem)',
+    elements: { xl: '#size-xl button' },
+    verify: ({ xl }) => xl.minBlockSize === '48px' || `min-block-size is ${xl.minBlockSize}`,
+  },
+  {
+    story: 'components-button--custom-size',
+    name: 'Button: a comp token beats the size (Pill: --kawai-comp-button-radius)',
+    elements: { pill: '#size-pill button' },
+    verify: ({ pill }) => pill.radius === '999px' || `border radius is ${pill.radius}`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: width content is as wide as the content',
+    elements: { button: '#width-content button', content: '#width-content .content' },
+    verify: ({ button, content }) =>
+      near(button.contentWidth, content.width) ||
+      `content box ${button.contentWidth}px, content ${content.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: width full fills the container, on a button and a link',
+    elements: { box: '#widths', button: '#width-full button', link: '#width-link' },
+    verify: ({ box, button, link }) =>
+      (near(button.width, box.contentWidth) && near(link.width, box.contentWidth)) ||
+      `container ${box.contentWidth}px, button ${button.width}px, link ${link.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: a CSS width sets the width (12rem)',
+    elements: { button: '#width-fixed button' },
+    verify: ({ button }) => near(button.width, 192) || `width is ${button.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: a percentage width is of the container, on a button and a link (50%)',
+    elements: { box: '#width-block', button: '#width-percent button', link: '#width-percent-link' },
+    verify: ({ box, button, link }) =>
+      (near(button.width, box.contentWidth / 2) && near(link.width, box.contentWidth / 2)) ||
+      `container ${box.contentWidth}px, button ${button.width}px, link ${link.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: in a grid the field keeps the button width, not the row',
+    elements: { box: '#widths', host: '#width-content', button: '#width-content button' },
+    verify: ({ box, host, button }) =>
+      (near(host.width, button.width) && host.width < box.contentWidth) ||
+      `row ${box.contentWidth}px, field ${host.width}px, button ${button.width}px`,
+  },
+  {
+    story: 'components-button--widths',
+    name: 'Button: never wider than its container (16rem in a 10rem box)',
+    elements: { box: '#width-narrow', button: '#width-clamped button' },
+    verify: ({ box, button }) =>
+      near(button.width, box.contentWidth) ||
+      `container ${box.contentWidth}px, button ${button.width}px`,
+  },
+  {
+    story: 'components-button--long-label',
+    name: 'Button: a label on top spans its text, the button keeps its own width',
+    elements: { label: '#long-label .label', button: '#long-label button' },
+    verify: ({ label, button }) =>
+      (label.scrollWidth <= label.clientWidth && button.width < label.width) ||
+      `label ${label.width}px (text ${label.scrollWidth}px), button ${button.width}px`,
+  },
+  {
+    story: 'components-button--long-label',
+    name: 'Button: a label wider than its container truncates there',
+    elements: {
+      box: '#long-label-box',
+      host: '#long-label-clipped',
+      label: '#long-label-clipped .label',
+    },
+    verify: ({ box, host, label }) =>
+      (label.scrollWidth > label.clientWidth && host.width <= box.contentWidth + 0.5) ||
+      `container ${box.contentWidth}px, field ${host.width}px, label text ${label.scrollWidth}px`,
+  },
+  {
+    story: 'components-button--label-at-start',
+    name: 'Button: the label column takes --kawai-comp-button-label-width (6rem)',
+    elements: { label: '.label', button: 'button' },
+    verify: ({ label, button }) =>
+      (near(label.width, 96) && button.width > 0) ||
+      `label column ${label.width}px, button ${button.width}px`,
+  },
+  {
+    story: 'components-button--in-disabled-fieldset',
+    name: 'Button: in a disabled fieldset it looks disabled, whatever its status',
+    elements: {
+      primary: '#fieldset-primary button',
+      secondary: '#fieldset-secondary button',
+      disabledPrimary: '#disabled-primary button',
+      disabledSecondary: '#disabled-secondary button',
+    },
+    verify: ({ primary, secondary, disabledPrimary, disabledSecondary }) => {
+      const look = (each) => `${each.color} on ${each.background}, border ${each.borderColor}`;
+      return (
+        (look(primary) === look(disabledPrimary) && look(secondary) === look(disabledSecondary)) ||
+        `primary ${look(primary)} (disabled: ${look(disabledPrimary)}); ` +
+          `secondary ${look(secondary)} (disabled: ${look(disabledSecondary)})`
+      );
+    },
+  },
+  {
+    story: 'components-button--loading',
+    name: 'Button: the built-in status content never changes the width',
+    elements: { button: 'button', content: '.content', status: '.status' },
+    verify: ({ button, content, status }) =>
+      (status.width < content.width && near(button.contentWidth, content.width)) ||
+      `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
+  },
+  {
+    story: 'components-button--custom-status-content',
+    name: 'Button: status content wider than the content widens the button',
+    elements: {
+      button: '#wide-status button',
+      content: '#wide-status .content',
+      status: '#wide-status .status',
+    },
+    verify: ({ button, content, status }) =>
+      (status.width > content.width && near(button.contentWidth, status.width)) ||
+      `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
+  },
+];
+
+/** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
+function measure(elements) {
+  const root = document.querySelector('#storybook-root');
+  return Object.fromEntries(
+    Object.entries(elements).map(([name, selector]) => {
+      const element = root?.querySelector(selector);
+      if (!element) return [name, null];
+      const style = getComputedStyle(element);
+      const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+      return [
+        name,
+        {
+          width: element.getBoundingClientRect().width,
+          contentWidth: element.clientWidth - padding,
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          radius: style.borderStartStartRadius,
+          minBlockSize: style.minBlockSize,
+          color: style.color,
+          background: style.backgroundColor,
+          borderColor: style.borderInlineStartColor,
+        },
+      ];
+    }),
+  );
+}
+
+const known = new Set(readStories().map((story) => story.id));
+const server = await serveStorybook();
+const failures = [];
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  for (const check of CHECKS) {
+    if (!known.has(check.story)) {
+      failures.push(`${check.name}: story ${check.story} not found`);
+      continue;
+    }
+    const problem = await openStory(page, server.origin, check.story, 'light');
+    if (problem) {
+      failures.push(`${check.name}: ${problem}`);
+      continue;
+    }
+    const measured = await page.evaluate(measure, check.elements);
+    const missing = Object.keys(measured).filter((name) => measured[name] === null);
+    if (missing.length) {
+      failures.push(
+        `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
+      );
+      continue;
+    }
+    const result = check.verify(measured);
+    if (result !== true) failures.push(`${check.name}: ${result}`);
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (failures.length) {
+  console.error(failures.map((failure) => `✗ ${failure}`).join('\n'));
+  process.exit(1);
+}
+console.log(`✓ ${CHECKS.length} style checks pass.`);

@@ -2,7 +2,9 @@
 
 Accessible, themable Angular components built on signals and CSS design tokens.
 
-**[Live demos and API docs (Storybook)](https://romanenkois.github.io/kawai-ui/)**
+**[Live demos and API docs (Storybook)](https://romanenkois.github.io/kawai-ui/)** ·
+**[Changelog](https://github.com/romanenkois/kawai-ui/blob/master/projects/kawai-ui/CHANGELOG.md)**
+(also in the package as `CHANGELOG.md`)
 
 ## Install
 
@@ -10,7 +12,7 @@ Accessible, themable Angular components built on signals and CSS design tokens.
 npm install kawai-ui
 ```
 
-Needs Angular 22.2 or later (`@angular/core` and `@angular/common`).
+Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
 ## Quick start
 
@@ -46,21 +48,28 @@ their events (`toggled`, `valueChange`).
 
 ## Components and directives
 
-| Name              | Selector                  | What it is                                                              |
-| ----------------- | ------------------------- | ----------------------------------------------------------------------- |
-| Accordion         | `kawai-accordion`         | [Collapsible section with a header button][accordion]                   |
-| Info panel        | `kawai-info-panel`        | [Titles, text, label/value fields, tables and buttons from data][info]  |
-| Number stepper    | `kawai-number-stepper`    | [Labelled whole-number field with − and + buttons][stepper]             |
-| Segmented control | `kawai-segmented-control` | [Row of mutually exclusive options on native radios][segmented]         |
-| Label             | `kawaiLabel`              | [The one-line label every component uses, for your own controls][label] |
-| Tooltip           | `kawaiTooltip`            | [Plain-text tooltip on hover and keyboard focus][tooltip]               |
+| Name              | Selector                          | What it is                                                                |
+| ----------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                     |
+| Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
+| Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
+| Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
+| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options on native radios][segmented]           |
+| Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
+| Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
+| Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
 
 [accordion]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs
+[button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
+[spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
+
+The attribute form of the button is only for links (`<a kawai-button routerLink="…">`):
+`<button kawai-button>` matches nothing, so write `<kawai-button>` for a button.
 
 ## Theming
 
@@ -156,7 +165,8 @@ tokens set by other selectors on their host's ancestors.
 
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
 surface colors, borders and focus rings 3:1. The built-in palettes are checked against these
-ratios.
+ratios. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
+(the CHANGELOG lists them): any it leaves out keep their light values.
 
 ## Defaults
 
@@ -180,6 +190,8 @@ Each value is resolved from the nearest place that sets it:
   inherited `body` and `innerCorners`.
 - `null` turns an option off from that level down, e.g. `{ accordion: { indicator: null } }`. A
   nearer level or an instance can turn it back on.
+- Several `provideKawaiDefaults()` calls in one `providers` array stack in order, a later one
+  winning field by field, e.g. a shared base config followed by a feature's own.
 - Pass a signal instead of an object to change defaults at runtime, e.g. from a user setting.
   Components update live.
 - Content such as heading or tooltip text is never a default.
@@ -204,7 +216,7 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control) put it on top
+Components that pair a label with a control (number stepper, segmented control, button) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position` has no effect on a bare
@@ -229,20 +241,40 @@ change a component whose own key is set at the app level.
 
 - **Truncated text** shows in full in a tooltip on hover. The keyboard reaches it too: text
   inside a control (an accordion heading, a segmented option, a field label) opens when that
-  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped.
+  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped. Your
+  own `kawaiLabel` counts as a control's when it is its `<label>`, or when the control names it
+  through `aria-labelledby` (a button, an input, a `radiogroup` or `listbox`); a heading that
+  titles a section or dialog isn't a control's label, so it becomes a tab stop. In a
+  dense info panel table that can mean many Tab presses: `truncatedTabStops: false` (on the
+  panel or in `provideKawaiDefaults({ infoPanel })`) turns those tab stops off, at the cost that
+  keyboard users who can see can't open the tooltips (screen readers still read the full text).
 - **Tooltips** open after `showDelay` (300 ms) on hover and at once on keyboard focus, stay open
   while the pointer is on them, and close `hideDelay` (100 ms) after it leaves, or at once on
   Escape. Both delays are tooltip options, so `provideKawaiDefaults({ tooltip: { showDelay: 0 } })`
   changes them app-wide.
+- **Landmarks**: an expanded accordion body is a `region` landmark named by its header button.
+  Where many accordions sit together, `provideKawaiDefaults({ accordion: { region: false } })`
+  (or `region="false"` on one) keeps them out of the landmark list.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
   `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
+- **Buttons**: `<kawai-button>` renders its own `<button>`, so ARIA for it goes through the
+  button's inputs: `aria-label` (for content that isn't words, such as `×` or an icon),
+  `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby`. Bind them as
+  `[aria-expanded]="open"`, not `[attr.aria-expanded]`, which stays on `<kawai-button>` (a
+  dev-mode warning says so). Its `focus()` focuses that inner button, e.g. to return focus to a
+  menu's trigger. On `<a kawai-button>` the link is the element, so ARIA written on it either way
+  stays there.
 - **Translating built-in text**: the number stepper names its buttons from the templates
-  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text:
+  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text, and the button
+  announces its status in the words of `statusLabels`:
 
   ```ts
   provideKawaiDefaults({
     numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+    button: {
+      statusLabels: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
+    },
   });
   ```
 

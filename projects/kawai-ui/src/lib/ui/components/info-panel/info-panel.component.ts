@@ -1,27 +1,57 @@
-import { Component, computed, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  TemplateRef,
+  computed,
+  contentChildren,
+  effect,
+  input,
+  isDevMode,
+  output,
+} from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import { InfoPanelCellDirective } from './info-panel-templates.directive';
+import { InfoPanelTextDirective } from './info-panel-text.directive';
 import { KAWAI_INFO_PANEL_DEFAULTS } from './info-panel.constant';
-import { InfoItem, InfoLink, InfoPanelLinksOverflow } from './info-panel.model';
+import {
+  InfoItem,
+  InfoLink,
+  InfoPanelCellTemplateContext,
+  InfoPanelLinksOverflow,
+  InfoTableItem,
+} from './info-panel.model';
+import { InfoPanelTableView, missingCellTemplates, tableView } from './info-panel.util';
 
 /**
  * Renders a list of typed info items: titles, text, label/value fields, tables and buttons.
- * All text truncates to one line and shows its full value in a tooltip when cut off.
+ * Stateless: the parent owns `items` and reacts to `linkClicked`, which emits the clicked
+ * {@link InfoLink} with the app's own value type `T`, inferred from `items`.
+ *
+ * Table columns set their alignment, and can render their cells with a projected
+ * `<ng-template kawaiInfoPanelCell="name">` ({@link InfoTableColumn}).
+ * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
+ * text is also a tab stop, so the keyboard can open that tooltip, unless `truncatedTabStops` is
+ * `false`.
  *
  * `linksOverflow` sets how wide link lists behave for every field that doesn't set its own,
- * and `titleLevel` the heading level of titles; left out, they come from `provideKawaiDefaults()` levels, then `KAWAI_INFO_PANEL_DEFAULTS`.
+ * `titleLevel` the heading level of titles, and `truncatedTabStops` whether cut-off text is a tab
+ * stop; left out, they come from `provideKawaiDefaults()` levels, then
+ * `KAWAI_INFO_PANEL_DEFAULTS`.
  */
 @Component({
   selector: 'kawai-info-panel',
-  imports: [TooltipDirective],
+  imports: [NgTemplateOutlet, TooltipDirective, InfoPanelTextDirective],
   templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
 })
-export class InfoPanelComponent {
-  readonly items = input.required<InfoItem[]>();
+export class InfoPanelComponent<T = string | null> {
+  /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
+  readonly items = input.required<InfoItem<T>[]>();
   /** How link lists too wide for their field behave, unless the field sets its own. */
   readonly linksOverflow = input<InfoPanelLinksOverflow>();
   /**
@@ -29,7 +59,30 @@ export class InfoPanelComponent {
    * page outline where the panel sits. Default `3`.
    */
   readonly titleLevel = input<KawaiHeadingLevel>();
-  readonly linkClicked = output<InfoLink>();
+  /**
+   * Whether cut-off text (titles, text, field labels and values, table cells) becomes a tab stop
+   * so the keyboard can open its tooltip. Default `true`. `false` saves a Tab press per cut-off
+   * cell in dense tables, but keyboard users who can see then can't read that text (WCAG 2.1.1);
+   * screen readers still read it in full. Hover keeps working.
+   */
+  readonly truncatedTabStops = input<boolean | undefined, unknown>(undefined, {
+    transform: optionalBooleanAttribute,
+  });
+  readonly linkClicked = output<InfoLink<T>>();
+
+  private readonly cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
+  private readonly templatesByName = computed<
+    ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>
+  >(() => new Map(this.cellTemplates().map((cell) => [cell.name(), cell.template])));
+  /** Every table item, resolved for rendering: column alignment and cell templates. */
+  protected readonly tableViews = computed<ReadonlyMap<InfoTableItem, InfoPanelTableView>>(
+    () =>
+      new Map(
+        this.items().flatMap((item) =>
+          item.type === 'table' ? [[item, tableView(item, this.templatesByName())] as const] : [],
+        ),
+      ),
+  );
 
   private readonly defaultLevels = injectKawaiDefaults();
   /** The panel-level links overflow; a field's own `linksOverflow` still wins. */
@@ -42,10 +95,33 @@ export class InfoPanelComponent {
       KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
     ),
   );
+  protected readonly truncatedTabStopsValue = computed<boolean>(() =>
+    resolveValueChain(
+      [
+        ...this.defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
+        this.truncatedTabStops(),
+      ],
+      KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
+    ),
+  );
   protected readonly titleLevelValue = computed<KawaiHeadingLevel>(() =>
     resolveValueChain(
       [...this.defaultLevels().map((level) => level.infoPanel?.titleLevel), this.titleLevel()],
       KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
     ),
   );
+
+  constructor() {
+    if (isDevMode()) {
+      effect(() => {
+        const missing = missingCellTemplates(this.items(), new Set(this.templatesByName().keys()));
+        if (!missing.length) return;
+        console.warn(
+          `kawai-info-panel: no <ng-template kawaiInfoPanelCell> named ${missing
+            .map((name) => `\`${name}\``)
+            .join(', ')}; those columns show their text.`,
+        );
+      });
+    }
+  }
 }

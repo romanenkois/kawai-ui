@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordion.model';
+import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
@@ -21,6 +22,7 @@ import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.mod
  */
 export interface KawaiDefaultsConfig {
   accordion?: AccordionDefaultsConfig;
+  button?: ButtonDefaultsConfig;
   infoPanel?: InfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A
@@ -36,6 +38,15 @@ export interface KawaiDefaultsConfig {
 /** Every `provideKawaiDefaults()` level visible to an injector, farthest (app) first. */
 const KAWAI_DEFAULTS = new InjectionToken<Signal<readonly KawaiDefaultsConfig[]>>('KAWAI_DEFAULTS');
 
+/**
+ * The configs of the `provideKawaiDefaults()` calls in one injector, in `providers` order. A
+ * multi token, so two calls in the same array both count instead of the second replacing the
+ * first.
+ */
+const KAWAI_DEFAULTS_CONFIGS = new InjectionToken<readonly Signal<KawaiDefaultsConfig>[]>(
+  'KAWAI_DEFAULTS_CONFIGS',
+);
+
 const NO_DEFAULTS: Signal<readonly KawaiDefaultsConfig[]> = signal<readonly KawaiDefaultsConfig[]>(
   [],
 ).asReadonly();
@@ -46,6 +57,10 @@ const NO_DEFAULTS: Signal<readonly KawaiDefaultsConfig[]> = signal<readonly Kawa
  * what it changes, and a component resolves
  * its inputs → nearest level → … → app level → library defaults.
  *
+ * Several calls in the same `providers` array stack too, as if each were one level nearer than
+ * the call before it: a later call wins field by field, e.g. a shared base config followed by a
+ * feature's additions.
+ *
  * Pass a signal to change defaults at runtime; components below update live.
  *
  * ```ts
@@ -55,16 +70,25 @@ const NO_DEFAULTS: Signal<readonly KawaiDefaultsConfig[]> = signal<readonly Kawa
 export function provideKawaiDefaults(
   config: KawaiDefaultsConfig | Signal<KawaiDefaultsConfig>,
 ): Provider {
-  return {
-    provide: KAWAI_DEFAULTS,
-    useFactory: (): Signal<readonly KawaiDefaultsConfig[]> => {
-      const parent = inject(KAWAI_DEFAULTS, { optional: true, skipSelf: true }) ?? NO_DEFAULTS;
-      const own: Signal<KawaiDefaultsConfig> = isSignal(config)
-        ? config
-        : signal<KawaiDefaultsConfig>(config).asReadonly();
-      return computed<readonly KawaiDefaultsConfig[]>(() => [...parent(), own()]);
+  const own: Signal<KawaiDefaultsConfig> = isSignal(config)
+    ? config
+    : signal<KawaiDefaultsConfig>(config).asReadonly();
+  return [
+    { provide: KAWAI_DEFAULTS_CONFIGS, multi: true, useValue: own },
+    // Every call in an injector provides this same factory; whichever Angular keeps reads all
+    // of the injector's configs.
+    {
+      provide: KAWAI_DEFAULTS,
+      useFactory: (): Signal<readonly KawaiDefaultsConfig[]> => {
+        const parent = inject(KAWAI_DEFAULTS, { optional: true, skipSelf: true }) ?? NO_DEFAULTS;
+        const configs = inject(KAWAI_DEFAULTS_CONFIGS, { self: true });
+        return computed<readonly KawaiDefaultsConfig[]>(() => [
+          ...parent(),
+          ...configs.map((level) => level()),
+        ]);
+      },
     },
-  };
+  ];
 }
 
 /** The defaults levels for the current injection context, farthest first. Library internal. */

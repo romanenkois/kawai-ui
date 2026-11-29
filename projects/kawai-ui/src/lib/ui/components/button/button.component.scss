@@ -1,0 +1,324 @@
+$duration: var(--kawai-comp-button-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-standard));
+
+/*
+ * Private custom properties (`--_kawai-button-*`, not tokens):
+ * - the size's values, set inline on the host from the TS size settings; each comp token falls
+ *   back to them, so a `--kawai-comp-button-*` token still wins over a size;
+ * - the width (`width`), set inline on the host; it has no token, so the input always wins;
+ * - the colors of the current variant, status and disabled state, set below on the host and
+ *   read by the face. So the state rules only ever change these, and never fight over
+ *   specificity with hover.
+ *
+ * The face is the inner `<button>` on `<kawai-button>`, and the app's link itself on
+ * `<a kawai-button>`: `.button, :host(a)` share every rule, so both look the same.
+ */
+
+:host {
+  font-family: var(--kawai-sys-font-family);
+}
+
+/*
+ * <kawai-button>: the optional label above the button. The field is as wide as the wider of the
+ * two, never wider than its container, also where a grid or flex column would stretch it (so a
+ * tooltip on the host sits at the button, not across the row). The label spans it, so it
+ * truncates only at the container's edge; the button keeps its own width at the start.
+ * `position` anchors the hidden status region.
+ */
+:host(:not(a)) {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--kawai-comp-button-gap, var(--kawai-sys-space-xs));
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+
+/* `full`, and a percentage on <kawai-button>: the host spans the container, the button follows. */
+:host(.kawai-button-full) {
+  inline-size: 100%;
+}
+
+/* `display` above would beat the browser's own `[hidden]` rule. */
+:host([hidden]) {
+  display: none;
+}
+
+/* `label.position: 'start'`: the label in its own column, beside the button. */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-button-label-width, fit-content(50%)) minmax(0, 1fr);
+  gap: 0 var(--kawai-comp-button-gap, var(--kawai-sys-space-lg));
+  align-items: center;
+}
+
+.label {
+  justify-self: stretch;
+  min-inline-size: 0;
+  color: var(--kawai-comp-button-label-color, var(--kawai-sys-color-text-muted));
+}
+
+/* Variants. */
+:host(.kawai-button-primary) {
+  --_kawai-button-color: var(--kawai-comp-button-primary-color, var(--kawai-sys-color-on-primary));
+  --_kawai-button-background: var(
+    --kawai-comp-button-primary-background,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-button-border-color: var(--_kawai-button-background);
+  --_kawai-button-color-hover: var(--_kawai-button-color);
+  --_kawai-button-background-hover: var(
+    --kawai-comp-button-primary-background-hover,
+    var(--kawai-sys-color-primary-hover)
+  );
+  --_kawai-button-border-color-hover: var(--_kawai-button-background-hover);
+}
+
+:host(.kawai-button-secondary) {
+  --_kawai-button-color: var(--kawai-comp-button-secondary-color, var(--kawai-sys-color-primary));
+  --_kawai-button-background: var(--kawai-comp-button-secondary-background, transparent);
+  --_kawai-button-border-color: var(
+    --kawai-comp-button-secondary-border-color,
+    var(--kawai-sys-color-border)
+  );
+  --_kawai-button-color-hover: var(
+    --kawai-comp-button-secondary-color-hover,
+    var(--kawai-sys-color-primary-hover)
+  );
+  --_kawai-button-background-hover: var(
+    --kawai-comp-button-secondary-background-hover,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
+}
+
+:host(.kawai-button-tertiary) {
+  --_kawai-button-color: var(--kawai-comp-button-tertiary-color, var(--kawai-sys-color-primary));
+  --_kawai-button-background: transparent;
+  --_kawai-button-border-color: transparent;
+  --_kawai-button-color-hover: var(
+    --kawai-comp-button-tertiary-color-hover,
+    var(--kawai-sys-color-primary-hover)
+  );
+  --_kawai-button-background-hover: var(
+    --kawai-comp-button-tertiary-background-hover,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-button-border-color-hover: transparent;
+}
+
+/*
+ * Success and error: the status color for text and mark; the outlined variant recolors its
+ * border too, and the filled one fills with it. Disabled wins over both.
+ */
+:host(.kawai-button-success:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(--kawai-comp-button-color-success, var(--kawai-sys-color-success));
+  --_kawai-button-color-hover: var(--_kawai-button-color);
+}
+
+:host(.kawai-button-error:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(--kawai-comp-button-color-error, var(--kawai-sys-color-danger));
+  --_kawai-button-color-hover: var(--_kawai-button-color);
+}
+
+:host(.kawai-button-secondary.kawai-button-success:not(.kawai-button-disabled)),
+:host(.kawai-button-secondary.kawai-button-error:not(.kawai-button-disabled)) {
+  --_kawai-button-border-color: var(--_kawai-button-color);
+}
+
+:host(.kawai-button-primary.kawai-button-success:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(
+    --kawai-comp-button-primary-color-success,
+    var(--kawai-sys-color-on-success)
+  );
+  --_kawai-button-background: var(
+    --kawai-comp-button-background-success,
+    var(--kawai-sys-color-success)
+  );
+  --_kawai-button-background-hover: var(--_kawai-button-background);
+}
+
+:host(.kawai-button-primary.kawai-button-error:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(
+    --kawai-comp-button-primary-color-error,
+    var(--kawai-sys-color-on-danger)
+  );
+  --_kawai-button-background: var(
+    --kawai-comp-button-background-error,
+    var(--kawai-sys-color-danger)
+  );
+  --_kawai-button-background-hover: var(--_kawai-button-background);
+}
+
+/* Disabled: muted, no hover change. Exempt from contrast minimums (WCAG 1.4.3). */
+:host(.kawai-button-disabled) {
+  --_kawai-button-color: var(--kawai-comp-button-color-disabled, var(--kawai-sys-color-text-muted));
+  --_kawai-button-color-hover: var(--_kawai-button-color);
+  --_kawai-button-background-hover: var(--_kawai-button-background);
+  --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
+}
+
+:host(.kawai-button-primary.kawai-button-disabled) {
+  --_kawai-button-background: var(
+    --kawai-comp-button-background-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+}
+
+/* The face. */
+.button,
+:host(a) {
+  box-sizing: border-box;
+  inline-size: var(--_kawai-button-width, auto);
+  max-inline-size: 100%;
+  min-block-size: var(--kawai-comp-button-min-size, var(--_kawai-button-min-size));
+  margin: 0;
+  padding: var(
+    --kawai-comp-button-padding,
+    var(--kawai-comp-button-padding-y, var(--_kawai-button-padding-y))
+      var(--kawai-comp-button-padding-x, var(--_kawai-button-padding-x))
+  );
+  border: var(--kawai-comp-button-border-width, var(--kawai-sys-border-width)) solid
+    var(--_kawai-button-border-color);
+  border-radius: var(--kawai-comp-button-radius, var(--_kawai-button-radius));
+  background: var(--_kawai-button-background);
+  color: var(--_kawai-button-color);
+  font: inherit;
+  font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-font-size));
+  font-weight: var(--kawai-comp-button-font-weight, var(--kawai-sys-font-weight-bold));
+  line-height: var(--kawai-comp-button-line-height, var(--kawai-sys-line-height-tight));
+  text-align: center;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    color $duration $easing,
+    background-color $duration $easing,
+    border-color $duration $easing;
+}
+
+/* The content and the status content share one cell, so the button fits the wider of the two. */
+.button {
+  display: inline-grid;
+  place-items: center;
+}
+
+:host(a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.button:hover:not([aria-disabled='true'], :disabled),
+:host(a:hover:not([aria-disabled='true'])) {
+  border-color: var(--_kawai-button-border-color-hover);
+  background: var(--_kawai-button-background-hover);
+  color: var(--_kawai-button-color-hover);
+}
+
+/* A positive offset keeps the ring visible around a filled button. */
+.button:focus-visible,
+:host(a:focus-visible) {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-button-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-width);
+}
+
+.button[aria-disabled='true'],
+.button:disabled,
+:host(a[aria-disabled='true']) {
+  cursor: default;
+}
+
+/*
+ * Natively disabled, inside a `<fieldset disabled>`: the disabled look whatever the status. Set
+ * on the button itself, so it beats the values the host's state rules hand down.
+ */
+.button:disabled {
+  --_kawai-button-color: var(--kawai-comp-button-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+:host(.kawai-button-primary) .button:disabled {
+  --_kawai-button-background: var(
+    --kawai-comp-button-background-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-button-border-color: var(--_kawai-button-background);
+}
+
+:host(.kawai-button-secondary) .button:disabled {
+  --_kawai-button-border-color: var(
+    --kawai-comp-button-secondary-border-color,
+    var(--kawai-sys-color-border)
+  );
+}
+
+:host(.kawai-button-loading) .button {
+  cursor: progress;
+}
+
+/*
+ * Status content: the app's content turns transparent, so it keeps its space and stays in the
+ * accessibility tree as the name; the status content sits centered in the same cell. The
+ * built-in marks are 1em, so only a wider custom template changes the button's width.
+ */
+.content {
+  grid-area: 1 / 1;
+  transition: opacity $duration $easing;
+}
+
+:host(.kawai-button-loading) .content,
+:host(.kawai-button-success) .content,
+:host(.kawai-button-error) .content {
+  opacity: 0;
+}
+
+.status {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mark {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark .dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* The status region: read by screen readers, never shown. */
+.status-message {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  :host(.kawai-button-disabled) .button,
+  .button:disabled,
+  :host(a.kawai-button-disabled) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  :host(a),
+  .content {
+    transition: none;
+  }
+}

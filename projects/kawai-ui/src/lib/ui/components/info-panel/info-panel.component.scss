@@ -77,10 +77,10 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
+/* Alignment is per column, bound from the template (`InfoTableColumn.align`). */
 th,
 td {
   padding: 0 var(--kawai-comp-info-panel-cell-padding-x, var(--kawai-sys-space-sm));
-  text-align: end;
 }
 
 th:first-child,

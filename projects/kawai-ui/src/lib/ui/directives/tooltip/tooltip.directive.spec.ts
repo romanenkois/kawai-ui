@@ -29,18 +29,94 @@ import { TooltipDirective } from './tooltip.directive';
 
     <p id="clipped" data-scroll-width="200" [kawaiTooltip]="truncated('Full text')">Full</p>
     <p id="fits" [kawaiTooltip]="truncated('Short')">Short</p>
+
+    <!-- A wrapper around its own control, like <kawai-button> around its inner <button>. -->
+    <div id="wrapper" [kawaiTooltip]="{ text: 'Not yet', showDelay: 0 }">
+      <button id="wrapped" type="button" aria-describedby="hint">Send</button>
+    </div>
+
+    <span id="group-label" data-scroll-width="200" [kawaiTooltip]="truncated('Full group')"
+      >Full</span
+    >
+    <div id="group" role="radiogroup" aria-labelledby="hint group-label">
+      <input id="radio-a" type="radio" name="group" aria-label="A" />
+      <input id="radio-b" type="radio" name="group" aria-label="B" />
+    </div>
+
+    <!-- Containers named by their heading: the heading's tooltip isn't theirs. -->
+    <section aria-labelledby="section-title">
+      <h2 id="section-title" data-scroll-width="200" [kawaiTooltip]="truncated('Full title')">
+        Full
+      </h2>
+      <input id="section-field" aria-label="Field" />
+    </section>
+    <div role="dialog" tabindex="-1" aria-labelledby="dialog-title">
+      <h2 id="dialog-title" [kawaiTooltip]="{ text: 'Updated hourly', showDelay: 0 }">Report</h2>
+      <input id="dialog-field" aria-label="Field" />
+    </div>
+
+    <p id="resized" data-scroll-width="200" [kawaiTooltip]="resizedOptions()">Full</p>
+
+    <span id="late-label" data-scroll-width="200" [kawaiTooltip]="lateOptions()">Full</span>
+    @if (lateControl()) {
+      <button id="late-control" type="button" aria-labelledby="late-label">Go</button>
+    }
   `,
 })
 class HostComponent {
   readonly text = signal<string>('First');
+  readonly resizedOptions = signal<{ text: string; onlyWhenTruncated: boolean }>(
+    this.truncated('Full'),
+  );
+  readonly lateOptions = signal<{ text: string; onlyWhenTruncated: boolean }>(
+    this.truncated('Full late'),
+  );
+  readonly lateControl = signal<boolean>(false);
 
   truncated(text: string): { text: string; onlyWhenTruncated: boolean } {
     return { text, onlyWhenTruncated: true };
   }
 }
 
+/**
+ * jsdom has no `ResizeObserver`. This one only records the callback of the controller's shared
+ * observer, so a spec can report a resize.
+ */
+class FakeResizeObserver {
+  static callback: ResizeObserverCallback | null = null;
+
+  constructor(callback: ResizeObserverCallback) {
+    FakeResizeObserver.callback = callback;
+  }
+
+  observe(): void {
+    // Nothing to watch in jsdom.
+  }
+  unobserve(): void {
+    // Nothing to watch in jsdom.
+  }
+  disconnect(): void {
+    // Nothing to watch in jsdom.
+  }
+}
+
 describe('TooltipDirective', () => {
   let fixture: ComponentFixture<HostComponent>;
+
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Reports a resize of `target` to the shared observer, as the browser would. */
+  function resize(target: HTMLElement): void {
+    const callback = FakeResizeObserver.callback;
+    if (!callback) throw new Error('no resize observer was created');
+    callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  }
 
   function element(id: string): HTMLElement {
     const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
@@ -159,6 +235,119 @@ describe('TooltipDirective', () => {
   it('opens a clipped label when its control takes keyboard focus', () => {
     keyboardFocus(element('field'));
     expect(openTooltip().textContent).toBe('Full label');
+  });
+
+  it('describes the focused control inside a host that cannot take focus', () => {
+    const wrapper = element('wrapper');
+    const wrapped = element('wrapped');
+    keyboardFocus(wrapped);
+    const id = openTooltip().id;
+    expect(wrapped.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+    expect(wrapper.hasAttribute('aria-describedby')).toBe(false);
+    wrapped.blur();
+    expect(tooltip()).toBeNull();
+    expect(wrapped.getAttribute('aria-describedby')).toBe('hint');
+  });
+
+  it('moves the description of a hover tooltip to the control that then takes focus', () => {
+    const wrapper = element('wrapper');
+    const wrapped = element('wrapped');
+    hover(wrapper);
+    const id = openTooltip().id;
+    expect(wrapper.getAttribute('aria-describedby')).toBe(id);
+    keyboardFocus(wrapped);
+    expect(tooltip()?.id).toBe(id);
+    expect(wrapper.hasAttribute('aria-describedby')).toBe(false);
+    expect(wrapped.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+  });
+
+  it('opens clipped text while the element it names through aria-labelledby has focus', () => {
+    // Reached through the group, so it is no tab stop of its own.
+    expect(element('group-label').hasAttribute('tabindex')).toBe(false);
+    keyboardFocus(element('radio-a'));
+    expect(openTooltip().textContent).toBe('Full group');
+    keyboardFocus(element('radio-b'));
+    expect(openTooltip().textContent).toBe('Full group');
+    element('radio-b').blur();
+    expect(tooltip()).toBeNull();
+  });
+
+  it('treats only controls as what names the host, never a container titled by it', () => {
+    // The section is no control, so its clipped title is a tab stop of its own.
+    expect(element('section-title').getAttribute('tabindex')).toBe('0');
+    keyboardFocus(element('section-field'));
+    expect(tooltip()).toBeNull();
+    keyboardFocus(element('section-title'));
+    expect(openTooltip().textContent).toBe('Full title');
+  });
+
+  it('never describes the fields of a dialog with its title tooltip', () => {
+    keyboardFocus(element('dialog-field'));
+    expect(tooltip()).toBeNull();
+    expect(element('dialog-field').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('keeps the tab stop in step after a resize changed it', async () => {
+    const resized = element('resized');
+    expect(resized.getAttribute('tabindex')).toBe('0');
+    // The container widens: the text fits, and the observer removes the tab stop.
+    resized.setAttribute('data-scroll-width', '0');
+    resize(resized);
+    expect(resized.hasAttribute('tabindex')).toBe(false);
+    // A longer text is clipped again at the same size, so no resize follows: the render does it.
+    resized.setAttribute('data-scroll-width', '300');
+    fixture.componentInstance.resizedOptions.set({ text: 'Fuller', onlyWhenTruncated: true });
+    await fixture.whenStable();
+    expect(resized.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('finds a control that names the host once it renders later', async () => {
+    const label = element('late-label');
+    expect(label.getAttribute('tabindex')).toBe('0');
+    fixture.componentInstance.lateControl.set(true);
+    await fixture.whenStable();
+    resize(label);
+    expect(label.hasAttribute('tabindex')).toBe(false);
+    keyboardFocus(element('late-control'));
+    expect(openTooltip().textContent).toBe('Full late');
+    // And lets go of it when it goes again.
+    element('late-control').blur();
+    fixture.componentInstance.lateControl.set(false);
+    await fixture.whenStable();
+    fixture.componentInstance.lateOptions.set({ text: 'Full later', onlyWhenTruncated: true });
+    await fixture.whenStable();
+    expect(label.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('flips to the other side rather than cover the control its host names', () => {
+    // jsdom has no layout: a 1000px viewport, the group above its label, a 100 × 20 tooltip.
+    const rects: Record<string, [left: number, top: number, width: number, height: number]> = {
+      'group-label': [50, 100, 100, 20],
+      group: [50, 60, 200, 35],
+      clipped: [50, 300, 100, 20],
+    };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ): DOMRect {
+      const [left, top, width, height] = this.classList.contains('kawai-tooltip')
+        ? [0, 0, 100, 20]
+        : (rects[this.id] ?? [0, 0, 0, 0]);
+      return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+    });
+    for (const size of ['clientWidth', 'clientHeight'] as const) {
+      vi.spyOn(Element.prototype, size, 'get').mockImplementation(function (this: Element): number {
+        return this === document.documentElement ? 1000 : 0;
+      });
+    }
+
+    // Preferred top (app level) would cover the group, so it opens below the label.
+    keyboardFocus(element('radio-a'));
+    expect(openTooltip().style.top).toBe('126px');
+    element('radio-a').blur();
+
+    // With no control to avoid, the preferred side stays.
+    keyboardFocus(element('clipped'));
+    expect(openTooltip().style.top).toBe('274px');
   });
 
   it('makes static text a tab stop only while it is clipped', () => {

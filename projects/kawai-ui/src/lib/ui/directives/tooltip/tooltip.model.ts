@@ -6,7 +6,10 @@ export type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 export interface TooltipOptions {
   /** Plain text shown in the tooltip. Empty shows nothing. */
   text: string;
-  /** Preferred side. Flips to the opposite side when it would leave the viewport. */
+  /**
+   * Preferred side. Flips to the opposite side when it would leave the viewport or cover the
+   * control the host labels (a field label's tooltip never hides its button or input).
+   */
   position: TooltipPosition;
   /**
    * Only open when the host's own content is clipped (`scrollWidth > clientWidth`), checked when

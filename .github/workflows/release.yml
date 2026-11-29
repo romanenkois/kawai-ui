@@ -1,0 +1,109 @@
+# Publishes kawai-ui to npm when a `v<version>` tag is pushed, then creates its GitHub Release.
+#
+# 1. verify: the tag matches projects/kawai-ui/package.json, the tagged commit is on master, and
+#    npm doesn't have that version yet (scripts/check-release.mjs). A tag on a feature branch
+#    fails here; an already published version (v0.1.0) stops here without error.
+# 2. check: every check (npm run release:check, which includes test:pack and a publish dry run),
+#    then keeps the built dist/kawai-ui as an artifact.
+# 3. publish: waits for approval on the `npm` environment, publishes that exact build with npm
+#    trusted publishing (no token; provenance included), then creates the GitHub Release from the
+#    version's CHANGELOG.md section.
+# 4. deploy-storybook: once the publish succeeded, deploys the Storybook built in `check` to GitHub
+#    Pages (https://romanenkois.github.io/kawai-ui/, the package `homepage`), so the site always
+#    documents the version on npm. Needs Settings → Pages → Source: "GitHub Actions", and a `v*`
+#    tag rule on the `github-pages` environment.
+#
+# GitHub runs this file from the tagged commit, so the master check alone can't stop a tag on a
+# branch whose copy of this file was changed. The `v*` tag ruleset and the approval on the `npm`
+# environment do: see "Releasing" in the root README for the one-time setup.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: release
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
+
+  check:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run release:check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kawai-ui-dist
+          path: dist/kawai-ui
+          if-no-files-found: error
+      # Built by test:a11y in release:check; deployed only once the publish succeeded.
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/storybook/kawai-ui
+
+  publish:
+    needs: [verify, check]
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/kawai-ui/v/${{ needs.verify.outputs.version }}
+    permissions:
+      contents: write # the GitHub Release
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@latest
+      - uses: actions/download-artifact@v8
+        with:
+          name: kawai-ui-dist
+          path: dist/kawai-ui
+      - run: npm publish ./dist/kawai-ui
+      - run: node scripts/check-changelog.mjs --notes "$RUNNER_TEMP/notes.md"
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  deploy-storybook:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

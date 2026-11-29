@@ -7,6 +7,12 @@
 //
 // `npm run test:pack` removes the temp folder when it passes and keeps it when it fails.
 // `npm run test:pack -- --keep` always keeps it.
+//
+// The consumer app gets this workspace's Angular version, unless `--angular <version>` pins
+// every `@angular/*` package to another one. `--angular floor` (`npm run test:pack:floor`) uses
+// the lowest version the library's `@angular/core` peer range allows, so that floor is tested:
+// lower the range only together with this check passing. With Angular pinned, TypeScript is
+// the range that Angular's compiler-cli supports, since the workspace's may be newer than it.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -27,6 +33,8 @@ const LIB = join(ROOT, 'projects/kawai-ui');
 const DIST = join(ROOT, 'dist/kawai-ui');
 const PLAYGROUND = join(ROOT, 'projects/playground');
 const KEEP = process.argv.includes('--keep');
+const ANGULAR_ARG = process.argv[process.argv.indexOf('--angular') + 1];
+const ANGULAR = process.argv.includes('--angular') ? ANGULAR_ARG : undefined;
 /** What the consumer app needs to build, taken from this workspace so the versions match. */
 const CONSUMER_DEV_DEPENDENCIES = [
   '@angular/build',
@@ -62,6 +70,48 @@ function writeJson(path, value) {
 
 const workspace = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
+/** The Angular version the consumer app pins, or `undefined` for the workspace's own. */
+function angularVersion() {
+  if (ANGULAR === undefined) return undefined;
+  if (!ANGULAR || ANGULAR.startsWith('--')) fail('--angular needs a version, or `floor`.');
+  if (ANGULAR !== 'floor') return ANGULAR;
+  const { peerDependencies } = JSON.parse(readFileSync(join(LIB, 'package.json'), 'utf8'));
+  const range = peerDependencies['@angular/core'];
+  const floor = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(range)?.[1];
+  if (!floor) fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  return floor;
+}
+const angular = angularVersion();
+
+/**
+ * The TypeScript range `@angular/compiler-cli` at `angular` supports, from the registry. An app
+ * on that Angular uses a TypeScript in it; the workspace's own would fail `npm install` with an
+ * unhelpful ERESOLVE once it outgrows that range.
+ */
+function typescriptRange() {
+  const view = spawnSync(
+    'npm',
+    ['view', `@angular/compiler-cli@${angular}`, 'peerDependencies.typescript', '--json'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' },
+  );
+  if (view.status !== 0) fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  // A version range (`--angular ~22.1.0`) lists one value per version: the newest is last.
+  const ranges = [JSON.parse(view.stdout)].flat();
+  const range = ranges.at(-1);
+  if (typeof range !== 'string') fail(`Angular ${angular} names no TypeScript range.`);
+  return range;
+}
+
+/**
+ * A dependency's version for the consumer app: with `angular` set, every `@angular/*` pinned to
+ * it and TypeScript to the range it supports.
+ */
+function versionOf(name, version) {
+  if (!angular) return version;
+  if (name.startsWith('@angular/')) return angular;
+  return name === 'typescript' ? typescriptRange() : version;
+}
+
 run('Build the library', 'npx', ['ng', 'build', 'kawai-ui'], ROOT);
 
 console.log('\n▸ Pack it');
@@ -79,13 +129,17 @@ if (!packed || !tarball) fail('npm pack produced no tarball.');
 
 // The license has to ship. GitHub reads the root LICENSE.txt; ng-packagr only copies a file named
 // LICENSE from the library folder, so projects/kawai-ui/LICENSE is a copy that must match it.
-console.log('\n▸ Check the license ships');
+console.log('\n▸ Check the license and changelog ship');
 if (
   readFileSync(join(LIB, 'LICENSE'), 'utf8') !== readFileSync(join(ROOT, 'LICENSE.txt'), 'utf8')
 ) {
   fail('projects/kawai-ui/LICENSE differs from LICENSE.txt. Copy LICENSE.txt over it.');
 }
 if (!packed.files.some((file) => file.path === 'LICENSE')) fail('The tarball has no LICENSE.');
+// The changelog ships too (an `ng-package.json` asset), so apps can read it when upgrading.
+if (!packed.files.some((file) => file.path === 'CHANGELOG.md')) {
+  fail('The tarball has no CHANGELOG.md.');
+}
 const { license } = JSON.parse(readFileSync(join(DIST, 'package.json'), 'utf8'));
 if (license !== workspace.license) {
   fail(`The packed package.json has license ${license}, expected ${workspace.license}.`);
@@ -101,9 +155,20 @@ writeFileSync(join(app, 'src/kawai-theme.css'), "@import 'kawai-ui/styles/kawai-
 writeJson(join(app, 'package.json'), {
   name: 'kawai-ui-pack-check',
   private: true,
-  dependencies: { ...workspace.dependencies, 'kawai-ui': `file:../${tarball}` },
+  dependencies: {
+    ...Object.fromEntries(
+      Object.entries(workspace.dependencies).map(([name, version]) => [
+        name,
+        versionOf(name, version),
+      ]),
+    ),
+    'kawai-ui': `file:../${tarball}`,
+  },
   devDependencies: Object.fromEntries(
-    CONSUMER_DEV_DEPENDENCIES.map((name) => [name, workspace.devDependencies[name]]),
+    CONSUMER_DEV_DEPENDENCIES.map((name) => [
+      name,
+      versionOf(name, workspace.devDependencies[name]),
+    ]),
   ),
 });
 
@@ -144,7 +209,7 @@ writeJson(join(app, 'angular.json'), {
 });
 
 run(
-  'Install the tarball and Angular (npm install)',
+  `Install the tarball and Angular ${angular ?? '(workspace version)'} (npm install)`,
   'npm',
   ['install', '--no-audit', '--no-fund'],
   app,
@@ -155,9 +220,10 @@ if (lstatSync(join(app, 'node_modules/kawai-ui')).isSymbolicLink()) {
 }
 run('Build the consumer app', 'npx', ['ng', 'build'], app);
 
+const on = angular ? ` on Angular ${angular}` : '';
 if (KEEP) {
-  console.log(`\n✓ The packed library installs and builds. Kept: ${temp}`);
+  console.log(`\n✓ The packed library installs and builds${on}. Kept: ${temp}`);
 } else {
   rmSync(temp, { recursive: true, force: true });
-  console.log('\n✓ The packed library installs and builds.');
+  console.log(`\n✓ The packed library installs and builds${on}.`);
 }

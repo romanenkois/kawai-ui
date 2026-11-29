@@ -1,4 +1,5 @@
-import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { Component, Injector, runInInjectionContext, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, injectKawaiDefaults, provideKawaiDefaults } from './kawai-defaults';
 
@@ -19,6 +20,27 @@ describe('provideKawaiDefaults', () => {
     const local = Injector.create({ providers: [provideKawaiDefaults(LOCAL)], parent: app });
     expect(levelsIn(app)).toEqual([APP]);
     expect(levelsIn(local)).toEqual([APP, LOCAL]);
+  });
+
+  it('stacks several calls in one providers array, a later call winning', () => {
+    const app = Injector.create({ providers: [provideKawaiDefaults(APP)] });
+    const local = Injector.create({
+      providers: [provideKawaiDefaults(LOCAL), provideKawaiDefaults({ label: { align: 'end' } })],
+      parent: app,
+    });
+    expect(levelsIn(local)).toEqual([APP, LOCAL, { label: { align: 'end' } }]);
+  });
+
+  it("stacks several calls in a component's providers", () => {
+    @Component({
+      template: '',
+      providers: [provideKawaiDefaults(APP), provideKawaiDefaults(LOCAL)],
+    })
+    class LevelsComponent {
+      readonly levels = injectKawaiDefaults();
+    }
+    const component = TestBed.createComponent(LevelsComponent).componentInstance;
+    expect(component.levels()).toEqual([APP, LOCAL]);
   });
 
   it('follows a signal config live', () => {

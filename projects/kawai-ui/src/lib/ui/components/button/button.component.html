@@ -1,0 +1,72 @@
+<!-- `<ng-content>` can be placed only once, so both hosts render the content from here. -->
+<ng-template #projected><ng-content /></ng-template>
+
+@if (isLink) {
+  <ng-container [ngTemplateOutlet]="projected" />
+} @else {
+  @if (labelOptions(); as label) {
+    <span class="label" [id]="labelId" [kawaiLabel]="label"></span>
+  }
+  <button
+    #button
+    class="button"
+    [id]="buttonId"
+    [attr.type]="typeValue()"
+    [attr.aria-disabled]="blocked() ? 'true' : null"
+    [attr.aria-label]="ariaLabelValue()"
+    [attr.aria-labelledby]="labelledBy()"
+    [attr.aria-expanded]="ariaExpanded() ?? null"
+    [attr.aria-controls]="ariaControls() ?? null"
+    [attr.aria-haspopup]="ariaHaspopup() ?? null"
+    [attr.aria-describedby]="ariaDescribedby() ?? null"
+    (click)="activate($event)"
+  >
+    <span #content class="content" [id]="contentId">
+      <ng-container [ngTemplateOutlet]="projected" />
+    </span>
+    @if (statusValue() !== 'default') {
+      <!-- Over the transparent content. The status region below says what it means. -->
+      <span class="status" aria-hidden="true">
+        @switch (statusValue()) {
+          @case ('loading') {
+            @if (loadingTemplate(); as custom) {
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="context()"
+              />
+            } @else {
+              <kawai-spinner />
+            }
+          }
+          @case ('success') {
+            @if (successTemplate(); as custom) {
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="context()"
+              />
+            } @else {
+              <svg class="mark" viewBox="0 0 16 16" focusable="false">
+                <path d="M3 8.5l3.5 3.5 6.5-7.5" />
+              </svg>
+            }
+          }
+          @case ('error') {
+            @if (errorTemplate(); as custom) {
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="context()"
+              />
+            } @else {
+              <svg class="mark" viewBox="0 0 16 16" focusable="false">
+                <path d="M8 2.5v7" />
+                <circle class="dot" cx="8" cy="13" r="1.25" />
+              </svg>
+            }
+          }
+        }
+      </span>
+    }
+  </button>
+  <!-- Present from the start, so each status change is announced once. -->
+  <span class="status-message" role="status">{{ statusMessage() }}</span>
+}

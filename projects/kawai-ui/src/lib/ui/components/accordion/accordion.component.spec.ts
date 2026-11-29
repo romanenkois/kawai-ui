@@ -14,6 +14,15 @@ import { AccordionComponent } from './accordion.component';
     <kawai-accordion id="plain" heading="Plain" [expanded]="true">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
+    <kawai-accordion id="closed" heading="Closed" [expanded]="false">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+    <kawai-accordion id="quiet" heading="Quiet" [expanded]="true" region="false" overflow="scroll">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+    <kawai-accordion id="loud" heading="Loud" [expanded]="true" region="true">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
     <kawai-accordion
       id="own"
       heading="Own"
@@ -27,6 +36,18 @@ import { AccordionComponent } from './accordion.component';
   `,
 })
 class HostComponent {}
+
+/** A local level that turns `region` back on under an app level that turned it off. */
+@Component({
+  imports: [AccordionComponent, AccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { region: true } })],
+  template: `
+    <kawai-accordion id="local" heading="Local" [expanded]="true">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+})
+class LocalRegionComponent {}
 
 describe('AccordionComponent defaults chain', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
@@ -67,9 +88,46 @@ describe('AccordionComponent defaults chain', () => {
     await fixture.whenStable();
     expect(accordion('plain').querySelector('.heading')?.tagName).toBe('H3'); // app level
     expect(accordion('own').querySelector('.heading')?.tagName).toBe('H4');
-    expect(accordion('plain').getAttribute('aria-labelledby')).toBe(
-      accordion('plain').querySelector('.heading')?.id,
-    );
+  });
+
+  describe('region', () => {
+    function body(id: string): HTMLElement {
+      const element = accordion(id).querySelector<HTMLElement>('.body');
+      if (!element) throw new Error(`#${id} .body not rendered`);
+      return element;
+    }
+
+    it('makes the expanded body a region named by the button, never the host', () => {
+      const button = accordion('plain').querySelector('button');
+      expect(accordion('plain').hasAttribute('role')).toBe(false);
+      expect(body('plain').getAttribute('role')).toBe('region');
+      expect(body('plain').getAttribute('aria-labelledby')).toBe(button?.id);
+    });
+
+    it('is no region while collapsed', () => {
+      expect(body('closed').hasAttribute('role')).toBe(false);
+      expect(body('closed').hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('turns off from the app level, live, and per instance', async () => {
+      appDefaults.set({ accordion: { region: false } });
+      await fixture.whenStable();
+      expect(body('plain').hasAttribute('role')).toBe(false); // app level
+      // Instance `region="false"`; its scrolling body stays a named group, since it's a tab stop.
+      expect(body('quiet').getAttribute('role')).toBe('group');
+      expect(body('quiet').getAttribute('aria-labelledby')).toBe(
+        accordion('quiet').querySelector('button')?.id,
+      );
+      expect(body('loud').getAttribute('role')).toBe('region'); // instance `true` beats the app
+    });
+
+    it('lets a local level turn it back on over the app level', async () => {
+      appDefaults.set({ accordion: { region: false } });
+      const local = TestBed.createComponent(LocalRegionComponent);
+      await local.whenStable();
+      const localBody = (local.nativeElement as HTMLElement).querySelector('#local .body');
+      expect(localBody?.getAttribute('role')).toBe('region');
+    });
   });
 
   it('has no axe violations', async () => {

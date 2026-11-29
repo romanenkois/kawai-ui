@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { InfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelComponent } from './info-panel.component';
 import { InfoItem } from './info-panel.model';
 
@@ -24,16 +25,43 @@ const ITEMS: InfoItem[] = [
       },
     ],
   },
+  { type: 'table', columns: ['Planet', 'Moons'], rows: [{ header: 'Jupiter', cells: ['95'] }] },
 ];
 
+/**
+ * Untyped items: `open` only compiles if `linkClicked` emits `string | null` values, the default
+ * of `T`, so 0.1.0 handlers keep compiling.
+ */
 @Component({
   imports: [InfoPanelComponent],
   template: `
-    <kawai-info-panel id="plain" [items]="items" />
-    <kawai-info-panel id="panel" [items]="items" linksOverflow="wrap" [titleLevel]="5" />
+    <kawai-info-panel id="plain" [items]="items" (linkClicked)="open($event.value)" />
+    <kawai-info-panel
+      id="panel"
+      [items]="items"
+      linksOverflow="wrap"
+      [titleLevel]="5"
+      truncatedTabStops="false"
+    />
+    <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
   `,
 })
 class HostComponent {
+  readonly items = ITEMS;
+  opened: string | null | undefined;
+
+  open(value: string | null): void {
+    this.opened = value;
+  }
+}
+
+/** A local level under the app level. */
+@Component({
+  imports: [InfoPanelComponent],
+  providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
+  template: `<kawai-info-panel id="local" [items]="items" />`,
+})
+class LocalComponent {
   readonly items = ITEMS;
 }
 
@@ -48,11 +76,28 @@ describe('InfoPanelComponent', () => {
     );
   }
 
+  /** Whether the body cell of the table in panel `id` is a tab stop. */
+  function cellTabStop(id: string): boolean {
+    const cell = (fixture.nativeElement as HTMLElement).querySelector(`#${id} tbody td`);
+    if (!cell) throw new Error(`#${id} tbody td not rendered`);
+    return cell.getAttribute('tabindex') === '0';
+  }
+
   beforeEach(async () => {
+    // jsdom has no layout: every table body cell counts as clipped.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.tagName === 'TD' ? 200 : 0;
+    });
     appDefaults.set({ infoPanel: { linksOverflow: 'scroll' } });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('applies the app default to fields without their own linksOverflow', () => {
@@ -86,7 +131,156 @@ describe('InfoPanelComponent', () => {
     expect(title('panel')).toBe('H5');
   });
 
+  it('makes cut-off text a tab stop unless truncatedTabStops turns it off', async () => {
+    expect(cellTabStop('plain')).toBe(true); // library default
+    expect(cellTabStop('panel')).toBe(false); // instance
+    appDefaults.set({ infoPanel: { truncatedTabStops: false } });
+    await fixture.whenStable();
+    expect(cellTabStop('plain')).toBe(false); // app level, live
+    expect(cellTabStop('own-stops')).toBe(true); // an instance turns them back on
+  });
+
+  it('lets a local level turn truncatedTabStops back on over the app level', async () => {
+    appDefaults.set({ infoPanel: { truncatedTabStops: false } });
+    const local = TestBed.createComponent(LocalComponent);
+    await local.whenStable();
+    const cell = (local.nativeElement as HTMLElement).querySelector('#local tbody td');
+    expect(cell?.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('emits untyped link values as string | null', () => {
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '#plain dd.links button',
+    );
+    link?.click();
+    expect(fixture.componentInstance.opened).toBe('a');
+  });
+
   it('has no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+interface Planet {
+  id: number;
+}
+
+const TABLE: InfoItem<Planet | null>[] = [
+  {
+    type: 'table',
+    columns: [
+      'Planet',
+      { label: 'Moons', align: 'end' },
+      { label: 'Status', template: 'status' },
+      { label: 'Note', align: 'center', template: 'missing' },
+      // An empty name is no template: shown as text, with no warning.
+      { label: 'Plain', template: '' },
+    ],
+    rows: [{ header: 'Mars', cells: [2, 'ok', 'dusty', 'red'] }],
+    footer: { header: 'Total', cells: [2, 'ok', '', ''] },
+  },
+  {
+    type: 'fields',
+    fields: [
+      { label: 'Moons', value: 2 },
+      {
+        label: 'Go to',
+        links: [
+          { text: 'Mars', value: { id: 4 } },
+          { text: 'Clear', value: null },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * Typed link values: `picked` only compiles if `linkClicked` emits `InfoLink<Planet | null>`,
+ * inferred from `items`.
+ */
+@Component({
+  imports: [InfoPanelComponent, InfoPanelCellDirective],
+  template: `
+    <kawai-info-panel [items]="items" (linkClicked)="picked = $event.value">
+      <ng-template kawaiInfoPanelCell="status" let-value let-row="row" let-section="section">
+        <b class="status">{{ value }} {{ row.header }} {{ section }}</b>
+      </ng-template>
+    </kawai-info-panel>
+  `,
+})
+class TableHostComponent {
+  readonly items = TABLE;
+  picked: Planet | null | undefined;
+}
+
+describe('InfoPanelComponent tables and links', () => {
+  let fixture: ComponentFixture<TableHostComponent>;
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+  function cells(selector: string): HTMLElement[] {
+    return Array.from(root().querySelectorAll<HTMLElement>(selector));
+  }
+  function nth(selector: string, index: number): HTMLElement {
+    const element = cells(selector).at(index);
+    if (!element) throw new Error(`${selector} #${index} not rendered`);
+    return element;
+  }
+
+  beforeEach(async () => {
+    // jsdom has no layout: every table body cell counts as clipped.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.tagName === 'TD' ? 200 : 0;
+    });
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fixture = TestBed.createComponent(TableHostComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('aligns each column as set, start by default, header to footer', () => {
+    const align = (selector: string): string[] =>
+      cells(selector).map((cell) => cell.style.textAlign);
+    expect(align('thead th')).toEqual(['start', 'end', 'start', 'center', 'start']);
+    expect(align('tbody tr > *')).toEqual(['start', 'end', 'start', 'center', 'start']);
+    expect(align('tfoot tr > *')).toEqual(['start', 'end', 'start', 'center', 'start']);
+  });
+
+  it('shows numbers as text, in cells and field values', () => {
+    expect(nth('tbody td', 0).textContent.trim()).toBe('2');
+    expect(nth('dd', 0).textContent.trim()).toBe('2');
+  });
+
+  it("renders a column's cells with its template and context, without a tooltip tab stop", () => {
+    const status = nth('tbody td', 1);
+    expect(status.querySelector('.status')?.textContent.trim()).toBe('ok Mars body');
+    expect(nth('tfoot td', 1).querySelector('.status')?.textContent.trim()).toBe('ok Total footer');
+    expect(nth('tbody td', 0).getAttribute('tabindex')).toBe('0'); // a clipped text cell
+    expect(status.hasAttribute('tabindex')).toBe(false); // the template's content is the app's
+  });
+
+  it('warns about a template name nothing provides, and shows the text', () => {
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`missing`'));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('``'));
+    expect(nth('tbody td', 2).textContent.trim()).toBe('dusty');
+    expect(nth('tbody td', 3).textContent.trim()).toBe('red');
+  });
+
+  it("emits links with the app's own value type", () => {
+    nth('dd.links button', 0).click();
+    expect(fixture.componentInstance.picked).toEqual({ id: 4 });
+    nth('dd.links button', 1).click();
+    expect(fixture.componentInstance.picked).toBeNull();
+  });
+
+  it('has no axe violations', async () => {
+    await expectNoAxeViolations(root());
   });
 });
