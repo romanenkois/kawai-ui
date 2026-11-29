@@ -133,7 +133,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
     var(--kawai-sys-color-on-success)
   );
   --_kawai-button-background: var(
-    --kawai-comp-button-background-success,
+    --kawai-comp-button-primary-background-success,
     var(--kawai-sys-color-success)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
@@ -145,7 +145,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
     var(--kawai-sys-color-on-danger)
   );
   --_kawai-button-background: var(
-    --kawai-comp-button-background-error,
+    --kawai-comp-button-primary-background-error,
     var(--kawai-sys-color-danger)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
@@ -161,7 +161,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-primary.kawai-button-disabled) {
   --_kawai-button-background: var(
-    --kawai-comp-button-background-disabled,
+    --kawai-comp-button-primary-background-disabled,
     var(--kawai-sys-color-surface-hover)
   );
 }
@@ -241,7 +241,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-primary) .button:disabled {
   --_kawai-button-background: var(
-    --kawai-comp-button-background-disabled,
+    --kawai-comp-button-primary-background-disabled,
     var(--kawai-sys-color-surface-hover)
   );
   --_kawai-button-border-color: var(--_kawai-button-background);
