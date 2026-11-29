@@ -21,6 +21,8 @@ Each component lives in `src/lib/ui/components/<name>/`, each directive in `src/
 | `<name>.controller.ts`          | Internal behaviour class that more than one directive uses (`tooltip.controller.ts`). Not in the barrel    |
 | `index.ts`                      | The folder's barrel: `export *` of every public file in it (never the spec). Required in every folder      |
 
+A component with no configuration input (the spinner: one content input, `label`) has no model, constant or `KawaiDefaultsConfig` key: there is nothing for the defaults chain to resolve.
+
 The parent barrel (`components/index.ts`, `directives/index.ts`) only re-exports the folders (`export * from './accordion';`), never individual files. A new public file goes in the folder's own `index.ts`.
 
 Types and constants several components share, with no directive or component of their own, go in `src/lib/ui/shared/<name>/` with the same model/constant split (e.g. `shared/heading/`). Something shared that renders or behaves is a directive in `directives/<name>/` instead, as the label is.
@@ -34,6 +36,7 @@ A directive that needs another directive's behaviour on its own host doesn't use
 - Keep each component small and focused on one responsibility.
 - Standalone components (the default; never write `standalone: true`). Don't set `changeDetection: OnPush` either, it's the default in v22.
 - Selectors: components `kawai-<kebab-case>`, directives `kawai<CamelCase>` (lint enforces the prefix). A directive's main input is aliased with the directive name (`kawaiTooltip`, `kawaiLabel`).
+  - A component may also take an attribute selector on a native element when the app must keep that element, as a link keeps `routerLink` and `href`: `selector: 'kawai-button, a[kawai-button]'`. It stays one class; the template branches on the host (`host.nativeElement.localName`), and inputs that don't apply there warn in dev mode. Lint accepts the list as long as one selector in it is an element.
 - `input()`, `output()`, `model()` instead of decorators; `computed()` for derived state, `linkedSignal()` for state derived from several sources that must stay in sync. Host bindings and listeners go in the decorator's `host` object, never `@HostBinding` / `@HostListener`.
 - `inject()`, never constructor injection.
 - Templates in `<name>.component.html` (an inline template is fine for a very small component), styles always in `<name>.component.scss`; paths relative to the component file.
@@ -48,13 +51,18 @@ Types follow the TypeScript section of `project-rules.md` (explicit type argumen
 
 Sort every input into one of these before writing it:
 
-| Kind              | Examples                                   | How                                                                                      |
-| ----------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| **State**         | `expanded`, `value`                        | Plain required input, paired with an event output. Never a default                       |
-| **Content**       | `heading.text`, `label.text`, `items`      | Instance-only. Never a default (an app-wide default heading makes no sense)              |
-| **Data limits**   | stepper `min`, `max`                       | Plain required inputs. Not defaults: a wrong app-wide `max` would silently cap values    |
-| **Configuration** | `indicator`, `layout`, `overflow`, `label` | Goes through the defaults chain (section 5). Options input when it's a group (section 4) |
-| **Styling**       | sizes, colors, spacing, motion             | Never an input. CSS tokens (section 7)                                                   |
+| Kind              | Examples                                    | How                                                                                      |
+| ----------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **State**         | `expanded`, `value`                         | Plain required input, paired with an event output. Never a default                       |
+| **Content**       | `heading.text`, `label.text`, `items`       | Instance-only. Never a default (an app-wide default heading makes no sense)              |
+| **Data limits**   | stepper `min`, `max`                        | Plain required inputs. Not defaults: a wrong app-wide `max` would silently cap values    |
+| **Configuration** | `indicator`, `layout`, `overflow`, `label`  | Goes through the defaults chain (section 5). Options input when it's a group (section 4) |
+| **Native**        | `type`, `aria-expanded`, `aria-describedby` | Passed to the inner native element, never defaults (below)                               |
+| **Styling**       | sizes, colors, spacing, motion              | Never an input. CSS tokens (section 7)                                                   |
+
+**Native** inputs are the inner element's own attributes, which the app needs on a component that wraps a native control (the button's `type` and ARIA). Alias each with its attribute name (`input<string | undefined>(undefined, { alias: 'aria-controls' })`), so `aria-controls="menu"` and `[aria-controls]` both work. A static attribute also stays on the host, where it means nothing and can fail axe, so the host binds each of them to `null` (`'[attr.aria-controls]': 'null'`); on a host that is itself the native element (`<a kawai-button>`) the same binding writes the value back instead.
+
+**Styling exceptions:** the button's `size` and `width` are configuration inputs although they style. `size` names a set of values (`button.sizes`) that only become fallbacks of the comp tokens, through private `--_kawai-<component>-*` properties set on the host (section 7), so a token still wins. `width` (`'content' | 'full' | <CSS width>`) has no token, so the input always wins. Add another only when apps would otherwise write the same CSS for every instance.
 
 ## 4. Options inputs
 
@@ -111,13 +119,15 @@ interface KawaiLabelOptions {
 
 ### Text truncation
 
-All text and labels (headings, field labels, values, option labels, button text) stay on **one line** by default, cut off with an ellipsis, with the full text in a tooltip that only opens while the text is cut off. Exceptions: free-form content (bodies, descriptions), and places where an option (`truncate: false`) turns it off.
+All text and labels (headings, field labels, values, option labels) stay on **one line** by default, cut off with an ellipsis, with the full text in a tooltip that only opens while the text is cut off. Exceptions: free-form content (bodies, descriptions), the button's projected content (it wraps; an app that wants one line adds its own CSS and tooltip), and places where an option (`truncate: false`) turns it off.
 
 A component's label or heading gets all of this from `kawaiLabel` (above); don't add truncation CSS or a `kawaiTooltip` for it. Any other text (values, option labels, table cells) does it by hand: the component's own `overflow: hidden; text-overflow: ellipsis; white-space: nowrap` plus `[kawaiTooltip]="{ text, onlyWhenTruncated: true }"`.
 
 The tooltip's host must be the element that clips (`overflow: hidden; text-overflow: ellipsis`), and the mouse must be able to reach it: an overlay on top (like a transparent radio input) blocks hover, so give the overlay `pointer-events: none`.
 
-The keyboard must reach it too, and the tooltip (from `kawaiTooltip` or `kawaiLabel`) finds how by itself: a host inside a `button` or link, or that is (or is inside) the `<label>` of a control, opens while that control has keyboard focus; any other host becomes a tab stop (`tabindex="0"`) while its text is clipped. So put the clipped text inside its control or `<label>` where there is one.
+The keyboard must reach it too, and the tooltip (from `kawaiTooltip` or `kawaiLabel`) finds how by itself: a host inside a `button` or link, that is (or is inside) the `<label>` of a control, or that names an element through that element's `aria-labelledby`, opens while that control (or something inside it, such as a radio) has keyboard focus; any other host becomes a tab stop (`tabindex="0"`) while its text is clipped. So put the clipped text inside its control or `<label>`, or name the control with it through `aria-labelledby`.
+
+A tooltip that isn't truncation-only is also the description (`aria-describedby`) of the element a screen reader is on: the focused element when focus is on or inside the host or its control, otherwise the host. So `kawaiTooltip` on a component host (`<kawai-button>`) describes its inner native control.
 
 **Why:** compact, predictable layouts that never break on long text, without hiding information.
 
@@ -144,19 +154,23 @@ Every configuration input resolves through one chain, nearest first:
 - Marker directives on `ng-template`, selector `ng-template[kawai<Component><Slot>]` (`kawaiAccordionHeading`, `kawaiAccordionBody`), in `<name>-templates.directive.ts`.
 - Each exposes `readonly template = inject<TemplateRef<Context>>(TemplateRef)` and a typed `static ngTemplateContextGuard(_dir, _context): _context is Context`.
 - The context passes the main state as `$implicit` (and by name), so templates can write `let-expanded`.
+- A template for one state (the button's `kawaiButtonLoading`, `kawaiButtonSuccess`, `kawaiButtonError`) is rendered only while that state is on, and removed afterwards.
 - A template replaces content but not accessibility: if it can lack text, keep a text input that becomes the `aria-label`, and warn in dev mode when the accessible name ends up empty.
 
 ## 7. Styling
 
 - Read only `--kawai-*` tokens. Never hard-code colors, spacing, radii, font sizes, weights, shadows, z-indexes or durations.
 - Every themable property gets a **comp token** with a sys fallback: `var(--kawai-comp-<component>[-<part>]-<property>[-<state>], var(--kawai-sys-…))`. Comp tokens are never declared in `kawai-theme.css`.
-  - Property names: `color`, `background`, `border-color`, `border-width`, `radius`, `padding`, `gap`, `size`, `min-size`, `width`, `font-size`, `font-weight`, `shadow`, `focus-ring-color`, `motion-duration`, `motion-easing`. States: `hover`, `checked`, `disabled`.
+  - Property names: `color`, `background`, `border-color`, `border-width`, `radius`, `padding`, `gap`, `size`, `min-size`, `width`, `font-size`, `font-weight`, `shadow`, `focus-ring-color`, `motion-duration`, `motion-easing`. States: `hover`, `checked`, `disabled`, `success`, `error`. A variant is a part: `--kawai-comp-button-primary-color-success` is the text color of the primary button in its success state.
   - Padding gets three tokens, the shorthand winning when set: `padding: var(--…-padding, var(--…-padding-y, <y>) var(--…-padding-x, <x>))`. One-axis padding exposes only that axis.
 - Add every new token to `src/lib/theme/tokens.ts` (`check:theme` fails otherwise). It then shows in the Storybook token gallery automatically.
 - `font-family: var(--kawai-sys-font-family)` on the host: deliberately undeclared, so components inherit the app font.
 - Logical properties (`inline-size`, `margin-inline-start`, `border-start-start-radius`) so layouts work right to left.
 - Transitions use comp `motion-*` tokens falling back to `--kawai-sys-motion-duration-*` / `-easing-*`, and are off under `@media (prefers-reduced-motion: reduce)`.
-- Use host classes for variants (`[class.separated]` in `host`), never inline styles for things apps may want to override. `[style.text-align]` for a value that is itself an option is fine.
+- Use host classes for variants (`[class.separated]` in `host`), never inline styles for things apps may want to override. `[style.text-align]` for a value that is itself an option is fine. Prefix the classes (`kawai-button-primary`) when the host can be the app's own element with its own classes.
+- **Private properties** (`--_kawai-<component>-*`) are internal custom properties, not tokens: `check:theme` ignores the `--_` prefix and they never go in `tokens.ts`. Two uses:
+  - Values a configuration input sets (`size`, `width`), bound inline on the host (`'[style.--_kawai-button-radius]': 'sizeOptions().radius'`); a comp token falls back to them where it should still win: `var(--kawai-comp-button-radius, var(--_kawai-button-radius))`.
+  - State colors: variant, status and disabled rules only set private properties on the host (`--_kawai-button-color`, `-background`, `-border-color` and their `-hover` versions), and one rule on the styled element reads them. State rules then never fight hover over specificity, and their order in the file says which state wins (disabled last).
 - A directive has no stylesheet. Styling it must apply to its host, on app elements too, is a `kawai-<name>-<state>` class it toggles, with an unlayered rule in `kawai-theme.css` (`.kawai-label-truncate`). A component still styles the same element through its own class (`.label`) for color, width and layout.
 - Elements rendered outside the host (in `<body>`) are styled by an unlayered rule in `kawai-theme.css`, and copy the nearest `kawai-theme` attribute so they match the themed subtree. Open them as a popover (`popover="manual"`) so they sit in the top layer; no z-index tokens.
 
@@ -190,6 +204,8 @@ A component with a label or heading also covers the shared key: the component's 
 
 jsdom has no layout, so nothing is ever clipped there. Specs that need clipped text mock `scrollWidth` from a `data-scroll-width` attribute (see the tooltip and label directive specs).
 
+jsdom also doesn't resolve `var()` or lay anything out, so a spec checks the classes and private properties a component sets, and what only CSS decides (widths, layout, a token beating a size) is a row in `scripts/test-styles.mjs`: a story, the elements to measure, and the expected result. Give the measured elements ids in the story.
+
 Query through `fixture.nativeElement`, throw a clear error instead of `!` when an element is missing (lint forbids `!`).
 
 ## 10. Stories (`stories/<components|directives>/<name>.stories.ts`)
@@ -213,7 +229,7 @@ Query through `fixture.nativeElement`, throw a clear error instead of `!` when a
    - `src/lib/theme/tokens.ts`: every new token
 8. Spec (section 9) and stories (section 10).
 9. Playground (`projects/playground`): a page in `src/app/pages/<name>-page.ts` with one working demo, a route in `app.routes.ts`, a nav link in `app.ts`. Import from `'kawai-ui'` only.
-10. Run: `npm run lint`, `npm test`, `npm run check:theme`, `ng build kawai-ui`, `npm run build:playground`, `npm run build-storybook`, `npm run test:a11y`.
+10. Run: `npm run lint`, `npm test`, `npm run check:theme`, `ng build kawai-ui`, `npm run build:playground`, `npm run build-storybook`, `npm run test:a11y`, `npm run test:styles`.
 11. If there is a plan, set its status to `implemented`, with every difference from it written back as a decision.
 
 A public directive follows the same steps with `directives/` paths, minus the template and stylesheet (see section 7 for its styles).
