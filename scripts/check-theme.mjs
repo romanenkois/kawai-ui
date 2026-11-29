@@ -56,7 +56,7 @@ const contrast = (a, b) => {
 const backgrounds = ['surface', 'surface-hover', 'surface-raised'];
 const pairs = [
   // Text: 4.5:1 (WCAG 1.4.3).
-  ...['text', 'text-muted', 'primary', 'primary-hover', 'secondary', 'success', 'danger'].flatMap(
+  ...['text', 'text-muted', 'primary', 'primary-hover', 'secondary', 'success', 'danger', 'danger-hover'].flatMap(
     (fg) => backgrounds.map((bg) => [fg, bg, 4.5]),
   ),
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
@@ -64,6 +64,7 @@ const pairs = [
   ['on-primary', 'primary-hover', 4.5],
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
+  ['on-danger', 'danger-hover', 4.5],
   // Control borders and focus rings: 3:1 (WCAG 1.4.11).
   ['border', 'surface', 3],
   ['border', 'surface-hover', 3],

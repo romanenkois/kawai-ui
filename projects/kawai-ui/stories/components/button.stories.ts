@@ -19,6 +19,7 @@ import {
   type ButtonStatus,
   type ButtonStatusLabels,
   type ButtonType,
+  type ButtonTone,
   type ButtonVariant,
   type ButtonWidth,
   type KawaiDeepPartial,
@@ -38,6 +39,7 @@ import {
 interface Args extends LabelArgs {
   buttonText: string;
   variant: ButtonVariant;
+  tone: ButtonTone;
   size: string;
   width: ButtonWidth;
   disabled: boolean;
@@ -74,6 +76,7 @@ const meta: Meta<Args> = {
     labelText: '',
     buttonText: 'Save',
     variant: 'secondary',
+    tone: 'neutral',
     size: 'md',
     width: 'content',
     disabled: false,
@@ -96,6 +99,11 @@ const meta: Meta<Args> = {
       description: '`variant`: emphasis by role. At most one `primary` per view.',
       control: 'inline-radio',
       options: ['primary', 'secondary', 'tertiary'],
+    },
+    tone: {
+      description: '`tone`: `danger` for a destructive action, in any variant. Per instance only.',
+      control: 'inline-radio',
+      options: ['neutral', 'danger'],
     },
     size: {
       description: '`size`: a name from `button.sizes`. Built in: `sm`, `md`, `lg`.',
@@ -143,6 +151,7 @@ const meta: Meta<Args> = {
         [style.--kawai-comp-button-label-width]="labelWidth || null"
         [label]="label"
         [variant]="variant"
+        [tone]="tone"
         [size]="size"
         [width]="width"
         [disabled]="disabled"
@@ -183,8 +192,28 @@ export const Variants: Story = {
 };
 
 /**
+ * `tone="danger"` for destructive actions, in each variant: filled for the main one ("Delete
+ * account"), outlined or text only for quieter ones. Status and disabled still win.
+ */
+export const Danger: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
+        <kawai-button id="danger-primary" variant="primary" tone="danger" (clicked)="clicked()">Delete account</kawai-button>
+        <kawai-button id="danger-secondary" tone="danger" (clicked)="clicked()">Remove</kawai-button>
+        <kawai-button id="danger-tertiary" variant="tertiary" tone="danger" (clicked)="clicked()">Discard</kawai-button>
+        <a kawai-button tone="danger" href="#leave">Leave team</a>
+        <kawai-button variant="primary" tone="danger" disabled>Delete account</kawai-button>
+        <kawai-button variant="primary" tone="danger" status="success">Deleted</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
+ * usual. `variant`, `tone`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
  * doesn't navigate.
  */
 export const Links: Story = {

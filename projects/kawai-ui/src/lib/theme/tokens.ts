@@ -29,6 +29,7 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-success',
   '--kawai-ref-light-on-success',
   '--kawai-ref-light-danger',
+  '--kawai-ref-light-danger-hover',
   '--kawai-ref-light-on-danger',
   '--kawai-ref-dark-surface',
   '--kawai-ref-dark-surface-hover',
@@ -44,6 +45,7 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-success',
   '--kawai-ref-dark-on-success',
   '--kawai-ref-dark-danger',
+  '--kawai-ref-dark-danger-hover',
   '--kawai-ref-dark-on-danger',
 ] as const;
 
@@ -66,6 +68,8 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-on-success',
   /** Error and destructive text and marks on a surface, and the fill of a filled error state. */
   '--kawai-sys-color-danger',
+  /** Hover of `danger`: text, and the fill of a filled danger button. */
+  '--kawai-sys-color-danger-hover',
   /** Text and marks on a filled `danger` background. */
   '--kawai-sys-color-on-danger',
   '--kawai-sys-shadow-raised',
@@ -143,6 +147,11 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-button-tertiary-color',
   '--kawai-comp-button-tertiary-color-hover',
   '--kawai-comp-button-tertiary-background-hover',
+  '--kawai-comp-button-danger-color',
+  '--kawai-comp-button-danger-color-hover',
+  '--kawai-comp-button-danger-background',
+  '--kawai-comp-button-danger-background-hover',
+  '--kawai-comp-button-danger-border-color',
   '--kawai-comp-button-color-disabled',
   '--kawai-comp-button-primary-background-disabled',
   '--kawai-comp-button-color-success',

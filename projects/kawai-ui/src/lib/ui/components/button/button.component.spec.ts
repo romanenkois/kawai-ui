@@ -78,6 +78,7 @@ import { ButtonStatus, ButtonWidth } from './button.model';
     </form>
     <span id="menu">Menu</span>
     <span id="error-message">Saving failed.</span>
+    <kawai-button id="danger" tone="danger">Delete</kawai-button>
     <kawai-button id="full" width="full">Wide</kawai-button>
     <kawai-button id="fixed" [width]="width()">Fixed</kawai-button>
     <kawai-button id="icon" aria-label="Close dialog">×</kawai-button>
@@ -155,6 +156,12 @@ describe('ButtonComponent', () => {
     it('takes the variant from the app level, and lets the instance win', () => {
       expect(host('plain').classList).toContain('kawai-button-primary'); // app level
       expect(host('own').classList).toContain('kawai-button-tertiary'); // instance
+    });
+
+    it('adds the danger tone on top of the variant, neutral by default', () => {
+      expect(host('danger').classList).toContain('kawai-button-danger');
+      expect(host('danger').classList).toContain('kawai-button-primary'); // app-level variant
+      expect(host('plain').classList).not.toContain('kawai-button-danger');
     });
 
     it('uses secondary once no level sets a variant, live', async () => {

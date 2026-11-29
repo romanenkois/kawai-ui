@@ -109,6 +109,40 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 /*
+ * The danger tone, for destructive actions: the danger color in place of the primary color in
+ * each variant. One token set for every variant: `danger-color` is the text (and, outlined, the
+ * border) on a surface; `danger-background` is the filled one's fill, with the primary's own
+ * text color on it. Status and disabled rules below win over it.
+ */
+:host(.kawai-button-primary.kawai-button-danger:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(--kawai-comp-button-primary-color, var(--kawai-sys-color-on-danger));
+  --_kawai-button-background: var(
+    --kawai-comp-button-danger-background,
+    var(--kawai-sys-color-danger)
+  );
+  --_kawai-button-background-hover: var(
+    --kawai-comp-button-danger-background-hover,
+    var(--kawai-sys-color-danger-hover)
+  );
+}
+
+:host(.kawai-button-secondary.kawai-button-danger:not(.kawai-button-disabled)),
+:host(.kawai-button-tertiary.kawai-button-danger:not(.kawai-button-disabled)) {
+  --_kawai-button-color: var(--kawai-comp-button-danger-color, var(--kawai-sys-color-danger));
+  --_kawai-button-color-hover: var(
+    --kawai-comp-button-danger-color-hover,
+    var(--kawai-sys-color-danger-hover)
+  );
+}
+
+:host(.kawai-button-secondary.kawai-button-danger:not(.kawai-button-disabled)) {
+  --_kawai-button-border-color: var(
+    --kawai-comp-button-danger-border-color,
+    var(--_kawai-button-color)
+  );
+}
+
+/*
  * Success and error: the status color for text and mark; the outlined variant recolors its
  * border too, and the filled one fills with it. Disabled wins over both.
  */

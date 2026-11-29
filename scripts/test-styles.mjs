@@ -119,6 +119,26 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-button--danger',
+    name: 'Button: the danger tone fills, outlines or colors the text with one danger color',
+    elements: {
+      primary: '#danger-primary button',
+      secondary: '#danger-secondary button',
+      tertiary: '#danger-tertiary button',
+    },
+    verify: ({ primary, secondary, tertiary }) => {
+      const danger = primary.background;
+      return (
+        (secondary.color === danger &&
+          secondary.borderColor === danger &&
+          tertiary.color === danger &&
+          primary.color !== danger) ||
+        `primary ${primary.color} on ${danger}; secondary ${secondary.color}, border ` +
+          `${secondary.borderColor}; tertiary ${tertiary.color}`
+      );
+    },
+  },
+  {
     story: 'components-button--loading',
     name: 'Button: the built-in status content never changes the width',
     elements: { button: 'button', content: '.content', status: '.status' },

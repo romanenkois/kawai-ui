@@ -37,6 +37,7 @@ import {
   ButtonStatusLabels,
   ButtonStatusTemplateContext,
   ButtonType,
+  ButtonTone,
   ButtonVariant,
   ButtonWidth,
 } from './button.model';
@@ -92,9 +93,9 @@ const NATIVE_ATTRIBUTES = [
  * menu's trigger.
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a disabled link
- * keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and `type` don't. ARIA
- * the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
+ * usual. `variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
+ * disabled link keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and
+ * `type` don't. ARIA the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
  *
  * Configuration left out (`variant`, `size`, `width`, label options, `statusLabels`) comes from
  * `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Sizes are defined there too
@@ -109,6 +110,7 @@ const NATIVE_ATTRIBUTES = [
     '[class.kawai-button-primary]': "variantValue() === 'primary'",
     '[class.kawai-button-secondary]': "variantValue() === 'secondary'",
     '[class.kawai-button-tertiary]': "variantValue() === 'tertiary'",
+    '[class.kawai-button-danger]': "tone() === 'danger'",
     '[class.kawai-button-disabled]': 'disabled()',
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
     '[class.kawai-button-success]': "statusValue() === 'success'",
@@ -147,6 +149,11 @@ export class ButtonComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Emphasis: `primary`, `secondary` or `tertiary`. Default `secondary`. */
   readonly variant = input<ButtonVariant>();
+  /**
+   * `danger` for a destructive action, in any variant. Default `neutral`. Per instance only: no
+   * `provideKawaiDefaults()` key.
+   */
+  readonly tone = input<ButtonTone>('neutral');
   /** A size name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` or `lg` built in. */
   readonly size = input<string>();
   /**
@@ -366,7 +373,7 @@ export class ButtonComponent {
           if (!unused.length) return;
           console.warn(
             `kawai-button: ${unused.join(', ')} do nothing on <a kawai-button>; only ` +
-              '`variant`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
+              '`variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
           );
         });
       } else {
