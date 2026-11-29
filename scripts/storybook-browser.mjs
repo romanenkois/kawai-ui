@@ -31,7 +31,14 @@ export function readStories() {
 /** Serves the built Storybook on a free port. Resolves to its origin and a `close()`. */
 export async function serveStorybook() {
   const server = createServer((request, response) => {
-    const path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
+    let path;
+    try {
+      path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
+    } catch {
+      // A malformed escape (`%E0%A4%A`) would otherwise throw here and end the whole run.
+      response.writeHead(400).end();
+      return;
+    }
     const file = join(STORYBOOK, path === '/' ? 'index.html' : path);
     if (!file.startsWith(STORYBOOK) || !existsSync(file) || !statSync(file).isFile()) {
       response.writeHead(404).end();
