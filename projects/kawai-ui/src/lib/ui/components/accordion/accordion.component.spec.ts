@@ -143,3 +143,39 @@ describe('AccordionComponent defaults chain', () => {
     expect(plain.querySelector('.indicator svg')).not.toBeNull();
   });
 });
+
+/** The parent owns `expanded` through `[(expanded)]` and also listens to `toggled`. */
+@Component({
+  imports: [AccordionComponent, AccordionBodyDirective],
+  template: `
+    <kawai-accordion heading="Two-way" [(expanded)]="open" (toggled)="toggles = toggles + 1">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+})
+class TwoWayComponent {
+  readonly open = signal<boolean>(false);
+  toggles = 0;
+}
+
+describe('AccordionComponent events', () => {
+  it('emits the next expanded value, so [(expanded)] works, and still fires toggled', async () => {
+    const fixture = TestBed.createComponent(TwoWayComponent);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) throw new Error('header button not rendered');
+
+    button.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.open()).toBe(true);
+    expect(fixture.componentInstance.toggles).toBe(1);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    button.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.open()).toBe(false);
+    expect(fixture.componentInstance.toggles).toBe(2);
+  });
+});

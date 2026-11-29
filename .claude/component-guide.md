@@ -44,7 +44,7 @@ A directive that needs another directive's behaviour on its own host doesn't use
 - Templates stay simple, with logic in `computed()`s. Native control flow (`@if`, `@for`, `@switch`), `class` / `style` bindings (no `ngClass` / `ngStyle`), import only the directives and pipes used (never `CommonModule`), the `async` pipe for observables. Templates can't use globals such as `new Date()`.
 - Generated element ids are `kawai-<component>-<n>-<part>`, from a module-level counter (`let nextId = 0`), so they're unique and never clash with app ids.
 - Every public class gets a JSDoc comment: what it does, who owns its state, and where its defaults come from. Storybook autodocs shows it.
-- Components are **stateless**: the parent owns the state (`expanded`, `value`) and reacts to events (`toggled`, `valueChange`). (Whether to move to `model()` two-way binding is still undecided; don't change it unasked.)
+- Components are **stateless**: the parent owns the state (`expanded`, `value`) and reacts to events named `<state>Change` (`expandedChange`, `valueChange`), which emit the next value, so `[(expanded)]` and `[(value)]` work. (Whether to move to `model()` two-way binding is still undecided; don't change it unasked.)
 
 Types follow the TypeScript section of `project-rules.md` (explicit type arguments on every signal factory, explicit return types, no `any`); lint enforces it. In components that means `output<void>()`, `input<boolean, unknown>(false, { transform: booleanAttribute })`, `contentChild.required<AccordionBodyDirective>(AccordionBodyDirective)`.
 

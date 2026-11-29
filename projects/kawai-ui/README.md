@@ -33,7 +33,7 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
      selector: 'app-faq',
      imports: [AccordionComponent, AccordionBodyDirective],
      template: `
-       <kawai-accordion heading="Shipping" [expanded]="open()" (toggled)="open.set(!open())">
+       <kawai-accordion heading="Shipping" [(expanded)]="open">
          <ng-template kawaiAccordionBody>Orders ship within two days.</ng-template>
        </kawai-accordion>
      `,
@@ -44,7 +44,7 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
    ```
 
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
-their events (`toggled`, `valueChange`).
+their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
 
 ## Components and directives
 

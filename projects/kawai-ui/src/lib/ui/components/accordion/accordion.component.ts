@@ -38,8 +38,9 @@ import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
 let nextId = 0;
 
 /**
- * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the parent owns `expanded` and reacts
- * to `toggled`. The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
+ * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the
+ * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works) or
+ * `toggled`. The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
  * then stays so expanding and collapsing can animate its height (instant with reduced motion).
  *
  * The expanded body is a `region` landmark named by the header button, unless `region` is off
@@ -77,6 +78,7 @@ export class AccordionComponent {
   >();
   /** Body layout (`attached` or `separated`), or {@link AccordionLayoutOptions}. */
   readonly layout = input<AccordionBodyLayout | KawaiDeepPartial<AccordionLayoutOptions>>();
+  /** Whether the body is shown. Owned by the parent: bind `[(expanded)]`, or update it yourself. */
   readonly expanded = input.required<boolean>();
   /** What the body does with content wider than the accordion. Default `hidden`. */
   readonly overflow = input<AccordionOverflow>();
@@ -88,6 +90,9 @@ export class AccordionComponent {
   readonly region = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
+  /** The value `expanded` should take after a press of the header button. */
+  readonly expandedChange = output<boolean>();
+  /** The header button was pressed. Fires together with `expandedChange`. */
   readonly toggled = output<void>();
 
   protected readonly bodyTemplate =
@@ -184,5 +189,10 @@ export class AccordionComponent {
         );
       });
     }
+  }
+
+  protected toggle(): void {
+    this.expandedChange.emit(!this.expanded());
+    this.toggled.emit();
   }
 }

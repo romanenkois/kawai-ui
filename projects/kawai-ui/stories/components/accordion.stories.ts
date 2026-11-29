@@ -39,6 +39,7 @@ interface Args {
   overflow: AccordionOverflow;
   region: boolean;
   content: string;
+  expandedChange: (expanded: boolean) => void;
   toggled: () => void;
 }
 
@@ -86,7 +87,8 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
         [expanded]="expanded"
         [overflow]="overflow"
         [region]="region"
-        (toggled)="expanded = !expanded; toggled()"
+        (expandedChange)="expanded = $event; expandedChange($event)"
+        (toggled)="toggled()"
       >
         ${inner}
       </kawai-accordion>
@@ -118,6 +120,7 @@ const meta: Meta<Args> = {
     overflow: 'hidden',
     region: true,
     content: 'Body content. It expands and collapses with a height animation.',
+    expandedChange: fn(),
     toggled: fn(),
   },
   argTypes: {
@@ -258,7 +261,7 @@ export const WithAppDefaults: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <kawai-accordion heading="From app defaults" [expanded]="expanded" (toggled)="expanded = !expanded">
+      <kawai-accordion heading="From app defaults" [(expanded)]="expanded">
         ${BODY}
       </kawai-accordion>
       <div style="block-size: 0.5rem"></div>
