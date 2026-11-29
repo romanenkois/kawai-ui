@@ -189,6 +189,13 @@
   box-shadow: var(--kawai-comp-tooltip-shadow, var(--kawai-sys-shadow-raised));
 }
 
+/* Forced colors drop the shadow, so the tooltip needs an edge of its own. */
+@media (forced-colors: active) {
+  .kawai-tooltip {
+    border: var(--kawai-sys-border-width) solid CanvasText;
+  }
+}
+
 /*
  * Clipped text that `kawaiTooltip` made a tab stop so keyboard users can read it in full. The
  * ring is drawn inside the element, so a clipping ancestor can't cut it off.

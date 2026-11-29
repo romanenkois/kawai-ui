@@ -24,8 +24,9 @@ import { TooltipOptions } from './tooltip.model';
  * are on: the focused element when focus is in or on the host or its control, otherwise the
  * host. Truncation-only tooltips repeat visible text, so they aren't linked.
  *
- * The tooltip is appended to <body> and opened as a popover, so it sits in the top layer above
- * everything else. It copies the host's nearest `kawai-theme` value to match the themed
+ * The tooltip opens on its preferred side (`position`), and on the opposite one when that side
+ * lacks room or would cover the control the host labels. It is appended to <body> and opened as
+ * a popover, so it sits in the top layer above everything else. It copies the host's nearest `kawai-theme` value to match the themed
  * subtree it came from.
  */
 @Directive({

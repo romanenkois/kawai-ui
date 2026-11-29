@@ -209,6 +209,37 @@ describe('TooltipDirective', () => {
     expect(tooltip()).toBeNull();
   });
 
+  it('flips to the other side rather than cover the control its host names', () => {
+    // jsdom has no layout: a 1000px viewport, the group above its label, a 100 × 20 tooltip.
+    const rects: Record<string, [left: number, top: number, width: number, height: number]> = {
+      'group-label': [50, 100, 100, 20],
+      group: [50, 60, 200, 35],
+      clipped: [50, 300, 100, 20],
+    };
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ): DOMRect {
+      const [left, top, width, height] = this.classList.contains('kawai-tooltip')
+        ? [0, 0, 100, 20]
+        : (rects[this.id] ?? [0, 0, 0, 0]);
+      return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+    });
+    for (const size of ['clientWidth', 'clientHeight'] as const) {
+      vi.spyOn(Element.prototype, size, 'get').mockImplementation(function (this: Element): number {
+        return this === document.documentElement ? 1000 : 0;
+      });
+    }
+
+    // Preferred top (app level) would cover the group, so it opens below the label.
+    keyboardFocus(element('radio-a'));
+    expect(openTooltip().style.top).toBe('126px');
+    element('radio-a').blur();
+
+    // With no control to avoid, the preferred side stays.
+    keyboardFocus(element('clipped'));
+    expect(openTooltip().style.top).toBe('274px');
+  });
+
   it('makes static text a tab stop only while it is clipped', () => {
     expect(element('clipped').getAttribute('tabindex')).toBe('0');
     expect(element('fits').hasAttribute('tabindex')).toBe(false);

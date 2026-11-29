@@ -283,12 +283,19 @@ export class TooltipController {
     }
   }
 
-  /** Puts the tooltip on the preferred side, flips it if that side lacks room, clamps to the viewport. */
+  /**
+   * Puts the tooltip on the preferred side, or on the opposite one when the preferred side lacks
+   * room or would cover the control that owns the host (the button a label names, the input of a
+   * `<label for>`), then clamps it to the viewport. A control the host sits inside (a heading in
+   * its button) is no obstacle: any side touches it.
+   */
   private place(host: HTMLElement, tooltip: HTMLElement, preferred: TooltipPosition): void {
     const anchor = host.getBoundingClientRect();
     const { width, height } = tooltip.getBoundingClientRect();
     const viewWidth = this.document.documentElement.clientWidth;
     const viewHeight = this.document.documentElement.clientHeight;
+    const obstacle =
+      this.control && !this.control.contains(host) ? this.control.getBoundingClientRect() : null;
 
     const coordinates = (side: TooltipPosition): { x: number; y: number } => {
       switch (side) {
@@ -307,12 +314,15 @@ export class TooltipController {
       y >= GAP_PX &&
       x + width <= viewWidth - GAP_PX &&
       y + height <= viewHeight - GAP_PX;
+    const clear = ({ x, y }: { x: number; y: number }): boolean =>
+      !obstacle ||
+      x >= obstacle.right ||
+      x + width <= obstacle.left ||
+      y >= obstacle.bottom ||
+      y + height <= obstacle.top;
 
-    let point = coordinates(preferred);
-    if (!fits(point)) {
-      const flipped = coordinates(OPPOSITE[preferred]);
-      if (fits(flipped)) point = flipped;
-    }
+    const sides = [coordinates(preferred), coordinates(OPPOSITE[preferred])];
+    const point = sides.find((side) => fits(side) && clear(side)) ?? sides.find(fits) ?? sides[0];
     const x = clamp(point.x, GAP_PX, viewWidth - width - GAP_PX);
     const y = clamp(point.y, GAP_PX, viewHeight - height - GAP_PX);
     tooltip.style.left = `${x}px`;
