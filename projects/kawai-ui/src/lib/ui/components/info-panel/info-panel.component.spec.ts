@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { InfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelComponent } from './info-panel.component';
 import { InfoItem } from './info-panel.model';
 
@@ -120,5 +121,123 @@ describe('InfoPanelComponent', () => {
 
   it('has no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+interface Planet {
+  id: number;
+}
+
+const TABLE: InfoItem<Planet | null>[] = [
+  {
+    type: 'table',
+    columns: [
+      'Planet',
+      { label: 'Moons', align: 'end' },
+      { label: 'Status', template: 'status' },
+      { label: 'Note', align: 'center', template: 'missing' },
+    ],
+    rows: [{ header: 'Mars', cells: [2, 'ok', 'dusty'] }],
+    footer: { header: 'Total', cells: [2, 'ok', ''] },
+  },
+  {
+    type: 'fields',
+    fields: [
+      {
+        label: 'Go to',
+        links: [
+          { text: 'Mars', value: { id: 4 } },
+          { text: 'Clear', value: null },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * Typed link values: `picked` only compiles if `linkClicked` emits `InfoLink<Planet | null>`,
+ * inferred from `items`.
+ */
+@Component({
+  imports: [InfoPanelComponent, InfoPanelCellDirective],
+  template: `
+    <kawai-info-panel [items]="items" (linkClicked)="picked = $event.value">
+      <ng-template kawaiInfoPanelCell="status" let-value let-row="row" let-section="section">
+        <b class="status">{{ value }} {{ row.header }} {{ section }}</b>
+      </ng-template>
+    </kawai-info-panel>
+  `,
+})
+class TableHostComponent {
+  readonly items = TABLE;
+  picked: Planet | null | undefined;
+}
+
+describe('InfoPanelComponent tables and links', () => {
+  let fixture: ComponentFixture<TableHostComponent>;
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+  function cells(selector: string): HTMLElement[] {
+    return Array.from(root().querySelectorAll<HTMLElement>(selector));
+  }
+  function nth(selector: string, index: number): HTMLElement {
+    const element = cells(selector).at(index);
+    if (!element) throw new Error(`${selector} #${index} not rendered`);
+    return element;
+  }
+
+  beforeEach(async () => {
+    // jsdom has no layout: every table body cell counts as clipped.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.tagName === 'TD' ? 200 : 0;
+    });
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fixture = TestBed.createComponent(TableHostComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('aligns each column as set, start by default, header to footer', () => {
+    const align = (selector: string): string[] =>
+      cells(selector).map((cell) => cell.style.textAlign);
+    expect(align('thead th')).toEqual(['start', 'end', 'start', 'center']);
+    expect(align('tbody tr > *')).toEqual(['start', 'end', 'start', 'center']);
+    expect(align('tfoot tr > *')).toEqual(['start', 'end', 'start', 'center']);
+  });
+
+  it('shows numbers as text', () => {
+    expect(nth('tbody td', 0).textContent.trim()).toBe('2');
+  });
+
+  it("renders a column's cells with its template and context, without a tooltip tab stop", () => {
+    const status = nth('tbody td', 1);
+    expect(status.querySelector('.status')?.textContent.trim()).toBe('ok Mars body');
+    expect(nth('tfoot td', 1).querySelector('.status')?.textContent.trim()).toBe('ok Total footer');
+    expect(nth('tbody td', 0).getAttribute('tabindex')).toBe('0'); // a clipped text cell
+    expect(status.hasAttribute('tabindex')).toBe(false); // the template's content is the app's
+  });
+
+  it('warns about a template name nothing provides, and shows the text', () => {
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`missing`'));
+    expect(nth('tbody td', 2).textContent.trim()).toBe('dusty');
+  });
+
+  it("emits links with the app's own value type", () => {
+    nth('dd.links button', 0).click();
+    expect(fixture.componentInstance.picked).toEqual({ id: 4 });
+    nth('dd.links button', 1).click();
+    expect(fixture.componentInstance.picked).toBeNull();
+  });
+
+  it('has no axe violations', async () => {
+    await expectNoAxeViolations(root());
   });
 });

@@ -20,7 +20,7 @@ import { InfoItem, InfoLink, InfoPanelComponent } from 'kawai-ui';
   `,
 })
 export class InfoPanelPage {
-  protected readonly items: InfoItem[] = [
+  protected readonly items: InfoItem<string>[] = [
     { type: 'title', text: 'Order #1042' },
     { type: 'simple-text', text: 'Placed yesterday, ships in 2 days.' },
     {
@@ -39,14 +39,14 @@ export class InfoPanelPage {
     },
     {
       type: 'table',
-      columns: ['Item', 'Qty', 'Price'],
+      columns: ['Item', { label: 'Qty', align: 'end' }, { label: 'Price', align: 'end' }],
       rows: [
-        { header: 'Notebook', cells: ['2', '12.00'] },
-        { header: 'Pen', cells: ['5', '7.50'] },
+        { header: 'Notebook', cells: [2, '12.00'] },
+        { header: 'Pen', cells: [5, '7.50'] },
       ],
-      footer: { header: 'Total', cells: ['7', '19.50'] },
+      footer: { header: 'Total', cells: [7, '19.50'] },
     },
     { type: 'button', link: { text: 'Open order', value: '1042' } },
   ];
-  protected readonly clicked = signal<InfoLink | null>(null);
+  protected readonly clicked = signal<InfoLink<string> | null>(null);
 }

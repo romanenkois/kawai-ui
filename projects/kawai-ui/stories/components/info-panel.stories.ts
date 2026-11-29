@@ -1,7 +1,12 @@
-import { componentWrapperDecorator, type Meta, type StoryObj } from '@storybook/angular';
+import {
+  componentWrapperDecorator,
+  moduleMetadata,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { InfoPanelComponent, type InfoItem } from '../../src/public-api';
+import { InfoPanelCellDirective, InfoPanelComponent, type InfoItem } from '../../src/public-api';
 
 const meta: Meta<InfoPanelComponent> = {
   title: 'Components/Info panel',
@@ -51,12 +56,12 @@ const ALL_ITEMS: InfoItem[] = [
   },
   {
     type: 'table',
-    columns: ['Item', 'Qty', 'Price'],
+    columns: ['Item', { label: 'Qty', align: 'end' }, { label: 'Price', align: 'end' }],
     rows: [
-      { header: 'Notebook', cells: ['2', '12.00'] },
-      { header: 'Pen', cells: ['5', '7.50'] },
+      { header: 'Notebook', cells: [2, '12.00'] },
+      { header: 'Pen', cells: [5, '7.50'] },
     ],
-    footer: { header: 'Total', cells: ['7', '19.50'] },
+    footer: { header: 'Total', cells: [7, '19.50'] },
   },
   { type: 'button', link: { text: 'Open order', value: '1042' } },
 ];
@@ -153,4 +158,44 @@ export const PanelLinksScroll: Story = {
       },
     ],
   },
+};
+
+/**
+ * Table columns: a plain string is a start-aligned column; `{ label, align, template }` sets the
+ * alignment (`end` for numbers) and names a projected `<ng-template kawaiInfoPanelCell>` that
+ * renders the column's cells. Cells are `string | number`. A templated cell gets no tooltip:
+ * here the status template shows a mark and the value as text.
+ */
+export const TableColumns: Story = {
+  decorators: [moduleMetadata({ imports: [InfoPanelCellDirective] })],
+  args: {
+    items: [
+      {
+        type: 'table',
+        columns: [
+          'Planet',
+          { label: 'Moons', align: 'end' },
+          { label: 'Status', align: 'center', template: 'status' },
+        ],
+        rows: [
+          { header: 'Earth', cells: [1, 'habitable'] },
+          { header: 'Mars', cells: [2, 'surveyed'] },
+          { header: 'Jupiter', cells: [95, 'gas giant'] },
+        ],
+        footer: { header: 'Total', cells: [98, ''] },
+      },
+    ],
+  },
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-info-panel [items]="items" (linkClicked)="linkClicked($event)">
+        <ng-template kawaiInfoPanelCell="status" let-value>
+          @if (value) {
+            <span aria-hidden="true">{{ value === 'habitable' ? '●' : '○' }}</span> {{ value }}
+          }
+        </ng-template>
+      </kawai-info-panel>
+    `,
+  }),
 };

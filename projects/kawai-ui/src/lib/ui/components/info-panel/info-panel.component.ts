@@ -1,16 +1,39 @@
-import { Component, computed, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  TemplateRef,
+  computed,
+  contentChildren,
+  effect,
+  input,
+  isDevMode,
+  output,
+} from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import { InfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelTextDirective } from './info-panel-text.directive';
 import { KAWAI_INFO_PANEL_DEFAULTS } from './info-panel.constant';
-import { InfoItem, InfoLink, InfoPanelLinksOverflow } from './info-panel.model';
+import {
+  InfoItem,
+  InfoLink,
+  InfoPanelCellContext,
+  InfoPanelLinksOverflow,
+  InfoTableItem,
+} from './info-panel.model';
+import { InfoPanelTableView, missingCellTemplates, tableView } from './info-panel.util';
 
 /**
  * Renders a list of typed info items: titles, text, label/value fields, tables and buttons.
+ * Stateless: the parent owns `items` and reacts to `linkClicked`, which emits the clicked
+ * {@link InfoLink} with the app's own value type `T`, inferred from `items`.
+ *
+ * Table columns set their alignment, and can render their cells with a projected
+ * `<ng-template kawaiInfoPanelCell="name">` ({@link InfoTableColumn}).
  * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
  * text is also a tab stop, so the keyboard can open that tooltip, unless `truncatedTabStops` is
  * `false`.
@@ -22,12 +45,13 @@ import { InfoItem, InfoLink, InfoPanelLinksOverflow } from './info-panel.model';
  */
 @Component({
   selector: 'kawai-info-panel',
-  imports: [TooltipDirective, InfoPanelTextDirective],
+  imports: [NgTemplateOutlet, TooltipDirective, InfoPanelTextDirective],
   templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
 })
-export class InfoPanelComponent {
-  readonly items = input.required<InfoItem[]>();
+export class InfoPanelComponent<T = unknown> {
+  /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
+  readonly items = input.required<InfoItem<T>[]>();
   /** How link lists too wide for their field behave, unless the field sets its own. */
   readonly linksOverflow = input<InfoPanelLinksOverflow>();
   /**
@@ -44,7 +68,21 @@ export class InfoPanelComponent {
   readonly truncatedTabStops = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
-  readonly linkClicked = output<InfoLink>();
+  readonly linkClicked = output<InfoLink<T>>();
+
+  private readonly cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
+  private readonly templatesByName = computed<
+    ReadonlyMap<string, TemplateRef<InfoPanelCellContext>>
+  >(() => new Map(this.cellTemplates().map((cell) => [cell.name(), cell.template])));
+  /** Every table item, resolved for rendering: column alignment and cell templates. */
+  protected readonly tableViews = computed<ReadonlyMap<InfoTableItem, InfoPanelTableView>>(
+    () =>
+      new Map(
+        this.items().flatMap((item) =>
+          item.type === 'table' ? [[item, tableView(item, this.templatesByName())] as const] : [],
+        ),
+      ),
+  );
 
   private readonly defaultLevels = injectKawaiDefaults();
   /** The panel-level links overflow; a field's own `linksOverflow` still wins. */
@@ -72,4 +110,18 @@ export class InfoPanelComponent {
       KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
     ),
   );
+
+  constructor() {
+    if (isDevMode()) {
+      effect(() => {
+        const missing = missingCellTemplates(this.items(), new Set(this.templatesByName().keys()));
+        if (!missing.length) return;
+        console.warn(
+          `kawai-info-panel: no <ng-template kawaiInfoPanelCell> named ${missing
+            .map((name) => `\`${name}\``)
+            .join(', ')}; those columns show their text.`,
+        );
+      });
+    }
+  }
 }

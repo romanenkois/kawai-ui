@@ -156,6 +156,7 @@ Every configuration input resolves through one chain, nearest first:
 - Each exposes `readonly template = inject<TemplateRef<Context>>(TemplateRef)` and a typed `static ngTemplateContextGuard(_dir, _context): _context is Context`.
 - The context passes the main state as `$implicit` (and by name), so templates can write `let-expanded`.
 - A template for one state (the button's `kawaiButtonLoading`, `kawaiButtonSuccess`, `kawaiButtonError`) is rendered only while that state is on, and removed afterwards.
+- A template that data picks (an info panel table column's `template: 'status'`) is a marker with a name, `<ng-template kawaiInfoPanelCell="status">`, collected with `contentChildren()`. The data stays plain and serializable (no `TemplateRef` in it), and a name no marker has warns in dev mode and falls back to the text.
 - A template replaces content but not accessibility: if it can lack text, keep a text input that becomes the `aria-label`, and warn in dev mode when the accessible name ends up empty.
 
 ## 7. Styling
