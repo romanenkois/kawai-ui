@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
@@ -41,6 +42,9 @@ let nextId = 0;
  * to `toggled`. The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
  * then stays so expanding and collapsing can animate its height (instant with reduced motion).
  *
+ * The expanded body is a `region` landmark named by the header button, unless `region` is off
+ * (for pages with many accordions).
+ *
  * `heading`, `indicator` and `layout` take a shorthand or an options object; see
  * {@link AccordionHeadingOptions}, {@link AccordionIndicatorOptions} and
  * {@link AccordionLayoutOptions}. Bordered and attached by default. Configuration inputs left
@@ -51,8 +55,6 @@ let nextId = 0;
   selector: 'kawai-accordion',
   imports: [NgTemplateOutlet, LabelDirective],
   host: {
-    role: 'region',
-    '[attr.aria-labelledby]': 'headingId',
     '[class.expanded]': 'expanded()',
     '[class.bordered]': 'layoutOptions().border',
     '[class.separated]': "layoutOptions().body === 'separated'",
@@ -78,6 +80,14 @@ export class AccordionComponent {
   readonly expanded = input.required<boolean>();
   /** What the body does with content wider than the accordion. Default `hidden`. */
   readonly overflow = input<AccordionOverflow>();
+  /**
+   * Whether the expanded body is a `region` landmark named by the header button, as the ARIA
+   * accordion pattern suggests. Default `true`. Set it to `false` where many accordions can be
+   * open at once, so they don't crowd the landmark list; the heading still structures the page.
+   */
+  readonly region = input<boolean | undefined, unknown>(undefined, {
+    transform: optionalBooleanAttribute,
+  });
   readonly toggled = output<void>();
 
   protected readonly bodyTemplate =
@@ -130,6 +140,20 @@ export class AccordionComponent {
     ),
   );
   protected readonly bodyScrolls = computed<boolean>(() => this.overflowValue() === 'scroll');
+  private readonly regionValue = computed<boolean>(() =>
+    resolveValueChain(
+      [...this.defaults().map((level) => level?.region), this.region()],
+      KAWAI_ACCORDION_DEFAULTS.region,
+    ),
+  );
+  /**
+   * The body's role: a `region` while expanded (unless `region` is off), else a named `group`
+   * while it scrolls, since a scrolling body is a tab stop and needs a name. Named by the button.
+   */
+  protected readonly bodyRole = computed<'region' | 'group' | null>(() => {
+    if (this.expanded() && this.regionValue()) return 'region';
+    return this.bodyScrolls() ? 'group' : null;
+  });
   /** With a heading template, the heading text labels the button; otherwise its content does. */
   protected readonly buttonLabel = computed<string | null>(() => {
     const { text } = this.headingOptions();
@@ -145,7 +169,7 @@ export class AccordionComponent {
     computation: (expanded, previous) => expanded || (previous?.value ?? false),
   });
 
-  protected readonly headingId = `kawai-accordion-${nextId}-heading`;
+  protected readonly buttonId = `kawai-accordion-${nextId}-button`;
   protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
 
   private readonly label = viewChild.required<ElementRef<HTMLElement>>('label');

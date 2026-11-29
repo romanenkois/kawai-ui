@@ -63,6 +63,7 @@ export interface AccordionDefaults {
   headingLevel: KawaiHeadingLevel;
   layout: AccordionLayoutOptions;
   overflow: AccordionOverflow;
+  region: boolean;
 }
 
 /**
@@ -75,6 +76,11 @@ export interface AccordionDefaultsConfig {
   indicator?: AccordionIndicatorPosition | KawaiDeepPartial<AccordionIndicatorOptions> | null;
   layout?: AccordionBodyLayout | KawaiDeepPartial<AccordionLayoutOptions>;
   overflow?: AccordionOverflow;
+  /**
+   * Whether an expanded body is a `region` landmark. Turn it off where many accordions sit
+   * together (a sidebar of panels), so they don't crowd the landmark list.
+   */
+  region?: boolean;
 }
 
 /** Context of the accordion's heading, indicator and body templates. */

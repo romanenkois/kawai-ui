@@ -1,27 +1,28 @@
 <!-- The heading element can't be bound, so each level wraps the same header button. -->
 @switch (headingLevelValue()) {
   @case (1) {
-    <h1 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h1>
+    <h1 class="heading"><ng-container [ngTemplateOutlet]="header" /></h1>
   }
   @case (2) {
-    <h2 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h2>
+    <h2 class="heading"><ng-container [ngTemplateOutlet]="header" /></h2>
   }
   @case (3) {
-    <h3 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h3>
+    <h3 class="heading"><ng-container [ngTemplateOutlet]="header" /></h3>
   }
   @case (4) {
-    <h4 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h4>
+    <h4 class="heading"><ng-container [ngTemplateOutlet]="header" /></h4>
   }
   @case (5) {
-    <h5 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h5>
+    <h5 class="heading"><ng-container [ngTemplateOutlet]="header" /></h5>
   }
   @case (6) {
-    <h6 class="heading" [id]="headingId"><ng-container [ngTemplateOutlet]="header" /></h6>
+    <h6 class="heading"><ng-container [ngTemplateOutlet]="header" /></h6>
   }
 }
 <ng-template #header>
   <button
     type="button"
+    [id]="buttonId"
     [class.indicator-start]="indicatorOptions()?.position === 'start'"
     [attr.aria-expanded]="expanded()"
     [attr.aria-controls]="bodyId"
@@ -61,14 +62,14 @@
 </ng-template>
 <div class="panel" [class.expanded]="expanded()">
   <div class="clip">
-    <!-- A scrolling body is a named tab stop, so the keyboard can scroll it. -->
+    <!-- A region while expanded; a scrolling body is a named tab stop, so the keyboard can scroll it. -->
     <div
       class="body"
       [class.scroll]="bodyScrolls()"
       [id]="bodyId"
       [attr.tabindex]="bodyScrolls() ? 0 : null"
-      [attr.role]="bodyScrolls() ? 'group' : null"
-      [attr.aria-labelledby]="bodyScrolls() ? headingId : null"
+      [attr.role]="bodyRole()"
+      [attr.aria-labelledby]="bodyRole() ? buttonId : null"
     >
       @if (bodyRendered()) {
         <ng-container

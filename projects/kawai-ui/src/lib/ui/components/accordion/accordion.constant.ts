@@ -19,4 +19,5 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<AccordionDefaults> = {
     border: true,
   },
   overflow: 'hidden',
+  region: true,
 };

@@ -37,6 +37,7 @@ interface Args {
   layoutBorder: boolean;
   expanded: boolean;
   overflow: AccordionOverflow;
+  region: boolean;
   content: string;
   toggled: () => void;
 }
@@ -84,6 +85,7 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
         [layout]="layout"
         [expanded]="expanded"
         [overflow]="overflow"
+        [region]="region"
         (toggled)="expanded = !expanded; toggled()"
       >
         ${inner}
@@ -114,6 +116,7 @@ const meta: Meta<Args> = {
     layoutBorder: true,
     expanded: true,
     overflow: 'hidden',
+    region: true,
     content: 'Body content. It expands and collapses with a height animation.',
     toggled: fn(),
   },
@@ -157,6 +160,11 @@ const meta: Meta<Args> = {
     },
     layoutBorder: { description: '`layout.border`' },
     overflow: { control: 'inline-radio', options: ['hidden', 'scroll'] },
+    region: {
+      description:
+        '`region`: the expanded body is a `region` landmark named by the header button. Turn off where many accordions sit together.',
+      control: 'boolean',
+    },
     content: { description: 'Story only: text placed in the body template.' },
   },
   render: render(BODY),
@@ -257,6 +265,28 @@ export const WithAppDefaults: Story = {
       <kawai-accordion heading="Instance: layout attached" layout="attached" [expanded]="true">
         ${BODY}
       </kawai-accordion>
+    `,
+  }),
+};
+
+/**
+ * Many accordions side by side, e.g. a sidebar of panels: `region: false` (here for all of them
+ * through `provideKawaiDefaults({ accordion: { region: false } })`) keeps their bodies out of the
+ * landmark list, so landmark navigation isn't crowded. The headings still structure the page.
+ */
+export const ManyWithoutRegions: Story = {
+  decorators: [
+    applicationConfig({ providers: [provideKawaiDefaults({ accordion: { region: false } })] }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 0.5rem">
+        @for (name of ['Map', 'Planet', 'Fleet', 'Research', 'Log']; track name) {
+          <kawai-accordion [heading]="name" [headingLevel]="3" [expanded]="true">
+            <ng-template kawaiAccordionBody><p style="margin: 0">{{ name }} details.</p></ng-template>
+          </kawai-accordion>
+        }
+      </div>
     `,
   }),
 };

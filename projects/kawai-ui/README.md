@@ -243,6 +243,9 @@ change a component whose own key is set at the app level.
   while the pointer is on them, and close `hideDelay` (100 ms) after it leaves, or at once on
   Escape. Both delays are tooltip options, so `provideKawaiDefaults({ tooltip: { showDelay: 0 } })`
   changes them app-wide.
+- **Landmarks**: an expanded accordion body is a `region` landmark named by its header button.
+  Where many accordions sit together, `provideKawaiDefaults({ accordion: { region: false } })`
+  (or `region="false"` on one) keeps them out of the landmark list.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
   `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
