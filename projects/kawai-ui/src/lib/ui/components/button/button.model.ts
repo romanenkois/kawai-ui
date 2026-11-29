@@ -33,6 +33,11 @@ export type ButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | b
  *
  * Never wider than its container: the content wraps instead. With a field label on top, it is
  * the width of the button alone; the label is as wide as its own text, up to the full row.
+ *
+ * A percentage is of the container. On `<kawai-button>` the field (label and button) then spans
+ * the container, and the button takes its share. In a flex row every such field claims the
+ * whole row and they shrink together, so two `50%` buttons side by side end up a quarter each:
+ * there, size each `<kawai-button>` with CSS (`flex: 1`) and give it `width="full"`.
  */
 export type ButtonWidth = 'content' | 'full' | (string & Record<never, never>);
 

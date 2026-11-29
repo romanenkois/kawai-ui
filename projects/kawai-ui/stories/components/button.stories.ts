@@ -254,8 +254,10 @@ export const CustomSize: Story = {
 
 /**
  * `width`: `content` (default) sizes the button to its content; `full` fills the container; any
- * CSS width (`12rem`, `50%`) sets it. A button is never wider than its container: in the narrow
- * box, the `16rem` button shrinks and its content wraps. Set it app-wide or per section with
+ * CSS width (`12rem`, `50%`) sets it. A percentage is of the container, on a button and a link
+ * alike (the dashed box). A button is never wider than its container: in the narrow box, the
+ * `16rem` button shrinks and its content wraps. In a grid like this one, a button keeps its own
+ * width instead of stretching across the row. Set it app-wide or per section with
  * `provideKawaiDefaults({ button: { width } })`; an instance's own `width` always wins.
  */
 export const Widths: Story = {
@@ -266,6 +268,10 @@ export const Widths: Story = {
         <kawai-button id="width-full" width="full" variant="primary">Full</kawai-button>
         <kawai-button id="width-fixed" width="12rem">12rem</kawai-button>
         <a kawai-button id="width-link" width="full" variant="tertiary" href="#all">Full link</a>
+        <div id="width-block" style="display: block; padding: 0.5rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="width-percent" width="50%">Half</kawai-button>
+          <a kawai-button id="width-percent-link" width="50%" variant="tertiary" href="#half">Half link</a>
+        </div>
         <div id="width-narrow" style="inline-size: 10rem; padding: 0.5rem; outline: 1px dashed var(--kawai-sys-color-border)">
           <kawai-button id="width-clamped" width="16rem">Wider than the box</kawai-button>
         </div>
@@ -295,6 +301,21 @@ export const LongLabel: Story = {
         <div id="long-label-box" style="inline-size: 10rem; outline: 1px dashed var(--kawai-sys-color-border)">
           <kawai-button id="long-label-clipped" label="Profile photo for this account">Upload</kawai-button>
         </div>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Content that isn't words (`×`, an icon) gets its name from `aria-label`. With a field label, the
+ * label still comes first: screen readers hear "Avatar, Remove avatar".
+ */
+export const AriaLabel: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: end">
+        <kawai-button variant="tertiary" aria-label="Close dialog">×</kawai-button>
+        <kawai-button label="Avatar" aria-label="Remove avatar">×</kawai-button>
       </div>
     `,
   }),
@@ -331,6 +352,26 @@ export const Disabled: Story = {
         <kawai-button variant="tertiary" disabled kawaiTooltip="Already at the first page" (clicked)="clicked()">
           Back
         </kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * Inside a `<fieldset disabled>` the inner buttons are natively disabled (the browser takes them
+ * out of the tab order), and look like disabled buttons whatever their status.
+ */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: center">
+        <fieldset disabled style="display: flex; gap: 0.5rem; margin: 0; padding: 0.5rem; border: 0">
+          <legend style="padding: 0">Shipping</legend>
+          <kawai-button id="fieldset-primary" variant="primary">Save</kawai-button>
+          <kawai-button id="fieldset-secondary" status="error">Retry</kawai-button>
+        </fieldset>
+        <kawai-button id="disabled-primary" variant="primary" disabled>Save</kawai-button>
+        <kawai-button id="disabled-secondary" disabled>Retry</kawai-button>
       </div>
     `,
   }),
@@ -412,6 +453,8 @@ export const SaveCycle: Story = {
     const status: WritableSignal<ButtonStatus> = signal<ButtonStatus>('default');
     const failNext: WritableSignal<boolean> = signal<boolean>(false);
     const failed: Signal<boolean> = computed<boolean>(() => status() === 'error');
+    // A click during the success window starts a new save: the pending reset must not cut it.
+    let reset: ReturnType<typeof setTimeout> | undefined;
     return {
       props: {
         ...args,
@@ -419,13 +462,14 @@ export const SaveCycle: Story = {
         failed,
         save: (): void => {
           args.clicked();
+          clearTimeout(reset);
           status.set('loading');
           setTimeout(() => {
             const fail = failNext();
             failNext.set(!fail);
             status.set(fail ? 'error' : 'success');
             if (!fail) {
-              setTimeout(() => {
+              reset = setTimeout(() => {
                 status.set('default');
               }, 2000);
             }

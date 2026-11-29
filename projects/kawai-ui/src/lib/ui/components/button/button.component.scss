@@ -15,26 +15,35 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
  */
 
 :host {
-  position: relative;
   font-family: var(--kawai-sys-font-family);
 }
 
 /*
  * <kawai-button>: the optional label above the button. The field is as wide as the wider of the
- * two, never wider than its container. The label spans it, so it truncates only at the
- * container's edge; the button keeps its own width at the start.
+ * two, never wider than its container, also where a grid or flex column would stretch it (so a
+ * tooltip on the host sits at the button, not across the row). The label spans it, so it
+ * truncates only at the container's edge; the button keeps its own width at the start.
+ * `position` anchors the hidden status region.
  */
 :host(:not(a)) {
+  position: relative;
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--kawai-comp-button-gap, var(--kawai-sys-space-xs));
+  inline-size: fit-content;
   max-inline-size: 100%;
   vertical-align: middle;
 }
 
+/* `full`, and a percentage on <kawai-button>: the host spans the container, the button follows. */
 :host(.kawai-button-full) {
   inline-size: 100%;
+}
+
+/* `display` above would beat the browser's own `[hidden]` rule. */
+:host([hidden]) {
+  display: none;
 }
 
 /* `label.position: 'start'`: the label in its own column, beside the button. */
@@ -68,7 +77,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-secondary) {
   --_kawai-button-color: var(--kawai-comp-button-secondary-color, var(--kawai-sys-color-primary));
-  --_kawai-button-background: transparent;
+  --_kawai-button-background: var(--kawai-comp-button-secondary-background, transparent);
   --_kawai-button-border-color: var(
     --kawai-comp-button-secondary-border-color,
     var(--kawai-sys-color-border)
@@ -178,7 +187,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   font: inherit;
   font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-font-size));
   font-weight: var(--kawai-comp-button-font-weight, var(--kawai-sys-font-weight-bold));
-  line-height: var(--kawai-sys-line-height-tight);
+  line-height: var(--kawai-comp-button-line-height, var(--kawai-sys-line-height-tight));
   text-align: center;
   text-decoration: none;
   vertical-align: middle;
@@ -201,7 +210,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   justify-content: center;
 }
 
-.button:hover:not([aria-disabled='true']),
+.button:hover:not([aria-disabled='true'], :disabled),
 :host(a:hover:not([aria-disabled='true'])) {
   border-color: var(--_kawai-button-border-color-hover);
   background: var(--_kawai-button-background-hover);
@@ -217,8 +226,32 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 .button[aria-disabled='true'],
+.button:disabled,
 :host(a[aria-disabled='true']) {
   cursor: default;
+}
+
+/*
+ * Natively disabled, inside a `<fieldset disabled>`: the disabled look whatever the status. Set
+ * on the button itself, so it beats the values the host's state rules hand down.
+ */
+.button:disabled {
+  --_kawai-button-color: var(--kawai-comp-button-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+:host(.kawai-button-primary) .button:disabled {
+  --_kawai-button-background: var(
+    --kawai-comp-button-background-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-button-border-color: var(--_kawai-button-background);
+}
+
+:host(.kawai-button-secondary) .button:disabled {
+  --_kawai-button-border-color: var(
+    --kawai-comp-button-secondary-border-color,
+    var(--kawai-sys-color-border)
+  );
 }
 
 :host(.kawai-button-loading) .button {
@@ -275,6 +308,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 @media (forced-colors: active) {
   :host(.kawai-button-disabled) .button,
+  .button:disabled,
   :host(a.kawai-button-disabled) {
     border-color: GrayText;
     color: GrayText;

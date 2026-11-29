@@ -59,8 +59,12 @@ export function resolveButtonSize(
   levels: readonly (ButtonDefaultsConfig | undefined)[],
   name: string,
 ): ButtonSizeOptions | null {
-  const builtIn = (KAWAI_BUTTON_DEFAULTS.sizes as Partial<Record<string, ButtonSizeOptions>>)[name];
-  const values = levels.map((level) => level?.sizes?.[name]);
+  // Own keys only: a size named `constructor` or `toString` must not find `Object.prototype`.
+  const builtIns: Partial<Record<string, ButtonSizeOptions>> = KAWAI_BUTTON_DEFAULTS.sizes;
+  const builtIn = Object.hasOwn(builtIns, name) ? builtIns[name] : undefined;
+  const values = levels.map((level) =>
+    level?.sizes && Object.hasOwn(level.sizes, name) ? level.sizes[name] : undefined,
+  );
   if (!builtIn && values.every((value) => value === undefined)) return null;
   return resolveOptionsChain(values, builtIn ?? KAWAI_BUTTON_DEFAULTS.sizes.md, 'minSize');
 }

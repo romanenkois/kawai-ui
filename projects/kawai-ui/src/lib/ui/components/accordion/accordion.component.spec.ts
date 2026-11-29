@@ -20,6 +20,9 @@ import { AccordionComponent } from './accordion.component';
     <kawai-accordion id="quiet" heading="Quiet" [expanded]="true" region="false" overflow="scroll">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
+    <kawai-accordion id="loud" heading="Loud" [expanded]="true" region="true">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
     <kawai-accordion
       id="own"
       heading="Own"
@@ -33,6 +36,18 @@ import { AccordionComponent } from './accordion.component';
   `,
 })
 class HostComponent {}
+
+/** A local level that turns `region` back on under an app level that turned it off. */
+@Component({
+  imports: [AccordionComponent, AccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { region: true } })],
+  template: `
+    <kawai-accordion id="local" heading="Local" [expanded]="true">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+})
+class LocalRegionComponent {}
 
 describe('AccordionComponent defaults chain', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
@@ -103,6 +118,15 @@ describe('AccordionComponent defaults chain', () => {
       expect(body('quiet').getAttribute('aria-labelledby')).toBe(
         accordion('quiet').querySelector('button')?.id,
       );
+      expect(body('loud').getAttribute('role')).toBe('region'); // instance `true` beats the app
+    });
+
+    it('lets a local level turn it back on over the app level', async () => {
+      appDefaults.set({ accordion: { region: false } });
+      const local = TestBed.createComponent(LocalRegionComponent);
+      await local.whenStable();
+      const localBody = (local.nativeElement as HTMLElement).querySelector('#local .body');
+      expect(localBody?.getAttribute('role')).toBe('region');
     });
   });
 

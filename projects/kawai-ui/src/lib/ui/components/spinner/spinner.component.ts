@@ -7,28 +7,30 @@ import { Component, computed, input } from '@angular/core';
  * instead of stopping, so it still reads as "busy".
  *
  * Decorative by default: hidden from screen readers, for places that announce the busy state
- * themselves (a loading `kawai-button` announces its own status). Give it a `label` when it
- * stands on its own; it then becomes a `progressbar` named by that text.
+ * themselves (a loading `kawai-button` announces its own status). Give it an `aria-label` when it
+ * stands on its own (`<kawai-spinner aria-label="Loading results" />`); it then becomes a
+ * `progressbar` named by that text. Bind it as `[aria-label]`, not `[attr.aria-label]`.
  *
  * Has no configuration inputs, so it has no `provideKawaiDefaults()` key.
  */
 @Component({
   selector: 'kawai-spinner',
   host: {
-    '[attr.role]': "labelText() ? 'progressbar' : null",
-    '[attr.aria-label]': 'labelText() || null',
-    '[attr.aria-hidden]': "labelText() ? null : 'true'",
+    '[attr.role]': "name() ? 'progressbar' : null",
+    '[attr.aria-label]': 'name() || null',
+    '[attr.aria-hidden]': "name() ? null : 'true'",
   },
   templateUrl: './spinner.component.html',
   styleUrl: './spinner.component.scss',
 })
 export class SpinnerComponent {
   /**
-   * Accessible name when the spinner stands on its own ("Loading results"). Leave it out where
-   * the surrounding control announces the busy state; the spinner is then hidden from screen
-   * readers.
+   * Native `aria-label`: the accessible name when the spinner stands on its own ("Loading
+   * results"). Never shown. Leave it out where the surrounding control announces the busy state;
+   * the spinner is then hidden from screen readers.
    */
-  readonly label = input<string>();
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
-  protected readonly labelText = computed<string>(() => this.label()?.trim() ?? '');
+  /** The name, or `''` when there is none (blank counts as none). */
+  protected readonly name = computed<string>(() => this.ariaLabel()?.trim() ?? '');
 }

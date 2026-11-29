@@ -11,7 +11,8 @@
 // The consumer app gets this workspace's Angular version, unless `--angular <version>` pins
 // every `@angular/*` package to another one. `--angular floor` (`npm run test:pack:floor`) uses
 // the lowest version the library's `@angular/core` peer range allows, so that floor is tested:
-// lower the range only together with this check passing.
+// lower the range only together with this check passing. With Angular pinned, TypeScript is
+// the range that Angular's compiler-cli supports, since the workspace's may be newer than it.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -81,9 +82,34 @@ function angularVersion() {
   return floor;
 }
 const angular = angularVersion();
-/** A dependency's version for the consumer app: every `@angular/*` pinned to `angular` if set. */
+
+/**
+ * The TypeScript range `@angular/compiler-cli` at `angular` supports, from the registry. An app
+ * on that Angular uses a TypeScript in it; the workspace's own would fail `npm install` with an
+ * unhelpful ERESOLVE once it outgrows that range.
+ */
+function typescriptRange() {
+  const view = spawnSync(
+    'npm',
+    ['view', `@angular/compiler-cli@${angular}`, 'peerDependencies.typescript', '--json'],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' },
+  );
+  if (view.status !== 0) fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  // A version range (`--angular ~22.1.0`) lists one value per version: the newest is last.
+  const ranges = [JSON.parse(view.stdout)].flat();
+  const range = ranges.at(-1);
+  if (typeof range !== 'string') fail(`Angular ${angular} names no TypeScript range.`);
+  return range;
+}
+
+/**
+ * A dependency's version for the consumer app: with `angular` set, every `@angular/*` pinned to
+ * it and TypeScript to the range it supports.
+ */
 function versionOf(name, version) {
-  return angular && name.startsWith('@angular/') ? angular : version;
+  if (!angular) return version;
+  if (name.startsWith('@angular/')) return angular;
+  return name === 'typescript' ? typescriptRange() : version;
 }
 
 run('Build the library', 'npx', ['ng', 'build', 'kawai-ui'], ROOT);

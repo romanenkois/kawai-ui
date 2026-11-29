@@ -14,24 +14,29 @@ changes are marked **Breaking**, each with what to change in your app.
   `a[kawai-button]`, which styles your own link, so `routerLink` and `href` keep working.
   - Variants `primary`, `secondary` (default) and `tertiary`; sizes `sm`, `md` (default) and `lg`,
     which apps change or extend with `provideKawaiDefaults({ button: { sizes } })`.
-  - `width`: `content` (default), `full`, or a CSS width such as `12rem`.
+  - `width`: `content` (default), `full`, or a CSS width such as `12rem`. A percentage is of the
+    container.
   - `status`: `loading`, `success` and `error` show a spinner, ✓ or ! in place of the text, each
     announced once in words from `statusLabels` (translatable). The `kawaiButtonLoading`,
     `kawaiButtonSuccess` and `kawaiButtonError` templates replace them.
   - `disabled` and `loading` keep the button focusable (`aria-disabled`) and block clicks and form
-    submits; `clicked` never fires then. `type` defaults to `button`.
-  - `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby` reach the inner
-    button.
+    submits; `clicked` never fires then. Inside a `<fieldset disabled>` it looks disabled too.
+    `type` defaults to `button`.
+  - `aria-label` (a name for an icon or `×`), `aria-expanded`, `aria-controls`, `aria-haspopup` and
+    `aria-describedby` are inputs that reach the inner button. Bind them as `[aria-expanded]`:
+    `[attr.aria-*]` stays on `<kawai-button>`, and a dev-mode warning says so. On a link, your own
+    `[attr.aria-*]` bindings keep working.
+  - `focus()` focuses the inner button (or the link), e.g. to return focus to a menu's trigger.
   - `--kawai-comp-button-*` tokens.
 - **Spinner**: `kawai-spinner`, an indeterminate loading indicator sized from the text around it.
-  With a `label` it is a named `progressbar`; without one it is decorative. Turns 3× slower under
-  reduced motion.
+  With an `aria-label` it is a named `progressbar`; without one it is decorative. Turns 3× slower
+  under reduced motion.
 - **Theme**: `--kawai-sys-color-on-primary`, `-success`, `-on-success`, `-danger` and `-on-danger`,
   with light and dark values that pass WCAG AA.
 - **Info panel**: table columns take `{ label, align, template }`. `align` (`start`, `center`,
   `end`) aligns the whole column; `template` names a projected
   `<ng-template kawaiInfoPanelCell="…">` that renders the column's cells.
-- **Info panel**: table cells and row headers take numbers as well as strings.
+- **Info panel**: field values, table cells and row headers take numbers as well as strings.
 - **Info panel**: `truncatedTabStops` (default `true`). `false` keeps cut-off text from becoming a
   tab stop, so a dense table doesn't cost a Tab press per cell; keyboard users who can see then
   can't open those tooltips.
@@ -40,20 +45,21 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Changed
 
-- **Breaking** **Info panel**: link values are generic. `InfoLink<T = unknown>` and `InfoItem<T>`,
-  and `InfoPanelComponent<T>` infers `T` from `items`, so `linkClicked` emits your own value type.
-  Untyped items now emit `unknown` values: type them, e.g. `InfoItem<string | null>[]` for the
-  0.1.0 behavior.
 - **Breaking** **Info panel**: table columns are aligned to the start by default; in 0.1.0 every
   column was aligned to the end. Set `align: 'end'` on number columns:
   `columns: ['Planet', { label: 'Moons', align: 'end' }]`.
 - **Breaking** **Accordion**: the landmark moved from the `kawai-accordion` host to its expanded
   body, named by the header button, as the ARIA accordion pattern describes; a collapsed accordion
   is no landmark. Tests or styles that looked for `role="region"` on the host now find the body.
+- **Info panel**: link values are generic. `InfoLink<T>` and `InfoItem<T>` take your own value
+  type, and `InfoPanelComponent<T>` infers it from `items`, so `linkClicked` emits it. Left out,
+  `T` is `string | null`, as in 0.1.0, so untyped items need no change.
 - **Tooltip**: on a host that can't take focus (`<kawai-button kawaiTooltip>`), the tooltip
   describes the focused element inside it, so screen readers hear it, also on a disabled button.
 - **Tooltip**: a cut-off label opens its tooltip while the control it names (`aria-labelledby`) has
-  keyboard focus, instead of becoming a tab stop itself (button, segmented control).
+  keyboard focus, instead of becoming a tab stop itself (button, segmented control). Only native
+  controls and widget roles (`radiogroup`, `listbox`, `toolbar`, …) count: a heading that titles a
+  section or dialog stays a tab stop, as in 0.1.0.
 - **Tooltip**: never covers the control its host labels; it opens on the other side instead.
 - **Tooltip**: truncation tooltips share one `ResizeObserver` and measure before they write, so
   many truncated texts (info panel cells) cost one layout per render.

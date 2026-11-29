@@ -1,11 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
-import { ButtonErrorDirective, ButtonLoadingDirective } from './button-templates.directive';
+import {
+  ButtonErrorDirective,
+  ButtonLoadingDirective,
+  ButtonSuccessDirective,
+} from './button-templates.directive';
 import { ButtonComponent } from './button.component';
 import { ButtonStatus, ButtonWidth } from './button.model';
 
@@ -14,7 +19,13 @@ import { ButtonStatus, ButtonWidth } from './button.model';
  * beats), changes one field of a built-in size and adds a custom one.
  */
 @Component({
-  imports: [ButtonComponent, ButtonLoadingDirective, ButtonErrorDirective, TooltipDirective],
+  imports: [
+    ButtonComponent,
+    ButtonLoadingDirective,
+    ButtonSuccessDirective,
+    ButtonErrorDirective,
+    TooltipDirective,
+  ],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -38,6 +49,8 @@ import { ButtonStatus, ButtonWidth } from './button.model';
     >
       Upload file
       <ng-template kawaiButtonLoading let-current>Saving ({{ current }})</ng-template>
+      <ng-template kawaiButtonSuccess let-current>Saved ({{ current }})</ng-template>
+      <ng-template kawaiButtonError let-current>Not saved ({{ current }})</ng-template>
     </kawai-button>
     <kawai-button
       id="sized"
@@ -67,6 +80,8 @@ import { ButtonStatus, ButtonWidth } from './button.model';
     <span id="error-message">Saving failed.</span>
     <kawai-button id="full" width="full">Wide</kawai-button>
     <kawai-button id="fixed" [width]="width()">Fixed</kawai-button>
+    <kawai-button id="icon" aria-label="Close dialog">×</kawai-button>
+    <kawai-button id="icon-labelled" label="Avatar" aria-label=" Remove ">×</kawai-button>
     <kawai-button id="reason" disabled kawaiTooltip="Fill in every field first"
       >Submit</kawai-button
     >
@@ -178,6 +193,55 @@ describe('ButtonComponent', () => {
     });
   });
 
+  describe('local level', () => {
+    @Component({
+      imports: [ButtonComponent],
+      providers: [
+        provideKawaiDefaults({
+          button: { variant: 'tertiary', width: 'full', statusLabels: { loading: 'Lädt' } },
+        }),
+      ],
+      template: `
+        <kawai-button id="local" status="loading">Local</kawai-button>
+        <kawai-button
+          id="local-own"
+          variant="primary"
+          width="content"
+          status="loading"
+          [statusLabels]="{ loading: 'Bitte warten' }"
+        >
+          Own
+        </kawai-button>
+      `,
+    })
+    class LocalComponent {}
+
+    function local(id: string): HTMLElement {
+      const local = TestBed.createComponent(LocalComponent);
+      local.detectChanges();
+      const element = (local.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+      if (!element) throw new Error(`#${id} not rendered`);
+      return element;
+    }
+
+    it('overrides the app level field by field', () => {
+      appDefaults.set({
+        button: { variant: 'secondary', width: '12rem', statusLabels: { success: 'App done' } },
+      });
+      const element = local('local');
+      expect(element.classList).toContain('kawai-button-tertiary'); // local beats app
+      expect(element.classList).toContain('kawai-button-full');
+      expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe('Lädt');
+    });
+
+    it('lets the instance beat the local level', () => {
+      const element = local('local-own');
+      expect(element.classList).toContain('kawai-button-primary');
+      expect(element.classList).not.toContain('kawai-button-full');
+      expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe('Bitte warten');
+    });
+  });
+
   describe('sizes', () => {
     function size(id: string, field: string): string {
       return host(id).style.getPropertyValue(`--_kawai-button-${field}`);
@@ -233,6 +297,20 @@ describe('ButtonComponent', () => {
       expect(width('full')).toBe('100%');
       expect(width('fixed')).toBe('12rem');
       expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('width'));
+    });
+
+    it('spans the container with a percentage, so the button takes its share of it', async () => {
+      for (const value of ['50%', 'calc(100% - 2rem)']) {
+        await set(() => {
+          fixture.componentInstance.width.set(value);
+        });
+        expect(host('fixed').classList).toContain('kawai-button-full');
+        expect(width('fixed')).toBe(value);
+      }
+      await set(() => {
+        fixture.componentInstance.width.set('12rem');
+      });
+      expect(host('fixed').classList).not.toContain('kawai-button-full');
     });
 
     it('takes the width from the app level, the instance winning, live', async () => {
@@ -339,6 +417,26 @@ describe('ButtonComponent', () => {
       expect(overlay('native')).toBeNull(); // has no status input
     });
 
+    it('replaces each status with its template, then removes it at default', async () => {
+      for (const [status, text] of [
+        ['loading', 'Saving (loading)'],
+        ['success', 'Saved (success)'],
+        ['error', 'Not saved (error)'],
+      ] as const) {
+        await set(() => {
+          fixture.componentInstance.status.set(status);
+        });
+        expect(overlay('own')?.textContent.trim()).toBe(text);
+        expect(overlay('own')?.querySelector('svg.mark, kawai-spinner')).toBeNull();
+      }
+      await set(() => {
+        fixture.componentInstance.status.set('default');
+      });
+      expect(overlay('own')).toBeNull();
+      expect(host('own').textContent).not.toContain('Not saved');
+      expect(host('own').classList).not.toContain('kawai-button-error');
+    });
+
     it('keeps the content as the name while a status shows', async () => {
       await set(() => {
         fixture.componentInstance.status.set('loading');
@@ -374,11 +472,32 @@ describe('ButtonComponent', () => {
       expect(text).toEqual(['Avatar', 'Upload file']);
     });
 
+    it('names the button with aria-label, after the field label', () => {
+      expect(host('icon').hasAttribute('aria-label')).toBe(false);
+      expect(button('icon').getAttribute('aria-label')).toBe('Close dialog');
+      expect(button('icon').hasAttribute('aria-labelledby')).toBe(false);
+
+      // The button refers to itself, which reads its own aria-label: "Avatar, Remove".
+      const inner = button('icon-labelled');
+      const ids = (inner.getAttribute('aria-labelledby') ?? '').split(' ');
+      expect(ids).toEqual([label('icon-labelled').id, inner.id]);
+      expect(inner.getAttribute('aria-label')).toBe('Remove');
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
+    });
+
+    it('focuses the inner button from focus()', () => {
+      const component = fixture.debugElement.query(By.css('#plain'))
+        .componentInstance as ButtonComponent;
+      component.focus();
+      expect(document.activeElement).toBe(button('plain'));
+    });
+
     it('moves the native ARIA attributes from the host to the inner button', async () => {
       const native = host('native');
       for (const name of ['aria-expanded', 'aria-controls', 'aria-haspopup', 'disabled']) {
         expect(native.hasAttribute(name)).toBe(false);
       }
+      expect(host('submit').hasAttribute('type')).toBe(false);
       expect(button('native').getAttribute('aria-expanded')).toBe('false');
       expect(button('native').getAttribute('aria-controls')).toBe('menu');
       expect(button('native').getAttribute('aria-haspopup')).toBe('menu');
@@ -389,6 +508,37 @@ describe('ButtonComponent', () => {
         fixture.componentInstance.describedBy.set('error-message');
       });
       expect(button('native').getAttribute('aria-describedby')).toBe('error-message');
+    });
+
+    it('warns in dev mode about ARIA bound on the host, but not about its own tooltip', async () => {
+      @Component({
+        imports: [ButtonComponent, TooltipDirective],
+        template: `
+          <kawai-button [attr.aria-expanded]="open()" [attr.aria-pressed]="open()"
+            >Menu</kawai-button
+          >
+          <kawai-button id="hinted" [kawaiTooltip]="{ text: 'Hint', showDelay: 0 }"
+            >Save</kawai-button
+          >
+        `,
+      })
+      class BoundComponent {
+        readonly open = signal<boolean>(false);
+      }
+      const bound = TestBed.createComponent(BoundComponent);
+      await bound.whenStable();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('`[aria-expanded]`, not'));
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('`aria-pressed` on <kawai-button>'),
+      );
+
+      vi.clearAllMocks();
+      const hinted = (bound.nativeElement as HTMLElement).querySelector<HTMLElement>('#hinted');
+      hinted?.dispatchEvent(new MouseEvent('mouseenter'));
+      expect(hinted?.getAttribute('aria-describedby')).toMatch(/^kawai-tooltip-/);
+      bound.componentInstance.open.set(true);
+      await bound.whenStable();
+      expect(warn).not.toHaveBeenCalled(); // each name once, and the tooltip's own id is fine
     });
 
     it('warns in dev mode when the button has no text', async () => {
@@ -405,6 +555,7 @@ describe('ButtonComponent', () => {
         template: `
           <kawai-button><img src="data:," alt="Save" /></kawai-button>
           <kawai-button><svg role="img" aria-label="Delete"></svg></kawai-button>
+          <kawai-button aria-label="Close"><svg aria-hidden="true"></svg></kawai-button>
         `,
       })
       class IconComponent {}
@@ -494,9 +645,38 @@ class LinkHostComponent {
 
 @Component({
   imports: [ButtonComponent],
-  template: `<a kawai-button href="/docs" label="Docs" status="loading">Read the docs</a>`,
+  template: `<a kawai-button href="/docs" label="Docs" status="loading" type="submit"
+    >Read the docs</a
+  >`,
 })
 class MisusedLinkComponent {}
+
+/** ARIA on a link both ways: the app's own `[attr.*]` and the component's inputs. */
+@Component({
+  imports: [ButtonComponent],
+  template: `
+    <a
+      kawai-button
+      id="bound"
+      href="/menu"
+      width="50%"
+      [attr.aria-describedby]="hint()"
+      [attr.aria-controls]="'menu'"
+      [aria-expanded]="expanded()"
+      [aria-label]="name()"
+    >
+      Menu
+    </a>
+    <span id="first">First</span>
+    <span id="second">Second</span>
+    <span id="menu">Menu</span>
+  `,
+})
+class BoundLinkComponent {
+  readonly hint = signal<string>('first');
+  readonly expanded = signal<boolean | undefined>(false);
+  readonly name = signal<string | undefined>('Open the menu');
+}
 
 describe('ButtonComponent on a link', () => {
   let fixture: ComponentFixture<LinkHostComponent>;
@@ -554,10 +734,40 @@ describe('ButtonComponent on a link', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('warns when a button-only input is set on a link', async () => {
+  it("never removes ARIA the app binds on the link, and writes the inputs' own", async () => {
+    const bound = TestBed.createComponent(BoundLinkComponent);
+    await bound.whenStable();
+    const anchor = (bound.nativeElement as HTMLElement).querySelector<HTMLElement>('#bound');
+    if (!anchor) throw new Error('#bound not rendered');
+    expect(anchor.getAttribute('aria-describedby')).toBe('first');
+    expect(anchor.getAttribute('aria-controls')).toBe('menu');
+    expect(anchor.getAttribute('aria-expanded')).toBe('false');
+    expect(anchor.getAttribute('aria-label')).toBe('Open the menu');
+
+    bound.componentInstance.hint.set('second');
+    bound.componentInstance.expanded.set(undefined);
+    bound.componentInstance.name.set(undefined);
+    await bound.whenStable();
+    expect(anchor.getAttribute('aria-describedby')).toBe('second');
+    expect(anchor.hasAttribute('aria-expanded')).toBe(false); // the input's own, gone with it
+    expect(anchor.hasAttribute('aria-label')).toBe(false);
+    expect(anchor.getAttribute('aria-controls')).toBe('menu');
+    // A percentage on a link resolves against the container already: the link doesn't span it.
+    expect(anchor.classList).not.toContain('kawai-button-full');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('focuses the link from focus()', () => {
+    const component = fixture.debugElement.query(By.css('#link'))
+      .componentInstance as ButtonComponent;
+    component.focus();
+    expect(document.activeElement).toBe(link());
+  });
+
+  it('warns when a button-only input is set on a link, and never writes its type', async () => {
     const misused = TestBed.createComponent(MisusedLinkComponent);
     await misused.whenStable();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`label`, `status`'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`label`, `status`, `type`'));
     const anchor = (misused.nativeElement as HTMLElement).querySelector('a');
     expect(anchor?.querySelector('.label, .status, [role="status"]')).toBeNull();
   });
