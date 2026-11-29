@@ -68,6 +68,9 @@ their events (`toggled`, `valueChange`).
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
 
+The attribute form of the button is only for links (`<a kawai-button routerLink="…">`):
+`<button kawai-button>` matches nothing, so write `<kawai-button>` for a button.
+
 ## Theming
 
 kawai-ui is styled entirely through CSS custom properties. Import the theme stylesheet once,
@@ -162,7 +165,8 @@ tokens set by other selectors on their host's ancestors.
 
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
 surface colors, borders and focus rings 3:1. The built-in palettes are checked against these
-ratios.
+ratios. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
+(the CHANGELOG lists them): any it leaves out keep their light values.
 
 ## Defaults
 
@@ -212,7 +216,7 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control) put it on top
+Components that pair a label with a control (number stepper, segmented control, button) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position` has no effect on a bare
@@ -237,7 +241,10 @@ change a component whose own key is set at the app level.
 
 - **Truncated text** shows in full in a tooltip on hover. The keyboard reaches it too: text
   inside a control (an accordion heading, a segmented option, a field label) opens when that
-  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped. In a
+  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped. Your
+  own `kawaiLabel` counts as a control's when it is its `<label>`, or when the control names it
+  through `aria-labelledby` (a button, an input, a `radiogroup` or `listbox`); a heading that
+  titles a section or dialog isn't a control's label, so it becomes a tab stop. In a
   dense info panel table that can mean many Tab presses: `truncatedTabStops: false` (on the
   panel or in `provideKawaiDefaults({ infoPanel })`) turns those tab stops off, at the cost that
   keyboard users who can see can't open the tooltips (screen readers still read the full text).
@@ -251,12 +258,23 @@ change a component whose own key is set at the app level.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
   `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
+- **Buttons**: `<kawai-button>` renders its own `<button>`, so ARIA for it goes through the
+  button's inputs: `aria-label` (for content that isn't words, such as `×` or an icon),
+  `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby`. Bind them as
+  `[aria-expanded]="open"`, not `[attr.aria-expanded]`, which stays on `<kawai-button>` (a
+  dev-mode warning says so). Its `focus()` focuses that inner button, e.g. to return focus to a
+  menu's trigger. On `<a kawai-button>` the link is the element, so ARIA written on it either way
+  stays there.
 - **Translating built-in text**: the number stepper names its buttons from the templates
-  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text:
+  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text, and the button
+  announces its status in the words of `statusLabels`:
 
   ```ts
   provideKawaiDefaults({
     numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+    button: {
+      statusLabels: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
+    },
   });
   ```
 
