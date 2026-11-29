@@ -39,6 +39,11 @@ export class App {
   ];
   protected readonly theme = signal<KawaiBuiltInTheme>('auto');
 
+  /** The switcher isn't `deselectable`, so it never emits `null`; the type still allows it. */
+  protected setTheme(theme: KawaiBuiltInTheme | null): void {
+    if (theme) this.theme.set(theme);
+  }
+
   constructor() {
     const root = inject(DOCUMENT).documentElement;
     effect(() => {

@@ -11,10 +11,11 @@ import {
 
 interface Args extends LabelArgs {
   options: SegmentedOption<string>[];
-  value: string;
+  value: string | null;
+  deselectable: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
-  valueChange: (value: string) => void;
+  valueChange: (value: string | null) => void;
 }
 
 const meta: Meta<Args> = {
@@ -32,11 +33,16 @@ const meta: Meta<Args> = {
       { value: 'map', label: 'Map' },
     ],
     value: 'list',
+    deselectable: false,
     labelWidth: '',
     valueChange: fn(),
   },
   argTypes: {
     ...LABEL_ARG_TYPES,
+    deselectable: {
+      description:
+        'Pressing the selected option clears the value: `valueChange` emits `null`. Off: pressing it does nothing.',
+    },
     labelWidth: {
       description:
         'Story only: `--kawai-comp-segmented-control-label-width`, e.g. `6rem`, for `label.position: start`. Empty keeps the default (fits the text).',
@@ -51,6 +57,7 @@ const meta: Meta<Args> = {
         [label]="label"
         [options]="options"
         [value]="value"
+        [deselectable]="deselectable"
         (valueChange)="value = $event; valueChange($event)"
       />
     `,
@@ -59,10 +66,26 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** Native radios: Tab focuses the group, arrow keys move the selection. */
+/**
+ * One button per option, each a Tab stop: Enter or Space selects it, Left/Right and Home/End
+ * move focus without selecting.
+ */
 export const Default: Story = {};
 
-/** Option labels that don't fit are truncated, with the full text in a tooltip on hover. */
+/** `value: null`: no option is pressed until the user picks one. */
+export const NothingSelected: Story = {
+  args: { value: null },
+};
+
+/** `deselectable`: pressing the selected option again clears the value (`null`). */
+export const Deselectable: Story = {
+  args: { deselectable: true },
+};
+
+/**
+ * Option labels that don't fit are truncated, with the full text in a tooltip on hover and
+ * while the option has keyboard focus.
+ */
 export const LongLabels: Story = {
   args: {
     options: [
@@ -73,7 +96,10 @@ export const LongLabels: Story = {
   },
 };
 
-/** A label wider than the component is truncated; the full text shows in a tooltip. */
+/**
+ * A label wider than the component is truncated; the full text shows in a tooltip. The label
+ * then becomes a Tab stop of its own, before the options, so keyboard users can open it.
+ */
 export const LongLabel: Story = {
   args: { labelText: 'Layout of the search results on this page' },
 };

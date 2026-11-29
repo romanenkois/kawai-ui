@@ -1,17 +1,16 @@
 <span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
-<div class="options" role="radiogroup" [attr.aria-labelledby]="labelId">
+<div class="options" role="group" [attr.aria-labelledby]="labelId">
   @for (option of options(); track option.value) {
-    <label>
-      <input
-        type="radio"
-        [name]="name"
-        [value]="option.value"
-        [checked]="option.value === value()"
-        (change)="choose(option.value)"
-      />
+    <button
+      #optionButton
+      type="button"
+      [attr.aria-pressed]="option.value === value()"
+      (click)="choose(option.value)"
+      (keydown)="moveFocus($event, $index)"
+    >
       <span [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }">{{
         option.label
       }}</span>
-    </label>
+    </button>
   }
 </div>

@@ -54,7 +54,7 @@ their events (`toggled`, `valueChange`).
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
-| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options on native radios][segmented]           |
+| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options, one button each][segmented]           |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
 | Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
 | Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |

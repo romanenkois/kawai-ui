@@ -14,7 +14,7 @@ import { SegmentedOption } from './segmented-control.model';
       label="View"
       [options]="options"
       [value]="value()"
-      (valueChange)="value.set($event)"
+      (valueChange)="value.set($event); emitted.push($event)"
     />
     <kawai-segmented-control
       id="own"
@@ -22,14 +22,34 @@ import { SegmentedOption } from './segmented-control.model';
       [options]="options"
       value="grid"
     />
+    <kawai-segmented-control
+      id="clear"
+      label="Filter"
+      deselectable
+      [options]="options"
+      [value]="filter()"
+      (valueChange)="filter.set($event)"
+    />
+    <div dir="rtl">
+      <kawai-segmented-control id="rtl" label="Order" [options]="options" value="list" />
+    </div>
+    <kawai-segmented-control
+      id="long"
+      [label]="{ text: 'Clipped', truncate: true }"
+      [options]="options"
+      value="list"
+    />
   `,
 })
 class HostComponent {
   readonly options: SegmentedOption<string>[] = [
     { value: 'list', label: 'List' },
     { value: 'grid', label: 'Grid' },
+    { value: 'map', label: 'Map' },
   ];
-  readonly value = signal<string>('list');
+  readonly value = signal<string | null>('list');
+  readonly filter = signal<string | null>('list');
+  readonly emitted: (string | null)[] = [];
 }
 
 describe('SegmentedControlComponent', () => {
@@ -46,12 +66,36 @@ describe('SegmentedControlComponent', () => {
     if (!element) throw new Error(`#${id} .label not rendered`);
     return element;
   }
+  function buttons(id: string): HTMLButtonElement[] {
+    return Array.from(control(id).querySelectorAll('button'));
+  }
+  function button(id: string, index: number): HTMLButtonElement {
+    const element = buttons(id).at(index);
+    if (!element) throw new Error(`#${id} button ${index} not rendered`);
+    return element;
+  }
+  function pressed(id: string): (string | null)[] {
+    return buttons(id).map((button) => button.getAttribute('aria-pressed'));
+  }
+  function press(target: HTMLButtonElement, key: string): void {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  }
 
   beforeEach(async () => {
+    // jsdom has no layout: only the `long` control's label counts as clipped.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('label') && this.closest('#long') ? 200 : 0;
+    });
     appDefaults.set({ segmentedControl: { label: { truncate: false, align: 'center' } } });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('resolves label options from the app level', () => {
@@ -64,30 +108,105 @@ describe('SegmentedControlComponent', () => {
     expect(label('own').style.textAlign).toBe('center'); // still the app level
   });
 
-  it('names the radio group with the label', () => {
-    const group = control('plain').querySelector('[role="radiogroup"]');
+  it('follows a signal default live', async () => {
+    appDefaults.set({});
+    await fixture.whenStable();
+    expect(label('plain').classList).toContain('kawai-label-truncate'); // library default
+  });
+
+  it('names the group with the label', () => {
+    const group = control('plain').querySelector('[role="group"]');
     expect(group?.getAttribute('aria-labelledby')).toBe(label('plain').id);
   });
 
-  it('keeps the checked radio on `value` when the parent turns a change down', async () => {
-    // `own` has a fixed value and no handler.
-    const [list, grid] = Array.from(control('own').querySelectorAll('input'));
-    list.click();
+  it('makes every option a button and a tab stop, pressed when it is the value', () => {
+    for (const button of buttons('plain')) {
+      expect(button.type).toBe('button');
+      expect(button.tabIndex).toBe(0);
+    }
+    expect(pressed('plain')).toEqual(['true', 'false', 'false']);
+  });
+
+  it('emits the chosen option', async () => {
+    button('plain', 1).click();
     await fixture.whenStable();
-    expect(list.checked).toBe(false);
-    expect(grid.checked).toBe(true);
+    expect(fixture.componentInstance.value()).toBe('grid');
+    expect(pressed('plain')).toEqual(['false', 'true', 'false']);
+  });
+
+  it('keeps the pressed option on `value` when the parent turns a change down', async () => {
+    // `own` has a fixed value and no handler.
+    button('own', 0).click();
+    await fixture.whenStable();
+    expect(pressed('own')).toEqual(['false', 'true', 'false']);
+  });
+
+  it('emits nothing when the selected option is pressed again', async () => {
+    button('plain', 0).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.emitted).toEqual([]);
+    expect(pressed('plain')).toEqual(['true', 'false', 'false']);
+  });
+
+  it('clears the value when `deselectable` and the selected option is pressed again', async () => {
+    button('clear', 0).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.filter()).toBeNull();
+    expect(pressed('clear')).toEqual(['false', 'false', 'false']);
+
+    button('clear', 2).click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.filter()).toBe('map');
+  });
+
+  it('moves focus with Left, Right, Home and End without selecting, stopping at the ends', () => {
+    const [list, grid, map] = [0, 1, 2].map((index) => button('plain', index));
+    list.focus();
+    press(list, 'ArrowRight');
+    expect(document.activeElement).toBe(grid);
+    press(grid, 'ArrowRight');
+    press(map, 'ArrowRight');
+    expect(document.activeElement).toBe(map); // stays at the end
+    press(map, 'Home');
+    expect(document.activeElement).toBe(list);
+    press(list, 'ArrowLeft');
+    expect(document.activeElement).toBe(list); // stays at the start
+    press(list, 'End');
+    expect(document.activeElement).toBe(map);
+    press(map, 'ArrowLeft');
+    expect(document.activeElement).toBe(grid);
+    expect(fixture.componentInstance.emitted).toEqual([]);
+  });
+
+  it('swaps Left and Right in a right-to-left layout', () => {
+    const [list, grid] = [0, 1].map((index) => button('rtl', index));
+    list.focus();
+    press(list, 'ArrowLeft');
+    expect(document.activeElement).toBe(grid);
+    press(grid, 'ArrowRight');
+    expect(document.activeElement).toBe(list);
+  });
+
+  it('leaves arrows with a modifier and Up/Down to the browser', () => {
+    const list = button('plain', 0);
+    list.focus();
+    const back = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      altKey: true,
+      cancelable: true,
+    });
+    list.dispatchEvent(back);
+    press(list, 'ArrowDown');
+    expect(document.activeElement).toBe(list);
+    expect(back.defaultPrevented).toBe(false);
+  });
+
+  it('makes a clipped label its own tab stop, since a group is no control it can open from', () => {
+    expect(label('long').getAttribute('tabindex')).toBe('0');
+    expect(label('own').hasAttribute('tabindex')).toBe(false); // may truncate, but fits
   });
 
   it('has no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
-  });
-
-  it('emits the chosen option', async () => {
-    control('plain').querySelectorAll('input')[1].click();
-    await fixture.whenStable();
-    expect(fixture.componentInstance.value()).toBe('grid');
-    const [list, grid] = Array.from(control('plain').querySelectorAll('input'));
-    expect(list.checked).toBe(false);
-    expect(grid.checked).toBe(true);
   });
 });
