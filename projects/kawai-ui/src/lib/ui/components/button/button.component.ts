@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
@@ -42,7 +43,6 @@ import {
   hasNamingContent,
   haspopupAttribute,
   isValidButtonWidth,
-  optionalBooleanAttribute,
   resolveButtonSize,
 } from './button.util';
 

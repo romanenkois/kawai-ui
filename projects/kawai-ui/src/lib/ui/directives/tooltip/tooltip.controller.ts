@@ -1,5 +1,13 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, ElementRef, Signal, afterRenderEffect, computed, inject } from '@angular/core';
+import {
+  DestroyRef,
+  ElementRef,
+  Signal,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
@@ -27,6 +35,43 @@ const OWNING_CONTROL = 'a[href], button, summary, [role="button"], [role="link"]
 const TRUNCATED_ATTRIBUTE = 'data-kawai-truncated';
 
 let nextId = 0;
+
+/** The default for a controller's `tabStop`: a clipped host may become a tab stop. */
+const TAB_STOP_ALLOWED: Signal<boolean> = signal<boolean>(true).asReadonly();
+
+/** What the shared resize observer asks of each host it watches. */
+interface TabStopTarget {
+  /** Reads layout only: whether the host should be a tab stop now. */
+  measure(): boolean;
+  /** Writes only: makes the host a tab stop or not. */
+  apply(tabStop: boolean): void;
+}
+
+/**
+ * One `ResizeObserver` for every host a controller may make a tab stop, instead of one each (an
+ * info panel table can have dozens). A batch of resizes is measured first and written after,
+ * so the whole batch costs one layout.
+ */
+let sharedResizeObserver: ResizeObserver | null = null;
+const resizeTargets = new WeakMap<Element, TabStopTarget>();
+
+function observeResize(host: Element, target: TabStopTarget): void {
+  if (typeof ResizeObserver !== 'function') return;
+  sharedResizeObserver ??= new ResizeObserver((entries) => {
+    const targets = entries.flatMap((entry) => resizeTargets.get(entry.target) ?? []);
+    const tabStops = targets.map((each) => each.measure());
+    targets.forEach((each, index) => {
+      each.apply(tabStops[index]);
+    });
+  });
+  resizeTargets.set(host, target);
+  sharedResizeObserver.observe(host);
+}
+
+function unobserveResize(host: Element): void {
+  if (!resizeTargets.delete(host)) return;
+  sharedResizeObserver?.unobserve(host);
+}
 
 /**
  * The tooltip behaviour behind `kawaiTooltip`, for any directive that shows a tooltip on its own
@@ -60,7 +105,6 @@ export class TooltipController {
   private described: Element | null = null;
   /** True when the host has no way to get focus, so the controller adds `tabindex` while clipped. */
   private managesTabindex = false;
-  private resizeObserver?: ResizeObserver;
 
   /** Scroll events do not bubble, so any scrolling ancestor is caught in the capture phase. */
   private readonly onScroll = (): void => {
@@ -87,9 +131,14 @@ export class TooltipController {
 
   /**
    * Must be created in an injection context (a field initializer or constructor of the
-   * directive on the host). `options` is the same value `kawaiTooltip` takes.
+   * directive on the host). `options` is the same value `kawaiTooltip` takes. `tabStop` false
+   * keeps a clipped host that nothing else makes reachable from becoming a tab stop (the info
+   * panel's `truncatedTabStops`); hover still opens the tooltip.
    */
-  constructor(options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>) {
+  constructor(
+    options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>,
+    private readonly tabStop: Signal<boolean> = TAB_STOP_ALLOWED,
+  ) {
     this.resolved = computed<TooltipOptions | null>(() =>
       resolveOptionsChain(
         [...this.defaultLevels().map((level) => level.tooltip), options()],
@@ -97,17 +146,28 @@ export class TooltipController {
         'text',
       ),
     );
-    // After each render that changed the options: keep an open tooltip and the host's tab stop
-    // in step with them. Never runs on the server.
-    afterRenderEffect(() => {
-      this.resolved();
-      if (!this.connected) this.connect();
-      this.syncTabStop();
-      this.update();
+    // After each render that changed the options: keep the host's tab stop and an open tooltip
+    // in step with them. Every controller measures in the early read phase and writes in the
+    // write phase, so many hosts (table cells) cost one layout, not one each. Never runs on the
+    // server.
+    afterRenderEffect({
+      earlyRead: (): boolean => {
+        this.resolved();
+        this.tabStop();
+        if (!this.connected) this.connect();
+        return this.managesTabindex && this.measureTabStop();
+      },
+      write: (tabStop: Signal<boolean>): void => {
+        if (this.managesTabindex) this.applyTabStop(tabStop());
+      },
+      mixedReadWrite: (): void => {
+        this.resolved();
+        this.update();
+      },
     });
     inject(DestroyRef).onDestroy(() => {
       this.hide();
-      this.resizeObserver?.disconnect();
+      unobserveResize(this.host.nativeElement);
       this.control?.removeEventListener('focusin', this.onControlFocus);
       this.control?.removeEventListener('focusout', this.onControlBlur);
     });
@@ -259,20 +319,32 @@ export class TooltipController {
     }
 
     this.managesTabindex = true;
-    if (typeof ResizeObserver === 'function') {
-      this.resizeObserver = new ResizeObserver(() => {
-        this.syncTabStop();
-      });
-      this.resizeObserver.observe(host);
-    }
+    observeResize(host, {
+      measure: () => this.measureTabStop(),
+      apply: (tabStop) => {
+        this.applyTabStop(tabStop);
+      },
+    });
   }
 
-  /** A host nothing else makes reachable is a tab stop exactly while its text is clipped. */
-  private syncTabStop(): void {
-    if (!this.managesTabindex) return;
-    const host = this.host.nativeElement;
+  /**
+   * A host nothing else makes reachable is a tab stop exactly while its text is clipped (and
+   * `tabStop` allows it). Reads layout only when it has to: never for a tooltip that isn't
+   * truncation-only, or with tab stops off.
+   */
+  private measureTabStop(): boolean {
     const options = this.resolved();
-    const clipped = !!options?.text && options.onlyWhenTruncated && isClipped(host);
+    return (
+      this.tabStop() &&
+      !!options?.text &&
+      options.onlyWhenTruncated &&
+      isClipped(this.host.nativeElement)
+    );
+  }
+
+  /** Writes the result of {@link measureTabStop}: no layout reads. */
+  private applyTabStop(clipped: boolean): void {
+    const host = this.host.nativeElement;
     if (clipped === host.hasAttribute(TRUNCATED_ATTRIBUTE)) return;
     if (clipped) {
       host.setAttribute(TRUNCATED_ATTRIBUTE, '');

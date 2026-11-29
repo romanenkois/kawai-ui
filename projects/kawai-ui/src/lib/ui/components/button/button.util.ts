@@ -1,5 +1,3 @@
-import { booleanAttribute } from '@angular/core';
-
 import { resolveOptionsChain } from '../../../utils/options';
 import type {
   ButtonDefaultsConfig,
@@ -8,15 +6,6 @@ import type {
   ButtonWidth,
 } from './button.model';
 import { KAWAI_BUTTON_DEFAULTS } from './button.constant';
-
-/**
- * Input transform for a native boolean ARIA attribute such as `aria-expanded`: a static
- * `aria-expanded="false"` becomes `false`, and a value left out stays `undefined`, so the
- * attribute isn't written at all.
- */
-export function optionalBooleanAttribute(value: unknown): boolean | undefined {
-  return value === undefined || value === null ? undefined : booleanAttribute(value);
-}
 
 /** Input transform for `aria-haspopup`: the strings `true` and `false` become booleans. */
 export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {

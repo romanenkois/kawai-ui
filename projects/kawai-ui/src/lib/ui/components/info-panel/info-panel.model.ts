@@ -65,6 +65,7 @@ export type InfoItem =
 export interface InfoPanelDefaults {
   linksOverflow: InfoPanelLinksOverflow;
   titleLevel: KawaiHeadingLevel;
+  truncatedTabStops: boolean;
 }
 
 /**
@@ -74,4 +75,10 @@ export interface InfoPanelDefaults {
 export interface InfoPanelDefaultsConfig {
   linksOverflow?: InfoPanelLinksOverflow;
   titleLevel?: KawaiHeadingLevel;
+  /**
+   * `false`: cut-off text never becomes a tab stop, so a dense table doesn't cost a Tab press
+   * per cell. Keyboard users who can see then can't open those tooltips (WCAG 2.1.1); screen
+   * readers still read the full text.
+   */
+  truncatedTabStops?: boolean;
 }

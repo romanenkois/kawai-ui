@@ -8,18 +8,19 @@ Paths below are relative to `projects/kawai-ui/`.
 
 Each component lives in `src/lib/ui/components/<name>/`, each directive in `src/lib/ui/directives/<name>/`:
 
-| File                            | Holds                                                                                                      |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `<name>.component.ts`           | The component class (`<name>.directive.ts` for a directive)                                                |
-| `<name>.component.html`         | The template (`templateUrl`)                                                                               |
-| `<name>.component.scss`         | The styles (`styleUrl`). Never an inline `styles:` block                                                   |
-| `<name>.model.ts`               | Types only: options interfaces, `<Component>Defaults`, `<Component>DefaultsConfig`, template context types |
-| `<name>.constant.ts`            | Only the library defaults, `KAWAI_<COMPONENT>_DEFAULTS`                                                    |
-| `<name>.component.spec.ts`      | Tests: the defaults chain plus the component's core behaviour (`<name>.directive.spec.ts` for a directive) |
-| `<name>-templates.directive.ts` | Marker directives for projected templates, when the component takes any                                    |
-| `<name>.util.ts`                | Internal helper functions of that folder (`label.util.ts`: `resolveLabelChain()`). Not in the barrel       |
-| `<name>.controller.ts`          | Internal behaviour class that more than one directive uses (`tooltip.controller.ts`). Not in the barrel    |
-| `index.ts`                      | The folder's barrel: `export *` of every public file in it (never the spec). Required in every folder      |
+| File                            | Holds                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `<name>.component.ts`           | The component class (`<name>.directive.ts` for a directive)                                                   |
+| `<name>.component.html`         | The template (`templateUrl`)                                                                                  |
+| `<name>.component.scss`         | The styles (`styleUrl`). Never an inline `styles:` block                                                      |
+| `<name>.model.ts`               | Types only: options interfaces, `<Component>Defaults`, `<Component>DefaultsConfig`, template context types    |
+| `<name>.constant.ts`            | Only the library defaults, `KAWAI_<COMPONENT>_DEFAULTS`                                                       |
+| `<name>.component.spec.ts`      | Tests: the defaults chain plus the component's core behaviour (`<name>.directive.spec.ts` for a directive)    |
+| `<name>-templates.directive.ts` | Marker directives for projected templates, when the component takes any                                       |
+| `<name>.util.ts`                | Internal helper functions of that folder (`label.util.ts`: `resolveLabelChain()`). Not in the barrel          |
+| `<name>.controller.ts`          | Internal behaviour class that more than one directive uses (`tooltip.controller.ts`). Not in the barrel       |
+| `<name>-<part>.directive.ts`    | Internal directive only the component's own template uses (`info-panel-text.directive.ts`). Not in the barrel |
+| `index.ts`                      | The folder's barrel: `export *` of every public file in it (never the spec). Required in every folder         |
 
 A component with no configuration input (the spinner: one content input, `label`) has no model, constant or `KawaiDefaultsConfig` key: there is nothing for the defaults chain to resolve.
 
@@ -125,7 +126,7 @@ A component's label or heading gets all of this from `kawaiLabel` (above); don't
 
 The tooltip's host must be the element that clips (`overflow: hidden; text-overflow: ellipsis`), and the mouse must be able to reach it: an overlay on top (like a transparent radio input) blocks hover, so give the overlay `pointer-events: none`.
 
-The keyboard must reach it too, and the tooltip (from `kawaiTooltip` or `kawaiLabel`) finds how by itself: a host inside a `button` or link, that is (or is inside) the `<label>` of a control, or that names an element through that element's `aria-labelledby`, opens while that control (or something inside it, such as a radio) has keyboard focus; any other host becomes a tab stop (`tabindex="0"`) while its text is clipped. So put the clipped text inside its control or `<label>`, or name the control with it through `aria-labelledby`. The tooltip never covers such a control when it sits beside the host (a field label above its button): it opens on the other side instead.
+The keyboard must reach it too, and the tooltip (from `kawaiTooltip` or `kawaiLabel`) finds how by itself: a host inside a `button` or link, that is (or is inside) the `<label>` of a control, or that names an element through that element's `aria-labelledby`, opens while that control (or something inside it, such as a radio) has keyboard focus; any other host becomes a tab stop (`tabindex="0"`) while its text is clipped. So put the clipped text inside its control or `<label>`, or name the control with it through `aria-labelledby`. A component with many clipped texts and no control for them (info panel cells) may offer a configuration input that turns those tab stops off (`truncatedTabStops`): its own internal directive creates the `TooltipController` with a `tabStop` signal, so `kawaiTooltip`'s public options stay the same. Document the cost: keyboard users who can see can't open those tooltips. The tooltip never covers such a control when it sits beside the host (a field label above its button): it opens on the other side instead.
 
 A tooltip that isn't truncation-only is also the description (`aria-describedby`) of the element a screen reader is on: the focused element when focus is on or inside the host or its control, otherwise the host. So `kawaiTooltip` on a component host (`<kawai-button>`) describes its inner native control.
 

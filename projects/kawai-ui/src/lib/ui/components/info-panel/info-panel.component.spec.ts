@@ -24,13 +24,20 @@ const ITEMS: InfoItem[] = [
       },
     ],
   },
+  { type: 'table', columns: ['Planet', 'Moons'], rows: [{ header: 'Jupiter', cells: ['95'] }] },
 ];
 
 @Component({
   imports: [InfoPanelComponent],
   template: `
     <kawai-info-panel id="plain" [items]="items" />
-    <kawai-info-panel id="panel" [items]="items" linksOverflow="wrap" [titleLevel]="5" />
+    <kawai-info-panel
+      id="panel"
+      [items]="items"
+      linksOverflow="wrap"
+      [titleLevel]="5"
+      truncatedTabStops="false"
+    />
   `,
 })
 class HostComponent {
@@ -48,11 +55,28 @@ describe('InfoPanelComponent', () => {
     );
   }
 
+  /** Whether the body cell of the table in panel `id` is a tab stop. */
+  function cellTabStop(id: string): boolean {
+    const cell = (fixture.nativeElement as HTMLElement).querySelector(`#${id} tbody td`);
+    if (!cell) throw new Error(`#${id} tbody td not rendered`);
+    return cell.getAttribute('tabindex') === '0';
+  }
+
   beforeEach(async () => {
+    // jsdom has no layout: every table body cell counts as clipped.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.tagName === 'TD' ? 200 : 0;
+    });
     appDefaults.set({ infoPanel: { linksOverflow: 'scroll' } });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('applies the app default to fields without their own linksOverflow', () => {
@@ -84,6 +108,14 @@ describe('InfoPanelComponent', () => {
     await fixture.whenStable();
     expect(title('plain')).toBe('H2'); // app level
     expect(title('panel')).toBe('H5');
+  });
+
+  it('makes cut-off text a tab stop unless truncatedTabStops turns it off', async () => {
+    expect(cellTabStop('plain')).toBe(true); // library default
+    expect(cellTabStop('panel')).toBe(false); // instance
+    appDefaults.set({ infoPanel: { truncatedTabStops: false } });
+    await fixture.whenStable();
+    expect(cellTabStop('plain')).toBe(false); // app level, live
   });
 
   it('has no axe violations', async () => {

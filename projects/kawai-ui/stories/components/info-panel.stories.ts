@@ -21,6 +21,11 @@ const meta: Meta<InfoPanelComponent> = {
       control: 'inline-radio',
       options: ['wrap', 'scroll'],
     },
+    truncatedTabStops: {
+      description:
+        'Whether cut-off text is a tab stop, so the keyboard can open its tooltip. Default `true`.',
+      control: 'boolean',
+    },
   },
 };
 export default meta;
@@ -71,6 +76,28 @@ export const Truncation: Story = {
         type: 'fields',
         fields: [{ label: 'Address', value: '221B Baker Street, Marylebone, London NW1 6XE' }],
       },
+    ],
+  },
+};
+
+/**
+ * `truncatedTabStops: false`: cut-off cells are no tab stops, so Tab goes straight to the next
+ * control instead of stopping at every cell. Hover still shows the full text; keyboard users who
+ * can see can't open it, while screen readers read every cell in full anyway.
+ */
+export const WithoutTabStops: Story = {
+  args: {
+    truncatedTabStops: false,
+    items: [
+      {
+        type: 'table',
+        columns: ['Planet', 'Atmosphere', 'Surface'],
+        rows: [
+          { header: 'Venus', cells: ['Carbon dioxide, nitrogen', 'Volcanic plains'] },
+          { header: 'Mars', cells: ['Carbon dioxide, argon', 'Iron oxide dust'] },
+        ],
+      },
+      { type: 'button', link: { text: 'Next control', value: 'next' } },
     ],
   },
 };

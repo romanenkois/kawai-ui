@@ -235,7 +235,10 @@ change a component whose own key is set at the app level.
 
 - **Truncated text** shows in full in a tooltip on hover. The keyboard reaches it too: text
   inside a control (an accordion heading, a segmented option, a field label) opens when that
-  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped.
+  control has keyboard focus, and other clipped text becomes a tab stop while it is clipped. In a
+  dense info panel table that can mean many Tab presses: `truncatedTabStops: false` (on the
+  panel or in `provideKawaiDefaults({ infoPanel })`) turns those tab stops off, at the cost that
+  keyboard users who can see can't open the tooltips (screen readers still read the full text).
 - **Tooltips** open after `showDelay` (300 ms) on hover and at once on keyboard focus, stay open
   while the pointer is on them, and close `hideDelay` (100 ms) after it leaves, or at once on
   Escape. Both delays are tooltip options, so `provideKawaiDefaults({ tooltip: { showDelay: 0 } })`

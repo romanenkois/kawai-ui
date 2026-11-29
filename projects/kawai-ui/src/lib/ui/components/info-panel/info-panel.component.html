@@ -3,46 +3,79 @@
     @case ('title') {
       @switch (titleLevelValue()) {
         @case (1) {
-          <h1 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h1
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h1>
         }
         @case (2) {
-          <h2 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h2
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h2>
         }
         @case (3) {
-          <h3 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h3
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h3>
         }
         @case (4) {
-          <h4 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h4
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h4>
         }
         @case (5) {
-          <h5 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h5
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h5>
         }
         @case (6) {
-          <h6 class="title" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+          <h6
+            class="title"
+            [kawaiInfoPanelText]="item.text"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
             {{ item.text }}
           </h6>
         }
       }
     }
     @case ('simple-text') {
-      <p [class.muted]="item.muted" [kawaiTooltip]="{ text: item.text, onlyWhenTruncated: true }">
+      <p
+        [class.muted]="item.muted"
+        [kawaiInfoPanelText]="item.text"
+        [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+      >
         {{ item.text }}
       </p>
     }
     @case ('fields') {
       <dl>
         @for (field of item.fields; track $index) {
-          <dt [kawaiTooltip]="{ text: field.label, onlyWhenTruncated: true }">{{ field.label }}</dt>
+          <dt
+            [kawaiInfoPanelText]="field.label"
+            [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+          >
+            {{ field.label }}
+          </dt>
           @if (field.links?.length) {
             <dd
               class="links"
@@ -53,7 +86,10 @@
               }
             </dd>
           } @else {
-            <dd [kawaiTooltip]="{ text: field.value ?? '', onlyWhenTruncated: true }">
+            <dd
+              [kawaiInfoPanelText]="field.value ?? ''"
+              [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+            >
               {{ field.value }}
             </dd>
           }
@@ -65,7 +101,11 @@
         <thead>
           <tr>
             @for (column of item.columns; track $index) {
-              <th scope="col" [kawaiTooltip]="{ text: column, onlyWhenTruncated: true }">
+              <th
+                scope="col"
+                [kawaiInfoPanelText]="column"
+                [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+              >
                 {{ column }}
               </th>
             }
@@ -74,11 +114,20 @@
         <tbody>
           @for (row of item.rows; track $index) {
             <tr>
-              <th scope="row" [kawaiTooltip]="{ text: row.header, onlyWhenTruncated: true }">
+              <th
+                scope="row"
+                [kawaiInfoPanelText]="row.header"
+                [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+              >
                 {{ row.header }}
               </th>
               @for (cell of row.cells; track $index) {
-                <td [kawaiTooltip]="{ text: cell, onlyWhenTruncated: true }">{{ cell }}</td>
+                <td
+                  [kawaiInfoPanelText]="cell"
+                  [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+                >
+                  {{ cell }}
+                </td>
               }
             </tr>
           }
@@ -86,11 +135,20 @@
         @if (item.footer; as footer) {
           <tfoot>
             <tr>
-              <th scope="row" [kawaiTooltip]="{ text: footer.header, onlyWhenTruncated: true }">
+              <th
+                scope="row"
+                [kawaiInfoPanelText]="footer.header"
+                [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+              >
                 {{ footer.header }}
               </th>
               @for (cell of footer.cells; track $index) {
-                <td [kawaiTooltip]="{ text: cell, onlyWhenTruncated: true }">{{ cell }}</td>
+                <td
+                  [kawaiInfoPanelText]="cell"
+                  [kawaiInfoPanelTextTabStop]="truncatedTabStopsValue()"
+                >
+                  {{ cell }}
+                </td>
               }
             </tr>
           </tfoot>
