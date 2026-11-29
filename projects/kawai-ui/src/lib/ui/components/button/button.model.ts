@@ -24,6 +24,18 @@ export type ButtonType = 'button' | 'submit' | 'reset';
 /** Values of `aria-haspopup`: what the button opens. `true` means `menu`. */
 export type ButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | boolean;
 
+/**
+ * How wide the button is:
+ * - `content` (default): as wide as its content.
+ * - `full`: the full width of its container.
+ * - any other value: a CSS width for the button, e.g. `12rem` or `50%`. A value CSS rejects
+ *   warns in dev mode and acts as `content`.
+ *
+ * Never wider than its container: the content wraps instead. With a field label on top, it is
+ * the width of the button alone; the label is as wide as its own text, up to the full row.
+ */
+export type ButtonWidth = 'content' | 'full' | (string & Record<never, never>);
+
 /** The sizes the library defines. Apps add their own names in `provideKawaiDefaults()`. */
 export type ButtonBuiltInSize = 'sm' | 'md' | 'lg';
 
@@ -63,6 +75,7 @@ export interface ButtonDefaults {
   /** Any name in `sizes`; the built-in ones are `sm`, `md` and `lg`. */
   size: string;
   sizes: Record<ButtonBuiltInSize, ButtonSizeOptions>;
+  width: ButtonWidth;
   statusLabels: ButtonStatusLabels;
 }
 
@@ -81,6 +94,8 @@ export interface ButtonDefaultsConfig {
    * only `sm.fontSize`. A new size's missing fields come from the library's `md`.
    */
   sizes?: Record<string, Partial<ButtonSizeOptions>>;
+  /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
+  width?: ButtonWidth;
   statusLabels?: KawaiDeepPartial<ButtonStatusLabels>;
 }
 

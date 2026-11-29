@@ -5,6 +5,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
  * Private custom properties (`--_kawai-button-*`, not tokens):
  * - the size's values, set inline on the host from the TS size settings; each comp token falls
  *   back to them, so a `--kawai-comp-button-*` token still wins over a size;
+ * - the width (`width`), set inline on the host; it has no token, so the input always wins;
  * - the colors of the current variant, status and disabled state, set below on the host and
  *   read by the face. So the state rules only ever change these, and never fight over
  *   specificity with hover.
@@ -18,12 +19,22 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   font-family: var(--kawai-sys-font-family);
 }
 
-/* <kawai-button>: the optional label above the button. The app sets the width. */
+/*
+ * <kawai-button>: the optional label above the button. The field is as wide as the wider of the
+ * two, never wider than its container. The label spans it, so it truncates only at the
+ * container's edge; the button keeps its own width at the start.
+ */
 :host(:not(a)) {
   display: inline-grid;
   grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
   gap: var(--kawai-comp-button-gap, var(--kawai-sys-space-xs));
+  max-inline-size: 100%;
   vertical-align: middle;
+}
+
+:host(.kawai-button-full) {
+  inline-size: 100%;
 }
 
 /* `label.position: 'start'`: the label in its own column, beside the button. */
@@ -34,6 +45,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 .label {
+  justify-self: stretch;
   min-inline-size: 0;
   color: var(--kawai-comp-button-label-color, var(--kawai-sys-color-text-muted));
 }
@@ -92,12 +104,12 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
  * border too, and the filled one fills with it. Disabled wins over both.
  */
 :host(.kawai-button-success:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-success-color, var(--kawai-sys-color-success));
+  --_kawai-button-color: var(--kawai-comp-button-color-success, var(--kawai-sys-color-success));
   --_kawai-button-color-hover: var(--_kawai-button-color);
 }
 
 :host(.kawai-button-error:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-error-color, var(--kawai-sys-color-danger));
+  --_kawai-button-color: var(--kawai-comp-button-color-error, var(--kawai-sys-color-danger));
   --_kawai-button-color-hover: var(--_kawai-button-color);
 }
 
@@ -108,20 +120,23 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-primary.kawai-button-success:not(.kawai-button-disabled)) {
   --_kawai-button-color: var(
-    --kawai-comp-button-success-on-color,
+    --kawai-comp-button-primary-color-success,
     var(--kawai-sys-color-on-success)
   );
   --_kawai-button-background: var(
-    --kawai-comp-button-success-background,
+    --kawai-comp-button-background-success,
     var(--kawai-sys-color-success)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
 }
 
 :host(.kawai-button-primary.kawai-button-error:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-error-on-color, var(--kawai-sys-color-on-danger));
+  --_kawai-button-color: var(
+    --kawai-comp-button-primary-color-error,
+    var(--kawai-sys-color-on-danger)
+  );
   --_kawai-button-background: var(
-    --kawai-comp-button-error-background,
+    --kawai-comp-button-background-error,
     var(--kawai-sys-color-danger)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
@@ -146,10 +161,8 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 .button,
 :host(a) {
   box-sizing: border-box;
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  justify-content: center;
+  inline-size: var(--_kawai-button-width, auto);
+  max-inline-size: 100%;
   min-block-size: var(--kawai-comp-button-min-size, var(--_kawai-button-min-size));
   margin: 0;
   padding: var(
@@ -174,6 +187,18 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
     color $duration $easing,
     background-color $duration $easing,
     border-color $duration $easing;
+}
+
+/* The content and the status content share one cell, so the button fits the wider of the two. */
+.button {
+  display: inline-grid;
+  place-items: center;
+}
+
+:host(a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .button:hover:not([aria-disabled='true']),
@@ -201,11 +226,12 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 /*
- * Status content: the app's content turns transparent, so it keeps its space (the button never
- * changes size) and stays in the accessibility tree as the name; the status content sits
- * centered over it.
+ * Status content: the app's content turns transparent, so it keeps its space and stays in the
+ * accessibility tree as the name; the status content sits centered in the same cell. The
+ * built-in marks are 1em, so only a wider custom template changes the button's width.
  */
 .content {
+  grid-area: 1 / 1;
   transition: opacity $duration $easing;
 }
 
@@ -216,12 +242,10 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 .status {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  white-space: nowrap;
 }
 
 .mark {

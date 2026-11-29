@@ -33,5 +33,6 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<ButtonDefaults> = {
       radius: 'var(--kawai-sys-radius-sm)',
     },
   },
+  width: 'content',
   statusLabels: { loading: 'Loading', success: 'Done', error: 'Failed' },
 };

@@ -4,16 +4,17 @@ import { Router, RouterLink, provideRouter } from '@angular/router';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { ButtonErrorDirective, ButtonLoadingDirective } from './button-templates.directive';
 import { ButtonComponent } from './button.component';
-import { ButtonStatus } from './button.model';
+import { ButtonStatus, ButtonWidth } from './button.model';
 
 /**
  * A local level under the app level. It sets the shared `label` key (which `button.label`
  * beats), changes one field of a built-in size and adds a custom one.
  */
 @Component({
-  imports: [ButtonComponent, ButtonLoadingDirective, ButtonErrorDirective],
+  imports: [ButtonComponent, ButtonLoadingDirective, ButtonErrorDirective, TooltipDirective],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -64,6 +65,11 @@ import { ButtonStatus } from './button.model';
     </form>
     <span id="menu">Menu</span>
     <span id="error-message">Saving failed.</span>
+    <kawai-button id="full" width="full">Wide</kawai-button>
+    <kawai-button id="fixed" [width]="width()">Fixed</kawai-button>
+    <kawai-button id="reason" disabled kawaiTooltip="Fill in every field first"
+      >Submit</kawai-button
+    >
   `,
 })
 class HostComponent {
@@ -72,6 +78,7 @@ class HostComponent {
   readonly status = signal<ButtonStatus>('default');
   readonly disabled = signal<boolean>(false);
   readonly size = signal<string>('sm');
+  readonly width = signal<ButtonWidth>('12rem');
   readonly describedBy = signal<string | undefined>(undefined);
 }
 
@@ -103,6 +110,14 @@ describe('ButtonComponent', () => {
   function overlay(id: string): HTMLElement | null {
     return host(id).querySelector<HTMLElement>('.status');
   }
+  function tooltip(): HTMLElement | null {
+    return document.body.querySelector<HTMLElement>('.kawai-tooltip');
+  }
+  /** Focus that follows a Tab press, so the element matches `:focus-visible`. */
+  function keyboardFocus(target: HTMLElement): void {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    target.focus();
+  }
   async function set(change: () => void): Promise<void> {
     change();
     await fixture.whenStable();
@@ -118,6 +133,7 @@ describe('ButtonComponent', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   describe('defaults', () => {
@@ -199,6 +215,44 @@ describe('ButtonComponent', () => {
       });
       expect(size('sized', 'min-size')).toBe('2rem');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('size `giant`'));
+    });
+  });
+
+  describe('width', () => {
+    function width(id: string): string {
+      return host(id).style.getPropertyValue('--_kawai-button-width');
+    }
+
+    it('sizes to the content by default', () => {
+      expect(width('plain')).toBe('');
+      expect(host('plain').classList).not.toContain('kawai-button-full');
+    });
+
+    it('fills the container with full, and takes a CSS width', () => {
+      expect(host('full').classList).toContain('kawai-button-full');
+      expect(width('full')).toBe('100%');
+      expect(width('fixed')).toBe('12rem');
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('width'));
+    });
+
+    it('takes the width from the app level, the instance winning, live', async () => {
+      await set(() => {
+        appDefaults.set({ button: { width: 'full' } });
+      });
+      expect(host('plain').classList).toContain('kawai-button-full'); // app level
+      expect(width('fixed')).toBe('12rem'); // instance
+      await set(() => {
+        fixture.componentInstance.width.set('content');
+      });
+      expect(width('fixed')).toBe(''); // instance `content` beats the app's `full`
+    });
+
+    it('warns about a width CSS rejects', async () => {
+      vi.stubGlobal('CSS', { supports: (_property: string, value: string) => value !== 'ful' });
+      await set(() => {
+        fixture.componentInstance.width.set('ful');
+      });
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('width `ful`'));
     });
   });
 
@@ -345,6 +399,56 @@ describe('ButtonComponent', () => {
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
     });
 
+    it('takes an image or a labelled icon as the name, without a warning', async () => {
+      @Component({
+        imports: [ButtonComponent],
+        template: `
+          <kawai-button><img src="data:," alt="Save" /></kawai-button>
+          <kawai-button><svg role="img" aria-label="Delete"></svg></kawai-button>
+        `,
+      })
+      class IconComponent {}
+      const icons = TestBed.createComponent(IconComponent);
+      await icons.whenStable();
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('no accessible name'));
+    });
+
+    it('describes the inner button with a tooltip on the host, also while disabled', () => {
+      keyboardFocus(button('reason'));
+      const open = tooltip();
+      expect(open?.textContent).toBe('Fill in every field first');
+      expect(button('reason').getAttribute('aria-describedby')).toBe(open?.id);
+      expect(host('reason').hasAttribute('aria-describedby')).toBe(false);
+      button('reason').blur();
+      expect(tooltip()).toBeNull();
+      expect(button('reason').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('opens a clipped label while the button has keyboard focus, with no tab stop of its own', async () => {
+      // jsdom has no layout: every `.label` counts as clipped.
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('label') ? 200 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent],
+        template: `<kawai-button label="Profile photo for this account">Upload</kawai-button>`,
+      })
+      class ClippedComponent {}
+      const clipped = TestBed.createComponent(ClippedComponent);
+      await clipped.whenStable();
+      const root = clipped.nativeElement as HTMLElement;
+      const clippedLabel = root.querySelector<HTMLElement>('.label');
+      const inner = root.querySelector<HTMLElement>('button');
+      if (!clippedLabel || !inner) throw new Error('label or button not rendered');
+      expect(clippedLabel.hasAttribute('tabindex')).toBe(false);
+      keyboardFocus(inner);
+      expect(tooltip()?.textContent).toBe('Profile photo for this account');
+      inner.blur();
+      expect(tooltip()).toBeNull();
+    });
+
     it('has no axe violations in every variant and status', async () => {
       await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
       await set(() => {
@@ -376,6 +480,7 @@ class PageComponent {}
       size="lg"
       routerLink="/signup"
       aria-describedby="hint"
+      width="full"
       [disabled]="disabled()"
     >
       Get started
@@ -421,6 +526,7 @@ describe('ButtonComponent on a link', () => {
   it('styles the link itself, with the content straight inside', () => {
     expect(link().classList).toContain('kawai-button-primary');
     expect(link().style.getPropertyValue('--_kawai-button-min-size')).toBe('2.5rem');
+    expect(link().style.getPropertyValue('--_kawai-button-width')).toBe('100%');
     expect(link().querySelector('button')).toBeNull();
     expect(link().textContent.trim()).toBe('Get started');
   });

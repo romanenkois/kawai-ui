@@ -1,7 +1,12 @@
 import { booleanAttribute } from '@angular/core';
 
 import { resolveOptionsChain } from '../../../utils/options';
-import type { ButtonDefaultsConfig, ButtonHaspopup, ButtonSizeOptions } from './button.model';
+import type {
+  ButtonDefaultsConfig,
+  ButtonHaspopup,
+  ButtonSizeOptions,
+  ButtonWidth,
+} from './button.model';
 import { KAWAI_BUTTON_DEFAULTS } from './button.constant';
 
 /**
@@ -19,6 +24,42 @@ export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
   if (value === true || value === 'true' || value === '') return true;
   if (value === false || value === 'false') return false;
   return value as ButtonHaspopup;
+}
+
+/**
+ * The CSS width for a `width` value: `null` for `content` (the button sizes to its content),
+ * `100%` for `full`, the value itself otherwise.
+ */
+export function buttonWidthValue(width: ButtonWidth): string | null {
+  if (width === 'content') return null;
+  return width === 'full' ? '100%' : width;
+}
+
+/**
+ * Whether CSS accepts `width` as a width. Where the browser can't tell (on the server), every
+ * value passes.
+ */
+export function isValidButtonWidth(width: ButtonWidth): boolean {
+  if (width === 'content' || width === 'full') return true;
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return true;
+  return CSS.supports('inline-size', width);
+}
+
+/** Elements that name themselves without text. */
+const SELF_NAMED = [
+  '[alt]:not([alt=""])',
+  '[aria-label]:not([aria-label=""])',
+  '[aria-labelledby]:not([aria-labelledby=""])',
+].join(', ');
+
+/**
+ * Whether `element` likely has an accessible name from its content: text, or an element (it or
+ * inside it) named by `alt`, `aria-label` or `aria-labelledby`, such as an icon. An
+ * approximation for the dev-mode warning, not the browser's naming rules.
+ */
+export function hasNamingContent(element: HTMLElement): boolean {
+  if (element.textContent.trim()) return true;
+  return element.matches(SELF_NAMED) || element.querySelector(SELF_NAMED) !== null;
 }
 
 /**

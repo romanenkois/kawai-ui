@@ -20,6 +20,7 @@ import {
   type ButtonStatusLabels,
   type ButtonType,
   type ButtonVariant,
+  type ButtonWidth,
   type KawaiDeepPartial,
 } from '../../src/public-api';
 import {
@@ -38,6 +39,7 @@ interface Args extends LabelArgs {
   buttonText: string;
   variant: ButtonVariant;
   size: string;
+  width: ButtonWidth;
   disabled: boolean;
   status: ButtonStatus;
   type: ButtonType;
@@ -73,6 +75,7 @@ const meta: Meta<Args> = {
     buttonText: 'Save',
     variant: 'secondary',
     size: 'md',
+    width: 'content',
     disabled: false,
     status: 'default',
     type: 'button',
@@ -98,6 +101,11 @@ const meta: Meta<Args> = {
       description: '`size`: a name from `button.sizes`. Built in: `sm`, `md`, `lg`.',
       control: 'inline-radio',
       options: ['sm', 'md', 'lg'],
+    },
+    width: {
+      description:
+        '`width`: `content` (default), `full`, or a CSS width such as `12rem`. Never wider than the container.',
+      control: 'text',
     },
     disabled: { description: '`disabled`: focusable (`aria-disabled`), but does nothing.' },
     status: {
@@ -136,6 +144,7 @@ const meta: Meta<Args> = {
         [label]="label"
         [variant]="variant"
         [size]="size"
+        [width]="width"
         [disabled]="disabled"
         [status]="status"
         [type]="type"
@@ -175,8 +184,8 @@ export const Variants: Story = {
 
 /**
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size` and `disabled` apply; a disabled link keeps its focus and doesn't
- * navigate.
+ * usual. `variant`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
+ * doesn't navigate.
  */
 export const Links: Story = {
   decorators: [
@@ -196,8 +205,8 @@ export const Links: Story = {
 };
 
 /**
- * The built-in sizes. Each sets height, padding, font size and radius; `sm` stays 24px tall
- * (WCAG 2.5.8).
+ * The built-in sizes. Each sets height, padding, font size and radius, never the width (see
+ * Widths); `sm` stays 24px tall (WCAG 2.5.8).
  */
 export const Sizes: Story = {
   render: () => ({
@@ -236,8 +245,30 @@ export const CustomSize: Story = {
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center">
         <kawai-button size="sm">Small, bigger text</kawai-button>
-        <kawai-button size="xl" variant="primary">Extra large</kawai-button>
-        <kawai-button size="xl" style="--kawai-comp-button-radius: 999px">Pill</kawai-button>
+        <kawai-button id="size-xl" size="xl" variant="primary">Extra large</kawai-button>
+        <kawai-button id="size-pill" size="xl" style="--kawai-comp-button-radius: 999px">Pill</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `width`: `content` (default) sizes the button to its content; `full` fills the container; any
+ * CSS width (`12rem`, `50%`) sets it. A button is never wider than its container: in the narrow
+ * box, the `16rem` button shrinks and its content wraps. Set it app-wide or per section with
+ * `provideKawaiDefaults({ button: { width } })`; an instance's own `width` always wins.
+ */
+export const Widths: Story = {
+  render: () => ({
+    template: `
+      <div id="widths" style="display: grid; gap: 0.75rem; max-inline-size: 28rem">
+        <kawai-button id="width-content">Content</kawai-button>
+        <kawai-button id="width-full" width="full" variant="primary">Full</kawai-button>
+        <kawai-button id="width-fixed" width="12rem">12rem</kawai-button>
+        <a kawai-button id="width-link" width="full" variant="tertiary" href="#all">Full link</a>
+        <div id="width-narrow" style="inline-size: 10rem; padding: 0.5rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="width-clamped" width="16rem">Wider than the box</kawai-button>
+        </div>
       </div>
     `,
   }),
@@ -249,6 +280,24 @@ export const CustomSize: Story = {
  */
 export const WithLabel: Story = {
   args: { labelText: 'Avatar', buttonText: 'Upload file' },
+};
+
+/**
+ * A label longer than the button: the field is as wide as the label, the button keeps its own
+ * width. Only where the container is narrower than the label does it truncate, with the full
+ * text in a tooltip on hover and while the button has keyboard focus.
+ */
+export const LongLabel: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1.5rem; justify-items: start">
+        <kawai-button id="long-label" label="Profile photo for this account">Upload</kawai-button>
+        <div id="long-label-box" style="inline-size: 10rem; outline: 1px dashed var(--kawai-sys-color-border)">
+          <kawai-button id="long-label-clipped" label="Profile photo for this account">Upload</kawai-button>
+        </div>
+      </div>
+    `,
+  }),
 };
 
 /** `label.position: 'start'` puts the label beside the button, as in a form layout. */
@@ -263,7 +312,9 @@ export const LabelAtStart: Story = {
 
 /**
  * Disabled buttons stay focusable (`aria-disabled`), so hover and keyboard focus can show a
- * tooltip saying why. Clicks and form submits do nothing.
+ * tooltip saying why, and screen readers hear it as the button's description. Clicks and form
+ * submits do nothing, and the click stops at the button as on a native disabled one: page-level
+ * "click outside" listeners see it only in the capture phase or on `pointerdown`.
  */
 export const Disabled: Story = {
   decorators: [moduleMetadata({ imports: [TooltipDirective] })],
@@ -286,8 +337,8 @@ export const Disabled: Story = {
 };
 
 /**
- * While loading, the content turns transparent (the button keeps its size and its name) and a
- * spinner sits over it. Clicks and form submits do nothing; "Loading" is announced once.
+ * While loading, the content turns transparent (the button keeps its width and its name) and a
+ * spinner sits in its place. Clicks and form submits do nothing; "Loading" is announced once.
  */
 export const Loading: Story = { args: { status: 'loading' } };
 
@@ -321,7 +372,11 @@ export const ErrorStatus: Story = {
   }),
 };
 
-/** `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` replace the status content. */
+/**
+ * `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` replace the status content.
+ * Status content wider than the button's own content widens the button while it shows (last
+ * button); the built-in marks never do.
+ */
 export const CustomStatusContent: Story = {
   render: () => ({
     template: `
@@ -337,6 +392,10 @@ export const CustomStatusContent: Story = {
         <kawai-button status="error">
           Save changes
           <ng-template kawaiButtonError let-status>Retry</ng-template>
+        </kawai-button>
+        <kawai-button id="wide-status" status="loading">
+          Save
+          <ng-template kawaiButtonLoading>Saving your changes…</ng-template>
         </kawai-button>
       </div>
     `,

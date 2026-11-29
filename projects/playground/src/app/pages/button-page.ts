@@ -3,8 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ButtonComponent, ButtonStatus } from 'kawai-ui';
 
 /**
- * The three variants, a labelled button, a link, and a save button the page drives through a
- * full cycle: loading for two seconds, then success or (every other time) an error.
+ * The three variants, a labelled button, a full-width one, a link, and a save button the page
+ * drives through a full cycle: loading for two seconds, then success or (every other time) an
+ * error.
  */
 @Component({
   selector: 'app-button-page',
@@ -22,6 +23,7 @@ import { ButtonComponent, ButtonStatus } from 'kawai-ui';
       <p class="note" aria-live="polite">Clicked {{ count() }} times.</p>
 
       <kawai-button label="Avatar" (clicked)="count.set(count() + 1)">Upload file</kawai-button>
+      <kawai-button width="full" (clicked)="count.set(count() + 1)">Full width</kawai-button>
 
       <div class="row">
         <kawai-button

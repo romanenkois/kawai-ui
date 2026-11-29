@@ -35,8 +35,16 @@ import {
   ButtonStatusTemplateContext,
   ButtonType,
   ButtonVariant,
+  ButtonWidth,
 } from './button.model';
-import { haspopupAttribute, optionalBooleanAttribute, resolveButtonSize } from './button.util';
+import {
+  buttonWidthValue,
+  hasNamingContent,
+  haspopupAttribute,
+  isValidButtonWidth,
+  optionalBooleanAttribute,
+  resolveButtonSize,
+} from './button.util';
 
 let nextId = 0;
 
@@ -50,13 +58,21 @@ let nextId = 0;
  * and stays the accessible name) and a spinner, ✓ or ! sits over it, replaceable with
  * `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` templates. Each status
  * change is announced once (`statusLabels`). `disabled` and `loading` keep the button focusable
- * (`aria-disabled`) and block clicks and form submits; `success` and `error` stay clickable.
+ * (`aria-disabled`) and block clicks and form submits; `success` and `error` stay clickable. A
+ * blocked click also stops there, as on a native disabled button: a `(click)` on
+ * `<kawai-button>` doesn't run, and neither do bubbling listeners above it. Page-level listeners
+ * ("click outside closes the menu") see it when they listen in the capture phase or on
+ * `pointerdown`.
+ *
+ * The button is as wide as its content (`width` changes that) and grows when status content is
+ * wider. A field label on top is as wide as its own text, up to the full row, and truncates
+ * only there; the button below keeps its own width.
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size` and `disabled` apply there (a disabled link keeps its focus and
- * doesn't navigate); `label`, `status` and `statusLabels` don't.
+ * usual. `variant`, `size`, `width` and `disabled` apply there (a disabled link keeps its focus
+ * and doesn't navigate); `label`, `status` and `statusLabels` don't.
  *
- * Configuration left out (`variant`, `size`, label options, `statusLabels`) comes from
+ * Configuration left out (`variant`, `size`, `width`, label options, `statusLabels`) comes from
  * `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Sizes are defined there too
  * (`button.sizes`), and only become fallbacks of the `--kawai-comp-button-*` tokens.
  */
@@ -73,12 +89,14 @@ let nextId = 0;
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
     '[class.kawai-button-success]': "statusValue() === 'success'",
     '[class.kawai-button-error]': "statusValue() === 'error'",
+    '[class.kawai-button-full]': "widthValue() === 'full'",
     '[class.label-start]': "labelOptions()?.position === 'start'",
     '[style.--_kawai-button-min-size]': 'sizeOptions().minSize',
     '[style.--_kawai-button-padding-x]': 'sizeOptions().paddingX',
     '[style.--_kawai-button-padding-y]': 'sizeOptions().paddingY',
     '[style.--_kawai-button-font-size]': 'sizeOptions().fontSize',
     '[style.--_kawai-button-radius]': 'sizeOptions().radius',
+    '[style.--_kawai-button-width]': 'widthCss()',
     // The native inputs belong on the inner <button>. A static attribute stays on the host too,
     // where it means nothing on <kawai-button>, so it's removed there; on <a kawai-button> they
     // are the link's own attributes and are written back.
@@ -115,6 +133,11 @@ export class ButtonComponent {
   readonly variant = input<ButtonVariant>();
   /** A size name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` or `lg` built in. */
   readonly size = input<string>();
+  /**
+   * `content` (default), `full` or a CSS width such as `12rem`. Never wider than the container.
+   * See {@link ButtonWidth}.
+   */
+  readonly width = input<ButtonWidth>();
   /** Native `type` of the inner `<button>`. `button` when left out. */
   readonly type = input<ButtonType>();
   /** Native `aria-expanded`, for a button that opens a menu, dialog or panel. */
@@ -131,7 +154,10 @@ export class ButtonComponent {
   });
   /** Native `aria-describedby`, e.g. the id of the app's error message after a failed save. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
-  /** The inner button was activated. Never while `disabled` or `loading`, and never on a link. */
+  /**
+   * The inner button was activated. Never while `disabled` or `loading` (that click stops at the
+   * button), and never on a link.
+   */
   readonly clicked = output<void>();
 
   protected readonly loadingTemplate = contentChild<ButtonLoadingDirective>(ButtonLoadingDirective);
@@ -182,6 +208,13 @@ export class ButtonComponent {
       resolveButtonSize(this.defaults(), 'md') ??
       KAWAI_BUTTON_DEFAULTS.sizes.md,
   );
+  protected readonly widthValue = computed<ButtonWidth>(() =>
+    resolveValueChain(
+      [...this.defaults().map((level) => level?.width), this.width()],
+      KAWAI_BUTTON_DEFAULTS.width,
+    ),
+  );
+  protected readonly widthCss = computed<string | null>(() => buttonWidthValue(this.widthValue()));
   protected readonly statusValue = computed<ButtonStatus>(() =>
     this.isLink ? 'default' : (this.status() ?? 'default'),
   );
@@ -238,6 +271,14 @@ export class ButtonComponent {
             '`provideKawaiDefaults({ button: { sizes } })`.',
         );
       });
+      effect(() => {
+        const width = this.widthValue();
+        if (isValidButtonWidth(width)) return;
+        console.warn(
+          `kawai-button: width \`${width}\` is not \`content\`, \`full\` or a CSS width; ` +
+            'using `content`.',
+        );
+      });
       if (this.isLink) {
         effect(() => {
           const unused = [
@@ -248,15 +289,17 @@ export class ButtonComponent {
           if (!unused.length) return;
           console.warn(
             `kawai-button: ${unused.join(', ')} do nothing on <a kawai-button>; only ` +
-              '`variant`, `size` and `disabled` apply to a link.',
+              '`variant`, `size`, `width` and `disabled` apply to a link.',
           );
         });
       }
       afterRenderEffect(() => {
         const element = this.isLink ? this.host.nativeElement : this.content()?.nativeElement;
-        if (!element || element.textContent.trim()) return;
-        if (this.isLink && element.hasAttribute('aria-label')) return;
-        console.warn('kawai-button: the button has no text, so it has no accessible name.');
+        if (!element || hasNamingContent(element)) return;
+        console.warn(
+          'kawai-button: the button has no text (or `alt`, `aria-label` inside), so it has no ' +
+            'accessible name.',
+        );
       });
     }
   }
