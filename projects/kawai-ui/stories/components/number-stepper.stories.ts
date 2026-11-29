@@ -16,8 +16,8 @@ import {
 
 interface Args extends LabelArgs {
   value: number;
-  min: number;
-  max: number;
+  minValue: number;
+  maxValue: number;
   disabled: boolean;
   decreaseLabel: string;
   increaseLabel: string;
@@ -36,8 +36,8 @@ const meta: Meta<Args> = {
     ...LABEL_ARGS,
     labelText: 'Quantity',
     value: 3,
-    min: 0,
-    max: 10,
+    minValue: 0,
+    maxValue: 10,
     disabled: false,
     decreaseLabel: '',
     increaseLabel: '',
@@ -71,8 +71,8 @@ const meta: Meta<Args> = {
         [style.--kawai-comp-number-stepper-label-width]="labelWidth || null"
         [label]="label"
         [value]="value"
-        [min]="min"
-        [max]="max"
+        [minValue]="minValue"
+        [maxValue]="maxValue"
         [disabled]="disabled"
         [decreaseLabel]="decreaseLabel || undefined"
         [increaseLabel]="increaseLabel || undefined"

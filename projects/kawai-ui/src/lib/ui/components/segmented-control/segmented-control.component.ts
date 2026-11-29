@@ -4,11 +4,15 @@ import {
   booleanAttribute,
   computed,
   effect,
+  forwardRef,
+  inject,
   input,
   isDevMode,
-  output,
+  model,
+  signal,
   viewChildren,
 } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial } from '../../../utils/options';
@@ -22,15 +26,17 @@ import { SegmentedOption } from './segmented-control.model';
 let nextId = 0;
 
 /**
- * A labelled row of mutually exclusive options, one button per option. Stateless: the parent
- * owns `value` and reacts to `valueChange`; the pressed button always follows `value`, also
- * when the parent turns a change down.
+ * A labelled row of mutually exclusive options, one button per option. A form control: bind
+ * `[(value)]`, or use it with Signal Forms (`[formField]`), reactive forms (`formControlName`)
+ * or `ngModel`. Pressing an option sets its own `value` and emits `valueChange`. The control is
+ * touched when focus leaves it.
  *
  * Every option is a Tab stop, and Enter or Space selects it. Left and Right move focus to the
  * neighbouring option without selecting it (swapped in right-to-left layouts), Home and End to
  * the first and last; they stop at the ends. Pressing the selected option again does nothing,
- * or clears the value (`null`) with `deselectable`. `disabled`, on the whole control or on one
- * option, keeps the options focusable (`aria-disabled`) but stops them changing the value.
+ * or clears the value (`null`) with `deselectable`. `disabled` (or a disabled form control), on
+ * the whole control or on one option, keeps the options focusable (`aria-disabled`) but stops
+ * them changing the value.
  *
  * `label` takes the text or {@link KawaiLabelOptions} and sits above the options, or beside
  * them with `position: 'start'`; options left out come from
@@ -39,17 +45,31 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-segmented-control',
-  host: { '[class.label-start]': "labelOptions().position === 'start'" },
+  host: {
+    '[class.label-start]': "labelOptions().position === 'start'",
+    '(focusout)': 'leave($event)',
+  },
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => SegmentedControlComponent),
+      multi: true,
+    },
+  ],
   imports: [LabelDirective, TooltipDirective],
   templateUrl: './segmented-control.component.html',
   styleUrl: './segmented-control.component.scss',
 })
-export class SegmentedControlComponent<T extends string> {
+export class SegmentedControlComponent<T extends string> implements ControlValueAccessor {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the group of options. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   readonly options = input.required<SegmentedOption<T>[]>();
-  /** The selected option's value, or `null` for none: then no option is pressed. */
-  readonly value = input.required<T | null>();
+  /**
+   * The selected option's value, or `null` for none: then no option is pressed. Two-way:
+   * `[(value)]`. A press and a form's `writeValue` both emit `valueChange`: the pressed option,
+   * or `null` when `deselectable` and the user pressed the selected one.
+   */
+  readonly value = model<T | null>(null);
   /**
    * Pressing the selected option clears the value: `valueChange` emits `null`. Default
    * `false`: pressing it does nothing. Set on the instance only, not through
@@ -61,8 +81,13 @@ export class SegmentedControlComponent<T extends string> {
    * pressed. One option alone is disabled through its own `disabled`.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
-  /** The option the user pressed, or `null` when `deselectable` and they pressed the selected one. */
-  readonly valueChange = output<T | null>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Set by a form through `setDisabledState`. */
+  private readonly formDisabled = signal<boolean>(false);
+  protected readonly blocked = computed<boolean>(() => this.disabled() || this.formDisabled());
+  private onChange: (value: T | null) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
 
   private readonly defaultLevels = injectKawaiDefaults();
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
@@ -89,11 +114,36 @@ export class SegmentedControlComponent<T extends string> {
     }
   }
 
+  /** Forms: the value the form holds. `null` or `undefined` presses no option. */
+  writeValue(value: T | null | undefined): void {
+    this.value.set(value ?? null);
+  }
+
+  registerOnChange(onChange: (value: T | null) => void): void {
+    this.onChange = onChange;
+  }
+
+  registerOnTouched(onTouched: () => void): void {
+    this.onTouched = onTouched;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
+
   protected choose(option: SegmentedOption<T>): void {
-    if (this.disabled() || option.disabled) return;
-    const { value } = option;
-    if (value !== this.value()) this.valueChange.emit(value);
-    else if (this.deselectable()) this.valueChange.emit(null);
+    if (this.blocked() || option.disabled) return;
+    const next = option.value !== this.value() ? option.value : null;
+    if (next === null && !this.deselectable()) return;
+    this.value.set(next);
+    this.onChange(next);
+  }
+
+  /** Touched once focus leaves the whole control, not when it moves between options. */
+  protected leave(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    this.onTouched();
   }
 
   /**

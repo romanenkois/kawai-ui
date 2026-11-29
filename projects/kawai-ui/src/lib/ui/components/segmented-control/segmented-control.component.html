@@ -5,7 +5,7 @@
       #optionButton
       type="button"
       [attr.aria-pressed]="option.value === value()"
-      [attr.aria-disabled]="disabled() || option.disabled || null"
+      [attr.aria-disabled]="blocked() || option.disabled || null"
       (click)="choose(option)"
       (keydown)="moveFocus($event, $index)"
     >

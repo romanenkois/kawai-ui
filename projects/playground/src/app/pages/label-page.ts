@@ -27,8 +27,8 @@ import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'ka
           class="stepper"
           label="Parcels"
           [value]="parcels()"
-          [min]="1"
-          [max]="5"
+          [minValue]="1"
+          [maxValue]="5"
           (valueChange)="parcels.set($event)"
         />
       </form>
@@ -59,5 +59,5 @@ import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'ka
   `,
 })
 export class LabelPage {
-  protected readonly parcels = signal<number>(1);
+  protected readonly parcels = signal<number | null>(1);
 }

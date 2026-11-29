@@ -4,7 +4,7 @@
     type="button"
     [attr.aria-label]="decreaseName()"
     [attr.aria-controls]="inputId"
-    [attr.aria-disabled]="disabled() || value() <= min()"
+    [attr.aria-disabled]="blocked() || atMin()"
     (click)="step(-1)"
   >
     −
@@ -15,11 +15,11 @@
     inputmode="numeric"
     step="1"
     [id]="inputId"
-    [min]="min()"
-    [max]="max()"
-    [value]="value()"
-    [readOnly]="disabled()"
-    [attr.aria-disabled]="disabled() || null"
+    [min]="minValue()"
+    [max]="maxValue()"
+    [value]="value() ?? ''"
+    [readOnly]="blocked()"
+    [attr.aria-disabled]="blocked() || null"
     (input)="typed(field)"
     (blur)="restore(field)"
   />
@@ -27,7 +27,7 @@
     type="button"
     [attr.aria-label]="increaseName()"
     [attr.aria-controls]="inputId"
-    [attr.aria-disabled]="disabled() || value() >= max()"
+    [attr.aria-disabled]="blocked() || atMax()"
     (click)="step(1)"
   >
     +

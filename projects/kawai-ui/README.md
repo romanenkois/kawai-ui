@@ -12,7 +12,7 @@ Accessible, themable Angular components built on signals and CSS design tokens.
 npm install kawai-ui
 ```
 
-Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
+Needs Angular 22.0 or later (`@angular/core`, `@angular/common` and `@angular/forms`).
 
 ## Quick start
 
@@ -45,6 +45,11 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
 their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
+
+The number stepper and the segmented control are form controls too: they work with Signal Forms
+(`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
+disabled and touched. The stepper's limits are `minValue` and `maxValue`, since Signal Forms owns
+`min` and `max`; give the schema `min()` and `max()` too if the form should validate them.
 
 ## Components and directives
 

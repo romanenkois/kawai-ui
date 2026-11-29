@@ -1,5 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormField, disabled, form } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
@@ -134,11 +136,11 @@ describe('SegmentedControlComponent', () => {
     expect(pressed('plain')).toEqual(['false', 'true', 'false']);
   });
 
-  it('keeps the pressed option on `value` when the parent turns a change down', async () => {
-    // `own` has a fixed value and no handler.
+  it('updates its own value on a press, also when the parent binds `[value]` one way', async () => {
+    // `own` has a fixed value and no handler: `value` is a model, so the press still shows.
     button('own', 0).click();
     await fixture.whenStable();
-    expect(pressed('own')).toEqual(['false', 'true', 'false']);
+    expect(pressed('own')).toEqual(['true', 'false', 'false']);
   });
 
   it('emits nothing when the selected option is pressed again', async () => {
@@ -272,5 +274,123 @@ describe('SegmentedControlComponent disabled', () => {
     expect(fixture.componentInstance.value).toBe('free');
     expect(option(0).getAttribute('aria-pressed')).toBe('true');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+describe('SegmentedControlComponent in forms', () => {
+  type Size = 's' | 'm' | 'l';
+  const SIZES: SegmentedOption<Size>[] = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+  ];
+  function options(root: HTMLElement): HTMLButtonElement[] {
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('kawai-segmented-control button'),
+    );
+    if (buttons.length !== 3) throw new Error('options not rendered');
+    return buttons;
+  }
+  function pressed(root: HTMLElement): string[] {
+    return options(root)
+      .filter((button) => button.getAttribute('aria-pressed') === 'true')
+      .map((button) => button.textContent.trim());
+  }
+
+  it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
+    @Component({
+      imports: [SegmentedControlComponent, ReactiveFormsModule],
+      template: `<kawai-segmented-control
+          label="Size"
+          [options]="sizes"
+          [formControl]="size"
+        /><button id="after">After</button>`,
+    })
+    class ReactiveComponent {
+      readonly sizes = SIZES;
+      readonly size = new FormControl<Size | null>('m');
+    }
+    const fixture = TestBed.createComponent(ReactiveComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const control = fixture.componentInstance.size;
+    expect(pressed(root)).toEqual(['Medium']);
+
+    options(root)[2]?.click();
+    await fixture.whenStable();
+    expect(control.value).toBe('l');
+    expect(pressed(root)).toEqual(['Large']);
+
+    control.setValue(null);
+    await fixture.whenStable();
+    expect(pressed(root)).toEqual([]);
+
+    options(root)[0]?.focus();
+    options(root)[1]?.focus(); // still inside: not touched
+    expect(control.touched).toBe(false);
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    expect(control.touched).toBe(true);
+
+    control.disable();
+    await fixture.whenStable();
+    expect(options(root)[0]?.getAttribute('aria-disabled')).toBe('true');
+    options(root)[0]?.click();
+    expect(control.value).toBeNull();
+  });
+
+  it('works with ngModel', async () => {
+    @Component({
+      imports: [SegmentedControlComponent, FormsModule],
+      template: `<kawai-segmented-control label="Size" [options]="sizes" [(ngModel)]="size" />`,
+    })
+    class NgModelComponent {
+      readonly sizes = SIZES;
+      size: Size | null = 's';
+    }
+    const fixture = TestBed.createComponent(NgModelComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(pressed(root)).toEqual(['Small']);
+    options(root)[1]?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.size).toBe('m');
+  });
+
+  it('works with Signal Forms [formField], which also sets disabled from the schema', async () => {
+    @Component({
+      imports: [SegmentedControlComponent, FormField],
+      template: `<kawai-segmented-control
+        label="Size"
+        [options]="sizes"
+        [formField]="order.size"
+      />`,
+    })
+    class SignalFormComponent {
+      readonly sizes = SIZES;
+      readonly locked = signal<boolean>(false);
+      readonly model = signal<{ size: Size | null }>({ size: 'l' });
+      readonly order = form(this.model, (path) => {
+        disabled(path.size, { when: () => this.locked() });
+      });
+    }
+    const fixture = TestBed.createComponent(SignalFormComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const app = fixture.componentInstance;
+    expect(pressed(root)).toEqual(['Large']);
+
+    options(root)[0]?.click();
+    await fixture.whenStable();
+    expect(app.model().size).toBe('s');
+
+    app.model.set({ size: 'm' });
+    await fixture.whenStable();
+    expect(pressed(root)).toEqual(['Medium']);
+
+    app.locked.set(true);
+    await fixture.whenStable();
+    options(root)[2]?.click();
+    await fixture.whenStable();
+    expect(app.model().size).toBe('m');
   });
 });
