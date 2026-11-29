@@ -36,6 +36,8 @@ jobs:
       - run: npm run test:a11y
       # Layout and token checks on that same Storybook build.
       - run: npm run test:styles
+      # The packed library on the lowest Angular its peer range allows.
+      - run: npm run test:pack:floor
       - if: github.event_name == 'push'
         uses: actions/upload-pages-artifact@v5
         with:

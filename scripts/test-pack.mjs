@@ -7,6 +7,11 @@
 //
 // `npm run test:pack` removes the temp folder when it passes and keeps it when it fails.
 // `npm run test:pack -- --keep` always keeps it.
+//
+// The consumer app gets this workspace's Angular version, unless `--angular <version>` pins
+// every `@angular/*` package to another one. `--angular floor` (`npm run test:pack:floor`) uses
+// the lowest version the library's `@angular/core` peer range allows, so that floor is tested:
+// lower the range only together with this check passing.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -27,6 +32,8 @@ const LIB = join(ROOT, 'projects/kawai-ui');
 const DIST = join(ROOT, 'dist/kawai-ui');
 const PLAYGROUND = join(ROOT, 'projects/playground');
 const KEEP = process.argv.includes('--keep');
+const ANGULAR_ARG = process.argv[process.argv.indexOf('--angular') + 1];
+const ANGULAR = process.argv.includes('--angular') ? ANGULAR_ARG : undefined;
 /** What the consumer app needs to build, taken from this workspace so the versions match. */
 const CONSUMER_DEV_DEPENDENCIES = [
   '@angular/build',
@@ -61,6 +68,23 @@ function writeJson(path, value) {
 }
 
 const workspace = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+
+/** The Angular version the consumer app pins, or `undefined` for the workspace's own. */
+function angularVersion() {
+  if (ANGULAR === undefined) return undefined;
+  if (!ANGULAR || ANGULAR.startsWith('--')) fail('--angular needs a version, or `floor`.');
+  if (ANGULAR !== 'floor') return ANGULAR;
+  const { peerDependencies } = JSON.parse(readFileSync(join(LIB, 'package.json'), 'utf8'));
+  const range = peerDependencies['@angular/core'];
+  const floor = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(range)?.[1];
+  if (!floor) fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  return floor;
+}
+const angular = angularVersion();
+/** A dependency's version for the consumer app: every `@angular/*` pinned to `angular` if set. */
+function versionOf(name, version) {
+  return angular && name.startsWith('@angular/') ? angular : version;
+}
 
 run('Build the library', 'npx', ['ng', 'build', 'kawai-ui'], ROOT);
 
@@ -101,9 +125,20 @@ writeFileSync(join(app, 'src/kawai-theme.css'), "@import 'kawai-ui/styles/kawai-
 writeJson(join(app, 'package.json'), {
   name: 'kawai-ui-pack-check',
   private: true,
-  dependencies: { ...workspace.dependencies, 'kawai-ui': `file:../${tarball}` },
+  dependencies: {
+    ...Object.fromEntries(
+      Object.entries(workspace.dependencies).map(([name, version]) => [
+        name,
+        versionOf(name, version),
+      ]),
+    ),
+    'kawai-ui': `file:../${tarball}`,
+  },
   devDependencies: Object.fromEntries(
-    CONSUMER_DEV_DEPENDENCIES.map((name) => [name, workspace.devDependencies[name]]),
+    CONSUMER_DEV_DEPENDENCIES.map((name) => [
+      name,
+      versionOf(name, workspace.devDependencies[name]),
+    ]),
   ),
 });
 
@@ -144,7 +179,7 @@ writeJson(join(app, 'angular.json'), {
 });
 
 run(
-  'Install the tarball and Angular (npm install)',
+  `Install the tarball and Angular ${angular ?? '(workspace version)'} (npm install)`,
   'npm',
   ['install', '--no-audit', '--no-fund'],
   app,
@@ -155,9 +190,10 @@ if (lstatSync(join(app, 'node_modules/kawai-ui')).isSymbolicLink()) {
 }
 run('Build the consumer app', 'npx', ['ng', 'build'], app);
 
+const on = angular ? ` on Angular ${angular}` : '';
 if (KEEP) {
-  console.log(`\n✓ The packed library installs and builds. Kept: ${temp}`);
+  console.log(`\n✓ The packed library installs and builds${on}. Kept: ${temp}`);
 } else {
   rmSync(temp, { recursive: true, force: true });
-  console.log('\n✓ The packed library installs and builds.');
+  console.log(`\n✓ The packed library installs and builds${on}.`);
 }

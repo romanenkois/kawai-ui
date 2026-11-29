@@ -10,7 +10,7 @@ Accessible, themable Angular components built on signals and CSS design tokens.
 npm install kawai-ui
 ```
 
-Needs Angular 22.2 or later (`@angular/core` and `@angular/common`).
+Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
 ## Quick start
 
