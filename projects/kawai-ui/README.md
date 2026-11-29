@@ -184,6 +184,8 @@ Each value is resolved from the nearest place that sets it:
   inherited `body` and `innerCorners`.
 - `null` turns an option off from that level down, e.g. `{ accordion: { indicator: null } }`. A
   nearer level or an instance can turn it back on.
+- Several `provideKawaiDefaults()` calls in one `providers` array stack in order, a later one
+  winning field by field, e.g. a shared base config followed by a feature's own.
 - Pass a signal instead of an object to change defaults at runtime, e.g. from a user setting.
   Components update live.
 - Content such as heading or tooltip text is never a default.

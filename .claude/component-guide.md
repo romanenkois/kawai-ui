@@ -139,7 +139,7 @@ Every configuration input resolves through one chain, nearest first:
 
 - **Library defaults** (`<name>.constant.ts`): one object per component, every value filled in, typed `Readonly<<Component>Defaults>`. Same shape as the component's part of `provideKawaiDefaults()`.
 - **`<Component>DefaultsConfig`** (`<name>.model.ts`): the same values as the inputs (shorthands and `null` included), every field optional, minus content. Register it in `KawaiDefaultsConfig` (`src/lib/defaults/kawai-defaults.ts`) under the component's camelCase name (`numberStepper`).
-- **`provideKawaiDefaults(config | Signal<config>)`** works in app config, route and component `providers`. Each level only states what it changes. A signal updates components live.
+- **`provideKawaiDefaults(config | Signal<config>)`** works in app config, route and component `providers`. Each level only states what it changes. A signal updates components live. Several calls in one `providers` array stack in order, each a level nearer than the one before (a multi provider collects them).
 - **Resolution:** read levels with `injectKawaiDefaults()`, resolve inside a `computed()`: options inputs with `resolveOptionsChain()`, plain inputs with `resolveValueChain()`, labels and headings with `resolveLabelChain()`. Never ad-hoc spreads.
 - **Configuration inputs have no initial value** (`input<AccordionOverflow>()`), so `undefined` means "not set here" and the chain continues. The default exists only in the constant.
 - **`null`** at any level turns an option off from there down; a nearer level can turn it back on (merging over the library defaults).
