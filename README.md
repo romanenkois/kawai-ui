@@ -48,7 +48,9 @@ and every pull request. On `master`, once they pass, it deploys Storybook to
    and 0.0.1 to 0.0.3 were taken by an earlier, since unpublished `kawai-ui`. In
    `projects/kawai-ui/CHANGELOG.md`, replace `Unreleased` in that version's heading with today's
    date (`## [0.2.0] - 2026-12-01`) and add a link for it at the bottom. `npm run release` refuses
-   a version without a dated section (`npm run check:changelog`).
+   a version without a dated section (`npm run check:changelog`). With Claude Code,
+   `/patch-notes release` does this step. Each branch's notes were written before it merged
+   (`/patch-notes`).
 2. `npm run release -- --dry-run` runs every check above, then shows what would be published.
 3. `npm run release` does the same and publishes `dist/kawai-ui`; npm asks for your 2FA code.
 4. Tag the commit: `git tag v<version> && git push --tags`.
