@@ -45,7 +45,10 @@ and every pull request. On `master`, once they pass, it deploys Storybook to
 ## Releasing
 
 1. Set the new `version` in `projects/kawai-ui/package.json`. npm never accepts a version twice,
-   and 0.0.1 to 0.0.3 were taken by an earlier, since unpublished `kawai-ui`.
+   and 0.0.1 to 0.0.3 were taken by an earlier, since unpublished `kawai-ui`. In
+   `projects/kawai-ui/CHANGELOG.md`, replace `Unreleased` in that version's heading with today's
+   date (`## [0.1.1] - 2026-12-01`) and add a link for it at the bottom. `npm run release` refuses
+   a version without a dated section (`npm run check:changelog`).
 2. `npm run release -- --dry-run` runs every check above, then shows what would be published.
 3. `npm run release` does the same and publishes `dist/kawai-ui`; npm asks for your 2FA code.
 4. Tag the commit: `git tag v<version> && git push --tags`.

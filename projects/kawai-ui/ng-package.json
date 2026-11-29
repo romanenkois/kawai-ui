@@ -4,5 +4,8 @@
   "lib": {
     "entryFile": "src/public-api.ts"
   },
-  "assets": [{ "input": "styles", "glob": "**/*.css", "output": "styles" }]
+  "assets": [
+    { "input": "styles", "glob": "**/*.css", "output": "styles" },
+    { "input": ".", "glob": "CHANGELOG.md", "output": "." }
+  ]
 }

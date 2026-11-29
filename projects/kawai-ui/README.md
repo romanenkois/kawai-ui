@@ -2,7 +2,9 @@
 
 Accessible, themable Angular components built on signals and CSS design tokens.
 
-**[Live demos and API docs (Storybook)](https://romanenkois.github.io/kawai-ui/)**
+**[Live demos and API docs (Storybook)](https://romanenkois.github.io/kawai-ui/)** ·
+**[Changelog](https://github.com/romanenkois/kawai-ui/blob/master/projects/kawai-ui/CHANGELOG.md)**
+(also in the package as `CHANGELOG.md`)
 
 ## Install
 

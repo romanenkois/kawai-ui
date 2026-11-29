@@ -232,7 +232,8 @@ Query through `fixture.nativeElement`, throw a clear error instead of `!` when a
 8. Spec (section 9) and stories (section 10).
 9. Playground (`projects/playground`): a page in `src/app/pages/<name>-page.ts` with one working demo, a route in `app.routes.ts`, a nav link in `app.ts`. Import from `'kawai-ui'` only.
 10. Run: `npm run lint`, `npm test`, `npm run check:theme`, `ng build kawai-ui`, `npm run build:playground`, `npm run build-storybook`, `npm run test:a11y`, `npm run test:styles`.
-11. If there is a plan, set its status to `implemented`, with every difference from it written back as a decision.
+11. Add the component to `CHANGELOG.md` under the topmost `Unreleased` section (Added), with any change to existing components (CLAUDE.md, "Changelog").
+12. If there is a plan, set its status to `implemented`, with every difference from it written back as a decision.
 
 A public directive follows the same steps with `directives/` paths, minus the template and stylesheet (see section 7 for its styles).
 

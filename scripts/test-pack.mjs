@@ -103,13 +103,17 @@ if (!packed || !tarball) fail('npm pack produced no tarball.');
 
 // The license has to ship. GitHub reads the root LICENSE.txt; ng-packagr only copies a file named
 // LICENSE from the library folder, so projects/kawai-ui/LICENSE is a copy that must match it.
-console.log('\n▸ Check the license ships');
+console.log('\n▸ Check the license and changelog ship');
 if (
   readFileSync(join(LIB, 'LICENSE'), 'utf8') !== readFileSync(join(ROOT, 'LICENSE.txt'), 'utf8')
 ) {
   fail('projects/kawai-ui/LICENSE differs from LICENSE.txt. Copy LICENSE.txt over it.');
 }
 if (!packed.files.some((file) => file.path === 'LICENSE')) fail('The tarball has no LICENSE.');
+// The changelog ships too (an `ng-package.json` asset), so apps can read it when upgrading.
+if (!packed.files.some((file) => file.path === 'CHANGELOG.md')) {
+  fail('The tarball has no CHANGELOG.md.');
+}
 const { license } = JSON.parse(readFileSync(join(DIST, 'package.json'), 'utf8'));
 if (license !== workspace.license) {
   fail(`The packed package.json has license ${license}, expected ${workspace.license}.`);
