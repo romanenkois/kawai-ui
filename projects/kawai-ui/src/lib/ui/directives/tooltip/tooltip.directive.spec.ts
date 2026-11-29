@@ -29,6 +29,19 @@ import { TooltipDirective } from './tooltip.directive';
 
     <p id="clipped" data-scroll-width="200" [kawaiTooltip]="truncated('Full text')">Full</p>
     <p id="fits" [kawaiTooltip]="truncated('Short')">Short</p>
+
+    <!-- A wrapper around its own control, like <kawai-button> around its inner <button>. -->
+    <div id="wrapper" [kawaiTooltip]="{ text: 'Not yet', showDelay: 0 }">
+      <button id="wrapped" type="button" aria-describedby="hint">Send</button>
+    </div>
+
+    <span id="group-label" data-scroll-width="200" [kawaiTooltip]="truncated('Full group')"
+      >Full</span
+    >
+    <div id="group" role="radiogroup" aria-labelledby="hint group-label">
+      <input id="radio-a" type="radio" name="group" aria-label="A" />
+      <input id="radio-b" type="radio" name="group" aria-label="B" />
+    </div>
   `,
 })
 class HostComponent {
@@ -159,6 +172,41 @@ describe('TooltipDirective', () => {
   it('opens a clipped label when its control takes keyboard focus', () => {
     keyboardFocus(element('field'));
     expect(openTooltip().textContent).toBe('Full label');
+  });
+
+  it('describes the focused control inside a host that cannot take focus', () => {
+    const wrapper = element('wrapper');
+    const wrapped = element('wrapped');
+    keyboardFocus(wrapped);
+    const id = openTooltip().id;
+    expect(wrapped.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+    expect(wrapper.hasAttribute('aria-describedby')).toBe(false);
+    wrapped.blur();
+    expect(tooltip()).toBeNull();
+    expect(wrapped.getAttribute('aria-describedby')).toBe('hint');
+  });
+
+  it('moves the description of a hover tooltip to the control that then takes focus', () => {
+    const wrapper = element('wrapper');
+    const wrapped = element('wrapped');
+    hover(wrapper);
+    const id = openTooltip().id;
+    expect(wrapper.getAttribute('aria-describedby')).toBe(id);
+    keyboardFocus(wrapped);
+    expect(tooltip()?.id).toBe(id);
+    expect(wrapper.hasAttribute('aria-describedby')).toBe(false);
+    expect(wrapped.getAttribute('aria-describedby')).toBe(`hint ${id}`);
+  });
+
+  it('opens clipped text while the element it names through aria-labelledby has focus', () => {
+    // Reached through the group, so it is no tab stop of its own.
+    expect(element('group-label').hasAttribute('tabindex')).toBe(false);
+    keyboardFocus(element('radio-a'));
+    expect(openTooltip().textContent).toBe('Full group');
+    keyboardFocus(element('radio-b'));
+    expect(openTooltip().textContent).toBe('Full group');
+    element('radio-b').blur();
+    expect(tooltip()).toBeNull();
   });
 
   it('makes static text a tab stop only while it is clipped', () => {

@@ -13,10 +13,16 @@ import { TooltipOptions } from './tooltip.model';
  * empty text turns it off. Options left out come from `provideKawaiDefaults()` levels, then
  * `KAWAI_TOOLTIP_DEFAULTS`.
  *
- * Keyboard reach: when the host can't take focus itself, the tooltip also opens while the
- * control that owns it has keyboard focus: the button or link around it, or the control of the
- * `<label>` it is (in). A truncation-only host with no such control becomes a tab stop
+ * Keyboard reach: when the host can't take focus itself, the tooltip also opens while focus is
+ * inside the host (the inner `<button>` of a `kawai-button`), or while the control that owns it
+ * has keyboard focus: the button or link around it, the control of the `<label>` it is (in), or
+ * the element it names through `aria-labelledby` (focus inside that element counts too, as in a
+ * radio group). A truncation-only host with no such control becomes a tab stop
  * (`tabindex="0"`) for as long as its text is clipped.
+ *
+ * Screen readers hear the tooltip as the description (`aria-describedby`) of the element they
+ * are on: the focused element when focus is in or on the host or its control, otherwise the
+ * host. Truncation-only tooltips repeat visible text, so they aren't linked.
  *
  * The tooltip is appended to <body> and opened as a popover, so it sits in the top layer above
  * everything else. It copies the host's nearest `kawai-theme` value to match the themed

@@ -36,6 +36,10 @@ let nextId = 0;
  * and finds how the keyboard reaches it. The owning directive binds the host's `mouseenter`,
  * `mouseleave`, `focusin` and `focusout` to {@link scheduleShow}, {@link scheduleHide},
  * {@link showOnFocus} and {@link hide}.
+ *
+ * A tooltip that isn't truncation-only also describes (`aria-describedby`) the element a screen
+ * reader is on: the focused element when focus is on or inside the host or its control (the
+ * inner `<button>` of a `kawai-button`), otherwise the host.
  */
 export class TooltipController {
   private readonly defaultLevels = injectKawaiDefaults();
@@ -52,6 +56,8 @@ export class TooltipController {
   private connected = false;
   /** The control whose keyboard focus opens this tooltip, when the host can't take focus. */
   private control: HTMLElement | null = null;
+  /** The element whose `aria-describedby` holds this tooltip's id while it is open. */
+  private described: Element | null = null;
   /** True when the host has no way to get focus, so the controller adds `tabindex` while clipped. */
   private managesTabindex = false;
   private resizeObserver?: ResizeObserver;
@@ -102,8 +108,8 @@ export class TooltipController {
     inject(DestroyRef).onDestroy(() => {
       this.hide();
       this.resizeObserver?.disconnect();
-      this.control?.removeEventListener('focus', this.onControlFocus);
-      this.control?.removeEventListener('blur', this.onControlBlur);
+      this.control?.removeEventListener('focusin', this.onControlFocus);
+      this.control?.removeEventListener('focusout', this.onControlBlur);
     });
   }
 
@@ -135,12 +141,16 @@ export class TooltipController {
     }, delay);
   }
 
-  /** Keyboard focus opens at once. Focus from a click doesn't: hover already handles the pointer. */
+  /**
+   * Keyboard focus opens at once. Focus from a click doesn't: hover already handles the pointer.
+   * A tooltip already open from hover moves its description to the newly focused element.
+   */
   showOnFocus(): void {
     const focused = this.document.activeElement;
     if (focused && !isKeyboardFocus(focused)) return;
     this.clearTimers();
-    this.show();
+    if (this.tooltip) this.syncDescription();
+    else this.show();
   }
 
   private show(): void {
@@ -171,7 +181,7 @@ export class TooltipController {
     this.document.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
     this.document.addEventListener('keydown', this.onKeydown);
     this.document.defaultView?.addEventListener('resize', this.onResize);
-    if (!truncationOnly) setDescribedBy(host, this.id, true);
+    this.syncDescription();
   }
 
   hide(): void {
@@ -182,7 +192,29 @@ export class TooltipController {
     this.document.removeEventListener('scroll', this.onScroll, { capture: true });
     this.document.removeEventListener('keydown', this.onKeydown);
     this.document.defaultView?.removeEventListener('resize', this.onResize);
-    setDescribedBy(this.host.nativeElement, this.id, false);
+    this.describe(null);
+  }
+
+  /**
+   * Links the open tooltip as the description of the element a screen reader is on. A
+   * truncation tooltip repeats text that is already there, so it is never linked.
+   */
+  private syncDescription(): void {
+    const options = this.resolved();
+    if (!this.tooltip || !options || options.onlyWhenTruncated) return;
+    const host = this.host.nativeElement;
+    const focused = this.document.activeElement;
+    const onFocused =
+      focused && (host.contains(focused) || this.control?.contains(focused)) ? focused : null;
+    this.describe(onFocused ?? host);
+  }
+
+  /** Moves this tooltip's id in `aria-describedby` to `target`, or removes it with `null`. */
+  private describe(target: Element | null): void {
+    if (target === this.described) return;
+    if (this.described) setDescribedBy(this.described, this.id, false);
+    this.described = target;
+    if (target) setDescribedBy(target, this.id, true);
   }
 
   /** Brings an open tooltip in line with the current options and host position. */
@@ -204,17 +236,25 @@ export class TooltipController {
     this.hideTimer = undefined;
   }
 
-  /** Finds how keyboard focus reaches this tooltip: the host itself, an owning control, or neither. */
+  /**
+   * Finds how keyboard focus reaches this tooltip: the host itself; else an owning control (the
+   * control of the `<label>` the host is or is in, the button or link around it, or the element
+   * the host names through `aria-labelledby`), whose focus, or focus inside it, opens it; else
+   * neither.
+   */
   private connect(): void {
     this.connected = true;
     const host = this.host.nativeElement;
     if (host.matches(FOCUSABLE)) return;
 
-    const labelled = host.closest('label')?.control ?? null;
-    this.control = labelled ?? host.parentElement?.closest<HTMLElement>(OWNING_CONTROL) ?? null;
+    this.control =
+      host.closest('label')?.control ??
+      host.parentElement?.closest<HTMLElement>(OWNING_CONTROL) ??
+      namedControl(host);
     if (this.control) {
-      this.control.addEventListener('focus', this.onControlFocus);
-      this.control.addEventListener('blur', this.onControlBlur);
+      // `focusin` and `focusout` bubble, so a group (a radiogroup named by its label) counts too.
+      this.control.addEventListener('focusin', this.onControlFocus);
+      this.control.addEventListener('focusout', this.onControlBlur);
       return;
     }
 
@@ -288,6 +328,17 @@ function isClipped(element: HTMLElement): boolean {
   return element.scrollWidth > element.clientWidth;
 }
 
+/** The first element that takes its accessible name from `host` through `aria-labelledby`. */
+function namedControl(host: HTMLElement): HTMLElement | null {
+  if (!host.id) return null;
+  const candidates = host.ownerDocument.querySelectorAll<HTMLElement>('[aria-labelledby]');
+  for (const candidate of candidates) {
+    const ids = (candidate.getAttribute('aria-labelledby') ?? '').split(/\s+/);
+    if (candidate !== host && ids.includes(host.id)) return candidate;
+  }
+  return null;
+}
+
 /** Whether the element shows a focus ring, i.e. focus came from the keyboard. */
 function isKeyboardFocus(element: Element): boolean {
   try {
@@ -299,7 +350,7 @@ function isKeyboardFocus(element: Element): boolean {
 }
 
 /** Adds or removes one id in the element's `aria-describedby`, keeping any other ids there. */
-function setDescribedBy(element: HTMLElement, id: string, described: boolean): void {
+function setDescribedBy(element: Element, id: string, described: boolean): void {
   const ids = (element.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
   const others = ids.filter((existing) => existing !== id);
   const next = described ? [...others, id] : others;
