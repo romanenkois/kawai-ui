@@ -23,9 +23,9 @@ The playground is a sandbox: it has to build, but it isn't linted and has no tes
 
 | Command                    | What it checks                                                                               |
 | -------------------------- | -------------------------------------------------------------------------------------------- |
-| `npm run lint`             | ESLint, including template accessibility                                                     |
-| `npm test`                 | Unit tests (Vitest), with an axe check per component in jsdom                                |
-| `npm run check:theme`      | Token list in sync with usage; built-in palettes pass WCAG AA contrast                       |
+| `npm run lint`             | ESLint, including template accessibility and the component guide's mechanical rules          |
+| `npm test`                 | Unit tests (Vitest), with an axe check per component and directive in jsdom                  |
+| `npm run check:theme`      | Token list, names and contrast; stylesheet rules; every component and directive registered   |
 | `npm run build`            | The library build, into `dist/kawai-ui`                                                      |
 | `npm run build:playground` | The playground compiles                                                                      |
 | `npm run test:a11y`        | Builds Storybook and runs axe on every story in a real browser, in light and dark            |

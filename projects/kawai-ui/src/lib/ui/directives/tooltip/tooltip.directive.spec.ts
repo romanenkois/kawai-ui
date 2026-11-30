@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { TooltipDirective } from './tooltip.directive';
 
 /**
@@ -368,5 +369,13 @@ describe('TooltipDirective', () => {
     fixture.componentInstance.text.set('');
     await fixture.whenStable();
     expect(tooltip()).toBeNull();
+  });
+
+  it('has no axe violations, closed and open as a description', async () => {
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+    // The tooltip lives in <body>, outside the fixture, so the whole page is checked while open.
+    keyboardFocus(element('plain'));
+    expect(element('plain').getAttribute('aria-describedby')).toContain(openTooltip().id);
+    await expectNoAxeViolations(document.body);
   });
 });

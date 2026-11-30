@@ -221,7 +221,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   font: inherit;
   font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-font-size));
   font-weight: var(--kawai-comp-button-font-weight, var(--kawai-sys-font-weight-bold));
-  line-height: var(--kawai-comp-button-line-height, var(--kawai-sys-line-height-tight));
+  line-height: var(--kawai-sys-line-height-tight);
   text-align: center;
   text-decoration: none;
   vertical-align: middle;

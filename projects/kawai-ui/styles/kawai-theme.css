@@ -80,6 +80,8 @@
     --kawai-sys-radius-md: 0.375rem;
     --kawai-sys-border-width: 1px;
     --kawai-sys-focus-ring-width: 2px;
+    /* Gap between a control and its focus ring where neighbours sit close (stepper, segmented). */
+    --kawai-sys-focus-ring-offset: 1px;
     /* Smallest height of a pointer target: 24px, WCAG 2.2 AA (2.5.8). */
     --kawai-sys-size-target-min: 1.5rem;
 

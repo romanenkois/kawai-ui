@@ -97,5 +97,5 @@ button[aria-disabled='true'] span {
 button:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
     var(--kawai-comp-segmented-control-focus-ring-color, var(--kawai-sys-color-primary));
-  outline-offset: 1px;
+  outline-offset: var(--kawai-sys-focus-ring-offset);
 }

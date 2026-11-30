@@ -167,6 +167,7 @@ Every configuration input resolves through one chain, nearest first:
 ## 7. Styling
 
 - Read only `--kawai-*` tokens. Never hard-code colors, spacing, radii, font sizes, weights, shadows, z-indexes or durations.
+- `check:theme` enforces the yes/no rules of this section and section 8: comp token names (the property list below), a fallback on every comp token, logical properties, no literal colors (system colors under forced colors are fine) or lengths and times (`0` and unitless `calc()` multipliers are fine), `:focus-visible`, a reduced-motion rule wherever there is a transition, and tokens only inside `@layer kawai`. They are errors before review, not review findings.
 - Every themable property gets a **comp token** with a sys fallback: `var(--kawai-comp-<component>[-<part>]-<property>[-<state>], var(--kawai-sys-…))`. Comp tokens are never declared in `kawai-theme.css`.
   - Property names: `color`, `background`, `border-color`, `border-width`, `radius`, `padding`, `gap`, `size`, `min-size`, `width`, `font-size`, `font-weight`, `shadow`, `focus-ring-color`, `motion-duration`, `motion-easing`. States: `hover`, `checked`, `disabled`, `success`, `error`. A variant is a part: `--kawai-comp-button-primary-color-success` is the text color of the primary button in its success state.
   - Padding gets three tokens, the shorthand winning when set: `padding: var(--…-padding, var(--…-padding-y, <y>) var(--…-padding-x, <x>))`. One-axis padding exposes only that axis.
@@ -192,7 +193,7 @@ Required: AXE passes, WCAG AA (see `project-rules.md`). For components specifica
 - A component that renders a heading takes its level as a configuration input (`headingLevel`, typed `KawaiHeadingLevel` from `shared/heading/`) and renders a real `h1`–`h6` with an `@switch`, since the right level depends on the page around it.
 - Controls at a limit use `aria-disabled`, not `disabled`, so they keep focus.
 - Pointer targets are at least 24px tall (WCAG 2.2 AA): `min-block-size` from a `min-size` comp token falling back to `--kawai-sys-size-target-min`, unless neighbours leave that much space around a smaller one.
-- Every interactive element has a visible `:focus-visible` outline: `--kawai-sys-focus-ring-width` and a `focus-ring-color` comp token.
+- Every interactive element has a visible `:focus-visible` outline: `--kawai-sys-focus-ring-width` and a `focus-ring-color` comp token. Its offset is a token too: `--kawai-sys-focus-ring-offset` where neighbours sit close (stepper, segmented control), or the ring width around a filled control (button).
 - Hidden content is out of the accessibility tree and tab order (`visibility: hidden` after a collapse animation, not just zero height).
 - Components assume they sit on `--kawai-sys-color-surface`; their text and border tokens are contrast-checked against it.
 

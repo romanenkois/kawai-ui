@@ -92,6 +92,8 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-radius-md',
   '--kawai-sys-border-width',
   '--kawai-sys-focus-ring-width',
+  /** Gap between a control and its focus ring, for controls with close neighbours. */
+  '--kawai-sys-focus-ring-offset',
   '--kawai-sys-size-target-min',
   '--kawai-sys-motion-duration-sm',
   '--kawai-sys-motion-duration-md',
@@ -132,7 +134,6 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-button-min-size',
   '--kawai-comp-button-font-size',
   '--kawai-comp-button-font-weight',
-  '--kawai-comp-button-line-height',
   '--kawai-comp-button-border-width',
   '--kawai-comp-button-focus-ring-color',
   '--kawai-comp-button-motion-duration',
