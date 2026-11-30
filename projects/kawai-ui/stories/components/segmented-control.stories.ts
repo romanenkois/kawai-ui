@@ -1,7 +1,20 @@
-import { componentWrapperDecorator, type Meta, type StoryObj } from '@storybook/angular';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  applicationConfig,
+  componentWrapperDecorator,
+  moduleMetadata,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { SegmentedControlComponent, type SegmentedOption } from '../../src/public-api';
+import {
+  provideKawaiDefaults,
+  SegmentedControlComponent,
+  type SegmentedControlArrowKeys,
+  type SegmentedControlSemantics,
+  type SegmentedOption,
+} from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -13,6 +26,9 @@ interface Args extends LabelArgs {
   options: SegmentedOption<string>[];
   value: string | null;
   deselectable: boolean;
+  /** Left out (`undefined`): from the defaults chain. */
+  semantics: SegmentedControlSemantics | undefined;
+  arrowKeys: SegmentedControlArrowKeys | undefined;
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
@@ -35,6 +51,8 @@ const meta: Meta<Args> = {
     ],
     value: 'list',
     deselectable: false,
+    semantics: undefined,
+    arrowKeys: undefined,
     disabled: false,
     labelWidth: '',
     valueChange: fn(),
@@ -44,6 +62,18 @@ const meta: Meta<Args> = {
     deselectable: {
       description:
         'Pressing the selected option clears the value: `valueChange` emits `null`. Off: pressing it does nothing.',
+    },
+    semantics: {
+      description:
+        '`semantics`: `toggle` (toggle buttons, every option a Tab stop; the default) or `radio` (radio buttons, one Tab stop, "1 of 3").',
+      control: 'inline-radio',
+      options: ['toggle', 'radio'],
+    },
+    arrowKeys: {
+      description:
+        '`arrowKeys`: `select` (the default: arrows select the neighbouring option, skipping disabled ones) or `focus` (arrows only move focus; Enter or Space selects).',
+      control: 'inline-radio',
+      options: ['select', 'focus'],
     },
     disabled: {
       description:
@@ -64,6 +94,8 @@ const meta: Meta<Args> = {
         [options]="options"
         [value]="value"
         [deselectable]="deselectable"
+        [semantics]="semantics"
+        [arrowKeys]="arrowKeys"
         [disabled]="disabled"
         (valueChange)="value = $event; valueChange($event)"
       />
@@ -74,10 +106,32 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /**
- * One button per option, each a Tab stop: Enter or Space selects it, Left/Right and Home/End
- * move focus without selecting.
+ * One toggle button per option, each a Tab stop: Enter or Space selects it, and so do Left/Right
+ * and Home/End, which move to that option.
  */
 export const Default: Story = {};
+
+/**
+ * `semantics: 'radio'`: radio buttons in a radio group, one Tab stop. Screen readers say
+ * "Grid, radio button, selected, 2 of 3"; Up and Down work like Left and Right.
+ */
+export const RadioSemantics: Story = {
+  args: { semantics: 'radio', value: 'grid' },
+};
+
+/** `arrowKeys: 'focus'`: the arrows only move focus; Enter or Space selects. */
+export const ArrowKeysMoveFocus: Story = {
+  args: { arrowKeys: 'focus' },
+};
+
+/** Radio semantics for every segmented control of an app, set once with `provideKawaiDefaults()`. */
+export const AppDefaults: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ segmentedControl: { semantics: 'radio' } })],
+    }),
+  ],
+};
 
 /** `value: null`: no option is pressed until the user picks one. */
 export const NothingSelected: Story = {
@@ -90,8 +144,8 @@ export const Deselectable: Story = {
 };
 
 /**
- * `disabled` on one option (`Map` here): it stays focusable and in the arrow-key order, but
- * can't be pressed.
+ * `disabled` on one option (`Map` here): it stays focusable, but can't be pressed. Arrow keys
+ * that select skip it.
  */
 export const DisabledOption: Story = {
   args: {
@@ -115,8 +169,8 @@ export const Disabled: Story = {
 export const LongLabels: Story = {
   args: {
     options: [
-      { value: 'a', label: 'First long option' },
-      { value: 'b', label: 'Second long option' },
+      { value: 'a', label: 'The first and longer option' },
+      { value: 'b', label: 'Second' },
     ],
     value: 'a',
   },
@@ -146,4 +200,32 @@ export const LabelAtStart: Story = {
  */
 export const LabelAtStartAligned: Story = {
   args: { labelPosition: 'start', labelWidth: '7rem', labelAlign: 'center' },
+};
+
+/**
+ * In a reactive form: the form sets `disabled` and marks the control touched when focus leaves
+ * it. `aria-describedby` links the error text to the group of options. Start with nothing
+ * selected and leave the control to see the error.
+ */
+export const InForm: Story = {
+  decorators: [moduleMetadata({ imports: [ReactiveFormsModule] })],
+  render: (args) => ({
+    props: {
+      ...args,
+      label: labelOptions(args),
+      view: new FormControl<string | null>(null, (control) => Validators.required(control)),
+    },
+    template: `
+      <kawai-segmented-control
+        [label]="label"
+        [options]="options"
+        [formControl]="view"
+        [aria-describedby]="view.touched && view.invalid ? 'view-error' : undefined"
+        (valueChange)="valueChange($event)"
+      />
+      @if (view.touched && view.invalid) {
+        <p id="view-error">Choose a view.</p>
+      }
+    `,
+  }),
 };

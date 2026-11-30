@@ -34,8 +34,11 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  *
  * Table columns set their alignment, and can render their cells with a projected
  * `<ng-template kawaiInfoPanelCell="name">` ({@link InfoTableColumn}).
- * Links and button items are small secondary `kawai-button`s, styled with the
- * `--kawai-comp-button-*` tokens (scope them to the panel to style only its buttons).
+ * Links and button items are small secondary `kawai-button`s, as wide as their text and cut off
+ * to one line. The panel sets their variant, size, width and overflow, so `button` defaults for
+ * those don't reach them; the `sm` size's values (`button.sizes.sm`) and the
+ * `--kawai-comp-button-*` tokens do (scope the tokens to the panel to style only its buttons,
+ * and the buttons in its cell templates).
  * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
  * text is also a tab stop, so the keyboard can open that tooltip, unless `truncatedTabStops` is
  * `false`.

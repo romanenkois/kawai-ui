@@ -120,6 +120,17 @@ describe('InfoPanelComponent', () => {
     expect(panel?.querySelectorAll('dd.links button')).toHaveLength(4);
   });
 
+  it('keeps its buttons as wide as their text, whatever the button width default', async () => {
+    appDefaults.set({ button: { width: 'full', overflow: 'wrap' } });
+    await fixture.whenStable();
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('#plain kawai-button');
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of Array.from(buttons)) {
+      expect(button.classList).not.toContain('kawai-button-full');
+      expect(button.classList).toContain('kawai-button-truncate');
+    }
+  });
+
   it('renders titles at the resolved level', async () => {
     const title = (id: string): string | undefined =>
       (fixture.nativeElement as HTMLElement).querySelector(`#${id} .title`)?.tagName;

@@ -9,17 +9,22 @@
   >
     −
   </button>
+  <!-- `attr.value` is the field's default too, so a native form reset shows `value` again. -->
   <input
     #field
     type="number"
     inputmode="numeric"
     step="1"
     [id]="inputId"
-    [min]="minValue()"
-    [max]="maxValue()"
+    [attr.min]="min() ?? null"
+    [attr.max]="max() ?? null"
     [value]="value() ?? ''"
+    [attr.value]="value() ?? ''"
     [readOnly]="blocked()"
-    [attr.aria-disabled]="blocked() || null"
+    [required]="required()"
+    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-disabled]="disabled() || null"
+    [attr.aria-describedby]="ariaDescribedby() ?? null"
     (input)="typed(field)"
     (blur)="restore(field)"
   />

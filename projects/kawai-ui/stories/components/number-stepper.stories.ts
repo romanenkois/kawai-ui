@@ -1,6 +1,8 @@
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   applicationConfig,
   componentWrapperDecorator,
+  moduleMetadata,
   type Meta,
   type StoryObj,
 } from '@storybook/angular';
@@ -15,15 +17,16 @@ import {
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
-  value: number;
-  minValue: number;
-  maxValue: number;
+  value: number | null;
+  min: number | undefined;
+  max: number | undefined;
+  readonly: boolean;
   disabled: boolean;
   decreaseLabel: string;
   increaseLabel: string;
   /** Story only: `--kawai-comp-number-stepper-label-width`. */
   labelWidth: string;
-  valueChange: (value: number) => void;
+  valueChange: (value: number | null) => void;
 }
 
 const meta: Meta<Args> = {
@@ -36,8 +39,9 @@ const meta: Meta<Args> = {
     ...LABEL_ARGS,
     labelText: 'Quantity',
     value: 3,
-    minValue: 0,
-    maxValue: 10,
+    min: 0,
+    max: 10,
+    readonly: false,
     disabled: false,
     decreaseLabel: '',
     increaseLabel: '',
@@ -46,6 +50,16 @@ const meta: Meta<Args> = {
   },
   argTypes: {
     ...LABEL_ARG_TYPES,
+    value: {
+      description:
+        '`value`: the current whole number, or `null` (empty field). Owned by the parent.',
+    },
+    min: { description: '`min`: the smallest value. Left out: no lower limit.' },
+    max: { description: '`max`: the largest value. Left out: no upper limit.' },
+    readonly: {
+      description:
+        '`readonly`: nothing changes the value, but it doesn\'t look disabled. Screen readers say "read only".',
+    },
     disabled: {
       description:
         '`disabled`: the field is read-only and the buttons do nothing; all stay focusable (`aria-disabled`).',
@@ -71,8 +85,9 @@ const meta: Meta<Args> = {
         [style.--kawai-comp-number-stepper-label-width]="labelWidth || null"
         [label]="label"
         [value]="value"
-        [minValue]="minValue"
-        [maxValue]="maxValue"
+        [min]="min"
+        [max]="max"
+        [readonly]="readonly"
         [disabled]="disabled"
         [decreaseLabel]="decreaseLabel || undefined"
         [increaseLabel]="increaseLabel || undefined"
@@ -89,7 +104,16 @@ export const Default: Story = {};
 /** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
 export const Disabled: Story = { args: { disabled: true } };
 
-/** At a bound, that button is `aria-disabled`: still focusable, but it does nothing. */
+/** `readonly`: nothing changes the value, but it keeps its normal look. */
+export const ReadOnly: Story = { args: { readonly: true } };
+
+/** An empty field (`value: null`): − and + start at 0, or the nearest limit when 0 is outside. */
+export const Empty: Story = { args: { value: null, min: 1 } };
+
+/** Without `min` and `max` there is no limit, and negative numbers work too. */
+export const Unbounded: Story = { args: { value: -2, min: undefined, max: undefined } };
+
+/** At a limit, that button is `aria-disabled`: still focusable, but it does nothing. */
 export const AtMinimum: Story = { args: { value: 0 } };
 
 export const AtMaximum: Story = { args: { value: 10 } };
@@ -132,4 +156,35 @@ export const TranslatedButtonNames: Story = {
       ],
     }),
   ],
+};
+
+/**
+ * In a reactive form. The form sets `disabled`, `required` and `invalid` itself (screen readers say
+ * "required" and "invalid entry"), and `aria-describedby` links the error text to the field.
+ * Empty the field to see it. Signal Forms (`[formField]`) also sets `min`, `max` and `readonly`
+ * from the schema.
+ */
+export const InForm: Story = {
+  decorators: [moduleMetadata({ imports: [ReactiveFormsModule] })],
+  render: (args) => ({
+    props: {
+      ...args,
+      label: labelOptions(args),
+      guests: new FormControl<number | null>(2, (control) => Validators.required(control)),
+    },
+    template: `
+      <kawai-number-stepper
+        [label]="label"
+        [min]="0"
+        [max]="8"
+        [formControl]="guests"
+        [aria-describedby]="guests.invalid ? 'guests-error' : undefined"
+        (valueChange)="valueChange($event)"
+      />
+      @if (guests.invalid) {
+        <p id="guests-error">Enter the number of guests.</p>
+      }
+    `,
+  }),
+  args: { labelText: 'Guests' },
 };

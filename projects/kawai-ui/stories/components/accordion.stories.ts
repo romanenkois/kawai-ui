@@ -41,7 +41,6 @@ interface Args {
   disabled: boolean;
   content: string;
   expandedChange: (expanded: boolean) => void;
-  toggled: () => void;
 }
 
 function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
@@ -90,7 +89,6 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
         [region]="region"
         [disabled]="disabled"
         (expandedChange)="expanded = $event; expandedChange($event)"
-        (toggled)="toggled()"
       >
         ${inner}
       </kawai-accordion>
@@ -124,7 +122,6 @@ const meta: Meta<Args> = {
     disabled: false,
     content: 'Body content. It expands and collapses with a height animation.',
     expandedChange: fn(),
-    toggled: fn(),
   },
   argTypes: {
     headingText: { description: '`heading.text`, or `heading` as a shorthand.' },

@@ -616,7 +616,7 @@ describe('ButtonComponent', () => {
       @Component({
         imports: [ButtonComponent],
         template: `
-          <kawai-button id="cut" truncate>{{ text() }}</kawai-button>
+          <kawai-button id="cut" overflow="truncate">{{ text() }}</kawai-button>
           <kawai-button id="whole">Wraps</kawai-button>
         `,
       })
@@ -646,6 +646,80 @@ describe('ButtonComponent', () => {
 
       keyboardFocus(find('#whole button'));
       expect(tooltip()).toBeNull();
+    });
+
+    it('resolves overflow through the defaults chain, and clamps to a number of lines', async () => {
+      // Clipped at the bottom only: a line clamp.
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 60 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent],
+        providers: [provideKawaiDefaults({ button: { overflow: { lines: 2 } } })],
+        template: `
+          <kawai-button id="local">Archive every finished project of last year</kawai-button>
+          <kawai-button id="own" overflow="wrap">Wraps</kawai-button>
+          <kawai-button id="bad" [overflow]="{ lines: 0 }">Wraps</kawai-button>
+        `,
+      })
+      class OverflowComponent {}
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      appDefaults.set({ button: { overflow: 'truncate' } });
+      const overflowFixture = TestBed.createComponent(OverflowComponent);
+      await overflowFixture.whenStable();
+      const root = overflowFixture.nativeElement as HTMLElement;
+      const find = (selector: string): HTMLElement => {
+        const element = root.querySelector<HTMLElement>(selector);
+        if (!element) throw new Error(`${selector} not rendered`);
+        return element;
+      };
+      // The local level beats the app's `truncate`.
+      expect(find('#local').classList).toContain('kawai-button-clamp');
+      expect(find('#local').classList).not.toContain('kawai-button-truncate');
+      expect(find('#local').style.getPropertyValue('--_kawai-button-lines')).toBe('2');
+      expect(find('#own').classList).not.toContain('kawai-button-clamp'); // instance wins
+      expect(find('#bad').classList).not.toContain('kawai-button-clamp');
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('`{ lines: 0 }`'));
+
+      keyboardFocus(find('#local button'));
+      expect(tooltip()?.textContent).toBe('Archive every finished project of last year');
+      find('#local button').blur();
+    });
+
+    it('opens only the app tooltip on a cut-off button that has one', async () => {
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 200 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent, TooltipDirective],
+        template: `
+          <kawai-button id="both" overflow="truncate" [kawaiTooltip]="hint()">
+            Open the quarterly report
+          </kawai-button>
+        `,
+      })
+      class BothComponent {
+        readonly hint = signal<string | null>('Opens in the editor');
+      }
+      const both = TestBed.createComponent(BothComponent);
+      await both.whenStable();
+      const inner = (both.nativeElement as HTMLElement).querySelector<HTMLElement>('#both button');
+      if (!inner) throw new Error('#both button not rendered');
+      keyboardFocus(inner);
+      const open = Array.from(document.querySelectorAll('.kawai-tooltip'));
+      expect(open.map((element) => element.textContent)).toEqual(['Opens in the editor']);
+      inner.blur();
+
+      // With the app's tooltip off, the full text is back.
+      both.componentInstance.hint.set(null);
+      await both.whenStable();
+      keyboardFocus(inner);
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      inner.blur();
     });
 
     it('has no axe violations in every variant and status', async () => {

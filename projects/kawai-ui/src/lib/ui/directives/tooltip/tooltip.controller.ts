@@ -468,8 +468,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
+/**
+ * Clipped at the end of the line, or at the bottom (a line clamp). The bottom allows 1px, since
+ * the two heights are rounded separately and can differ by one on unclipped text.
+ */
 function isClipped(element: HTMLElement): boolean {
-  return element.scrollWidth > element.clientWidth;
+  return (
+    element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight + 1
+  );
 }
 
 /**

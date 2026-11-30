@@ -20,6 +20,12 @@
   color: var(--kawai-comp-number-stepper-label-color, var(--kawai-sys-color-text-muted));
 }
 
+/* Disabled, or inside a `<fieldset disabled>`: the label is muted with the field. */
+:host(.disabled) .label,
+:host(:has(input:disabled)) .label {
+  color: var(--kawai-comp-number-stepper-label-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
 .stepper {
   display: flex;
   min-inline-size: 0;
@@ -50,7 +56,8 @@ input {
   appearance: textfield;
 }
 
-:host(.disabled) input {
+:host(.disabled) input,
+input:disabled {
   color: var(--kawai-comp-number-stepper-input-color-disabled, var(--kawai-sys-color-text-muted));
 }
 
@@ -81,7 +88,7 @@ button:last-child {
   border-end-end-radius: var(--kawai-comp-number-stepper-radius, var(--kawai-sys-radius-sm));
 }
 
-button:hover:not([aria-disabled='true']) {
+button:hover:not([aria-disabled='true'], :disabled) {
   background: var(
     --kawai-comp-number-stepper-button-background-hover,
     var(--kawai-sys-color-surface-hover)
@@ -89,7 +96,8 @@ button:hover:not([aria-disabled='true']) {
   color: var(--kawai-comp-number-stepper-button-color-hover, var(--kawai-sys-color-primary-hover));
 }
 
-button[aria-disabled='true'] {
+button[aria-disabled='true'],
+button:disabled {
   color: var(--kawai-comp-number-stepper-button-color-disabled, var(--kawai-sys-color-text-muted));
   cursor: default;
 }
@@ -99,4 +107,15 @@ button:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
     var(--kawai-comp-number-stepper-focus-ring-color, var(--kawai-sys-color-primary));
   outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/* Forced colors replace the muted color, so disabled parts use the system's own. */
+@media (forced-colors: active) {
+  :host(.disabled) .label,
+  :host(.disabled) input,
+  input:disabled,
+  button[aria-disabled='true'],
+  button:disabled {
+    color: GrayText;
+  }
 }

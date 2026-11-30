@@ -4,16 +4,16 @@ import {
   booleanAttribute,
   computed,
   effect,
-  forwardRef,
   inject,
   input,
   isDevMode,
   model,
-  signal,
+  output,
+  viewChild,
 } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
@@ -23,42 +23,45 @@ import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
 /** Stands for the label text in `decreaseLabel` and `increaseLabel`. */
 const LABEL_PLACEHOLDER = '{label}';
 
+/** The native attributes the stepper takes as inputs and hands to its field. */
+const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
+
 let nextId = 0;
 
 /**
  * A labelled integer field with − and + buttons. A form control: bind `[(value)]`, or use it
- * with Signal Forms (`[formField]`), reactive forms (`formControlName`) or `ngModel`. It
- * updates its own `value` on every step and on every typed whole number within `minValue`..`maxValue`,
+ * with Signal Forms (`[formField]`), reactive forms (`formControlName`) or `ngModel`, which all
+ * drive it through Angular's signal form-control contract, with no `ControlValueAccessor`: they
+ * write `value` and set `disabled`, `required` and `invalid`; Signal Forms also sets `min`,
+ * `max` and `readonly` from the schema. `touch` fires, and a form marks the control touched,
+ * when focus leaves it. `focus()` focuses the field, as Signal Forms' `focusBoundControl()` does.
+ *
+ * It updates its own `value` on every step and on every typed whole number within `min`..`max`,
  * and an emptied field sets `null`; anything else is left in the field until blur, which shows
- * `value` again. With no value, − and + both start at `minValue`.
- * The buttons use `aria-disabled` at the bounds so they keep focus while clicking. `disabled`
- * (or a disabled form control) keeps the field and buttons focusable too, but read-only. The
- * control is touched when focus leaves it.
+ * `value` again. With no value, − and + start at 0, or the nearest limit when 0 is outside them;
+ * a value outside the limits, or not whole, steps to the nearest whole number inside them.
+ * The buttons use `aria-disabled` at the limits so they keep focus while clicking. `disabled`
+ * and `readonly` keep the field and buttons focusable, but nothing changes the value; only
+ * `disabled` looks muted.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
  * with `position: 'start'`. `decreaseLabel` and `increaseLabel` name
- * the buttons, for translation. Configuration left out comes from `provideKawaiDefaults()`
- * levels, then `KAWAI_NUMBER_STEPPER_DEFAULTS`.
+ * the buttons, for translation. `aria-describedby` (e.g. the id of the app's error message)
+ * reaches the field. Configuration left out comes from `provideKawaiDefaults()` levels, then
+ * `KAWAI_NUMBER_STEPPER_DEFAULTS`.
  */
 @Component({
   selector: 'kawai-number-stepper',
   host: {
     '[class.label-start]': "labelOptions().position === 'start'",
-    '[class.disabled]': 'blocked()',
+    '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => NumberStepperComponent),
-      multi: true,
-    },
-  ],
   imports: [LabelDirective],
   templateUrl: './number-stepper.component.html',
   styleUrl: './number-stepper.component.scss',
 })
-export class NumberStepperComponent implements ControlValueAccessor {
+export class NumberStepperComponent {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the field and buttons. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
@@ -73,38 +76,61 @@ export class NumberStepperComponent implements ControlValueAccessor {
   readonly increaseLabel = input<string>();
   /**
    * The current whole number, or `null` for an empty field. Two-way: `[(value)]`. Changes from
-   * the field, the buttons and a form's `writeValue` all emit `valueChange`.
+   * the field and the buttons emit `valueChange`; a value set from outside (a binding or a form)
+   * doesn't.
    */
   readonly value = model<number | null>(null);
   /**
-   * The smallest value. Not `min`: Signal Forms owns a control's `min` and `max` (from the
-   * schema's validators) and forbids binding them on a `[formField]`, so the stepper's own
-   * limits have their own names. With Signal Forms, give the schema the same `min()` and `max()`
-   * if the form should validate them too.
+   * The smallest value; none when left out. Signal Forms sets it from the schema's `min()`, so
+   * don't bind it next to `[formField]` (Angular forbids that); other apps bind `[min]`.
    */
-  readonly minValue = input.required<number>();
-  /** The largest value. Not `max`, for the same reason as `minValue`. */
-  readonly maxValue = input.required<number>();
+  readonly min = input<number | undefined>();
+  /** The largest value; none when left out. Signal Forms sets it from the schema's `max()`. */
+  readonly max = input<number | undefined>();
+  /**
+   * The field must have a value: screen readers say "required". Forms set it from their
+   * required validator. It doesn't validate by itself.
+   */
+  readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The value is invalid: screen readers say "invalid entry". Forms set it from the control's
+   * validity. Link the error text with `aria-describedby`.
+   */
+  readonly invalid = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * Nothing changes the value, but the stepper doesn't look disabled: the field is read-only and
+   * the buttons do nothing, and screen readers say "read only". Signal Forms sets it from the
+   * schema's `readonly()`.
+   */
+  readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
    * Nothing changes the value: the field is read-only and the buttons do nothing. Both stay
    * focusable (`aria-disabled`), so screen reader users still find the field and hear its value.
+   * Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
+  readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+  /**
+   * Focus has left the whole control (not just moved between its parts). Forms listen to it to
+   * mark the control touched.
+   */
+  readonly touch = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** Set by a form through `setDisabledState`. */
-  private readonly formDisabled = signal<boolean>(false);
-  protected readonly blocked = computed<boolean>(() => this.disabled() || this.formDisabled());
+  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  /** `disabled` or `readonly`: nothing may change the value. */
+  protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
+  private readonly lower = computed<number>(() => this.min() ?? -Infinity);
+  private readonly upper = computed<number>(() => this.max() ?? Infinity);
   protected readonly atMin = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value <= this.minValue();
+    return value !== null && value <= this.lower();
   });
   protected readonly atMax = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value >= this.maxValue();
+    return value !== null && value >= this.upper();
   });
-  private onChange: (value: number | null) => void = () => undefined;
-  private onTouched: () => void = () => undefined;
 
   private readonly defaultLevels = injectKawaiDefaults();
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
@@ -137,6 +163,10 @@ export class NumberStepperComponent implements ControlValueAccessor {
   protected readonly inputId = `kawai-number-stepper-${nextId++}`;
 
   constructor() {
+    // Static attributes are already on the host here; their inputs keep the values.
+    const host = this.host.nativeElement;
+    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+
     if (isDevMode()) {
       effect(() => {
         if (this.labelOptions().text) return;
@@ -145,29 +175,23 @@ export class NumberStepperComponent implements ControlValueAccessor {
             'accessible name.',
         );
       });
+      warnAboutHostAria(host, 'kawai-number-stepper', NATIVE_ATTRIBUTES, 'field');
     }
   }
 
-  /** Forms: the value the form holds. Anything but a number empties the field. */
-  writeValue(value: unknown): void {
-    this.value.set(typeof value === 'number' ? value : null);
-  }
-
-  registerOnChange(onChange: (value: number | null) => void): void {
-    this.onChange = onChange;
-  }
-
-  registerOnTouched(onTouched: () => void): void {
-    this.onTouched = onTouched;
-  }
-
-  setDisabledState(disabled: boolean): void {
-    this.formDisabled.set(disabled);
+  /** Moves focus to the field: e.g. to the first invalid field after a failed submit. */
+  focus(options?: FocusOptions): void {
+    this.field()?.nativeElement.focus(options);
   }
 
   protected step(delta: number): void {
+    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) return;
     const value = this.value();
-    this.commit(value === null ? this.minValue() : value + delta);
+    let next: number;
+    if (value === null) next = 0;
+    else if (Number.isInteger(value)) next = value + delta;
+    else next = delta > 0 ? Math.ceil(value) : Math.floor(value);
+    this.commit(this.clamp(next));
   }
 
   protected typed(field: HTMLInputElement): void {
@@ -184,17 +208,21 @@ export class NumberStepperComponent implements ControlValueAccessor {
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
     if (next instanceof Node && this.host.nativeElement.contains(next)) return;
-    this.onTouched();
+    this.touch.emit();
+  }
+
+  /** The nearest whole number within the limits. */
+  private clamp(value: number): number {
+    return Math.min(Math.max(value, Math.ceil(this.lower())), Math.floor(this.upper()));
   }
 
   private commit(value: number | null): void {
     if (this.blocked() || value === this.value()) return;
     if (
       value !== null &&
-      !(Number.isInteger(value) && value >= this.minValue() && value <= this.maxValue())
+      !(Number.isInteger(value) && value >= this.lower() && value <= this.upper())
     )
       return;
     this.value.set(value);
-    this.onChange(value);
   }
 }

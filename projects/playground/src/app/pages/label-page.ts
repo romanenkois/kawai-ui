@@ -27,8 +27,8 @@ import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'ka
           class="stepper"
           label="Parcels"
           [value]="parcels()"
-          [minValue]="1"
-          [maxValue]="5"
+          [min]="1"
+          [max]="5"
           (valueChange)="parcels.set($event)"
         />
       </form>

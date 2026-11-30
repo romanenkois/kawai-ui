@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FormField, disabled, form } from '@angular/forms/signals';
 
@@ -40,6 +41,14 @@ import { SegmentedOption } from './segmented-control.model';
       [label]="{ text: 'Clipped', truncate: true }"
       [options]="options"
       value="list"
+    />
+    <kawai-segmented-control
+      id="manual"
+      label="Manual"
+      arrowKeys="focus"
+      [options]="options"
+      [value]="value()"
+      (valueChange)="value.set($event); emitted.push($event)"
     />
   `,
 })
@@ -161,8 +170,23 @@ describe('SegmentedControlComponent', () => {
     expect(fixture.componentInstance.filter()).toBe('map');
   });
 
-  it('moves focus with Left, Right, Home and End without selecting, stopping at the ends', () => {
+  it('selects with Left, Right, Home and End by default, stopping at the ends', async () => {
     const [list, grid, map] = [0, 1, 2].map((index) => button('plain', index));
+    list.focus();
+    press(list, 'ArrowRight');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(grid);
+    expect(pressed('plain')).toEqual(['false', 'true', 'false']);
+    press(grid, 'End');
+    press(map, 'ArrowRight'); // stays at the end, selects nothing new
+    press(map, 'Home');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(list);
+    expect(fixture.componentInstance.emitted).toEqual(['grid', 'map', 'list']);
+  });
+
+  it('only moves focus with arrowKeys focus, stopping at the ends', () => {
+    const [list, grid, map] = [0, 1, 2].map((index) => button('manual', index));
     list.focus();
     press(list, 'ArrowRight');
     expect(document.activeElement).toBe(grid);
@@ -203,6 +227,38 @@ describe('SegmentedControlComponent', () => {
     expect(back.defaultPrevented).toBe(false);
   });
 
+  it('hands aria-describedby to the group, and focus() to the selected option', async () => {
+    @Component({
+      imports: [SegmentedControlComponent],
+      template: `<kawai-segmented-control
+          label="Size"
+          aria-describedby="size-hint"
+          [options]="options"
+          value="grid"
+        />
+        <p id="size-hint">Grid shows more</p>`,
+    })
+    class DescribedComponent {
+      readonly options: SegmentedOption<string>[] = [
+        { value: 'list', label: 'List' },
+        { value: 'grid', label: 'Grid' },
+      ];
+    }
+    const described = TestBed.createComponent(DescribedComponent);
+    await described.whenStable();
+    const root = described.nativeElement as HTMLElement;
+    expect(root.querySelector('kawai-segmented-control')?.hasAttribute('aria-describedby')).toBe(
+      false,
+    );
+    expect(root.querySelector('[role="group"]')?.getAttribute('aria-describedby')).toBe(
+      'size-hint',
+    );
+    const instance = described.debugElement.query(By.directive(SegmentedControlComponent))
+      .componentInstance as SegmentedControlComponent<string>;
+    instance.focus();
+    expect(document.activeElement?.textContent.trim()).toBe('Grid');
+  });
+
   it('makes a clipped label its own tab stop, since a group is no control it can open from', () => {
     expect(label('long').getAttribute('tabindex')).toBe('0');
     expect(label('own').hasAttribute('tabindex')).toBe(false); // may truncate, but fits
@@ -221,11 +277,13 @@ describe('SegmentedControlComponent', () => {
       [options]="options"
       [value]="value"
       [disabled]="disabled()"
+      [arrowKeys]="arrowKeys()"
       (valueChange)="value = $event"
     />
   `,
 })
 class DisabledSegmentedComponent {
+  readonly arrowKeys = signal<'select' | 'focus'>('select');
   readonly options: SegmentedOption<'free' | 'pro' | 'team'>[] = [
     { value: 'free', label: 'Free' },
     { value: 'pro', label: 'Pro', disabled: true },
@@ -251,7 +309,7 @@ describe('SegmentedControlComponent disabled', () => {
     await fixture.whenStable();
   });
 
-  it('keeps a disabled option focusable and in the arrow order, but not pressable', async () => {
+  it('keeps a disabled option focusable, but not pressable; selecting arrows skip it', async () => {
     expect(option(1).getAttribute('aria-disabled')).toBe('true');
     expect(option(0).hasAttribute('aria-disabled')).toBe(false);
     option(1).click();
@@ -260,7 +318,18 @@ describe('SegmentedControlComponent disabled', () => {
 
     option(0).focus();
     option(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(option(2));
+    expect(fixture.componentInstance.value).toBe('team');
+  });
+
+  it('keeps a disabled option in the order of arrows that only move focus', async () => {
+    fixture.componentInstance.arrowKeys.set('focus');
+    await fixture.whenStable();
+    option(0).focus();
+    option(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     expect(document.activeElement).toBe(option(1));
+    expect(fixture.componentInstance.value).toBe('free');
   });
 
   it('disables every option, keeping the pressed one pressed', async () => {
@@ -270,9 +339,15 @@ describe('SegmentedControlComponent disabled', () => {
       expect(option(index).getAttribute('aria-disabled')).toBe('true');
     }
     option(2).click();
+    option(0).focus();
+    option(0).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await fixture.whenStable();
+    expect(document.activeElement).toBe(option(1)); // arrows only move focus while disabled
     expect(fixture.componentInstance.value).toBe('free');
     expect(option(0).getAttribute('aria-pressed')).toBe('true');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('kawai-segmented-control')?.classList,
+    ).toContain('disabled');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
@@ -304,11 +379,13 @@ describe('SegmentedControlComponent in forms', () => {
           label="Size"
           [options]="sizes"
           [formControl]="size"
+          (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
     })
     class ReactiveComponent {
       readonly sizes = SIZES;
       readonly size = new FormControl<Size | null>('m');
+      readonly changes: (Size | null)[] = [];
     }
     const fixture = TestBed.createComponent(ReactiveComponent);
     await fixture.whenStable();
@@ -324,6 +401,8 @@ describe('SegmentedControlComponent in forms', () => {
     control.setValue(null);
     await fixture.whenStable();
     expect(pressed(root)).toEqual([]);
+    // Only the user's press emits; the form's own writes don't.
+    expect(fixture.componentInstance.changes).toEqual(['l']);
 
     options(root)[0]?.focus();
     options(root)[1]?.focus(); // still inside: not touched
@@ -360,10 +439,10 @@ describe('SegmentedControlComponent in forms', () => {
     @Component({
       imports: [SegmentedControlComponent, FormField],
       template: `<kawai-segmented-control
-        label="Size"
-        [options]="sizes"
-        [formField]="order.size"
-      />`,
+          label="Size"
+          [options]="sizes"
+          [formField]="order.size"
+        /><button id="after">After</button>`,
     })
     class SignalFormComponent {
       readonly sizes = SIZES;
@@ -383,6 +462,11 @@ describe('SegmentedControlComponent in forms', () => {
     await fixture.whenStable();
     expect(app.model().size).toBe('s');
 
+    expect(app.order.size().touched()).toBe(false);
+    options(root)[0]?.focus();
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    expect(app.order.size().touched()).toBe(true);
+
     app.model.set({ size: 'm' });
     await fixture.whenStable();
     expect(pressed(root)).toEqual(['Medium']);
@@ -392,5 +476,115 @@ describe('SegmentedControlComponent in forms', () => {
     options(root)[2]?.click();
     await fixture.whenStable();
     expect(app.model().size).toBe('m');
+  });
+});
+
+/** Radio semantics from a local level, under an app level that sets the shared label key. */
+@Component({
+  imports: [SegmentedControlComponent],
+  providers: [provideKawaiDefaults({ segmentedControl: { semantics: 'radio' } })],
+  template: `
+    <kawai-segmented-control
+      id="radio"
+      [label]="{ text: 'Clipped size', truncate: true, position: 'start' }"
+      [options]="options"
+      [(value)]="value"
+    />
+    <kawai-segmented-control
+      id="toggle"
+      label="Toggle"
+      semantics="toggle"
+      [options]="options"
+      value="s"
+    />
+  `,
+})
+class RadioComponent {
+  readonly options: SegmentedOption<string>[] = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+  ];
+  readonly value = signal<string | null>(null);
+}
+
+describe('SegmentedControlComponent radio semantics', () => {
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+  let fixture: ComponentFixture<RadioComponent>;
+  function find(selector: string): HTMLElement {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`${selector} not rendered`);
+    return element;
+  }
+  function radios(): HTMLButtonElement[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '#radio [role="radio"]',
+      ),
+    );
+  }
+
+  beforeEach(async () => {
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('label') ? 200 : 0;
+    });
+    appDefaults.set({ label: { align: 'end' } });
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    fixture = TestBed.createComponent(RadioComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders a radio group with one tab stop: the selected option, else the first', async () => {
+    expect(find('#radio .options').getAttribute('role')).toBe('radiogroup');
+    expect(radios().map((radio) => radio.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(radios().map((radio) => radio.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(radios()[0]?.hasAttribute('aria-pressed')).toBe(false);
+
+    fixture.componentInstance.value.set('m');
+    await fixture.whenStable();
+    expect(radios().map((radio) => radio.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+    expect(radios()[1]?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('selects with Up and Down as well as Left and Right', async () => {
+    const small = radios().at(0);
+    const medium = radios().at(1);
+    if (!small || !medium) throw new Error('radios not rendered');
+    small.focus();
+    small.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(medium);
+    expect(fixture.componentInstance.value()).toBe('m');
+    medium.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe('s');
+  });
+
+  it('lets an instance semantics beat the level, and opens a clipped label from the group', () => {
+    expect(find('#toggle .options').getAttribute('role')).toBe('group');
+    // A radio group is a control the label's tooltip opens from: no extra tab stop.
+    expect(find('#radio .label').hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('applies the shared label key and lays the label out at the start', () => {
+    expect(find('#toggle .label').style.textAlign).toBe('end'); // shared key
+    expect(find('#radio').classList).toContain('label-start');
+    expect(find('#toggle').classList).not.toContain('label-start');
+  });
+
+  it('has no axe violations', async () => {
+    fixture.componentInstance.value.set('l');
+    await fixture.whenStable();
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });

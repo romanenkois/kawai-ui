@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { FormField, form, required } from '@angular/forms/signals';
+import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { NumberStepperComponent } from 'kawai-ui';
 
 const UNIT_PRICE = 6;
@@ -14,16 +14,11 @@ const UNIT_PRICE = 6;
   template: `
     <section class="page">
       <h1>Number stepper</h1>
-      <kawai-number-stepper label="Quantity" [minValue]="1" [maxValue]="10" [(value)]="quantity" />
+      <kawai-number-stepper label="Quantity" [min]="1" [max]="10" [(value)]="quantity" />
       <p class="note" aria-live="polite">Total: {{ total() }} (1 to 10 per order)</p>
 
       <h2>In a form</h2>
-      <kawai-number-stepper
-        label="Guests"
-        [minValue]="0"
-        [maxValue]="8"
-        [formField]="booking.guests"
-      />
+      <kawai-number-stepper label="Guests" [formField]="booking.guests" />
       <p class="note" aria-live="polite">
         Guests: {{ booking.guests().value() ?? 'none' }}; touched: {{ booking.guests().touched() }};
         valid: {{ booking.guests().valid() }}
@@ -40,5 +35,7 @@ export class NumberStepperPage {
   private readonly bookingModel = signal<{ guests: number | null }>({ guests: null });
   protected readonly booking = form(this.bookingModel, (path) => {
     required(path.guests);
+    min(path.guests, 0);
+    max(path.guests, 8);
   });
 }

@@ -85,7 +85,8 @@
                 <kawai-button
                   variant="secondary"
                   size="sm"
-                  truncate
+                  width="content"
+                  overflow="truncate"
                   (clicked)="linkClicked.emit(link)"
                 >
                   {{ link.text }}
@@ -205,11 +206,12 @@
       }
     }
     @case ('button') {
-      <p>
+      <p class="action">
         <kawai-button
           variant="secondary"
           size="sm"
-          truncate
+          width="content"
+          overflow="truncate"
           (clicked)="linkClicked.emit(item.link)"
         >
           {{ item.link.text }}

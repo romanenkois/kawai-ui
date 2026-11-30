@@ -110,24 +110,46 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 /*
  * The danger tone, for destructive actions: the danger color in place of the primary color in
- * each variant. One token set for every variant: `danger-color` is the text (and, outlined, the
- * border) on a surface; `danger-background` is the filled one's fill, with the primary's own
- * text color on it. Status and disabled rules below win over it.
+ * each variant. A token read by one variant only carries its part: the filled one's text, fill
+ * and hover fill (`primary-danger-*`), the outlined one's border (`secondary-danger-*`).
+ * `danger-color(-hover)` is the text of the outlined and text-only ones. A status and disabled
+ * win: these rules skip them, since their two classes would otherwise outrank the status rules.
  */
-:host(.kawai-button-primary.kawai-button-danger:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-primary-color, var(--kawai-sys-color-on-danger));
+:host(
+  .kawai-button-primary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
+  --_kawai-button-color: var(
+    --kawai-comp-button-primary-danger-color,
+    var(--kawai-sys-color-on-danger)
+  );
   --_kawai-button-background: var(
-    --kawai-comp-button-danger-background,
+    --kawai-comp-button-primary-danger-background,
     var(--kawai-sys-color-danger)
   );
   --_kawai-button-background-hover: var(
-    --kawai-comp-button-danger-background-hover,
+    --kawai-comp-button-primary-danger-background-hover,
     var(--kawai-sys-color-danger-hover)
   );
 }
 
-:host(.kawai-button-secondary.kawai-button-danger:not(.kawai-button-disabled)),
-:host(.kawai-button-tertiary.kawai-button-danger:not(.kawai-button-disabled)) {
+:host(
+  .kawai-button-secondary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+),
+:host(
+  .kawai-button-tertiary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
   --_kawai-button-color: var(--kawai-comp-button-danger-color, var(--kawai-sys-color-danger));
   --_kawai-button-color-hover: var(
     --kawai-comp-button-danger-color-hover,
@@ -135,9 +157,15 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   );
 }
 
-:host(.kawai-button-secondary.kawai-button-danger:not(.kawai-button-disabled)) {
+:host(
+  .kawai-button-secondary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
   --_kawai-button-border-color: var(
-    --kawai-comp-button-danger-border-color,
+    --kawai-comp-button-secondary-danger-border-color,
     var(--_kawai-button-color)
   );
 }
@@ -302,9 +330,22 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   transition: opacity $duration $easing;
 }
 
-/* `truncate`: one line with an ellipsis; the cell may shrink below the text's width. */
-:host(.kawai-button-truncate) .button {
+/*
+ * `overflow`: `truncate` keeps one line with an ellipsis; `{ lines: n }` wraps onto at most n
+ * lines, the last with an ellipsis. The cell may shrink below the text's width.
+ */
+:host(.kawai-button-truncate) .button,
+:host(.kawai-button-clamp) .button {
   grid-template-columns: minmax(0, auto);
+}
+
+:host(.kawai-button-clamp) .content {
+  display: -webkit-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--_kawai-button-lines);
 }
 
 :host(.kawai-button-truncate) .content {

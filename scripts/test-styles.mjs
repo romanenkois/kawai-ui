@@ -139,6 +139,40 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-button--danger',
+    name: 'Button: a status beats the danger tone on outlined and text-only buttons',
+    elements: {
+      secondary: '#danger-secondary-success button',
+      tertiary: '#danger-tertiary-success button',
+      neutralSecondary: '#neutral-secondary-success button',
+      neutralTertiary: '#neutral-tertiary-success button',
+    },
+    verify: ({ secondary, tertiary, neutralSecondary, neutralTertiary }) =>
+      (secondary.color === neutralSecondary.color &&
+        secondary.borderColor === neutralSecondary.borderColor &&
+        tertiary.color === neutralTertiary.color) ||
+      `secondary ${secondary.color}, border ${secondary.borderColor} (neutral ` +
+        `${neutralSecondary.color}, ${neutralSecondary.borderColor}); tertiary ${tertiary.color} ` +
+        `(neutral ${neutralTertiary.color})`,
+  },
+  {
+    story: 'components-button--overflow',
+    name: 'Button: overflow truncates to one line, or clamps to two',
+    elements: {
+      wrap: '#overflow-wrap .content',
+      truncate: '#overflow-truncate .content',
+      lines: '#overflow-lines .content',
+    },
+    verify: ({ wrap, truncate, lines }) =>
+      (truncate.scrollWidth > truncate.clientWidth &&
+        Math.abs(lines.clientHeight - 2 * truncate.clientHeight) <= 2 &&
+        lines.scrollHeight > lines.clientHeight + 1 &&
+        wrap.clientHeight > lines.clientHeight) ||
+      `truncate ${truncate.scrollWidth}/${truncate.clientWidth}px wide; two lines ` +
+        `${lines.clientHeight}px (text ${lines.scrollHeight}px), one line ` +
+        `${truncate.clientHeight}px; wrap ${wrap.clientHeight}px`,
+  },
+  {
     story: 'components-button--loading',
     name: 'Button: the built-in status content never changes the width',
     elements: { button: 'button', content: '.content', status: '.status' },
@@ -157,6 +191,31 @@ const CHECKS = [
     verify: ({ button, content, status }) =>
       (status.width > content.width && near(button.contentWidth, status.width)) ||
       `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
+  },
+  {
+    story: 'components-segmented-control--default',
+    // The span is what is seen; options after the first also carry the 1px divider.
+    name: 'Segmented control: options share the width equally, whatever their text',
+    elements: {
+      list: '.options button:nth-child(1) span',
+      grid: '.options button:nth-child(2) span',
+      map: '.options button:nth-child(3) span',
+    },
+    verify: ({ list, grid, map }) =>
+      (near(list.width, grid.width) && near(grid.width, map.width)) ||
+      `options ${list.width}px, ${grid.width}px, ${map.width}px`,
+  },
+  {
+    story: 'components-segmented-control--long-labels',
+    name: 'Segmented control: a long option label truncates inside its equal share',
+    elements: {
+      long: '.options button:nth-child(1) span',
+      short: '.options button:nth-child(2) span',
+    },
+    verify: ({ long, short }) =>
+      (near(long.width, short.width) && long.scrollWidth > long.clientWidth) ||
+      `options ${long.width}px and ${short.width}px; long label ${long.scrollWidth}/` +
+        `${long.clientWidth}px`,
   },
   {
     story: 'components-info-panel--truncation',
@@ -195,6 +254,8 @@ function measure(elements) {
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,
+          clientHeight: element.clientHeight,
+          scrollHeight: element.scrollHeight,
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
           color: style.color,

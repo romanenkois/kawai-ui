@@ -179,6 +179,13 @@ button:focus-visible {
   outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
 }
 
+/* Forced colors replace the muted color, so a disabled header uses the system's own. */
+@media (forced-colors: active) {
+  :host(.disabled) button {
+    color: GrayText;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .panel.expanded,

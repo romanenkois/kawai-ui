@@ -40,8 +40,7 @@ let nextId = 0;
 
 /**
  * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the
- * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works) or
- * `toggled`. The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
+ * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works). The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
  * then stays so expanding and collapsing can animate its height (instant with reduced motion).
  *
  * The expanded body is a `region` landmark named by the header button, unless `region` is off
@@ -99,8 +98,6 @@ export class AccordionComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** The value `expanded` should take after a press of the header button. */
   readonly expandedChange = output<boolean>();
-  /** The header button was pressed. Fires together with `expandedChange`. */
-  readonly toggled = output<void>();
 
   protected readonly bodyTemplate =
     contentChild.required<AccordionBodyDirective>(AccordionBodyDirective);
@@ -201,6 +198,5 @@ export class AccordionComponent {
   protected toggle(): void {
     if (this.disabled()) return;
     this.expandedChange.emit(!this.expanded());
-    this.toggled.emit();
   }
 }

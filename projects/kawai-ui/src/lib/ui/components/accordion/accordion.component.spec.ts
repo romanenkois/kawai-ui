@@ -144,22 +144,21 @@ describe('AccordionComponent defaults chain', () => {
   });
 });
 
-/** The parent owns `expanded` through `[(expanded)]` and also listens to `toggled`. */
+/** The parent owns `expanded` through `[(expanded)]`. */
 @Component({
   imports: [AccordionComponent, AccordionBodyDirective],
   template: `
-    <kawai-accordion heading="Two-way" [(expanded)]="open" (toggled)="toggles = toggles + 1">
+    <kawai-accordion heading="Two-way" [(expanded)]="open">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
 })
 class TwoWayComponent {
   readonly open = signal<boolean>(false);
-  toggles = 0;
 }
 
 describe('AccordionComponent events', () => {
-  it('emits the next expanded value, so [(expanded)] works, and still fires toggled', async () => {
+  it('emits the next expanded value, so [(expanded)] works', async () => {
     const fixture = TestBed.createComponent(TwoWayComponent);
     await fixture.whenStable();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
@@ -170,13 +169,11 @@ describe('AccordionComponent events', () => {
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(true);
-    expect(fixture.componentInstance.toggles).toBe(1);
     expect(button.getAttribute('aria-expanded')).toBe('true');
 
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
-    expect(fixture.componentInstance.toggles).toBe(2);
   });
 });
 

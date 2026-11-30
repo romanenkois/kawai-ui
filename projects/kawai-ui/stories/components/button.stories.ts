@@ -16,6 +16,7 @@ import {
   ButtonSuccessDirective,
   provideKawaiDefaults,
   TooltipDirective,
+  type ButtonOverflow,
   type ButtonStatus,
   type ButtonStatusLabels,
   type ButtonType,
@@ -42,6 +43,9 @@ interface Args extends LabelArgs {
   tone: ButtonTone;
   size: string;
   width: ButtonWidth;
+  /** `overflow`, with `lines` standing for `{ lines: overflowLines }`. */
+  overflow: 'wrap' | 'truncate' | 'lines';
+  overflowLines: number;
   disabled: boolean;
   status: ButtonStatus;
   type: ButtonType;
@@ -51,6 +55,11 @@ interface Args extends LabelArgs {
   /** Story only: `--kawai-comp-button-label-width`. */
   labelWidth: string;
   clicked: () => void;
+}
+
+/** Rebuilds `overflow` from the flattened controls. */
+function overflowValue(args: Args): ButtonOverflow {
+  return args.overflow === 'lines' ? { lines: args.overflowLines } : args.overflow;
 }
 
 /** Rebuilds `statusLabels` from the flattened controls; empty ones keep their default. */
@@ -79,6 +88,8 @@ const meta: Meta<Args> = {
     tone: 'neutral',
     size: 'md',
     width: 'content',
+    overflow: 'wrap',
+    overflowLines: 2,
     disabled: false,
     status: 'default',
     type: 'button',
@@ -115,6 +126,16 @@ const meta: Meta<Args> = {
         '`width`: `content` (default), `full`, or a CSS width such as `12rem`. Never wider than the container.',
       control: 'text',
     },
+    overflow: {
+      description:
+        '`overflow`: content wider than the button wraps (`wrap`), stays on one line (`truncate`), or takes at most `overflowLines` lines (`{ lines }`). Cut off, its full text opens in a tooltip.',
+      control: 'inline-radio',
+      options: ['wrap', 'truncate', 'lines'],
+    },
+    overflowLines: {
+      description: '`overflow.lines`, when `overflow` is `lines`.',
+      control: { type: 'number', min: 1, step: 1 },
+    },
     disabled: { description: '`disabled`: focusable (`aria-disabled`), but does nothing.' },
     status: {
       description: '`status`, owned by the parent. Only `loading` blocks clicks.',
@@ -145,6 +166,7 @@ const meta: Meta<Args> = {
       ...args,
       label: args.labelText ? labelOptions(args) : undefined,
       statusLabels: statusLabels(args),
+      overflowOption: overflowValue(args),
     },
     template: `
       <kawai-button
@@ -154,6 +176,7 @@ const meta: Meta<Args> = {
         [tone]="tone"
         [size]="size"
         [width]="width"
+        [overflow]="overflowOption"
         [disabled]="disabled"
         [status]="status"
         [type]="type"
@@ -206,6 +229,13 @@ export const Danger: Story = {
         <a kawai-button tone="danger" href="#leave">Leave team</a>
         <kawai-button variant="primary" tone="danger" disabled>Delete account</kawai-button>
         <kawai-button variant="primary" tone="danger" status="success">Deleted</kawai-button>
+      </div>
+      <p>A status wins over the tone in every variant: these show the success color, as the neutral ones below do.</p>
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
+        <kawai-button id="danger-secondary-success" tone="danger" status="success">Removed</kawai-button>
+        <kawai-button id="danger-tertiary-success" variant="tertiary" tone="danger" status="success">Discarded</kawai-button>
+        <kawai-button id="neutral-secondary-success" status="success">Saved</kawai-button>
+        <kawai-button id="neutral-tertiary-success" variant="tertiary" status="success">Saved</kawai-button>
       </div>
     `,
   }),
@@ -522,7 +552,7 @@ export const SaveCycle: Story = {
   },
 };
 
-/** The library doesn't truncate the content: it wraps when the button is narrower than it. */
+/** By default (`overflow: 'wrap'`) the content wraps when the button is narrower than it. */
 export const LongContent: Story = {
   args: { buttonText: 'Save the document and notify every reviewer on the list' },
   decorators: [
@@ -531,17 +561,21 @@ export const LongContent: Story = {
 };
 
 /**
- * `truncate`: the content stays on one line, cut off with an ellipsis, and its full text opens
- * in a tooltip on hover or keyboard focus while it is cut off. For buttons in tight rows.
+ * `overflow`: `truncate` keeps the content on one line, cut off with an ellipsis; `{ lines: 2 }`
+ * lets it wrap onto two lines, the second cut off. While cut off, the full text opens in a
+ * tooltip on hover or keyboard focus. For buttons in tight rows.
  */
-export const Truncated: Story = {
-  args: { buttonText: 'Save the document and notify every reviewer on the list' },
-  decorators: [
-    componentWrapperDecorator((story) => `<div style="inline-size: 14rem">${story}</div>`),
-  ],
+export const Overflow: Story = {
+  args: { buttonText: 'Save the document and notify every reviewer on the list, then close it' },
   render: (args) => ({
-    props: args,
-    template: `<kawai-button truncate [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>`,
+    props: { ...args, twoLines: { lines: 2 } },
+    template: `
+      <div style="display: grid; gap: 0.5rem; inline-size: 14rem">
+        <kawai-button id="overflow-wrap" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+        <kawai-button id="overflow-truncate" overflow="truncate" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+        <kawai-button id="overflow-lines" [overflow]="twoLines" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+      </div>
+    `,
   }),
 };
 

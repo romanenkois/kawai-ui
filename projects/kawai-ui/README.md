@@ -12,7 +12,7 @@ Accessible, themable Angular components built on signals and CSS design tokens.
 npm install kawai-ui
 ```
 
-Needs Angular 22.0 or later (`@angular/core`, `@angular/common` and `@angular/forms`).
+Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
 ## Quick start
 
@@ -46,10 +46,14 @@ Needs Angular 22.0 or later (`@angular/core`, `@angular/common` and `@angular/fo
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
 their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
 
-The number stepper and the segmented control are form controls too: they work with Signal Forms
-(`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
-disabled and touched. The stepper's limits are `minValue` and `maxValue`, since Signal Forms owns
-`min` and `max`; give the schema `min()` and `max()` too if the form should validate them.
+The number stepper and the segmented control are form controls too, and the exception: they set
+their own `value` when the user changes it. They work with Signal Forms (`[formField]`), reactive
+forms (`formControlName`, `[formControl]`) and `ngModel`, including disabled and touched, through
+Angular's signal form-control contract (no `ControlValueAccessor`). A value the form writes doesn't
+emit `valueChange`; only the user's changes do. The forms also pass in their state: the stepper
+takes `required` and `invalid` (screen readers say "required" and "invalid entry"), and with Signal
+Forms its `min`, `max` and `readonly` come from the schema (`min(path.guests, 0)`), so don't bind
+`[min]` next to `[formField]`. Link your error text with `[aria-describedby]` on either control.
 
 ## Components and directives
 
