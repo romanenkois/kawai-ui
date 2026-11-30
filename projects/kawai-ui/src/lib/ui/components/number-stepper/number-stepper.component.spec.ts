@@ -417,6 +417,25 @@ describe('NumberStepperComponent limits and state', () => {
     expect(app.offset()).toBe(5);
   });
 
+  it('shows value again after a native form reset', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `<form><kawai-number-stepper label="Guests" [(value)]="guests" /></form>`,
+    })
+    class ResetComponent {
+      readonly guests = signal<number | null>(4);
+    }
+    const fixture = TestBed.createComponent(ResetComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const form = root.querySelector('form');
+    if (!form) throw new Error('form not rendered');
+    const { field } = parts(root);
+    field.value = '7'; // shown, but not committed
+    form.reset();
+    expect(field.value).toBe('4');
+  });
+
   it('is read-only with readonly, without looking disabled', async () => {
     const fixture = TestBed.createComponent(LimitsComponent);
     const app = fixture.componentInstance;

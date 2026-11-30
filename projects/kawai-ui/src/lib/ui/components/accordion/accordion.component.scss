@@ -90,8 +90,12 @@ button {
   overflow: hidden;
 }
 
-/* Disabled: muted, and no pointer. Exempt from contrast minimums (WCAG 1.4.3). */
-button[aria-disabled='true'] {
+/*
+ * Disabled, also natively inside a `<fieldset disabled>`: muted, and no pointer. Exempt from
+ * contrast minimums (WCAG 1.4.3).
+ */
+button[aria-disabled='true'],
+button:disabled {
   color: var(--kawai-comp-accordion-header-color-disabled, var(--kawai-sys-color-text-muted));
   cursor: default;
 }
@@ -181,7 +185,8 @@ button:focus-visible {
 
 /* Forced colors replace the muted color, so a disabled header uses the system's own. */
 @media (forced-colors: active) {
-  :host(.disabled) button {
+  :host(.disabled) button,
+  button:disabled {
     color: GrayText;
   }
 }

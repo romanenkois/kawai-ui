@@ -129,6 +129,7 @@ button:focus-visible {
   }
 
   :host(.disabled) .label,
+  :host(:has(button:disabled)) .label,
   button[aria-disabled='true'] span,
   button:disabled span {
     color: GrayText;

@@ -470,11 +470,24 @@ function clamp(value: number, min: number, max: number): number {
 
 /**
  * Clipped at the end of the line, or at the bottom (a line clamp). The bottom allows 1px, since
- * the two heights are rounded separately and can differ by one on unclipped text.
+ * the two heights are rounded separately and can differ by one on unclipped text, and counts only
+ * for text that wraps: one line that fits still overflows at the bottom under a tight
+ * `line-height` or with a larger inline font, and isn't cut off.
  */
 function isClipped(element: HTMLElement): boolean {
+  if (element.scrollWidth > element.clientWidth) return true;
+  return element.scrollHeight > element.clientHeight + 1 && wraps(element);
+}
+
+/** Whether the element's text wraps onto more lines (not `white-space: nowrap` or `pre`). */
+function wraps(element: HTMLElement): boolean {
+  const style = element.ownerDocument.defaultView?.getComputedStyle(element);
+  if (!style) return true;
+  // `text-wrap-mode` is the longhand `white-space: nowrap` sets, which older browsers lack.
   return (
-    element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight + 1
+    style.whiteSpace !== 'nowrap' &&
+    style.whiteSpace !== 'pre' &&
+    style.getPropertyValue('text-wrap-mode') !== 'nowrap'
   );
 }
 

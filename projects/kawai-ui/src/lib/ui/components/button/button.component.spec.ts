@@ -616,12 +616,13 @@ describe('ButtonComponent', () => {
       @Component({
         imports: [ButtonComponent],
         template: `
-          <kawai-button id="cut" overflow="truncate">{{ text() }}</kawai-button>
+          <kawai-button id="cut" overflow="truncate" [status]="status()">{{ text() }}</kawai-button>
           <kawai-button id="whole">Wraps</kawai-button>
         `,
       })
       class TruncateComponent {
         readonly text = signal<string>('Open the quarterly report');
+        readonly status = signal<ButtonStatus>('default');
       }
       const cut = TestBed.createComponent(TruncateComponent);
       await cut.whenStable();
@@ -642,6 +643,13 @@ describe('ButtonComponent', () => {
       await cut.whenStable();
       keyboardFocus(find('#cut button'));
       expect(tooltip()?.textContent).toBe('Open the yearly report'); // follows projected text
+      find('#cut button').blur();
+
+      // A status hides the content, so its full text doesn't open over the mark.
+      cut.componentInstance.status.set('success');
+      await cut.whenStable();
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()).toBeNull();
       find('#cut button').blur();
 
       keyboardFocus(find('#whole button'));
@@ -703,7 +711,9 @@ describe('ButtonComponent', () => {
         `,
       })
       class BothComponent {
-        readonly hint = signal<string | null>('Opens in the editor');
+        readonly hint = signal<string | { text: string; onlyWhenTruncated: boolean } | null>(
+          'Opens in the editor',
+        );
       }
       const both = TestBed.createComponent(BothComponent);
       await both.whenStable();
@@ -716,6 +726,13 @@ describe('ButtonComponent', () => {
 
       // With the app's tooltip off, the full text is back.
       both.componentInstance.hint.set(null);
+      await both.whenStable();
+      keyboardFocus(inner);
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      inner.blur();
+
+      // A truncation-only one never opens on the host, so the full text stays.
+      both.componentInstance.hint.set({ text: 'Opens in the editor', onlyWhenTruncated: true });
       await both.whenStable();
       keyboardFocus(inner);
       expect(tooltip()?.textContent).toBe('Open the quarterly report');

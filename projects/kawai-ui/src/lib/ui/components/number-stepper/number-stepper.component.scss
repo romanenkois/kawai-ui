@@ -112,6 +112,7 @@ button:focus-visible {
 /* Forced colors replace the muted color, so disabled parts use the system's own. */
 @media (forced-colors: active) {
   :host(.disabled) .label,
+  :host(:has(input:disabled)) .label,
   :host(.disabled) input,
   input:disabled,
   button[aria-disabled='true'],

@@ -23,6 +23,7 @@ import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
+import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constant';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
@@ -351,11 +352,31 @@ export class ButtonComponent {
   /** The content's text, read after each render while it may be cut off, for its tooltip. */
   private readonly contentText = signal<string>('');
   /**
-   * The full content in a tooltip while `overflow` cuts it off; none when it wraps freely, or
-   * when the app's own `kawaiTooltip` is on (two would open at once, one over the other).
+   * Whether the app's own `kawaiTooltip` opens on this button, resolved as the directive does: a
+   * truncation-only one never does, since the host itself is never cut off.
+   */
+  private readonly hostTooltipShows = computed<boolean>(() => {
+    if (!this.hostTooltip) return false;
+    const own = resolveOptionsChain(
+      [...this.defaultLevels().map((level) => level.tooltip), this.hostTooltip.options()],
+      KAWAI_TOOLTIP_DEFAULTS,
+      'text',
+    );
+    return !!own?.text && !own.onlyWhenTruncated;
+  });
+  /**
+   * The full content in a tooltip while `overflow` cuts it off; none when it wraps freely, while a
+   * status hides the content, or when the app's own `kawaiTooltip` opens (two would open at once,
+   * one over the other).
    */
   protected readonly contentTooltip = computed<Partial<TooltipOptions> | null>(() => {
-    if (this.overflowLines() === null || hasTooltipText(this.hostTooltip?.options())) return null;
+    if (
+      this.overflowLines() === null ||
+      this.statusValue() !== 'default' ||
+      this.hostTooltipShows()
+    ) {
+      return null;
+    }
     return { text: this.contentText(), onlyWhenTruncated: true };
   });
 
@@ -483,14 +504,6 @@ export class ButtonComponent {
     }
     this.clicked.emit();
   }
-}
-
-/** Whether a `kawaiTooltip` value shows anything: `null` and empty text turn it off. */
-function hasTooltipText(
-  options: string | KawaiDeepPartial<TooltipOptions> | null | undefined,
-): boolean {
-  if (!options) return false;
-  return typeof options === 'string' ? options !== '' : !!options.text;
 }
 
 /** Whether every id in `aria-describedby` is a `kawaiTooltip` describing the host while open. */

@@ -54,7 +54,7 @@ const LIBRARY_ONLY = [
 const DEV_MODE_CONSOLE = [
   {
     selector:
-      "CallExpression[callee.object.name='console'][callee.property.name=/^(warn|error)$/]:not(IfStatement[test.callee.name='isDevMode'] *)",
+      "CallExpression[callee.object.name='console'][callee.property.name=/^(warn|error)$/]:not(IfStatement[test.callee.name='isDevMode'] > .consequent *)",
     message:
       'Library warnings go inside `if (isDevMode()) { … }`, so production apps never log them.',
   },

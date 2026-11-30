@@ -6,8 +6,8 @@ type Size = 'small' | 'medium' | 'large';
 
 /**
  * A range switch and a size filter. The page owns both values. Every option is a Tab stop;
- * arrow keys move focus, Enter or Space selects. The filter is `deselectable`: pressing the
- * selected size again clears it.
+ * arrow keys select the neighbouring option, Enter or Space selects the focused one. The filter
+ * is `deselectable`: pressing the selected size again clears it.
  */
 @Component({
   selector: 'app-segmented-control-page',

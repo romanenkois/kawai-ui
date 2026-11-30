@@ -53,14 +53,14 @@ Types follow the TypeScript section of `project-rules.md` (explicit type argumen
 
 Sort every input into one of these before writing it:
 
-| Kind              | Examples                                    | How                                                                                      |
-| ----------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **State**         | `expanded`, `value`                         | Plain required input, paired with an event output. Never a default                       |
-| **Content**       | `heading.text`, `label.text`, `items`       | Instance-only. Never a default (an app-wide default heading makes no sense)              |
-| **Data limits**   | stepper `min`, `max`                        | Plain optional inputs (left out: no limit). Not defaults: a wrong app-wide `max` would silently cap values |
-| **Configuration** | `indicator`, `layout`, `overflow`, `label`  | Goes through the defaults chain (section 5). Options input when it's a group (section 4) |
-| **Native**        | `type`, `aria-expanded`, `aria-describedby` | Passed to the inner native element, never defaults (below)                               |
-| **Styling**       | sizes, colors, spacing, motion              | Never an input. CSS tokens (section 7)                                                   |
+| Kind              | Examples                                    | How                                                                                                                               |
+| ----------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **State**         | `expanded`, `value`, `disabled`             | Plain input; the state a user changes is paired with a `<state>Change` output (a `model()` on form controls, §2). Never a default |
+| **Content**       | `heading.text`, `label.text`, `items`       | Instance-only. Never a default (an app-wide default heading makes no sense)                                                       |
+| **Data limits**   | stepper `min`, `max`                        | Plain optional inputs (left out: no limit). Not defaults: a wrong app-wide `max` would silently cap values                        |
+| **Configuration** | `indicator`, `layout`, `overflow`, `label`  | Goes through the defaults chain (section 5). Options input when it's a group (section 4)                                          |
+| **Native**        | `type`, `aria-expanded`, `aria-describedby` | Passed to the inner native element, never defaults (below)                                                                        |
+| **Styling**       | sizes, colors, spacing, motion              | Never an input. CSS tokens (section 7)                                                                                            |
 
 On a form control, the names of the form-control contract (`FormUiControl`: `disabled`, `readonly`, `required`, `invalid`, `min`, `max`, `minLength`, `maxLength`, `pattern`, `name`, `hidden`, `errors`, `touched`, `dirty`, `pending`) are inputs the forms fill: give an input one of these names, with the contract's type, only for that state, and never for anything else. Signal Forms fills all of them from the schema; reactive forms and `ngModel` fill `disabled`, `required`, `invalid`, `touched`, `dirty`, `pending` and `errors`. Apps without Signal Forms bind them themselves (`[min]`); next to a `[formField]` Angular forbids that (NG8022). The stepper takes `min`, `max`, `required`, `invalid`, `readonly` and `disabled`, and turns them into the field's own attributes (`aria-invalid`, `required`, `readOnly`), so screen readers hear the form's state.
 
