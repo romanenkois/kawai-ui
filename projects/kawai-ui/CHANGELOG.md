@@ -34,8 +34,9 @@ changes are marked **Breaking**, each with what to change in your app.
     `-primary-danger-background-hover` (filled), and `-secondary-danger-border-color`.
   - `overflow`: content wider than the button wraps (`wrap`, default), stays on one line
     (`truncate`) or wraps onto at most `n` lines (`{ lines: n }`), cut off with an ellipsis. Cut
-    off, its full text opens in a tooltip on hover or keyboard focus, unless the button has your
-    own `kawaiTooltip`. Also through `provideKawaiDefaults({ button: { overflow } })`. Not on a
+    off, its full text opens in a tooltip on hover or keyboard focus, but not while a status shows,
+    nor when your own `kawaiTooltip` on the button opens instead (a truncation-only one doesn't, so
+    the full text stays). Also through `provideKawaiDefaults({ button: { overflow } })`. Not on a
     link.
   - `--kawai-comp-button-*` tokens.
 - **Spinner**: `kawai-spinner`, an indeterminate loading indicator sized from the text around it.
@@ -57,15 +58,18 @@ changes are marked **Breaking**, each with what to change in your app.
   pages with many accordions.
 - **Accordion**: `expandedChange` emits the value `expanded` should take, so `[(expanded)]` works.
 - **Accordion**: `disabled`. The header button stays focusable (`aria-disabled`) but never toggles;
-  the body keeps its current state.
+  the body keeps its current state. Inside a `<fieldset disabled>` the header looks disabled too.
 - **Number stepper**: works as a form control with Signal Forms (`[formField]`), reactive forms
   (`formControlName`, `[formControl]`) and `ngModel`, through Angular's signal form-control
   contract, so it needs no `@angular/forms` of its own. The form sets `disabled`, and marks the
-  stepper touched when focus leaves it. A value the form writes doesn't emit `valueChange`.
-  `value` is optional, and `[(value)]` binds it two-way without a form.
-- **Number stepper**: `required` and `invalid`, which forms set themselves: screen readers say
-  "required" and "invalid entry" on the field. With Signal Forms, `min`, `max` and `readonly` come
-  from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to `[formField]`.
+  stepper touched when focus leaves it, or when − or + is clicked without taking focus (Safari and
+  Firefox on macOS); the new `touch` output signals it. A value the form writes doesn't emit
+  `valueChange`. `value` is optional, and `[(value)]` binds it two-way without a form.
+- **Number stepper**: `required`, `invalid` and `touched`, which forms set themselves: screen
+  readers say "required" on the field, and "invalid entry" once it is touched, not before the user
+  has been through it. Bound by hand without `[touched]`, `invalid` is heard at once (`touched`
+  defaults to `true`). With Signal Forms, `min`, `max` and `readonly` come from the schema
+  (`min(path.guests, 0)`), so don't bind `[min]` next to `[formField]`.
 - **Number stepper**: `readonly`: nothing changes the value, but the stepper doesn't look
   disabled; screen readers say "read only".
 - **Number stepper**, **Segmented control**: `aria-describedby`, an input that reaches the field
@@ -75,20 +79,27 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Number stepper**: `disabled`. The field is read-only and the buttons do nothing, but both stay
   focusable (`aria-disabled`), so screen readers still find the field and its value.
 - **Segmented control**: `deselectable` (default `false`). Pressing the selected option again then
-  clears it: `valueChange` emits `null`. Set it per instance; `provideKawaiDefaults()` has no key
-  for it, so `null` never reaches a parent that isn't written for it.
+  clears it: `valueChange` emits `null`, and the options are toggle buttons unless `semantics`
+  says otherwise. Set it per instance; `provideKawaiDefaults()` has no key for it, so `null` never
+  reaches a parent that isn't written for it.
 - **Segmented control**: works as a form control with Signal Forms (`[formField]`), reactive forms
   (`formControlName`, `[formControl]`) and `ngModel`, through Angular's signal form-control
-  contract. The form sets `disabled`, and marks the control touched when focus leaves it. A value
-  the form writes doesn't emit `valueChange`. `value` is optional (default `null`), and
-  `[(value)]` binds it two-way.
+  contract. The form sets `disabled`, and marks the control touched when focus leaves it, or when
+  an option is clicked without taking focus (Safari and Firefox on macOS); the new `touch` output
+  signals it. A value the form writes doesn't emit `valueChange`. `value` is optional (default
+  `null`), and `[(value)]` binds it two-way.
+- **Segmented control**: `required`, `invalid` and `touched`, which forms set themselves: screen
+  readers say "required" on a radio group (toggle buttons can't say it), and "invalid entry" once
+  the control is touched. Bound by hand without `[touched]`, `invalid` is heard at once.
 - **Segmented control**: `disabled` on the control, and `disabled` on a single option. Disabled
   options stay focusable (`aria-disabled`) but can't be selected, and arrow keys that select skip
   them; a selected one stays selected.
-- **Segmented control**: `semantics: 'radio'` makes the options radio buttons in a radio group:
-  screen readers say "Grid, radio button, selected, 2 of 3", the group is one Tab stop, and Up and
-  Down work like Left and Right. Default `toggle`. Also through
-  `provideKawaiDefaults({ segmentedControl: { semantics } })`.
+- **Segmented control**: `semantics`: `radio` (default) makes the options radio buttons in a
+  radio group: screen readers say "Grid, radio button, selected, 2 of 3", the group is one Tab
+  stop, and Up and Down work like Left and Right. `toggle` (the default with `deselectable`) makes
+  them toggle buttons, each a Tab stop: "Grid, toggle button, pressed". Also through
+  `provideKawaiDefaults({ segmentedControl: { semantics } })`, which beats the `deselectable`
+  default.
 - **Segmented control**: `arrowKeys`: `select` (default) moves to the neighbouring option and
   selects it; `focus` only moves focus, and Enter or Space selects. Also through
   `provideKawaiDefaults()`.
@@ -107,17 +118,16 @@ changes are marked **Breaking**, each with what to change in your app.
   body, named by the header button, as the ARIA accordion pattern describes; a collapsed accordion
   is no landmark. Tests or styles that looked for `role="region"` on the host now find the body.
 - **Breaking** **Segmented control**: each option is a button, no longer a native radio. By
-  default (`semantics: 'toggle'`) it is a toggle button (`aria-pressed`) in a group named by the
-  label: every option is a Tab stop, and screen readers say "toggle button, pressed" instead of
-  "radio button, 2 of 3". Enter or Space selects; Left and Right still select the neighbouring
-  option (swapped right to left), Home and End the first and last. Tests that looked for
-  `input[type="radio"]` or `:checked` now find `button[aria-pressed="true"]`, or
-  `[role="radio"][aria-checked="true"]` with `semantics: 'radio'`, which brings back the radio
-  announcement and the single Tab stop.
-- **Breaking** **Segmented control**: `value` takes `null` (no option pressed), and `valueChange`
-  is typed `T | null`. A press only emits `null` with `deselectable`, but a handler that sets a non-null signal, `(valueChange)="range.set($event)"` on
-  a `signal<Range>`, no longer compiles: widen the signal to `signal<Range | null>`, or skip
-  `null` in a method.
+  default it is still announced as a radio button in a radio group named by the label ("radio
+  button, 2 of 3", one Tab stop), with `role="radio"` and `aria-checked`. Enter or Space selects;
+  Left and Right still select the neighbouring option (swapped right to left), Home and End the
+  first and last. Tests that looked for `input[type="radio"]` or `:checked` now find
+  `[role="radio"][aria-checked="true"]`, or `button[aria-pressed="true"]` on a `deselectable`
+  control (toggle buttons) or with `semantics: 'toggle'`.
+- **Breaking** **Segmented control**: `value` takes `null` (no option selected), and
+  `valueChange` is typed `T | null`. A press only emits `null` with `deselectable`, but a handler
+  that sets a non-null signal, `(valueChange)="range.set($event)"` on a `signal<Range>`, no longer
+  compiles: widen the signal to `signal<Range | null>`, or skip `null` in a method.
 - **Breaking** **Number stepper**: `value` takes `null`, an empty field, and `valueChange` is typed
   `number | null`. Clearing the field emits `null` at once; in 0.1.0, leaving it empty put the
   last value back. − and + on an empty field start at 0, or the nearest limit when 0 is outside
@@ -138,8 +148,9 @@ changes are marked **Breaking**, each with what to change in your app.
   controls and widget roles (`radiogroup`, `listbox`, `toolbar`, …) count: a heading that titles a
   section or dialog stays a tab stop, as in 0.1.0.
 - **Tooltip**: never covers the control its host labels; it opens on the other side instead.
-- **Tooltip**: `onlyWhenTruncated` also opens for text cut off at the bottom (a line clamp), not
-  only at the end of a line.
+- **Tooltip**: `onlyWhenTruncated` also opens for text that wraps and is cut off at the bottom (a
+  line clamp, or a box with a fixed height), not only at the end of a line. One line that fits
+  never counts, even under a `line-height` tighter than its glyphs.
 - **Tooltip**: truncation tooltips share one `ResizeObserver` and measure before they write, so
   many truncated texts (info panel cells) cost one layout per render.
 - **Peer dependencies**: Angular `^22.0.0` (was `^22.2.0`), checked by building against 22.0.0.
