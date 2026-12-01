@@ -6,7 +6,7 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-01
 
 ### Added
 
@@ -216,4 +216,5 @@ First release.
   and `comp` token tiers.
 - **Peer dependencies**: Angular `^22.2.0`.
 
+[0.2.0]: https://www.npmjs.com/package/kawai-ui/v/0.2.0
 [0.1.0]: https://www.npmjs.com/package/kawai-ui/v/0.1.0
