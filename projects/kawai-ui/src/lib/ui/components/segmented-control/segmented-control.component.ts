@@ -14,6 +14,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { touchAfterClick } from '../../../utils/touch';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
@@ -35,14 +36,18 @@ let nextId = 0;
  * A labelled row of mutually exclusive options, one button per option. A form control: bind
  * `[(value)]`, or use it with Signal Forms (`[formField]`), reactive forms (`formControlName`)
  * or `ngModel`, which all drive it through Angular's signal form-control contract (`value`,
- * `disabled`, `touch`), with no `ControlValueAccessor`. Selecting an option sets its own `value`
- * and emits `valueChange`. `touch` fires, and a form marks the control touched, when focus leaves
- * it. `focus()` focuses the selected option (else the first), as Signal Forms'
- * `focusBoundControl()` does.
+ * `disabled`, `required`, `invalid`, `touched`, `touch`), with no `ControlValueAccessor`.
+ * Selecting an option sets its own `value` and emits `valueChange`. `touch` fires, and a form
+ * marks the control touched, when focus leaves it, or on a click of an option while focus isn't
+ * inside (Safari and Firefox on macOS don't focus a clicked button). `focus()` focuses the
+ * selected option (else the first), as Signal Forms' `focusBoundControl()` does.
  *
- * `semantics` says what the options are to screen readers: toggle buttons in a group (default,
- * every option a Tab stop) or radio buttons in a radio group (one Tab stop). Enter or Space
- * selects an option. `arrowKeys` says whether Left and Right (swapped in right-to-left layouts)
+ * `semantics` says what the options are to screen readers: radio buttons in a radio group (one
+ * Tab stop; the default) or toggle buttons in a group (every option a Tab stop; the default with
+ * `deselectable`, since only a toggle button promises that pressing it again unpresses it).
+ * `required` and `invalid` (which forms set too) reach the group; `invalid` only once
+ * `touched`, and `required` only as a radio group. Enter or Space selects an option.
+ * `arrowKeys` says whether Left and Right (swapped in right-to-left layouts)
  * select the neighbouring option (default) or only move focus there; Home and End go to the
  * first and last; they stop at the ends. Selecting the selected option again does nothing, or
  * clears the value (`null`) with `deselectable`. `disabled` (which forms set too), on the whole
@@ -84,8 +89,9 @@ export class SegmentedControlComponent<T extends string> {
    */
   readonly deselectable = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * `toggle` (toggle buttons, default) or `radio` (radio buttons, one Tab stop). See
-   * {@link SegmentedControlSemantics}.
+   * `radio` (radio buttons, one Tab stop) or `toggle` (toggle buttons). Default `radio`, or
+   * `toggle` with `deselectable`; a level of `provideKawaiDefaults()` that sets it wins over
+   * that. See {@link SegmentedControlSemantics}.
    */
   readonly semantics = input<SegmentedControlSemantics>();
   /**
@@ -99,6 +105,24 @@ export class SegmentedControlComponent<T extends string> {
    * control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * A value must be chosen: screen readers say "required" on the group. Radio semantics only:
+   * a group of toggle buttons has no way to say it. Forms set it from their required validator.
+   * It doesn't validate by itself.
+   */
+  readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The value is invalid: screen readers say "invalid entry" on the group, once `touched`. Forms
+   * set it from the control's validity. Link the error text with `aria-describedby`.
+   */
+  readonly invalid = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The user has been through the control: only then do screen readers hear `invalid`, so a
+   * required control with nothing chosen isn't read as "invalid entry" before anyone has used
+   * it. Forms set it (and write `false` at the start). Default `true`, so an app that binds
+   * `[invalid]` by hand without `[touched]` has it heard at once.
+   */
+  readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /** Native `aria-describedby` of the group of options, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
@@ -125,9 +149,12 @@ export class SegmentedControlComponent<T extends string> {
           ...this.defaultLevels().map((level) => level.segmentedControl?.semantics),
           this.semantics(),
         ],
-        KAWAI_SEGMENTED_CONTROL_DEFAULTS.semantics,
+        // Depends on the instance: only a toggle button promises to unpress.
+        this.deselectable() ? 'toggle' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.semantics,
       ) === 'radio',
   );
+  /** What screen readers hear: `invalid`, once `touched`. */
+  protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
   private readonly arrowKeysValue = computed<SegmentedControlArrowKeys>(() =>
     resolveValueChain(
       [...this.defaultLevels().map((level) => level.segmentedControl?.arrowKeys), this.arrowKeys()],
@@ -171,6 +198,7 @@ export class SegmentedControlComponent<T extends string> {
   }
 
   protected choose(option: SegmentedOption<T>): void {
+    touchAfterClick(this.host.nativeElement, this.touch);
     if (this.disabled() || option.disabled) return;
     const next = option.value !== this.value() ? option.value : null;
     if (next === null && !this.deselectable()) return;

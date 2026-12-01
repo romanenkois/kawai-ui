@@ -140,6 +140,15 @@ const CHECKS = [
   },
   {
     story: 'components-button--danger',
+    name: 'Button: a danger link looks like the outlined danger button',
+    elements: { secondary: '#danger-secondary button', link: '#danger-link' },
+    verify: ({ secondary, link }) =>
+      (link.color === secondary.color && link.borderColor === secondary.borderColor) ||
+      `link ${link.color}, border ${link.borderColor}; button ${secondary.color}, border ` +
+        `${secondary.borderColor}`,
+  },
+  {
+    story: 'components-button--danger',
     name: 'Button: a status beats the danger tone on outlined and text-only buttons',
     elements: {
       secondary: '#danger-secondary-success button',
@@ -216,6 +225,49 @@ const CHECKS = [
       (near(long.width, short.width) && long.scrollWidth > long.clientWidth) ||
       `options ${long.width}px and ${short.width}px; long label ${long.scrollWidth}/` +
         `${long.clientWidth}px`,
+  },
+  {
+    story: 'components-number-stepper--in-disabled-fieldset',
+    name: 'Number stepper: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-stepper .label',
+      field: '#fieldset-stepper input',
+      button: '#fieldset-stepper button',
+      disabledLabel: '#disabled-stepper .label',
+      disabledField: '#disabled-stepper input',
+      disabledButton: '#disabled-stepper button',
+    },
+    verify: ({ label, field, button, disabledLabel, disabledField, disabledButton }) =>
+      (label.color === disabledLabel.color &&
+        field.color === disabledField.color &&
+        button.color === disabledButton.color) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); field ${field.color} ` +
+        `(${disabledField.color}); button ${button.color} (${disabledButton.color})`,
+  },
+  {
+    story: 'components-segmented-control--in-disabled-fieldset',
+    name: 'Segmented control: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-segmented .label',
+      option: '#fieldset-segmented button:nth-child(2) span',
+      disabledLabel: '#disabled-segmented .label',
+      disabledOption: '#disabled-segmented button:nth-child(2) span',
+    },
+    verify: ({ label, option, disabledLabel, disabledOption }) =>
+      (label.color === disabledLabel.color && option.color === disabledOption.color) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); option ${option.color} ` +
+        `(${disabledOption.color})`,
+  },
+  {
+    story: 'components-accordion--in-disabled-fieldset',
+    name: 'Accordion: in a disabled fieldset the header looks disabled',
+    elements: {
+      header: '#fieldset-accordion button',
+      disabledHeader: '#disabled-accordion button',
+    },
+    verify: ({ header, disabledHeader }) =>
+      header.color === disabledHeader.color ||
+      `header ${header.color} (disabled: ${disabledHeader.color})`,
   },
   {
     story: 'components-info-panel--truncation',

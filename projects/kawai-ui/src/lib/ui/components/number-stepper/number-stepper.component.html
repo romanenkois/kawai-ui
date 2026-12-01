@@ -5,7 +5,7 @@
     [attr.aria-label]="decreaseName()"
     [attr.aria-controls]="inputId"
     [attr.aria-disabled]="blocked() || atMin()"
-    (click)="step(-1)"
+    (click)="step(-1); clicked()"
   >
     −
   </button>
@@ -22,7 +22,7 @@
     [attr.value]="value() ?? ''"
     [readOnly]="blocked()"
     [required]="required()"
-    [attr.aria-invalid]="invalid() || null"
+    [attr.aria-invalid]="invalidHeard() || null"
     [attr.aria-disabled]="disabled() || null"
     [attr.aria-describedby]="ariaDescribedby() ?? null"
     (input)="typed(field)"
@@ -33,7 +33,7 @@
     [attr.aria-label]="increaseName()"
     [attr.aria-controls]="inputId"
     [attr.aria-disabled]="blocked() || atMax()"
-    (click)="step(1)"
+    (click)="step(1); clicked()"
   >
     +
   </button>

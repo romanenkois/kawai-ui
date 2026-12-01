@@ -7,6 +7,7 @@ import type { SegmentedControlDefaults } from './segmented-control.model';
  */
 export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<SegmentedControlDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
-  semantics: 'toggle',
+  /** `toggle` instead on a `deselectable` control, unless a level sets it. */
+  semantics: 'radio',
   arrowKeys: 'select',
 };

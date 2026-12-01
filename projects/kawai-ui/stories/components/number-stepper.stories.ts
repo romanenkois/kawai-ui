@@ -104,6 +104,21 @@ export const Default: Story = {};
 /** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
 export const Disabled: Story = { args: { disabled: true } };
 
+/** Inside a `<fieldset disabled>` it looks like a `disabled` stepper (beside it). */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: end">
+        <fieldset disabled style="margin: 0; padding: 0; border: 0">
+          <legend style="padding: 0">Booking</legend>
+          <kawai-number-stepper id="fieldset-stepper" label="Guests" [value]="2" />
+        </fieldset>
+        <kawai-number-stepper id="disabled-stepper" label="Guests" [value]="2" disabled />
+      </div>
+    `,
+  }),
+};
+
 /** `readonly`: nothing changes the value, but it keeps its normal look. */
 export const ReadOnly: Story = { args: { readonly: true } };
 
@@ -159,10 +174,10 @@ export const TranslatedButtonNames: Story = {
 };
 
 /**
- * In a reactive form. The form sets `disabled`, `required` and `invalid` itself (screen readers say
- * "required" and "invalid entry"), and `aria-describedby` links the error text to the field.
- * Empty the field to see it. Signal Forms (`[formField]`) also sets `min`, `max` and `readonly`
- * from the schema.
+ * In a reactive form. The form sets `disabled`, `required`, `invalid` and `touched` itself (screen
+ * readers say "required", and "invalid entry" once the field is touched), and `aria-describedby`
+ * links the error text to the field. Empty the field and leave it to see it. Signal Forms
+ * (`[formField]`) also sets `min`, `max` and `readonly` from the schema.
  */
 export const InForm: Story = {
   decorators: [moduleMetadata({ imports: [ReactiveFormsModule] })],
@@ -170,7 +185,9 @@ export const InForm: Story = {
     props: {
       ...args,
       label: labelOptions(args),
-      guests: new FormControl<number | null>(2, (control) => Validators.required(control)),
+      // The form knows the control is required only from this exact function, unwrapped.
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      guests: new FormControl<number | null>(2, Validators.required),
     },
     template: `
       <kawai-number-stepper
@@ -178,10 +195,10 @@ export const InForm: Story = {
         [min]="0"
         [max]="8"
         [formControl]="guests"
-        [aria-describedby]="guests.invalid ? 'guests-error' : undefined"
+        [aria-describedby]="guests.touched && guests.invalid ? 'guests-error' : undefined"
         (valueChange)="valueChange($event)"
       />
-      @if (guests.invalid) {
+      @if (guests.touched && guests.invalid) {
         <p id="guests-error">Enter the number of guests.</p>
       }
     `,

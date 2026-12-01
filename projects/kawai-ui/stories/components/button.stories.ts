@@ -226,7 +226,7 @@ export const Danger: Story = {
         <kawai-button id="danger-primary" variant="primary" tone="danger" (clicked)="clicked()">Delete account</kawai-button>
         <kawai-button id="danger-secondary" tone="danger" (clicked)="clicked()">Remove</kawai-button>
         <kawai-button id="danger-tertiary" variant="tertiary" tone="danger" (clicked)="clicked()">Discard</kawai-button>
-        <a kawai-button tone="danger" href="#leave">Leave team</a>
+        <a kawai-button id="danger-link" tone="danger" href="#leave">Leave team</a>
         <kawai-button variant="primary" tone="danger" disabled>Delete account</kawai-button>
         <kawai-button variant="primary" tone="danger" status="success">Deleted</kawai-button>
       </div>

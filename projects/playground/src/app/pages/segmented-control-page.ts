@@ -5,9 +5,10 @@ type Range = 'day' | 'week' | 'month';
 type Size = 'small' | 'medium' | 'large';
 
 /**
- * A range switch and a size filter. The page owns both values. Every option is a Tab stop;
- * arrow keys select the neighbouring option, Enter or Space selects the focused one. The filter
- * is `deselectable`: pressing the selected size again clears it.
+ * A range switch and a size filter. The page owns both values. The range is a radio group, one
+ * Tab stop, whose arrow keys select the neighbouring option. The filter is `deselectable`:
+ * pressing the selected size again clears it, so its options are toggle buttons, each a Tab stop,
+ * which Enter or Space selects.
  */
 @Component({
   selector: 'app-segmented-control-page',

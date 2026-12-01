@@ -18,11 +18,12 @@ export interface SegmentedOption<T extends string> {
 
 /**
  * What the options are to assistive technology:
- * - `toggle` (default): toggle buttons in a group. Screen readers say "Small, toggle button,
- *   pressed"; every option is a Tab stop.
- * - `radio`: radio buttons in a radio group. Screen readers say "Small, radio button, selected,
- *   1 of 3"; the group is one Tab stop (the selected option, else the first), and Up and Down
- *   work like Left and Right.
+ * - `radio` (default): radio buttons in a radio group. Screen readers say "Small, radio button,
+ *   selected, 1 of 3"; the group is one Tab stop (the selected option, else the first), and Up
+ *   and Down work like Left and Right. Suits a single choice.
+ * - `toggle` (default with `deselectable`): toggle buttons in a group. Screen readers say
+ *   "Small, toggle button, pressed"; every option is a Tab stop. Suits filters that can be
+ *   switched off: a toggle button promises that pressing it again unpresses it.
  */
 export type SegmentedControlSemantics = 'toggle' | 'radio';
 

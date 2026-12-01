@@ -15,6 +15,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
+import { touchAfterClick } from '../../../utils/touch';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -32,9 +33,11 @@ let nextId = 0;
  * A labelled integer field with − and + buttons. A form control: bind `[(value)]`, or use it
  * with Signal Forms (`[formField]`), reactive forms (`formControlName`) or `ngModel`, which all
  * drive it through Angular's signal form-control contract, with no `ControlValueAccessor`: they
- * write `value` and set `disabled`, `required` and `invalid`; Signal Forms also sets `min`,
- * `max` and `readonly` from the schema. `touch` fires, and a form marks the control touched,
- * when focus leaves it. `focus()` focuses the field, as Signal Forms' `focusBoundControl()` does.
+ * write `value` and set `disabled`, `required`, `invalid` and `touched`; Signal Forms also sets
+ * `min`, `max` and `readonly` from the schema. `touch` fires, and a form marks the control
+ * touched, when focus leaves it, or on a click of − or + while focus isn't inside (Safari and
+ * Firefox on macOS don't focus a clicked button). Screen readers hear "invalid entry" only once
+ * it is touched. `focus()` focuses the field, as Signal Forms' `focusBoundControl()` does.
  *
  * It updates its own `value` on every step and on every typed whole number within `min`..`max`,
  * and an emptied field sets `null`; anything else is left in the field until blur, which shows
@@ -93,10 +96,17 @@ export class NumberStepperComponent {
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The value is invalid: screen readers say "invalid entry". Forms set it from the control's
-   * validity. Link the error text with `aria-describedby`.
+   * The value is invalid: screen readers say "invalid entry", once `touched`. Forms set it from
+   * the control's validity. Link the error text with `aria-describedby`.
    */
   readonly invalid = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The user has been through the control: only then do screen readers hear `invalid`, so an
+   * empty required stepper isn't read as "invalid entry" before anyone has used it. Forms set it
+   * (and write `false` at the start). Default `true`, so an app that binds `[invalid]` by hand
+   * without `[touched]` has it heard at once.
+   */
+  readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
    * Nothing changes the value, but the stepper doesn't look disabled: the field is read-only and
    * the buttons do nothing, and screen readers say "read only". Signal Forms sets it from the
@@ -121,6 +131,8 @@ export class NumberStepperComponent {
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
+  /** What screen readers hear: `invalid`, once `touched`. */
+  protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
   private readonly lower = computed<number>(() => this.min() ?? -Infinity);
   private readonly upper = computed<number>(() => this.max() ?? Infinity);
   protected readonly atMin = computed<boolean>(() => {
@@ -209,6 +221,11 @@ export class NumberStepperComponent {
     const next = event.relatedTarget;
     if (next instanceof Node && this.host.nativeElement.contains(next)) return;
     this.touch.emit();
+  }
+
+  /** A click of − or +: see {@link touchAfterClick}. */
+  protected clicked(): void {
+    touchAfterClick(this.host.nativeElement, this.touch);
   }
 
   /** The nearest whole number within the limits. */

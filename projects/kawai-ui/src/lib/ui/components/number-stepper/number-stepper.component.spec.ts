@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, disabled, form, max, min, readonly, required } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
@@ -242,6 +242,13 @@ describe('NumberStepperComponent in forms', () => {
     const control = fixture.componentInstance.seats;
     expect(field.value).toBe('4');
 
+    expect(control.touched).toBe(false);
+    field.focus();
+    increase.focus(); // inside the control: not touched yet
+    expect(control.touched).toBe(false);
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    expect(control.touched).toBe(true);
+
     increase.click();
     expect(control.value).toBe(5);
     control.setValue(7);
@@ -252,13 +259,6 @@ describe('NumberStepperComponent in forms', () => {
     expect(field.value).toBe('');
     // Only the user's change emits; the form's own writes don't.
     expect(fixture.componentInstance.changes).toEqual([5]);
-
-    expect(control.touched).toBe(false);
-    field.focus();
-    increase.focus(); // inside the control: not touched yet
-    expect(control.touched).toBe(false);
-    root.querySelector<HTMLButtonElement>('#after')?.focus();
-    expect(control.touched).toBe(true);
 
     control.disable();
     await fixture.whenStable();
@@ -309,17 +309,13 @@ describe('NumberStepperComponent in forms', () => {
     const app = fixture.componentInstance;
     expect(field.value).toBe('2');
 
-    increase.click();
-    await fixture.whenStable();
-    expect(app.model().guests).toBe(3);
-
     type(field, '');
     await fixture.whenStable();
     expect(app.model().guests).toBeNull();
     expect(app.booking.guests().valid()).toBe(false);
-    // The schema's state reaches the field.
+    // The schema's state reaches the field; "invalid" only once touched.
     expect(field.required).toBe(true);
-    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
     expect(field.getAttribute('min')).toBe('0');
     expect(field.getAttribute('max')).toBe('8');
 
@@ -327,7 +323,12 @@ describe('NumberStepperComponent in forms', () => {
     field.focus();
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#after')?.focus();
     expect(app.booking.guests().touched()).toBe(true);
+    await fixture.whenStable();
+    expect(field.getAttribute('aria-invalid')).toBe('true');
 
+    increase.click();
+    await fixture.whenStable();
+    expect(app.model().guests).toBe(0);
     app.model.set({ guests: 6 });
     await fixture.whenStable();
     expect(field.value).toBe('6');
@@ -474,6 +475,51 @@ describe('NumberStepperComponent limits and state', () => {
     expect(host?.querySelector('input')?.getAttribute('aria-describedby')).toBe('seats-hint');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('`[aria-describedby]`'));
     warn.mockRestore();
+  });
+
+  it('says "invalid" from a reactive form once touched, and at once when bound by hand', async () => {
+    @Component({
+      imports: [NumberStepperComponent, ReactiveFormsModule],
+      template: `<kawai-number-stepper id="form" label="Seats" [formControl]="seats" />
+        <kawai-number-stepper id="hand" label="Rooms" invalid />
+        <button id="after">After</button>`,
+    })
+    class InvalidComponent {
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      readonly seats = new FormControl<number | null>(null, Validators.required);
+    }
+    const fixture = TestBed.createComponent(InvalidComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const form = root.querySelector<HTMLInputElement>('#form input');
+    const hand = root.querySelector<HTMLInputElement>('#hand input');
+    if (!form || !hand) throw new Error('steppers not rendered');
+    expect(form.required).toBe(true);
+    expect(form.hasAttribute('aria-invalid')).toBe(false);
+    expect(hand.getAttribute('aria-invalid')).toBe('true'); // `touched` left out: heard at once
+
+    form.focus();
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    await fixture.whenStable();
+    expect(form.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('is touched by a click of − or + while focus is outside, as on macOS Safari', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `<kawai-number-stepper label="Seats" (touch)="touches = touches + 1" />`,
+    })
+    class ClickComponent {
+      touches = 0;
+    }
+    const fixture = TestBed.createComponent(ClickComponent);
+    await fixture.whenStable();
+    const { field, increase } = parts(fixture.nativeElement as HTMLElement);
+    increase.click(); // jsdom, like Safari, doesn't focus a clicked button
+    expect(fixture.componentInstance.touches).toBe(1);
+    field.focus();
+    increase.click(); // focus is inside: touched only once it leaves
+    expect(fixture.componentInstance.touches).toBe(1);
   });
 
   it('focuses its field from Signal Forms focusBoundControl()', async () => {

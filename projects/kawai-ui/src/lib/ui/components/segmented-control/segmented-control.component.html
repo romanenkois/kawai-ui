@@ -4,6 +4,8 @@
   [attr.role]="radio() ? 'radiogroup' : 'group'"
   [attr.aria-labelledby]="labelId"
   [attr.aria-describedby]="ariaDescribedby() ?? null"
+  [attr.aria-required]="(radio() && required()) || null"
+  [attr.aria-invalid]="invalidHeard() || null"
 >
   @for (option of options(); track option.value) {
     <button

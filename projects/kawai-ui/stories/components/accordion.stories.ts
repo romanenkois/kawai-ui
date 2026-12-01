@@ -186,6 +186,25 @@ export const Collapsed: Story = { args: { expanded: false } };
 /** `disabled`: the header button stays focusable but never toggles; the body keeps its state. */
 export const Disabled: Story = { args: { disabled: true } };
 
+/** Inside a `<fieldset disabled>` the header looks like a `disabled` one (below it). */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 0.5rem">
+        <fieldset disabled style="margin: 0; padding: 0; border: 0">
+          <legend style="padding: 0">Shipping</legend>
+          <kawai-accordion id="fieldset-accordion" heading="Address" [expanded]="false">
+            <ng-template kawaiAccordionBody><p style="margin: 0">Street and city.</p></ng-template>
+          </kawai-accordion>
+        </fieldset>
+        <kawai-accordion id="disabled-accordion" heading="Address" [expanded]="false" disabled>
+          <ng-template kawaiAccordionBody><p style="margin: 0">Street and city.</p></ng-template>
+        </kawai-accordion>
+      </div>
+    `,
+  }),
+};
+
 /** `indicator="start"` puts the chevron before the heading. */
 export const IndicatorAtStart: Story = { args: { indicatorPosition: 'start' } };
 
