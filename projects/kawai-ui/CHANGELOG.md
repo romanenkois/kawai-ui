@@ -27,12 +27,26 @@ changes are marked **Breaking**, each with what to change in your app.
     `[attr.aria-*]` stays on `<kawai-button>`, and a dev-mode warning says so. On a link, your own
     `[attr.aria-*]` bindings keep working.
   - `focus()` focuses the inner button (or the link), e.g. to return focus to a menu's trigger.
+  - `tone="danger"` for destructive actions, in any variant: filled, outlined or text only. Set it
+    per button; `provideKawaiDefaults()` has no key for it. A status and `disabled` still win over
+    it. Styled by `--kawai-comp-button-danger-color` and `-danger-color-hover` (outlined and text
+    only), `-primary-danger-color`, `-primary-danger-background` and
+    `-primary-danger-background-hover` (filled), and `-secondary-danger-border-color`.
+  - `overflow`: content wider than the button wraps (`wrap`, default), stays on one line
+    (`truncate`) or wraps onto at most `n` lines (`{ lines: n }`), cut off with an ellipsis. Cut
+    off, its full text opens in a tooltip on hover or keyboard focus, but not while a status shows,
+    nor when your own `kawaiTooltip` on the button opens instead (a truncation-only one doesn't, so
+    the full text stays). Also through `provideKawaiDefaults({ button: { overflow } })`. Not on a
+    link.
   - `--kawai-comp-button-*` tokens.
 - **Spinner**: `kawai-spinner`, an indeterminate loading indicator sized from the text around it.
   With an `aria-label` it is a named `progressbar`; without one it is decorative. Turns 3× slower
   under reduced motion.
-- **Theme**: `--kawai-sys-color-on-primary`, `-success`, `-on-success`, `-danger` and `-on-danger`,
-  with light and dark values that pass WCAG AA.
+- **Theme**: `--kawai-sys-focus-ring-offset`, the gap between the stepper's and segmented
+  control's parts and their focus ring.
+- **Theme**: `--kawai-sys-color-on-primary`, `-success`, `-on-success`, `-danger`,
+  `-danger-hover` and `-on-danger`, with light and dark values that pass WCAG AA. Custom themes set
+  them too: a dark theme that leaves them out gets the light values.
 - **Info panel**: table columns take `{ label, align, template }`. `align` (`start`, `center`,
   `end`) aligns the whole column; `template` names a projected
   `<ng-template kawaiInfoPanelCell="…">` that renders the column's cells.
@@ -42,25 +56,101 @@ changes are marked **Breaking**, each with what to change in your app.
   can't open those tooltips.
 - **Accordion**: `region` (default `true`). `false` keeps the body out of the landmark list, for
   pages with many accordions.
+- **Accordion**: `expandedChange` emits the value `expanded` should take, so `[(expanded)]` works.
+- **Accordion**: `disabled`. The header button stays focusable (`aria-disabled`) but never toggles;
+  the body keeps its current state. Inside a `<fieldset disabled>` the header looks disabled too.
+- **Number stepper**: works as a form control with Signal Forms (`[formField]`), reactive forms
+  (`formControlName`, `[formControl]`) and `ngModel`, through Angular's signal form-control
+  contract, so it needs no `@angular/forms` of its own. The form sets `disabled`, and marks the
+  stepper touched when focus leaves it, or when − or + is clicked without taking focus (Safari and
+  Firefox on macOS); the new `touch` output signals it. A value the form writes doesn't emit
+  `valueChange`. `value` is optional, and `[(value)]` binds it two-way without a form.
+- **Number stepper**: `required`, `invalid` and `touched`, which forms set themselves: screen
+  readers say "required" on the field, and "invalid entry" once it is touched, not before the user
+  has been through it. Bound by hand without `[touched]`, `invalid` is heard at once (`touched`
+  defaults to `true`). With Signal Forms, `min`, `max` and `readonly` come from the schema
+  (`min(path.guests, 0)`), so don't bind `[min]` next to `[formField]`.
+- **Number stepper**: `readonly`: nothing changes the value, but the stepper doesn't look
+  disabled; screen readers say "read only".
+- **Number stepper**, **Segmented control**: `aria-describedby`, an input that reaches the field
+  (or the group of options), e.g. for your error text; `[attr.aria-describedby]` stays on the host,
+  and a dev-mode warning says so. `focus()` focuses the field (or the selected option, else the
+  first), and Signal Forms' `focusBoundControl()` uses it.
+- **Number stepper**: `disabled`. The field is read-only and the buttons do nothing, but both stay
+  focusable (`aria-disabled`), so screen readers still find the field and its value.
+- **Segmented control**: `deselectable` (default `false`). Pressing the selected option again then
+  clears it: `valueChange` emits `null`, and the options are toggle buttons unless `semantics`
+  says otherwise. Set it per instance; `provideKawaiDefaults()` has no key for it, so `null` never
+  reaches a parent that isn't written for it.
+- **Segmented control**: works as a form control with Signal Forms (`[formField]`), reactive forms
+  (`formControlName`, `[formControl]`) and `ngModel`, through Angular's signal form-control
+  contract. The form sets `disabled`, and marks the control touched when focus leaves it, or when
+  an option is clicked without taking focus (Safari and Firefox on macOS); the new `touch` output
+  signals it. A value the form writes doesn't emit `valueChange`. `value` is optional (default
+  `null`), and `[(value)]` binds it two-way.
+- **Segmented control**: `required`, `invalid` and `touched`, which forms set themselves: screen
+  readers say "required" on a radio group (toggle buttons can't say it), and "invalid entry" once
+  the control is touched. Bound by hand without `[touched]`, `invalid` is heard at once.
+- **Segmented control**: `disabled` on the control, and `disabled` on a single option. Disabled
+  options stay focusable (`aria-disabled`) but can't be selected, and arrow keys that select skip
+  them; a selected one stays selected.
+- **Segmented control**: `semantics`: `radio` (default) makes the options radio buttons in a
+  radio group: screen readers say "Grid, radio button, selected, 2 of 3", the group is one Tab
+  stop, and Up and Down work like Left and Right. `toggle` (the default with `deselectable`) makes
+  them toggle buttons, each a Tab stop: "Grid, toggle button, pressed". Also through
+  `provideKawaiDefaults({ segmentedControl: { semantics } })`, which beats the `deselectable`
+  default.
+- **Segmented control**: `arrowKeys`: `select` (default) moves to the neighbouring option and
+  selects it; `focus` only moves focus, and Enter or Space selects. Also through
+  `provideKawaiDefaults()`.
 
 ### Changed
 
+- **Breaking** **Info panel**: links and button items are small secondary `kawai-button`s: bold,
+  in the small font size, with more padding and the button's hover and focus ring. Long text
+  still stays on one line with a tooltip. Restyle them with `--kawai-comp-button-*` set on the
+  panel (`kawai-info-panel { --kawai-comp-button-radius: 0 }`). The panel sets their width and
+  overflow itself, so `button` defaults for those don't reach them; `button.sizes.sm` does.
 - **Breaking** **Info panel**: table columns are aligned to the start by default; in 0.1.0 every
   column was aligned to the end. Set `align: 'end'` on number columns:
   `columns: ['Planet', { label: 'Moons', align: 'end' }]`.
 - **Breaking** **Accordion**: the landmark moved from the `kawai-accordion` host to its expanded
   body, named by the header button, as the ARIA accordion pattern describes; a collapsed accordion
   is no landmark. Tests or styles that looked for `role="region"` on the host now find the body.
+- **Breaking** **Segmented control**: each option is a button, no longer a native radio. By
+  default it is still announced as a radio button in a radio group named by the label ("radio
+  button, 2 of 3", one Tab stop), with `role="radio"` and `aria-checked`. Enter or Space selects;
+  Left and Right still select the neighbouring option (swapped right to left), Home and End the
+  first and last. Tests that looked for `input[type="radio"]` or `:checked` now find
+  `[role="radio"][aria-checked="true"]`, or `button[aria-pressed="true"]` on a `deselectable`
+  control (toggle buttons) or with `semantics: 'toggle'`.
+- **Breaking** **Segmented control**: `value` takes `null` (no option selected), and
+  `valueChange` is typed `T | null`. A press only emits `null` with `deselectable`, but a handler
+  that sets a non-null signal, `(valueChange)="range.set($event)"` on a `signal<Range>`, no longer
+  compiles: widen the signal to `signal<Range | null>`, or skip `null` in a method.
+- **Breaking** **Number stepper**: `value` takes `null`, an empty field, and `valueChange` is typed
+  `number | null`. Clearing the field emits `null` at once; in 0.1.0, leaving it empty put the
+  last value back. − and + on an empty field start at 0, or the nearest limit when 0 is outside
+  them. A handler that sets a `signal<number>` no longer compiles: widen it to
+  `signal<number | null>`.
+- **Breaking** **Number stepper**, **Segmented control**: they now set their own `value` when the
+  user changes it. A one-way `[value]` whose handler ignores a change no longer keeps the old value
+  shown, so a parent can't turn a change down that way. Bind `[(value)]` (or update `value` in the
+  handler); to stop a change, use `disabled` or validate in a form.
+- **Number stepper**: `min` and `max` are optional; left out, that side has no limit.
 - **Info panel**: link values are generic. `InfoLink<T>` and `InfoItem<T>` take your own value
   type, and `InfoPanelComponent<T>` infers it from `items`, so `linkClicked` emits it. Left out,
   `T` is `string | null`, as in 0.1.0, so untyped items need no change.
 - **Tooltip**: on a host that can't take focus (`<kawai-button kawaiTooltip>`), the tooltip
   describes the focused element inside it, so screen readers hear it, also on a disabled button.
 - **Tooltip**: a cut-off label opens its tooltip while the control it names (`aria-labelledby`) has
-  keyboard focus, instead of becoming a tab stop itself (button, segmented control). Only native
+  keyboard focus, instead of becoming a tab stop itself (the button's field label). Only native
   controls and widget roles (`radiogroup`, `listbox`, `toolbar`, …) count: a heading that titles a
   section or dialog stays a tab stop, as in 0.1.0.
 - **Tooltip**: never covers the control its host labels; it opens on the other side instead.
+- **Tooltip**: `onlyWhenTruncated` also opens for text that wraps and is cut off at the bottom (a
+  line clamp, or a box with a fixed height), not only at the end of a line. One line that fits
+  never counts, even under a `line-height` tighter than its glyphs.
 - **Tooltip**: truncation tooltips share one `ResizeObserver` and measure before they write, so
   many truncated texts (info panel cells) cost one layout per render.
 - **Peer dependencies**: Angular `^22.0.0` (was `^22.2.0`), checked by building against 22.0.0.
@@ -70,6 +160,37 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Defaults**: several `provideKawaiDefaults()` calls in one `providers` array now stack, a later
   one winning field by field. Before, only the last one counted.
 - **Tooltip**: has a visible edge in forced-colors mode (Windows High Contrast).
+- **Number stepper**: − and + work when `value` is outside `min`..`max` or not a whole number (a
+  form wrote it): they step to the nearest whole number inside the limits. Before, they did
+  nothing.
+- **Number stepper**: a native form reset (`<button type="reset">`) no longer empties the field
+  while `value` keeps its number.
+- **Number stepper**, **Segmented control**: inside a `<fieldset disabled>` they look disabled, and
+  in forced-colors mode disabled parts use the system's gray; the selected option uses the
+  system's highlight.
+
+### Removed
+
+- **Breaking** **Accordion**: `toggled`. Use `expandedChange`, which fires in the same cases with
+  the value `expanded` should take: `(toggled)="toggle()"` becomes
+  `(expandedChange)="toggle()"`, or bind `[(expanded)]`.
+- **Breaking** **Info panel**: the `--kawai-comp-info-panel-button-*` tokens and
+  `--kawai-comp-info-panel-focus-ring-color`, now that the panel's links and buttons are
+  `kawai-button`s. Set these on the panel instead (on `kawai-info-panel` they also reach the
+  `kawai-button`s in your cell templates):
+
+  | Removed                                           | Use instead                                      |
+  | ------------------------------------------------- | ------------------------------------------------ |
+  | `--kawai-comp-info-panel-button-padding`          | `--kawai-comp-button-padding`                    |
+  | `--kawai-comp-info-panel-button-padding-x`        | `--kawai-comp-button-padding-x`                  |
+  | `--kawai-comp-info-panel-button-padding-y`        | `--kawai-comp-button-padding-y`                  |
+  | `--kawai-comp-info-panel-button-radius`           | `--kawai-comp-button-radius`                     |
+  | `--kawai-comp-info-panel-button-min-size`         | `--kawai-comp-button-min-size`                   |
+  | `--kawai-comp-info-panel-button-color`            | `--kawai-comp-button-secondary-color`            |
+  | `--kawai-comp-info-panel-button-color-hover`      | `--kawai-comp-button-secondary-color-hover`      |
+  | `--kawai-comp-info-panel-button-background-hover` | `--kawai-comp-button-secondary-background-hover` |
+  | `--kawai-comp-info-panel-button-border-color`     | `--kawai-comp-button-secondary-border-color`     |
+  | `--kawai-comp-info-panel-focus-ring-color`        | `--kawai-comp-button-focus-ring-color`           |
 
 ## [0.1.0] - 2026-11-17
 

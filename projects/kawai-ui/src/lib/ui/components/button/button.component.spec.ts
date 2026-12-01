@@ -78,6 +78,7 @@ import { ButtonStatus, ButtonWidth } from './button.model';
     </form>
     <span id="menu">Menu</span>
     <span id="error-message">Saving failed.</span>
+    <kawai-button id="danger" tone="danger">Delete</kawai-button>
     <kawai-button id="full" width="full">Wide</kawai-button>
     <kawai-button id="fixed" [width]="width()">Fixed</kawai-button>
     <kawai-button id="icon" aria-label="Close dialog">×</kawai-button>
@@ -155,6 +156,12 @@ describe('ButtonComponent', () => {
     it('takes the variant from the app level, and lets the instance win', () => {
       expect(host('plain').classList).toContain('kawai-button-primary'); // app level
       expect(host('own').classList).toContain('kawai-button-tertiary'); // instance
+    });
+
+    it('adds the danger tone on top of the variant, neutral by default', () => {
+      expect(host('danger').classList).toContain('kawai-button-danger');
+      expect(host('danger').classList).toContain('kawai-button-primary'); // app-level variant
+      expect(host('plain').classList).not.toContain('kawai-button-danger');
     });
 
     it('uses secondary once no level sets a variant, live', async () => {
@@ -598,6 +605,138 @@ describe('ButtonComponent', () => {
       expect(tooltip()?.textContent).toBe('Profile photo for this account');
       inner.blur();
       expect(tooltip()).toBeNull();
+    });
+
+    it('keeps truncated content on one line, its full text in a tooltip while cut off', async () => {
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 200 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent],
+        template: `
+          <kawai-button id="cut" overflow="truncate" [status]="status()">{{ text() }}</kawai-button>
+          <kawai-button id="whole">Wraps</kawai-button>
+        `,
+      })
+      class TruncateComponent {
+        readonly text = signal<string>('Open the quarterly report');
+        readonly status = signal<ButtonStatus>('default');
+      }
+      const cut = TestBed.createComponent(TruncateComponent);
+      await cut.whenStable();
+      const root = cut.nativeElement as HTMLElement;
+      const find = (selector: string): HTMLElement => {
+        const element = root.querySelector<HTMLElement>(selector);
+        if (!element) throw new Error(`${selector} not rendered`);
+        return element;
+      };
+      expect(find('#cut').classList).toContain('kawai-button-truncate');
+      expect(find('#whole').classList).not.toContain('kawai-button-truncate');
+
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      find('#cut button').blur();
+
+      cut.componentInstance.text.set('Open the yearly report');
+      await cut.whenStable();
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()?.textContent).toBe('Open the yearly report'); // follows projected text
+      find('#cut button').blur();
+
+      // A status hides the content, so its full text doesn't open over the mark.
+      cut.componentInstance.status.set('success');
+      await cut.whenStable();
+      keyboardFocus(find('#cut button'));
+      expect(tooltip()).toBeNull();
+      find('#cut button').blur();
+
+      keyboardFocus(find('#whole button'));
+      expect(tooltip()).toBeNull();
+    });
+
+    it('resolves overflow through the defaults chain, and clamps to a number of lines', async () => {
+      // Clipped at the bottom only: a line clamp.
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 60 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent],
+        providers: [provideKawaiDefaults({ button: { overflow: { lines: 2 } } })],
+        template: `
+          <kawai-button id="local">Archive every finished project of last year</kawai-button>
+          <kawai-button id="own" overflow="wrap">Wraps</kawai-button>
+          <kawai-button id="bad" [overflow]="{ lines: 0 }">Wraps</kawai-button>
+        `,
+      })
+      class OverflowComponent {}
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      appDefaults.set({ button: { overflow: 'truncate' } });
+      const overflowFixture = TestBed.createComponent(OverflowComponent);
+      await overflowFixture.whenStable();
+      const root = overflowFixture.nativeElement as HTMLElement;
+      const find = (selector: string): HTMLElement => {
+        const element = root.querySelector<HTMLElement>(selector);
+        if (!element) throw new Error(`${selector} not rendered`);
+        return element;
+      };
+      // The local level beats the app's `truncate`.
+      expect(find('#local').classList).toContain('kawai-button-clamp');
+      expect(find('#local').classList).not.toContain('kawai-button-truncate');
+      expect(find('#local').style.getPropertyValue('--_kawai-button-lines')).toBe('2');
+      expect(find('#own').classList).not.toContain('kawai-button-clamp'); // instance wins
+      expect(find('#bad').classList).not.toContain('kawai-button-clamp');
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('`{ lines: 0 }`'));
+
+      keyboardFocus(find('#local button'));
+      expect(tooltip()?.textContent).toBe('Archive every finished project of last year');
+      find('#local button').blur();
+    });
+
+    it('opens only the app tooltip on a cut-off button that has one', async () => {
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.classList.contains('content') ? 200 : 0;
+      });
+      @Component({
+        imports: [ButtonComponent, TooltipDirective],
+        template: `
+          <kawai-button id="both" overflow="truncate" [kawaiTooltip]="hint()">
+            Open the quarterly report
+          </kawai-button>
+        `,
+      })
+      class BothComponent {
+        readonly hint = signal<string | { text: string; onlyWhenTruncated: boolean } | null>(
+          'Opens in the editor',
+        );
+      }
+      const both = TestBed.createComponent(BothComponent);
+      await both.whenStable();
+      const inner = (both.nativeElement as HTMLElement).querySelector<HTMLElement>('#both button');
+      if (!inner) throw new Error('#both button not rendered');
+      keyboardFocus(inner);
+      const open = Array.from(document.querySelectorAll('.kawai-tooltip'));
+      expect(open.map((element) => element.textContent)).toEqual(['Opens in the editor']);
+      inner.blur();
+
+      // With the app's tooltip off, the full text is back.
+      both.componentInstance.hint.set(null);
+      await both.whenStable();
+      keyboardFocus(inner);
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      inner.blur();
+
+      // A truncation-only one never opens on the host, so the full text stays.
+      both.componentInstance.hint.set({ text: 'Opens in the editor', onlyWhenTruncated: true });
+      await both.whenStable();
+      keyboardFocus(inner);
+      expect(tooltip()?.textContent).toBe('Open the quarterly report');
+      inner.blur();
     });
 
     it('has no axe violations in every variant and status', async () => {

@@ -1,6 +1,8 @@
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   applicationConfig,
   componentWrapperDecorator,
+  moduleMetadata,
   type Meta,
   type StoryObj,
 } from '@storybook/angular';
@@ -15,14 +17,16 @@ import {
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
-  value: number;
-  min: number;
-  max: number;
+  value: number | null;
+  min: number | undefined;
+  max: number | undefined;
+  readonly: boolean;
+  disabled: boolean;
   decreaseLabel: string;
   increaseLabel: string;
   /** Story only: `--kawai-comp-number-stepper-label-width`. */
   labelWidth: string;
-  valueChange: (value: number) => void;
+  valueChange: (value: number | null) => void;
 }
 
 const meta: Meta<Args> = {
@@ -37,6 +41,8 @@ const meta: Meta<Args> = {
     value: 3,
     min: 0,
     max: 10,
+    readonly: false,
+    disabled: false,
     decreaseLabel: '',
     increaseLabel: '',
     labelWidth: '',
@@ -44,6 +50,20 @@ const meta: Meta<Args> = {
   },
   argTypes: {
     ...LABEL_ARG_TYPES,
+    value: {
+      description:
+        '`value`: the current whole number, or `null` (empty field). Owned by the parent.',
+    },
+    min: { description: '`min`: the smallest value. Left out: no lower limit.' },
+    max: { description: '`max`: the largest value. Left out: no upper limit.' },
+    readonly: {
+      description:
+        '`readonly`: nothing changes the value, but it doesn\'t look disabled. Screen readers say "read only".',
+    },
+    disabled: {
+      description:
+        '`disabled`: the field is read-only and the buttons do nothing; all stay focusable (`aria-disabled`).',
+    },
     decreaseLabel: {
       description:
         'Accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
@@ -67,6 +87,8 @@ const meta: Meta<Args> = {
         [value]="value"
         [min]="min"
         [max]="max"
+        [readonly]="readonly"
+        [disabled]="disabled"
         [decreaseLabel]="decreaseLabel || undefined"
         [increaseLabel]="increaseLabel || undefined"
         (valueChange)="value = $event; valueChange($event)"
@@ -79,7 +101,34 @@ type Story = StoryObj<Args>;
 
 export const Default: Story = {};
 
-/** At a bound, that button is `aria-disabled`: still focusable, but it does nothing. */
+/** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
+export const Disabled: Story = { args: { disabled: true } };
+
+/** Inside a `<fieldset disabled>` it looks like a `disabled` stepper (beside it). */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1.5rem; align-items: end">
+        <fieldset disabled style="margin: 0; padding: 0; border: 0">
+          <legend style="padding: 0">Booking</legend>
+          <kawai-number-stepper id="fieldset-stepper" label="Guests" [value]="2" />
+        </fieldset>
+        <kawai-number-stepper id="disabled-stepper" label="Guests" [value]="2" disabled />
+      </div>
+    `,
+  }),
+};
+
+/** `readonly`: nothing changes the value, but it keeps its normal look. */
+export const ReadOnly: Story = { args: { readonly: true } };
+
+/** An empty field (`value: null`): − and + start at 0, or the nearest limit when 0 is outside. */
+export const Empty: Story = { args: { value: null, min: 1 } };
+
+/** Without `min` and `max` there is no limit, and negative numbers work too. */
+export const Unbounded: Story = { args: { value: -2, min: undefined, max: undefined } };
+
+/** At a limit, that button is `aria-disabled`: still focusable, but it does nothing. */
 export const AtMinimum: Story = { args: { value: 0 } };
 
 export const AtMaximum: Story = { args: { value: 10 } };
@@ -122,4 +171,37 @@ export const TranslatedButtonNames: Story = {
       ],
     }),
   ],
+};
+
+/**
+ * In a reactive form. The form sets `disabled`, `required`, `invalid` and `touched` itself (screen
+ * readers say "required", and "invalid entry" once the field is touched), and `aria-describedby`
+ * links the error text to the field. Empty the field and leave it to see it. Signal Forms
+ * (`[formField]`) also sets `min`, `max` and `readonly` from the schema.
+ */
+export const InForm: Story = {
+  decorators: [moduleMetadata({ imports: [ReactiveFormsModule] })],
+  render: (args) => ({
+    props: {
+      ...args,
+      label: labelOptions(args),
+      // The form knows the control is required only from this exact function, unwrapped.
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      guests: new FormControl<number | null>(2, Validators.required),
+    },
+    template: `
+      <kawai-number-stepper
+        [label]="label"
+        [min]="0"
+        [max]="8"
+        [formControl]="guests"
+        [aria-describedby]="guests.touched && guests.invalid ? 'guests-error' : undefined"
+        (valueChange)="valueChange($event)"
+      />
+      @if (guests.touched && guests.invalid) {
+        <p id="guests-error">Enter the number of guests.</p>
+      }
+    `,
+  }),
+  args: { labelText: 'Guests' },
 };

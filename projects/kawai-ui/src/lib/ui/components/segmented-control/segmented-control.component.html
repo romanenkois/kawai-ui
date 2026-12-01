@@ -1,17 +1,27 @@
 <span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
-<div class="options" role="radiogroup" [attr.aria-labelledby]="labelId">
+<div
+  class="options"
+  [attr.role]="radio() ? 'radiogroup' : 'group'"
+  [attr.aria-labelledby]="labelId"
+  [attr.aria-describedby]="ariaDescribedby() ?? null"
+  [attr.aria-required]="(radio() && required()) || null"
+  [attr.aria-invalid]="invalidHeard() || null"
+>
   @for (option of options(); track option.value) {
-    <label>
-      <input
-        type="radio"
-        [name]="name"
-        [value]="option.value"
-        [checked]="option.value === value()"
-        (change)="choose(option.value)"
-      />
+    <button
+      #optionButton
+      type="button"
+      [attr.role]="radio() ? 'radio' : null"
+      [attr.aria-pressed]="radio() ? null : option.value === value()"
+      [attr.aria-checked]="radio() ? option.value === value() : null"
+      [attr.tabindex]="radio() ? ($index === tabStop() ? 0 : -1) : null"
+      [attr.aria-disabled]="disabled() || option.disabled || null"
+      (click)="choose(option)"
+      (keydown)="moveFocus($event, $index)"
+    >
       <span [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }">{{
         option.label
       }}</span>
-    </label>
+    </button>
   }
 </div>

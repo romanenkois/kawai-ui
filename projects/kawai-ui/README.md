@@ -33,7 +33,7 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
      selector: 'app-faq',
      imports: [AccordionComponent, AccordionBodyDirective],
      template: `
-       <kawai-accordion heading="Shipping" [expanded]="open()" (toggled)="open.set(!open())">
+       <kawai-accordion heading="Shipping" [(expanded)]="open">
          <ng-template kawaiAccordionBody>Orders ship within two days.</ng-template>
        </kawai-accordion>
      `,
@@ -44,7 +44,18 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
    ```
 
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
-their events (`toggled`, `valueChange`).
+their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
+
+The number stepper and the segmented control are form controls too, and the exception: they set
+their own `value` when the user changes it. They work with Signal Forms (`[formField]`), reactive
+forms (`formControlName`, `[formControl]`) and `ngModel`, including disabled and touched, through
+Angular's signal form-control contract (no `ControlValueAccessor`). A value the form writes doesn't
+emit `valueChange`; only the user's changes do. The forms also pass in their state: both take
+`required` and `invalid` (screen readers say "required", and "invalid entry" once the control is
+touched; the segmented control says "required" only as a radio group, its default), and with
+Signal Forms the stepper's `min`, `max` and `readonly` come from the schema (`min(path.guests, 0)`),
+so don't bind `[min]` next to `[formField]`. Link your error text with `[aria-describedby]` on
+either control.
 
 ## Components and directives
 
@@ -54,7 +65,7 @@ their events (`toggled`, `valueChange`).
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
-| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options on native radios][segmented]           |
+| Segmented control | `kawai-segmented-control`         | [Row of mutually exclusive options, one button each][segmented]           |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
 | Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
 | Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |

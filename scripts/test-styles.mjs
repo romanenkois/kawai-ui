@@ -119,6 +119,69 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-button--danger',
+    name: 'Button: the danger tone fills, outlines or colors the text with one danger color',
+    elements: {
+      primary: '#danger-primary button',
+      secondary: '#danger-secondary button',
+      tertiary: '#danger-tertiary button',
+    },
+    verify: ({ primary, secondary, tertiary }) => {
+      const danger = primary.background;
+      return (
+        (secondary.color === danger &&
+          secondary.borderColor === danger &&
+          tertiary.color === danger &&
+          primary.color !== danger) ||
+        `primary ${primary.color} on ${danger}; secondary ${secondary.color}, border ` +
+          `${secondary.borderColor}; tertiary ${tertiary.color}`
+      );
+    },
+  },
+  {
+    story: 'components-button--danger',
+    name: 'Button: a danger link looks like the outlined danger button',
+    elements: { secondary: '#danger-secondary button', link: '#danger-link' },
+    verify: ({ secondary, link }) =>
+      (link.color === secondary.color && link.borderColor === secondary.borderColor) ||
+      `link ${link.color}, border ${link.borderColor}; button ${secondary.color}, border ` +
+        `${secondary.borderColor}`,
+  },
+  {
+    story: 'components-button--danger',
+    name: 'Button: a status beats the danger tone on outlined and text-only buttons',
+    elements: {
+      secondary: '#danger-secondary-success button',
+      tertiary: '#danger-tertiary-success button',
+      neutralSecondary: '#neutral-secondary-success button',
+      neutralTertiary: '#neutral-tertiary-success button',
+    },
+    verify: ({ secondary, tertiary, neutralSecondary, neutralTertiary }) =>
+      (secondary.color === neutralSecondary.color &&
+        secondary.borderColor === neutralSecondary.borderColor &&
+        tertiary.color === neutralTertiary.color) ||
+      `secondary ${secondary.color}, border ${secondary.borderColor} (neutral ` +
+        `${neutralSecondary.color}, ${neutralSecondary.borderColor}); tertiary ${tertiary.color} ` +
+        `(neutral ${neutralTertiary.color})`,
+  },
+  {
+    story: 'components-button--overflow',
+    name: 'Button: overflow truncates to one line, or clamps to two',
+    elements: {
+      wrap: '#overflow-wrap .content',
+      truncate: '#overflow-truncate .content',
+      lines: '#overflow-lines .content',
+    },
+    verify: ({ wrap, truncate, lines }) =>
+      (truncate.scrollWidth > truncate.clientWidth &&
+        Math.abs(lines.clientHeight - 2 * truncate.clientHeight) <= 2 &&
+        lines.scrollHeight > lines.clientHeight + 1 &&
+        wrap.clientHeight > lines.clientHeight) ||
+      `truncate ${truncate.scrollWidth}/${truncate.clientWidth}px wide; two lines ` +
+        `${lines.clientHeight}px (text ${lines.scrollHeight}px), one line ` +
+        `${truncate.clientHeight}px; wrap ${wrap.clientHeight}px`,
+  },
+  {
     story: 'components-button--loading',
     name: 'Button: the built-in status content never changes the width',
     elements: { button: 'button', content: '.content', status: '.status' },
@@ -138,6 +201,93 @@ const CHECKS = [
       (status.width > content.width && near(button.contentWidth, status.width)) ||
       `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
   },
+  {
+    story: 'components-segmented-control--default',
+    // The span is what is seen; options after the first also carry the 1px divider.
+    name: 'Segmented control: options share the width equally, whatever their text',
+    elements: {
+      list: '.options button:nth-child(1) span',
+      grid: '.options button:nth-child(2) span',
+      map: '.options button:nth-child(3) span',
+    },
+    verify: ({ list, grid, map }) =>
+      (near(list.width, grid.width) && near(grid.width, map.width)) ||
+      `options ${list.width}px, ${grid.width}px, ${map.width}px`,
+  },
+  {
+    story: 'components-segmented-control--long-labels',
+    name: 'Segmented control: a long option label truncates inside its equal share',
+    elements: {
+      long: '.options button:nth-child(1) span',
+      short: '.options button:nth-child(2) span',
+    },
+    verify: ({ long, short }) =>
+      (near(long.width, short.width) && long.scrollWidth > long.clientWidth) ||
+      `options ${long.width}px and ${short.width}px; long label ${long.scrollWidth}/` +
+        `${long.clientWidth}px`,
+  },
+  {
+    story: 'components-number-stepper--in-disabled-fieldset',
+    name: 'Number stepper: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-stepper .label',
+      field: '#fieldset-stepper input',
+      button: '#fieldset-stepper button',
+      disabledLabel: '#disabled-stepper .label',
+      disabledField: '#disabled-stepper input',
+      disabledButton: '#disabled-stepper button',
+    },
+    verify: ({ label, field, button, disabledLabel, disabledField, disabledButton }) =>
+      (label.color === disabledLabel.color &&
+        field.color === disabledField.color &&
+        button.color === disabledButton.color) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); field ${field.color} ` +
+        `(${disabledField.color}); button ${button.color} (${disabledButton.color})`,
+  },
+  {
+    story: 'components-segmented-control--in-disabled-fieldset',
+    name: 'Segmented control: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-segmented .label',
+      option: '#fieldset-segmented button:nth-child(2) span',
+      disabledLabel: '#disabled-segmented .label',
+      disabledOption: '#disabled-segmented button:nth-child(2) span',
+    },
+    verify: ({ label, option, disabledLabel, disabledOption }) =>
+      (label.color === disabledLabel.color && option.color === disabledOption.color) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); option ${option.color} ` +
+        `(${disabledOption.color})`,
+  },
+  {
+    story: 'components-accordion--in-disabled-fieldset',
+    name: 'Accordion: in a disabled fieldset the header looks disabled',
+    elements: {
+      header: '#fieldset-accordion button',
+      disabledHeader: '#disabled-accordion button',
+    },
+    verify: ({ header, disabledHeader }) =>
+      header.color === disabledHeader.color ||
+      `header ${header.color} (disabled: ${disabledHeader.color})`,
+  },
+  {
+    story: 'components-info-panel--truncation',
+    name: 'Info panel: a long link and button truncate inside the panel',
+    elements: {
+      panel: 'kawai-info-panel',
+      link: 'dd.links button',
+      linkText: 'dd.links .content',
+      button: 'p kawai-button button',
+      buttonText: 'p kawai-button .content',
+    },
+    verify: ({ panel, link, linkText, button, buttonText }) =>
+      (linkText.scrollWidth > linkText.clientWidth &&
+        buttonText.scrollWidth > buttonText.clientWidth &&
+        link.width <= panel.width + 0.5 &&
+        button.width <= panel.width + 0.5) ||
+      `panel ${panel.width}px; link ${link.width}px (text ${linkText.scrollWidth}/` +
+        `${linkText.clientWidth}px); button ${button.width}px (text ${buttonText.scrollWidth}/` +
+        `${buttonText.clientWidth}px)`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -156,6 +306,8 @@ function measure(elements) {
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,
+          clientHeight: element.clientHeight,
+          scrollHeight: element.scrollHeight,
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
           color: style.color,

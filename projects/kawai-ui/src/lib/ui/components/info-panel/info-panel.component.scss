@@ -10,8 +10,7 @@ p,
 dt,
 dd,
 th,
-td,
-button {
+td {
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -31,6 +30,11 @@ button {
 
 p {
   margin: var(--kawai-sys-space-xs) 0 0;
+}
+
+/* The button truncates itself; clipping here would cut off its focus ring. */
+p.action {
+  overflow: visible;
 }
 
 .muted {
@@ -58,15 +62,22 @@ dd.links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--kawai-sys-space-2xs) var(--kawai-sys-space-xs);
+  overflow: visible;
   white-space: normal;
 }
 
+/*
+ * A scroller clips, so it gets room for the buttons' focus ring (width plus offset) on every
+ * side, taken back with a negative margin so the links stay where they were.
+ */
 dd.links.scroll {
   flex-wrap: nowrap;
+  margin: calc(var(--kawai-sys-focus-ring-width) * -2);
+  padding: calc(var(--kawai-sys-focus-ring-width) * 2);
   overflow-x: auto;
 }
 
-dd.links button {
+dd.links kawai-button {
   flex: none;
 }
 
@@ -100,36 +111,4 @@ tfoot td {
   border-block-start: var(--kawai-sys-border-width) solid
     var(--kawai-comp-info-panel-divider-color, var(--kawai-sys-color-border));
   font-weight: var(--kawai-sys-font-weight-bold);
-}
-
-button {
-  box-sizing: border-box;
-  max-inline-size: 100%;
-  min-block-size: var(--kawai-comp-info-panel-button-min-size, var(--kawai-sys-size-target-min));
-  padding: var(
-    --kawai-comp-info-panel-button-padding,
-    var(--kawai-comp-info-panel-button-padding-y, 0)
-      var(--kawai-comp-info-panel-button-padding-x, var(--kawai-sys-space-xs))
-  );
-  border: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-info-panel-button-border-color, var(--kawai-sys-color-border));
-  border-radius: var(--kawai-comp-info-panel-button-radius, var(--kawai-sys-radius-sm));
-  background: none;
-  color: var(--kawai-comp-info-panel-button-color, var(--kawai-sys-color-primary));
-  font: inherit;
-  cursor: pointer;
-}
-
-button:hover {
-  background: var(
-    --kawai-comp-info-panel-button-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  color: var(--kawai-comp-info-panel-button-color-hover, var(--kawai-sys-color-primary-hover));
-}
-
-button:focus-visible {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-info-panel-focus-ring-color, var(--kawai-sys-color-primary));
-  outline-offset: 1px;
 }

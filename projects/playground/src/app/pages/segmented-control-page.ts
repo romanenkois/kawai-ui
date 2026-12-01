@@ -2,8 +2,14 @@ import { Component, signal } from '@angular/core';
 import { SegmentedControlComponent, SegmentedOption } from 'kawai-ui';
 
 type Range = 'day' | 'week' | 'month';
+type Size = 'small' | 'medium' | 'large';
 
-/** A range switch. The page owns the value; arrow keys move the selection. */
+/**
+ * A range switch and a size filter. The page owns both values. The range is a radio group, one
+ * Tab stop, whose arrow keys select the neighbouring option. The filter is `deselectable`:
+ * pressing the selected size again clears it, so its options are toggle buttons, each a Tab stop,
+ * which Enter or Space selects.
+ */
 @Component({
   selector: 'app-segmented-control-page',
   imports: [SegmentedControlComponent],
@@ -12,19 +18,37 @@ type Range = 'day' | 'week' | 'month';
       <h1>Segmented control</h1>
       <kawai-segmented-control
         label="Range"
-        [options]="options"
+        [options]="ranges"
         [value]="range()"
         (valueChange)="range.set($event)"
       />
       <p class="note" aria-live="polite">Showing data for the last {{ range() }}.</p>
+
+      <kawai-segmented-control
+        label="Size"
+        deselectable
+        [options]="sizes"
+        [value]="size()"
+        (valueChange)="size.set($event)"
+      />
+      <p class="note" aria-live="polite">
+        {{ size() ? 'Only ' + size() + ' items.' : 'All sizes.' }}
+      </p>
     </section>
   `,
 })
 export class SegmentedControlPage {
-  protected readonly options: SegmentedOption<Range>[] = [
+  protected readonly ranges: SegmentedOption<Range>[] = [
     { value: 'day', label: 'Day' },
     { value: 'week', label: 'Week' },
     { value: 'month', label: 'Month' },
   ];
-  protected readonly range = signal<Range>('week');
+  protected readonly range = signal<Range | null>('week');
+
+  protected readonly sizes: SegmentedOption<Size>[] = [
+    { value: 'small', label: 'Small' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'large', label: 'Large' },
+  ];
+  protected readonly size = signal<Size | null>(null);
 }

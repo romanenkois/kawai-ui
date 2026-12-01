@@ -13,8 +13,8 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
-import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import { ButtonComponent } from '../button/button.component';
 import { InfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelTextDirective } from './info-panel-text.directive';
 import { KAWAI_INFO_PANEL_DEFAULTS } from './info-panel.constant';
@@ -34,6 +34,11 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  *
  * Table columns set their alignment, and can render their cells with a projected
  * `<ng-template kawaiInfoPanelCell="name">` ({@link InfoTableColumn}).
+ * Links and button items are small secondary `kawai-button`s, as wide as their text and cut off
+ * to one line. The panel sets their variant, size, width and overflow, so `button` defaults for
+ * those don't reach them; the `sm` size's values (`button.sizes.sm`) and the
+ * `--kawai-comp-button-*` tokens do (scope the tokens to the panel to style only its buttons,
+ * and the buttons in its cell templates).
  * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
  * text is also a tab stop, so the keyboard can open that tooltip, unless `truncatedTabStops` is
  * `false`.
@@ -45,7 +50,7 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  */
 @Component({
   selector: 'kawai-info-panel',
-  imports: [NgTemplateOutlet, TooltipDirective, InfoPanelTextDirective],
+  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
   templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
 })

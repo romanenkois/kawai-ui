@@ -27,7 +27,8 @@
     [attr.aria-expanded]="expanded()"
     [attr.aria-controls]="bodyId"
     [attr.aria-label]="buttonLabel()"
-    (click)="toggled.emit()"
+    [attr.aria-disabled]="disabled() || null"
+    (click)="toggle()"
   >
     @if (headingTemplate(); as customHeading) {
       <span #label class="label" [style.text-align]="headingOptions().align">

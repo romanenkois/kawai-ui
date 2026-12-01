@@ -18,6 +18,14 @@ export type ButtonStatus = 'default' | 'loading' | 'success' | 'error';
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary';
 
+/**
+ * The color of a button, on top of its variant: `neutral` (default) uses the primary color;
+ * `danger` the danger color, for destructive actions ("Delete account"). Filled, outlined or
+ * text-only, as the variant says. Set per button: it has no `provideKawaiDefaults()` key, since
+ * a whole app or route of danger buttons makes no sense.
+ */
+export type ButtonTone = 'neutral' | 'danger';
+
 /** The native `type` of the inner `<button>`. `button` unless set, so it never submits by accident. */
 export type ButtonType = 'button' | 'submit' | 'reset';
 
@@ -40,6 +48,28 @@ export type ButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | b
  * there, size each `<kawai-button>` with CSS (`flex: 1`) and give it `width="full"`.
  */
 export type ButtonWidth = 'content' | 'full' | (string & Record<never, never>);
+
+/** `overflow` as a number of lines: the content wraps onto at most `lines` lines. */
+export interface ButtonOverflowLines {
+  /**
+   * The most lines the content takes; the last one ends in an ellipsis when there is more. A
+   * whole number, 1 or more (`1` is the same as `truncate`); anything else warns in dev mode and
+   * acts as `wrap`.
+   */
+  lines: number;
+}
+
+/**
+ * What the content does when it is wider than the button may be:
+ * - `wrap` (default): wraps onto as many lines as it needs.
+ * - `truncate`: stays on one line, cut off with an ellipsis.
+ * - `{ lines: n }`: wraps onto at most `n` lines, the last cut off with an ellipsis.
+ *
+ * Cut-off content shows its full text in a tooltip, on hover and keyboard focus, unless the
+ * button has its own `kawaiTooltip`: then that one opens alone, and the full text is still the
+ * button's accessible name. Not on a link.
+ */
+export type ButtonOverflow = 'wrap' | 'truncate' | ButtonOverflowLines;
 
 /** The sizes the library defines. Apps add their own names in `provideKawaiDefaults()`. */
 export type ButtonBuiltInSize = 'sm' | 'md' | 'lg';
@@ -81,6 +111,7 @@ export interface ButtonDefaults {
   size: string;
   sizes: Record<ButtonBuiltInSize, ButtonSizeOptions>;
   width: ButtonWidth;
+  overflow: ButtonOverflow;
   statusLabels: ButtonStatusLabels;
 }
 
@@ -101,6 +132,8 @@ export interface ButtonDefaultsConfig {
   sizes?: Record<string, Partial<ButtonSizeOptions>>;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
   width?: ButtonWidth;
+  /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */
+  overflow?: ButtonOverflow;
   statusLabels?: KawaiDeepPartial<ButtonStatusLabels>;
 }
 

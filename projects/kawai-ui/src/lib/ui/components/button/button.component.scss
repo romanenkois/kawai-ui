@@ -109,6 +109,68 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 /*
+ * The danger tone, for destructive actions: the danger color in place of the primary color in
+ * each variant. A token read by one variant only carries its part: the filled one's text, fill
+ * and hover fill (`primary-danger-*`), the outlined one's border (`secondary-danger-*`).
+ * `danger-color(-hover)` is the text of the outlined and text-only ones. A status and disabled
+ * win: these rules skip them, since their two classes would otherwise outrank the status rules.
+ */
+:host(
+  .kawai-button-primary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
+  --_kawai-button-color: var(
+    --kawai-comp-button-primary-danger-color,
+    var(--kawai-sys-color-on-danger)
+  );
+  --_kawai-button-background: var(
+    --kawai-comp-button-primary-danger-background,
+    var(--kawai-sys-color-danger)
+  );
+  --_kawai-button-background-hover: var(
+    --kawai-comp-button-primary-danger-background-hover,
+    var(--kawai-sys-color-danger-hover)
+  );
+}
+
+:host(
+  .kawai-button-secondary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+),
+:host(
+  .kawai-button-tertiary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
+  --_kawai-button-color: var(--kawai-comp-button-danger-color, var(--kawai-sys-color-danger));
+  --_kawai-button-color-hover: var(
+    --kawai-comp-button-danger-color-hover,
+    var(--kawai-sys-color-danger-hover)
+  );
+}
+
+:host(
+  .kawai-button-secondary.kawai-button-danger:not(
+      .kawai-button-disabled,
+      .kawai-button-success,
+      .kawai-button-error
+    )
+) {
+  --_kawai-button-border-color: var(
+    --kawai-comp-button-secondary-danger-border-color,
+    var(--_kawai-button-color)
+  );
+}
+
+/*
  * Success and error: the status color for text and mark; the outlined variant recolors its
  * border too, and the filled one fills with it. Disabled wins over both.
  */
@@ -133,7 +195,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
     var(--kawai-sys-color-on-success)
   );
   --_kawai-button-background: var(
-    --kawai-comp-button-background-success,
+    --kawai-comp-button-primary-background-success,
     var(--kawai-sys-color-success)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
@@ -145,7 +207,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
     var(--kawai-sys-color-on-danger)
   );
   --_kawai-button-background: var(
-    --kawai-comp-button-background-error,
+    --kawai-comp-button-primary-background-error,
     var(--kawai-sys-color-danger)
   );
   --_kawai-button-background-hover: var(--_kawai-button-background);
@@ -161,7 +223,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-primary.kawai-button-disabled) {
   --_kawai-button-background: var(
-    --kawai-comp-button-background-disabled,
+    --kawai-comp-button-primary-background-disabled,
     var(--kawai-sys-color-surface-hover)
   );
 }
@@ -187,7 +249,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   font: inherit;
   font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-font-size));
   font-weight: var(--kawai-comp-button-font-weight, var(--kawai-sys-font-weight-bold));
-  line-height: var(--kawai-comp-button-line-height, var(--kawai-sys-line-height-tight));
+  line-height: var(--kawai-sys-line-height-tight);
   text-align: center;
   text-decoration: none;
   vertical-align: middle;
@@ -241,7 +303,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.kawai-button-primary) .button:disabled {
   --_kawai-button-background: var(
-    --kawai-comp-button-background-disabled,
+    --kawai-comp-button-primary-background-disabled,
     var(--kawai-sys-color-surface-hover)
   );
   --_kawai-button-border-color: var(--_kawai-button-background);
@@ -266,6 +328,32 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 .content {
   grid-area: 1 / 1;
   transition: opacity $duration $easing;
+}
+
+/*
+ * `overflow`: `truncate` keeps one line with an ellipsis; `{ lines: n }` wraps onto at most n
+ * lines, the last with an ellipsis. The cell may shrink below the text's width.
+ */
+:host(.kawai-button-truncate) .button,
+:host(.kawai-button-clamp) .button {
+  grid-template-columns: minmax(0, auto);
+}
+
+:host(.kawai-button-clamp) .content {
+  display: -webkit-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--_kawai-button-lines);
+}
+
+:host(.kawai-button-truncate) .content {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :host(.kawai-button-loading) .content,

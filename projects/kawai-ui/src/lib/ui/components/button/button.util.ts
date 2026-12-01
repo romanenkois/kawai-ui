@@ -2,6 +2,7 @@ import { resolveOptionsChain } from '../../../utils/options';
 import type {
   ButtonDefaultsConfig,
   ButtonHaspopup,
+  ButtonOverflow,
   ButtonSizeOptions,
   ButtonWidth,
 } from './button.model';
@@ -13,6 +14,17 @@ export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
   if (value === true || value === 'true' || value === '') return true;
   if (value === false || value === 'false') return false;
   return value as ButtonHaspopup;
+}
+
+/**
+ * How many lines an `overflow` value lets the content take: `null` for `wrap` (and for a
+ * `lines` that isn't a whole number of 1 or more), 1 for `truncate`.
+ */
+export function buttonOverflowLines(overflow: ButtonOverflow): number | null {
+  if (overflow === 'wrap') return null;
+  if (overflow === 'truncate') return 1;
+  const { lines } = overflow;
+  return Number.isInteger(lines) && lines >= 1 ? lines : null;
 }
 
 /**

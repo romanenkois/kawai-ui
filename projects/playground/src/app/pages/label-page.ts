@@ -59,5 +59,5 @@ import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'ka
   `,
 })
 export class LabelPage {
-  protected readonly parcels = signal<number>(1);
+  protected readonly parcels = signal<number | null>(1);
 }

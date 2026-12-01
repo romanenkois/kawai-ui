@@ -1,5 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, disabled, form, max, min, readonly, required } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
@@ -37,7 +39,7 @@ import { NumberStepperComponent } from './number-stepper.component';
   `,
 })
 class HostComponent {
-  readonly value = signal<number>(2);
+  readonly value = signal<number | null>(2);
 }
 
 describe('NumberStepperComponent', () => {
@@ -119,5 +121,423 @@ describe('NumberStepperComponent', () => {
   it('marks the button at a bound aria-disabled', () => {
     const increase = stepper('own').querySelectorAll('button')[1];
     expect(increase.getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+@Component({
+  imports: [NumberStepperComponent],
+  template: `
+    <kawai-number-stepper
+      label="Guests"
+      [value]="value"
+      [min]="0"
+      [max]="9"
+      [disabled]="disabled()"
+      (valueChange)="value = $event"
+    />
+  `,
+})
+class DisabledStepperComponent {
+  value: number | null = 3;
+  readonly disabled = signal<boolean>(true);
+}
+
+describe('NumberStepperComponent disabled', () => {
+  it('keeps the field and buttons focusable, but nothing changes the value', async () => {
+    const fixture = TestBed.createComponent(DisabledStepperComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('input');
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    const [decrease, increase] = buttons;
+
+    expect(field.readOnly).toBe(true);
+    expect(field.disabled).toBe(false);
+    expect(field.getAttribute('aria-disabled')).toBe('true');
+    expect(decrease.getAttribute('aria-disabled')).toBe('true');
+    expect(increase.getAttribute('aria-disabled')).toBe('true');
+
+    increase.click();
+    field.value = '5';
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe(3);
+    await expectNoAxeViolations(root);
+
+    fixture.componentInstance.disabled.set(false);
+    await fixture.whenStable();
+    increase.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value).toBe(4);
+    expect(field.readOnly).toBe(false);
+    expect(field.hasAttribute('aria-disabled')).toBe(false);
+  });
+});
+
+describe('NumberStepperComponent in forms', () => {
+  function parts(root: HTMLElement): {
+    field: HTMLInputElement;
+    decrease: HTMLButtonElement;
+    increase: HTMLButtonElement;
+  } {
+    const field = root.querySelector<HTMLInputElement>('kawai-number-stepper input');
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('kawai-number-stepper button'),
+    );
+    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    const [decrease, increase] = buttons;
+    return { field, decrease, increase };
+  }
+  function type(field: HTMLInputElement, text: string): void {
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+  }
+
+  it('starts empty without a value; − and + start at 0 within the limits; clearing sets null', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `<kawai-number-stepper label="Rooms" [min]="1" [max]="4" [(value)]="rooms" />`,
+    })
+    class EmptyComponent {
+      readonly rooms = signal<number | null>(null);
+    }
+    const fixture = TestBed.createComponent(EmptyComponent);
+    await fixture.whenStable();
+    const { field, decrease, increase } = parts(fixture.nativeElement as HTMLElement);
+    expect(field.value).toBe('');
+    expect(decrease.getAttribute('aria-disabled')).toBe('false'); // no bound without a value
+
+    increase.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.rooms()).toBe(1);
+
+    type(field, '');
+    await fixture.whenStable();
+    expect(fixture.componentInstance.rooms()).toBeNull();
+    decrease.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.rooms()).toBe(1);
+  });
+
+  it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
+    @Component({
+      imports: [NumberStepperComponent, ReactiveFormsModule],
+      template: `<kawai-number-stepper
+          label="Seats"
+          [min]="0"
+          [max]="9"
+          [formControl]="seats"
+          (valueChange)="changes.push($event)"
+        /><button id="after">After</button>`,
+    })
+    class ReactiveComponent {
+      readonly seats = new FormControl<number | null>(4);
+      readonly changes: (number | null)[] = [];
+    }
+    const fixture = TestBed.createComponent(ReactiveComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const { field, increase } = parts(root);
+    const control = fixture.componentInstance.seats;
+    expect(field.value).toBe('4');
+
+    expect(control.touched).toBe(false);
+    field.focus();
+    increase.focus(); // inside the control: not touched yet
+    expect(control.touched).toBe(false);
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    expect(control.touched).toBe(true);
+
+    increase.click();
+    expect(control.value).toBe(5);
+    control.setValue(7);
+    await fixture.whenStable();
+    expect(field.value).toBe('7');
+    control.setValue(null);
+    await fixture.whenStable();
+    expect(field.value).toBe('');
+    // Only the user's change emits; the form's own writes don't.
+    expect(fixture.componentInstance.changes).toEqual([5]);
+
+    control.disable();
+    await fixture.whenStable();
+    expect(field.readOnly).toBe(true);
+    increase.click();
+    expect(control.value).toBeNull();
+  });
+
+  it('works with ngModel', async () => {
+    @Component({
+      imports: [NumberStepperComponent, FormsModule],
+      template: `<kawai-number-stepper label="Nights" [min]="1" [max]="14" [(ngModel)]="nights" />`,
+    })
+    class NgModelComponent {
+      nights: number | null = 3;
+    }
+    const fixture = TestBed.createComponent(NgModelComponent);
+    await fixture.whenStable();
+    const { field, increase } = parts(fixture.nativeElement as HTMLElement);
+    expect(field.value).toBe('3');
+    increase.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.nights).toBe(4);
+  });
+
+  it('works with Signal Forms [formField], which also sets disabled from the schema', async () => {
+    @Component({
+      imports: [NumberStepperComponent, FormField],
+      template: `<kawai-number-stepper label="Guests" [formField]="booking.guests" /><button
+          id="after"
+        >
+          After
+        </button>`,
+    })
+    class SignalFormComponent {
+      readonly locked = signal<boolean>(false);
+      readonly model = signal<{ guests: number | null }>({ guests: 2 });
+      readonly booking = form(this.model, (path) => {
+        required(path.guests);
+        min(path.guests, 0);
+        max(path.guests, 8);
+        disabled(path.guests, { when: () => this.locked() });
+      });
+    }
+    const fixture = TestBed.createComponent(SignalFormComponent);
+    await fixture.whenStable();
+    const { field, increase } = parts(fixture.nativeElement as HTMLElement);
+    const app = fixture.componentInstance;
+    expect(field.value).toBe('2');
+
+    type(field, '');
+    await fixture.whenStable();
+    expect(app.model().guests).toBeNull();
+    expect(app.booking.guests().valid()).toBe(false);
+    // The schema's state reaches the field; "invalid" only once touched.
+    expect(field.required).toBe(true);
+    expect(field.hasAttribute('aria-invalid')).toBe(false);
+    expect(field.getAttribute('min')).toBe('0');
+    expect(field.getAttribute('max')).toBe('8');
+
+    expect(app.booking.guests().touched()).toBe(false);
+    field.focus();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#after')?.focus();
+    expect(app.booking.guests().touched()).toBe(true);
+    await fixture.whenStable();
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+
+    increase.click();
+    await fixture.whenStable();
+    expect(app.model().guests).toBe(0);
+    app.model.set({ guests: 6 });
+    await fixture.whenStable();
+    expect(field.value).toBe('6');
+
+    app.locked.set(true);
+    await fixture.whenStable();
+    expect(field.readOnly).toBe(true);
+    increase.click();
+    await fixture.whenStable();
+    expect(app.model().guests).toBe(6);
+  });
+});
+
+describe('NumberStepperComponent limits and state', () => {
+  function parts(root: HTMLElement): {
+    field: HTMLInputElement;
+    decrease: HTMLButtonElement;
+    increase: HTMLButtonElement;
+  } {
+    const field = root.querySelector<HTMLInputElement>('kawai-number-stepper input');
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('kawai-number-stepper button'),
+    );
+    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    const [decrease, increase] = buttons;
+    return { field, decrease, increase };
+  }
+
+  @Component({
+    imports: [NumberStepperComponent],
+    template: `<kawai-number-stepper
+      label="Offset"
+      [min]="lower()"
+      [max]="upper()"
+      [readonly]="locked()"
+      [(value)]="offset"
+    />`,
+  })
+  class LimitsComponent {
+    readonly lower = signal<number | undefined>(undefined);
+    readonly upper = signal<number | undefined>(undefined);
+    readonly locked = signal<boolean>(false);
+    readonly offset = signal<number | null>(null);
+  }
+
+  it('is unbounded without limits, and starts at 0', async () => {
+    const fixture = TestBed.createComponent(LimitsComponent);
+    await fixture.whenStable();
+    const { field, decrease } = parts(fixture.nativeElement as HTMLElement);
+    expect(field.hasAttribute('min')).toBe(false);
+    decrease.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.offset()).toBe(0);
+    decrease.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.offset()).toBe(-1);
+  });
+
+  it('steps a value outside the limits, or not whole, to the nearest one inside', async () => {
+    const fixture = TestBed.createComponent(LimitsComponent);
+    const app = fixture.componentInstance;
+    app.lower.set(0);
+    app.upper.set(9);
+    app.offset.set(50); // a form wrote it
+    await fixture.whenStable();
+    const { decrease, increase } = parts(fixture.nativeElement as HTMLElement);
+    expect(increase.getAttribute('aria-disabled')).toBe('true');
+    increase.click();
+    await fixture.whenStable();
+    expect(app.offset()).toBe(50); // + does nothing at the top
+    decrease.click();
+    await fixture.whenStable();
+    expect(app.offset()).toBe(9);
+
+    app.offset.set(2.5);
+    await fixture.whenStable();
+    increase.click();
+    await fixture.whenStable();
+    expect(app.offset()).toBe(3);
+
+    // With no value, − and + start at 0, or the nearest limit when 0 is outside them.
+    app.lower.set(5);
+    app.offset.set(null);
+    await fixture.whenStable();
+    decrease.click();
+    await fixture.whenStable();
+    expect(app.offset()).toBe(5);
+  });
+
+  it('shows value again after a native form reset', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `<form><kawai-number-stepper label="Guests" [(value)]="guests" /></form>`,
+    })
+    class ResetComponent {
+      readonly guests = signal<number | null>(4);
+    }
+    const fixture = TestBed.createComponent(ResetComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const form = root.querySelector('form');
+    if (!form) throw new Error('form not rendered');
+    const { field } = parts(root);
+    field.value = '7'; // shown, but not committed
+    form.reset();
+    expect(field.value).toBe('4');
+  });
+
+  it('is read-only with readonly, without looking disabled', async () => {
+    const fixture = TestBed.createComponent(LimitsComponent);
+    const app = fixture.componentInstance;
+    app.locked.set(true);
+    app.offset.set(4);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const { field, increase } = parts(root);
+    expect(field.readOnly).toBe(true);
+    expect(field.hasAttribute('aria-disabled')).toBe(false);
+    expect(root.querySelector('kawai-number-stepper')?.classList).not.toContain('disabled');
+    expect(increase.getAttribute('aria-disabled')).toBe('true');
+    increase.click();
+    await fixture.whenStable();
+    expect(app.offset()).toBe(4);
+    await expectNoAxeViolations(root);
+  });
+
+  it('hands aria-describedby to the field, and warns about ARIA left on the host', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `
+        <kawai-number-stepper id="input" label="Seats" aria-describedby="seats-hint" [value]="1" />
+        <kawai-number-stepper id="attr" label="Rooms" [attr.aria-describedby]="'rooms-hint'" />
+        <p id="seats-hint">Up to 9</p>
+        <p id="rooms-hint">Up to 4</p>
+      `,
+    })
+    class DescribedComponent {}
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(DescribedComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const host = root.querySelector('#input');
+    expect(host?.hasAttribute('aria-describedby')).toBe(false);
+    expect(host?.querySelector('input')?.getAttribute('aria-describedby')).toBe('seats-hint');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`[aria-describedby]`'));
+    warn.mockRestore();
+  });
+
+  it('says "invalid" from a reactive form once touched, and at once when bound by hand', async () => {
+    @Component({
+      imports: [NumberStepperComponent, ReactiveFormsModule],
+      template: `<kawai-number-stepper id="form" label="Seats" [formControl]="seats" />
+        <kawai-number-stepper id="hand" label="Rooms" invalid />
+        <button id="after">After</button>`,
+    })
+    class InvalidComponent {
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      readonly seats = new FormControl<number | null>(null, Validators.required);
+    }
+    const fixture = TestBed.createComponent(InvalidComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const form = root.querySelector<HTMLInputElement>('#form input');
+    const hand = root.querySelector<HTMLInputElement>('#hand input');
+    if (!form || !hand) throw new Error('steppers not rendered');
+    expect(form.required).toBe(true);
+    expect(form.hasAttribute('aria-invalid')).toBe(false);
+    expect(hand.getAttribute('aria-invalid')).toBe('true'); // `touched` left out: heard at once
+
+    form.focus();
+    root.querySelector<HTMLButtonElement>('#after')?.focus();
+    await fixture.whenStable();
+    expect(form.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('is touched by a click of − or + while focus is outside, as on macOS Safari', async () => {
+    @Component({
+      imports: [NumberStepperComponent],
+      template: `<kawai-number-stepper label="Seats" (touch)="touches = touches + 1" />`,
+    })
+    class ClickComponent {
+      touches = 0;
+    }
+    const fixture = TestBed.createComponent(ClickComponent);
+    await fixture.whenStable();
+    const { field, increase } = parts(fixture.nativeElement as HTMLElement);
+    increase.click(); // jsdom, like Safari, doesn't focus a clicked button
+    expect(fixture.componentInstance.touches).toBe(1);
+    field.focus();
+    increase.click(); // focus is inside: touched only once it leaves
+    expect(fixture.componentInstance.touches).toBe(1);
+  });
+
+  it('focuses its field from Signal Forms focusBoundControl()', async () => {
+    @Component({
+      imports: [NumberStepperComponent, FormField],
+      template: `<kawai-number-stepper label="Guests" [formField]="booking.guests" />`,
+    })
+    class FocusComponent {
+      readonly model = signal<{ guests: number | null }>({ guests: null });
+      readonly booking = form(this.model, (path) => {
+        readonly(path.guests);
+      });
+    }
+    const fixture = TestBed.createComponent(FocusComponent);
+    await fixture.whenStable();
+    const { field } = parts(fixture.nativeElement as HTMLElement);
+    expect(field.readOnly).toBe(true); // the schema's readonly()
+    fixture.componentInstance.booking.guests().focusBoundControl();
+    expect(document.activeElement).toBe(field);
   });
 });

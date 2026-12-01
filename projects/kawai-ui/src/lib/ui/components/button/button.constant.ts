@@ -34,5 +34,6 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<ButtonDefaults> = {
     },
   },
   width: 'content',
+  overflow: 'wrap',
   statusLabels: { loading: 'Loading', success: 'Done', error: 'Failed' },
 };

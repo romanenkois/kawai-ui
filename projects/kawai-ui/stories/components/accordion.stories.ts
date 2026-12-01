@@ -38,8 +38,9 @@ interface Args {
   expanded: boolean;
   overflow: AccordionOverflow;
   region: boolean;
+  disabled: boolean;
   content: string;
-  toggled: () => void;
+  expandedChange: (expanded: boolean) => void;
 }
 
 function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
@@ -86,7 +87,8 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
         [expanded]="expanded"
         [overflow]="overflow"
         [region]="region"
-        (toggled)="expanded = !expanded; toggled()"
+        [disabled]="disabled"
+        (expandedChange)="expanded = $event; expandedChange($event)"
       >
         ${inner}
       </kawai-accordion>
@@ -117,8 +119,9 @@ const meta: Meta<Args> = {
     expanded: true,
     overflow: 'hidden',
     region: true,
+    disabled: false,
     content: 'Body content. It expands and collapses with a height animation.',
-    toggled: fn(),
+    expandedChange: fn(),
   },
   argTypes: {
     headingText: { description: '`heading.text`, or `heading` as a shorthand.' },
@@ -165,6 +168,10 @@ const meta: Meta<Args> = {
         '`region`: the expanded body is a `region` landmark named by the header button. Turn off where many accordions sit together.',
       control: 'boolean',
     },
+    disabled: {
+      description:
+        '`disabled`: the header button stays focusable (`aria-disabled`) but never toggles.',
+    },
     content: { description: 'Story only: text placed in the body template.' },
   },
   render: render(BODY),
@@ -175,6 +182,28 @@ type Story = StoryObj<Args>;
 export const Expanded: Story = {};
 
 export const Collapsed: Story = { args: { expanded: false } };
+
+/** `disabled`: the header button stays focusable but never toggles; the body keeps its state. */
+export const Disabled: Story = { args: { disabled: true } };
+
+/** Inside a `<fieldset disabled>` the header looks like a `disabled` one (below it). */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 0.5rem">
+        <fieldset disabled style="margin: 0; padding: 0; border: 0">
+          <legend style="padding: 0">Shipping</legend>
+          <kawai-accordion id="fieldset-accordion" heading="Address" [expanded]="false">
+            <ng-template kawaiAccordionBody><p style="margin: 0">Street and city.</p></ng-template>
+          </kawai-accordion>
+        </fieldset>
+        <kawai-accordion id="disabled-accordion" heading="Address" [expanded]="false" disabled>
+          <ng-template kawaiAccordionBody><p style="margin: 0">Street and city.</p></ng-template>
+        </kawai-accordion>
+      </div>
+    `,
+  }),
+};
 
 /** `indicator="start"` puts the chevron before the heading. */
 export const IndicatorAtStart: Story = { args: { indicatorPosition: 'start' } };
@@ -258,7 +287,7 @@ export const WithAppDefaults: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <kawai-accordion heading="From app defaults" [expanded]="expanded" (toggled)="expanded = !expanded">
+      <kawai-accordion heading="From app defaults" [(expanded)]="expanded">
         ${BODY}
       </kawai-accordion>
       <div style="block-size: 0.5rem"></div>

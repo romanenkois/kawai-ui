@@ -20,6 +20,15 @@
   color: var(--kawai-comp-segmented-control-label-color, var(--kawai-sys-color-text-muted));
 }
 
+/* Disabled, or inside a `<fieldset disabled>`: the label is muted with the options. */
+:host(.disabled) .label,
+:host(:has(button:disabled)) .label {
+  color: var(
+    --kawai-comp-segmented-control-label-color-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+}
+
 .options {
   display: flex;
   min-inline-size: 0;
@@ -28,29 +37,21 @@
   border-radius: var(--kawai-comp-segmented-control-radius, var(--kawai-sys-radius-sm));
 }
 
-label {
-  position: relative;
+/* The button is only the hit area and the focus ring; the span inside is what is seen. */
+button {
   flex: 1 1 0;
   min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   cursor: pointer;
 }
 
-label + label {
+button + button {
   border-inline-start: var(--kawai-sys-border-width) solid
     var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
-}
-
-/*
- * The native radio stays focusable and announced; the span is what is seen. Pointer events go
- * to the span (so its truncation tooltip can open); clicking it still selects the radio,
- * since the span is inside the radio's <label>.
- */
-input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .options span {
@@ -67,7 +68,9 @@ input {
   color: var(--kawai-comp-segmented-control-option-color, var(--kawai-sys-color-primary));
 }
 
-label:hover span {
+/* Not on the selected option: hover would replace its selected look. */
+button:hover:not([aria-disabled='true'], :disabled, [aria-pressed='true'], [aria-checked='true'])
+  span {
   background: var(
     --kawai-comp-segmented-control-option-background-hover,
     var(--kawai-sys-color-surface-hover)
@@ -78,7 +81,8 @@ label:hover span {
   );
 }
 
-input:checked + span {
+button[aria-pressed='true'] span,
+button[aria-checked='true'] span {
   background: var(
     --kawai-comp-segmented-control-option-background-checked,
     var(--kawai-sys-color-surface-hover)
@@ -90,8 +94,44 @@ input:checked + span {
   );
 }
 
-input:focus-visible + span {
+/*
+ * Disabled, also natively inside a `<fieldset disabled>`: muted, and no pointer. Exempt from
+ * contrast minimums (WCAG 1.4.3).
+ */
+button[aria-disabled='true'],
+button:disabled {
+  cursor: default;
+}
+
+button[aria-disabled='true'] span,
+button:disabled span {
+  color: var(
+    --kawai-comp-segmented-control-option-color-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+}
+
+button:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
     var(--kawai-comp-segmented-control-focus-ring-color, var(--kawai-sys-color-primary));
-  outline-offset: 1px;
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/*
+ * Forced colors drop backgrounds and replace the muted color: the selected option gets the
+ * system's highlight, disabled ones its gray.
+ */
+@media (forced-colors: active) {
+  button[aria-pressed='true'] span,
+  button[aria-checked='true'] span {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :host(.disabled) .label,
+  :host(:has(button:disabled)) .label,
+  button[aria-disabled='true'] span,
+  button:disabled span {
+    color: GrayText;
+  }
 }

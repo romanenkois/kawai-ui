@@ -4,20 +4,27 @@
     type="button"
     [attr.aria-label]="decreaseName()"
     [attr.aria-controls]="inputId"
-    [attr.aria-disabled]="value() <= min()"
-    (click)="step(-1)"
+    [attr.aria-disabled]="blocked() || atMin()"
+    (click)="step(-1); clicked()"
   >
     −
   </button>
+  <!-- `attr.value` is the field's default too, so a native form reset shows `value` again. -->
   <input
     #field
     type="number"
     inputmode="numeric"
     step="1"
     [id]="inputId"
-    [min]="min()"
-    [max]="max()"
-    [value]="value()"
+    [attr.min]="min() ?? null"
+    [attr.max]="max() ?? null"
+    [value]="value() ?? ''"
+    [attr.value]="value() ?? ''"
+    [readOnly]="blocked()"
+    [required]="required()"
+    [attr.aria-invalid]="invalidHeard() || null"
+    [attr.aria-disabled]="disabled() || null"
+    [attr.aria-describedby]="ariaDescribedby() ?? null"
     (input)="typed(field)"
     (blur)="restore(field)"
   />
@@ -25,8 +32,8 @@
     type="button"
     [attr.aria-label]="increaseName()"
     [attr.aria-controls]="inputId"
-    [attr.aria-disabled]="value() >= max()"
-    (click)="step(1)"
+    [attr.aria-disabled]="blocked() || atMax()"
+    (click)="step(1); clicked()"
   >
     +
   </button>

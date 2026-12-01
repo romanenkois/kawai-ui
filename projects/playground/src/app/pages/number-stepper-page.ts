@@ -1,29 +1,41 @@
 import { Component, computed, signal } from '@angular/core';
+import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { NumberStepperComponent } from 'kawai-ui';
 
 const UNIT_PRICE = 6;
 
-/** A quantity picker. The page owns the value and derives the total from it. */
+/**
+ * A quantity picker the page binds two-way and derives the total from, and a Signal Forms
+ * field: required, so emptying it makes the form invalid.
+ */
 @Component({
   selector: 'app-number-stepper-page',
-  imports: [NumberStepperComponent],
+  imports: [NumberStepperComponent, FormField],
   template: `
     <section class="page">
       <h1>Number stepper</h1>
-      <kawai-number-stepper
-        label="Quantity"
-        [value]="quantity()"
-        [min]="1"
-        [max]="10"
-        (valueChange)="quantity.set($event)"
-      />
+      <kawai-number-stepper label="Quantity" [min]="1" [max]="10" [(value)]="quantity" />
       <p class="note" aria-live="polite">Total: {{ total() }} (1 to 10 per order)</p>
+
+      <h2>In a form</h2>
+      <kawai-number-stepper label="Guests" [formField]="booking.guests" />
+      <p class="note" aria-live="polite">
+        Guests: {{ booking.guests().value() ?? 'none' }}; touched: {{ booking.guests().touched() }};
+        valid: {{ booking.guests().valid() }}
+      </p>
     </section>
   `,
 })
 export class NumberStepperPage {
-  protected readonly quantity = signal<number>(2);
+  protected readonly quantity = signal<number | null>(2);
   protected readonly total = computed<string>(
-    () => `€${(this.quantity() * UNIT_PRICE).toFixed(2)}`,
+    () => `€${((this.quantity() ?? 0) * UNIT_PRICE).toFixed(2)}`,
   );
+
+  private readonly bookingModel = signal<{ guests: number | null }>({ guests: null });
+  protected readonly booking = form(this.bookingModel, (path) => {
+    required(path.guests);
+    min(path.guests, 0);
+    max(path.guests, 8);
+  });
 }

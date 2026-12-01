@@ -19,7 +19,7 @@ interface Section {
           <kawai-accordion
             [heading]="section.heading"
             [expanded]="open() === section.id"
-            (toggled)="toggle(section.id)"
+            (expandedChange)="toggle(section.id)"
           >
             <ng-template kawaiAccordionBody>
               <p>{{ section.body }}</p>

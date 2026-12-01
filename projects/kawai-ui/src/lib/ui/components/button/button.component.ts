@@ -12,6 +12,7 @@ import {
   input,
   isDevMode,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 
@@ -22,6 +23,9 @@ import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
+import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constant';
+import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
 import {
   ButtonErrorDirective,
@@ -32,15 +36,18 @@ import { KAWAI_BUTTON_DEFAULTS } from './button.constant';
 import {
   ButtonDefaultsConfig,
   ButtonHaspopup,
+  ButtonOverflow,
   ButtonSizeOptions,
   ButtonStatus,
   ButtonStatusLabels,
   ButtonStatusTemplateContext,
   ButtonType,
+  ButtonTone,
   ButtonVariant,
   ButtonWidth,
 } from './button.model';
 import {
+  buttonOverflowLines,
   buttonWidthValue,
   hasNamingContent,
   haspopupAttribute,
@@ -82,8 +89,9 @@ const NATIVE_ATTRIBUTES = [
  * `pointerdown`.
  *
  * The button is as wide as its content (`width` changes that) and grows when status content is
- * wider. A field label on top is as wide as its own text, up to the full row, and truncates
- * only there; the button below keeps its own width.
+ * wider. Content wider than the button may be wraps (`overflow` can cut it off after one or more
+ * lines instead). A field label on top is as wide as its own text, up to the full row, and
+ * truncates only there; the button below keeps its own width.
  *
  * ARIA reaches the inner `<button>` only through the native inputs (`aria-label`,
  * `aria-expanded`, `aria-controls`, `aria-haspopup`, `aria-describedby`): bind them as
@@ -92,11 +100,11 @@ const NATIVE_ATTRIBUTES = [
  * menu's trigger.
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a disabled link
- * keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and `type` don't. ARIA
- * the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
+ * usual. `variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
+ * disabled link keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and
+ * `type` don't. ARIA the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
  *
- * Configuration left out (`variant`, `size`, `width`, label options, `statusLabels`) comes from
+ * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `statusLabels`) comes from
  * `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Sizes are defined there too
  * (`button.sizes`), and only become fallbacks of the `--kawai-comp-button-*` tokens.
  */
@@ -104,16 +112,20 @@ const NATIVE_ATTRIBUTES = [
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep
   // working without the library depending on the router (button plan, "Links").
   selector: 'kawai-button, a[kawai-button]',
-  imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent],
+  imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent, TooltipDirective],
   host: {
     '[class.kawai-button-primary]': "variantValue() === 'primary'",
     '[class.kawai-button-secondary]': "variantValue() === 'secondary'",
     '[class.kawai-button-tertiary]': "variantValue() === 'tertiary'",
+    '[class.kawai-button-danger]': "tone() === 'danger'",
     '[class.kawai-button-disabled]': 'disabled()',
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
     '[class.kawai-button-success]': "statusValue() === 'success'",
     '[class.kawai-button-error]': "statusValue() === 'error'",
     '[class.kawai-button-full]': 'spansRow()',
+    '[class.kawai-button-truncate]': 'overflowLines() === 1',
+    '[class.kawai-button-clamp]': 'clampLines() !== null',
+    '[style.--_kawai-button-lines]': 'clampLines()',
     '[class.label-start]': "labelOptions()?.position === 'start'",
     '[style.--_kawai-button-min-size]': 'sizeOptions().minSize',
     '[style.--_kawai-button-padding-x]': 'sizeOptions().paddingX',
@@ -147,6 +159,11 @@ export class ButtonComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Emphasis: `primary`, `secondary` or `tertiary`. Default `secondary`. */
   readonly variant = input<ButtonVariant>();
+  /**
+   * `danger` for a destructive action, in any variant. Default `neutral`. Per instance only: no
+   * `provideKawaiDefaults()` key.
+   */
+  readonly tone = input<ButtonTone>('neutral');
   /** A size name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` or `lg` built in. */
   readonly size = input<string>();
   /**
@@ -154,6 +171,12 @@ export class ButtonComponent {
    * See {@link ButtonWidth}.
    */
   readonly width = input<ButtonWidth>();
+  /**
+   * What content wider than the button does: `wrap` (default), `truncate` (one line and an
+   * ellipsis) or `{ lines: n }`. Cut-off content shows its full text in a tooltip. Not on a link.
+   * See {@link ButtonOverflow}.
+   */
+  readonly overflow = input<ButtonOverflow>();
   /** Native `type` of the inner `<button>`. `button` when left out. Not on a link. */
   readonly type = input<ButtonType>();
   /**
@@ -187,6 +210,11 @@ export class ButtonComponent {
   protected readonly errorTemplate = contentChild<ButtonErrorDirective>(ButtonErrorDirective);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The app's own `kawaiTooltip` on this button, if any: it replaces the full-text one. */
+  private readonly hostTooltip = inject<TooltipDirective>(TooltipDirective, {
+    self: true,
+    optional: true,
+  });
   /** On the app's own `<a>`: no label, no status, the content goes straight into the link. */
   protected readonly isLink = this.host.nativeElement.localName === 'a';
   private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
@@ -237,6 +265,22 @@ export class ButtonComponent {
       KAWAI_BUTTON_DEFAULTS.width,
     ),
   );
+  private readonly overflowValue = computed<ButtonOverflow>(() =>
+    resolveValueChain(
+      [...this.defaults().map((level) => level?.overflow), this.overflow()],
+      KAWAI_BUTTON_DEFAULTS.overflow,
+    ),
+  );
+  /** How many lines the content may take, or `null` to wrap freely (and on a link). */
+  protected readonly overflowLines = computed<number | null>(() => {
+    if (this.isLink) return null;
+    return buttonOverflowLines(this.overflowValue());
+  });
+  /** More than one line: the line count of the clamp; `null` for one line or none. */
+  protected readonly clampLines = computed<number | null>(() => {
+    const lines = this.overflowLines();
+    return lines !== null && lines > 1 ? lines : null;
+  });
   protected readonly widthCss = computed<string | null>(() => buttonWidthValue(this.widthValue()));
   /**
    * The host spans its container: for `full`, and for a percentage on `<kawai-button>`, which
@@ -305,6 +349,36 @@ export class ButtonComponent {
   });
 
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
+  /** The content's text, read after each render while it may be cut off, for its tooltip. */
+  private readonly contentText = signal<string>('');
+  /**
+   * Whether the app's own `kawaiTooltip` opens on this button, resolved as the directive does: a
+   * truncation-only one never does, since the host itself is never cut off.
+   */
+  private readonly hostTooltipShows = computed<boolean>(() => {
+    if (!this.hostTooltip) return false;
+    const own = resolveOptionsChain(
+      [...this.defaultLevels().map((level) => level.tooltip), this.hostTooltip.options()],
+      KAWAI_TOOLTIP_DEFAULTS,
+      'text',
+    );
+    return !!own?.text && !own.onlyWhenTruncated;
+  });
+  /**
+   * The full content in a tooltip while `overflow` cuts it off; none when it wraps freely, while a
+   * status hides the content, or when the app's own `kawaiTooltip` opens (two would open at once,
+   * one over the other).
+   */
+  protected readonly contentTooltip = computed<Partial<TooltipOptions> | null>(() => {
+    if (
+      this.overflowLines() === null ||
+      this.statusValue() !== 'default' ||
+      this.hostTooltipShows()
+    ) {
+      return null;
+    }
+    return { text: this.contentText(), onlyWhenTruncated: true };
+  });
 
   constructor() {
     const host = this.host.nativeElement;
@@ -338,6 +412,15 @@ export class ButtonComponent {
       for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
     }
 
+    // Projected content changes without a signal, so its text is read after every render.
+    afterEveryRender({
+      read: () => {
+        if (this.overflowLines() === null) return;
+        const text = this.content()?.nativeElement.textContent.trim() ?? '';
+        if (text !== this.contentText()) this.contentText.set(text);
+      },
+    });
+
     if (isDevMode()) {
       effect(() => {
         const size = this.sizeName();
@@ -345,6 +428,14 @@ export class ButtonComponent {
         console.warn(
           `kawai-button: size \`${size}\` has no values at any level; using \`md\`. Define it in ` +
             '`provideKawaiDefaults({ button: { sizes } })`.',
+        );
+      });
+      effect(() => {
+        const overflow = this.overflowValue();
+        if (typeof overflow === 'string' || buttonOverflowLines(overflow) !== null) return;
+        console.warn(
+          `kawai-button: overflow \`{ lines: ${String(overflow.lines)} }\` needs a whole number ` +
+            'of 1 or more; using `wrap`.',
         );
       });
       effect(() => {
@@ -362,11 +453,12 @@ export class ButtonComponent {
             this.status() !== undefined && '`status`',
             this.statusLabels() !== undefined && '`statusLabels`',
             this.type() !== undefined && '`type`',
+            this.overflow() !== undefined && '`overflow`',
           ].filter(Boolean);
           if (!unused.length) return;
           console.warn(
             `kawai-button: ${unused.join(', ')} do nothing on <a kawai-button>; only ` +
-              '`variant`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
+              '`variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
           );
         });
       } else {

@@ -82,7 +82,15 @@
               [class.scroll]="(field.linksOverflow ?? linksOverflowValue()) === 'scroll'"
             >
               @for (link of field.links; track $index) {
-                <button type="button" (click)="linkClicked.emit(link)">{{ link.text }}</button>
+                <kawai-button
+                  variant="secondary"
+                  size="sm"
+                  width="content"
+                  overflow="truncate"
+                  (clicked)="linkClicked.emit(link)"
+                >
+                  {{ link.text }}
+                </kawai-button>
               }
             </dd>
           } @else {
@@ -198,14 +206,16 @@
       }
     }
     @case ('button') {
-      <p>
-        <button
-          type="button"
-          [kawaiTooltip]="{ text: item.link.text, onlyWhenTruncated: true }"
-          (click)="linkClicked.emit(item.link)"
+      <p class="action">
+        <kawai-button
+          variant="secondary"
+          size="sm"
+          width="content"
+          overflow="truncate"
+          (clicked)="linkClicked.emit(item.link)"
         >
           {{ item.link.text }}
-        </button>
+        </kawai-button>
       </p>
     }
   }

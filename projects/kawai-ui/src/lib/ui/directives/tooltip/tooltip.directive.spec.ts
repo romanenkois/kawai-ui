@@ -2,11 +2,13 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { expectNoAxeViolations } from '../../../testing/axe';
 import { TooltipDirective } from './tooltip.directive';
 
 /**
  * jsdom has no layout, so `data-scroll-width` stands in for a clipped element: its
- * `scrollWidth` is that number while `clientWidth` stays 0.
+ * `scrollWidth` is that number while `clientWidth` stays 0. `data-scroll-height` does the same
+ * for `scrollHeight`.
  */
 @Component({
   imports: [TooltipDirective],
@@ -58,6 +60,15 @@ import { TooltipDirective } from './tooltip.directive';
     <p id="resized" data-scroll-width="200" [kawaiTooltip]="resizedOptions()">Full</p>
 
     <span id="late-label" data-scroll-width="200" [kawaiTooltip]="lateOptions()">Full</span>
+    <p id="clamped" data-scroll-height="60" [kawaiTooltip]="truncated('Full clamped')">Full</p>
+    <p
+      id="one-line"
+      style="white-space: nowrap"
+      data-scroll-height="20"
+      [kawaiTooltip]="truncated('Full line')"
+    >
+      Full
+    </p>
     @if (lateControl()) {
       <button id="late-control" type="button" aria-labelledby="late-label">Go</button>
     }
@@ -148,6 +159,11 @@ describe('TooltipDirective', () => {
       this: Element,
     ): number {
       return Number(this.getAttribute('data-scroll-width') ?? 0);
+    });
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return Number(this.getAttribute('data-scroll-height') ?? 0);
     });
     TestBed.configureTestingModule({
       providers: [provideKawaiDefaults({ tooltip: { position: 'top' } })],
@@ -287,6 +303,16 @@ describe('TooltipDirective', () => {
     expect(element('dialog-field').hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it('counts text cut off at the bottom only when it wraps', () => {
+    // Wrapping text taller than its box: a line clamp.
+    expect(element('clamped').getAttribute('tabindex')).toBe('0');
+    keyboardFocus(element('clamped'));
+    expect(openTooltip().textContent).toBe('Full clamped');
+    element('clamped').blur();
+    // One line that fits: a tight line-height or a larger inline font only overflows the glyphs.
+    expect(element('one-line').hasAttribute('tabindex')).toBe(false);
+  });
+
   it('keeps the tab stop in step after a resize changed it', async () => {
     const resized = element('resized');
     expect(resized.getAttribute('tabindex')).toBe('0');
@@ -368,5 +394,13 @@ describe('TooltipDirective', () => {
     fixture.componentInstance.text.set('');
     await fixture.whenStable();
     expect(tooltip()).toBeNull();
+  });
+
+  it('has no axe violations, closed and open as a description', async () => {
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+    // The tooltip lives in <body>, outside the fixture, so the whole page is checked while open.
+    keyboardFocus(element('plain'));
+    expect(element('plain').getAttribute('aria-describedby')).toContain(openTooltip().id);
+    await expectNoAxeViolations(document.body);
   });
 });

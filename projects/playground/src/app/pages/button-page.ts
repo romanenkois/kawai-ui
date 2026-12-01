@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ButtonComponent, ButtonStatus } from 'kawai-ui';
 
 /**
- * The three variants, a labelled button, a full-width one, a link, and a save button the page
+ * The three variants, the danger tone, a labelled button, a full-width one, a link, and a save button the page
  * drives through a full cycle: loading for two seconds, then success or (every other time) an
  * error.
  */
@@ -21,6 +21,16 @@ import { ButtonComponent, ButtonStatus } from 'kawai-ui';
         <a kawai-button variant="tertiary" routerLink="/accordion">Go to accordion</a>
       </div>
       <p class="note" aria-live="polite">Clicked {{ count() }} times.</p>
+
+      <div class="row">
+        <kawai-button variant="primary" tone="danger" (clicked)="count.set(count() + 1)">
+          Delete account
+        </kawai-button>
+        <kawai-button tone="danger" (clicked)="count.set(count() + 1)">Remove</kawai-button>
+        <kawai-button variant="tertiary" tone="danger" (clicked)="count.set(count() + 1)">
+          Discard
+        </kawai-button>
+      </div>
 
       <kawai-button label="Avatar" (clicked)="count.set(count() + 1)">Upload file</kawai-button>
       <kawai-button width="full" (clicked)="count.set(count() + 1)">Full width</kawai-button>

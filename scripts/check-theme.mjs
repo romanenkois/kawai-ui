@@ -1,11 +1,18 @@
-// Checks the kawai-ui theme:
+// Checks the kawai-ui theme, stylesheets and registration:
 //  1. every `--kawai-*` custom property used in the library is listed in tokens.ts, and vice versa;
-//  2. the built-in light and dark palettes meet WCAG AA contrast.
+//  2. the built-in light and dark palettes meet WCAG AA contrast;
+//  3. comp token names end in a property (and a state), as component-guide.md §7 lists them;
+//  4. kawai-theme.css declares no comp tokens, and every token inside `@layer kawai`;
+//  5. component stylesheets follow component-guide.md §7 and §8: comp tokens with a fallback,
+//     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
+//  6. every component and directive folder is registered (component-guide.md §11): its barrels,
+//     defaults key, axe check, story and playground page.
 // Run with `npm run check:theme`. Exits 1 on any failure.
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
-const LIB = join(import.meta.dirname, '../projects/kawai-ui');
+const ROOT = join(import.meta.dirname, '..');
+const LIB = join(ROOT, 'projects/kawai-ui');
 const THEME_CSS = join(LIB, 'styles/kawai-theme.css');
 const TOKENS_TS = join(LIB, 'src/lib/theme/tokens.ts');
 
@@ -56,14 +63,22 @@ const contrast = (a, b) => {
 const backgrounds = ['surface', 'surface-hover', 'surface-raised'];
 const pairs = [
   // Text: 4.5:1 (WCAG 1.4.3).
-  ...['text', 'text-muted', 'primary', 'primary-hover', 'secondary', 'success', 'danger'].flatMap(
-    (fg) => backgrounds.map((bg) => [fg, bg, 4.5]),
-  ),
+  ...[
+    'text',
+    'text-muted',
+    'primary',
+    'primary-hover',
+    'secondary',
+    'success',
+    'danger',
+    'danger-hover',
+  ].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 4.5])),
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
+  ['on-danger', 'danger-hover', 4.5],
   // Control borders and focus rings: 3:1 (WCAG 1.4.11).
   ['border', 'surface', 3],
   ['border', 'surface-hover', 3],
@@ -77,8 +92,232 @@ for (const mode of ['light', 'dark']) {
   }
 }
 
+// 3. Comp token names: `--kawai-comp-<component>[-<part>]-<property>[-<state>]`.
+const PROPERTIES = [
+  'color',
+  'background',
+  'border-color',
+  'border-width',
+  'radius',
+  'padding',
+  'padding-x',
+  'padding-y',
+  'gap',
+  'size',
+  'min-size',
+  'width',
+  'font-size',
+  'font-weight',
+  'shadow',
+  'focus-ring-color',
+  'motion-duration',
+  'motion-easing',
+];
+const STATES = ['hover', 'checked', 'disabled', 'success', 'error'];
+const tokenName = new RegExp(
+  `^--kawai-comp-[a-z0-9]+(-[a-z0-9]+)*?-(${PROPERTIES.join('|')})(-(${STATES.join('|')}))?$`,
+);
+for (const name of listed) {
+  if (name.startsWith('--kawai-comp-') && !tokenName.test(name))
+    failures.push(
+      `${name}: a comp token ends in a property (${PROPERTIES.join(', ')}), then optionally a ` +
+        `state (${STATES.join(', ')})`,
+    );
+}
+
+// 4. The theme file: tokens only inside `@layer kawai`, and never a comp token.
+const withoutComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+const lineOf = (text, index) => text.slice(0, index).split('\n').length;
+const themeText = withoutComments(css);
+const layerStart = themeText.search(/@layer\s+kawai\s*\{/);
+let layerEnd = -1;
+if (layerStart === -1) failures.push('kawai-theme.css: no `@layer kawai { … }` block');
+else {
+  let depth = 0;
+  for (let i = themeText.indexOf('{', layerStart); i < themeText.length; i++) {
+    if (themeText[i] === '{') depth++;
+    else if (themeText[i] === '}' && --depth === 0) {
+      layerEnd = i;
+      break;
+    }
+  }
+}
+for (const match of themeText.matchAll(/(--kawai-[a-z0-9-]+)\s*:/g)) {
+  const where = `kawai-theme.css:${lineOf(themeText, match.index)}`;
+  if (match[1].startsWith('--kawai-comp-'))
+    failures.push(
+      `${where}: ${match[1]} is a comp token; comp tokens are never declared in the theme`,
+    );
+  else if (match.index < layerStart || match.index > layerEnd)
+    failures.push(
+      `${where}: ${match[1]} is declared outside \`@layer kawai\`, so it would beat app overrides`,
+    );
+}
+
+// 5. Stylesheet rules, for every component stylesheet and the theme's own style rules.
+/** Physical properties and their logical replacements. */
+const PHYSICAL = new Map([
+  ...['margin', 'padding', 'border'].flatMap((box) => [
+    [`${box}-left`, `${box}-inline-start`],
+    [`${box}-right`, `${box}-inline-end`],
+    [`${box}-top`, `${box}-block-start`],
+    [`${box}-bottom`, `${box}-block-end`],
+  ]),
+  ['left', 'inset-inline-start'],
+  ['right', 'inset-inline-end'],
+  ['top', 'inset-block-start'],
+  ['bottom', 'inset-block-end'],
+  ['width', 'inline-size'],
+  ['height', 'block-size'],
+  ['min-width', 'min-inline-size'],
+  ['max-width', 'max-inline-size'],
+  ['min-height', 'min-block-size'],
+  ['max-height', 'max-block-size'],
+  ['border-top-left-radius', 'border-start-start-radius'],
+  ['border-top-right-radius', 'border-start-end-radius'],
+  ['border-bottom-left-radius', 'border-end-start-radius'],
+  ['border-bottom-right-radius', 'border-end-end-radius'],
+]);
+/** Properties whose values come from tokens: spacing, radii, borders, type, depth, motion. */
+const TOKEN_VALUED =
+  /^(margin|padding|gap|row-gap|column-gap|inset|border-width|border-(start|end)-(start|end)-radius|border-radius|outline-width|outline-offset|font-size|font-weight|line-height|box-shadow|z-index|transition|animation)(-|$)/;
+/** Of those, the ones whose literal is a bare number (`700`, `1.5`, `10`). */
+const UNITLESS_VALUED = /^(font-weight|line-height|z-index)$/;
+/**
+ * A non-zero length or time (`1px`, `0.5rem`, `200ms`). Unitless numbers elsewhere are
+ * multipliers of a token (`calc(-1 * var(--…))`), and percentages are relative, so both pass.
+ */
+const LITERAL_LENGTH =
+  /(^|[^\w.#-])-?(\d*\.\d+|\d+)(px|r?em|ex|ch|vw|vh|vmin|vmax|ms|s|pt|cm|mm|in)\b/g;
+const isLiteralValue = (property, literal) =>
+  [...literal.matchAll(LITERAL_LENGTH)].some((m) => Number(m[2]) !== 0) ||
+  (UNITLESS_VALUED.test(property) && /(^|[^\w.#-])(\d*\.\d+|\d+)(?![\w%])/.test(literal));
+const NAMED_COLORS = /\b(white|black|red|green|blue|gray|grey|yellow|orange|purple|pink|silver)\b/i;
+/** Removes every `var(…)`, nested ones included. */
+const withoutVars = (value) => {
+  let out = value;
+  for (let previous = ''; previous !== out;) {
+    previous = out;
+    out = out.replace(/var\([^()]*\)/g, '');
+  }
+  return out;
+};
+/** Byte ranges of `@media (forced-colors: active) { … }` blocks, where system colors are fine. */
+const forcedColorRanges = (text) =>
+  [...text.matchAll(/@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{/g)].map((match) => {
+    let depth = 0;
+    for (let i = match.index + match[0].length - 1; i < text.length; i++) {
+      if (text[i] === '{') depth++;
+      else if (text[i] === '}' && --depth === 0) return [match.index, i];
+    }
+    return [match.index, text.length];
+  });
+const stylesheets = [
+  ...sources(join(LIB, 'src')).filter((path) => path.endsWith('.scss')),
+  THEME_CSS,
+];
+for (const file of stylesheets) {
+  const raw = readFileSync(file, 'utf8');
+  const text = withoutComments(raw);
+  const name = relative(LIB, file);
+  const at = (index) => `${name}:${lineOf(text, index)}`;
+  const forced = forcedColorRanges(text);
+  const inForcedColors = (index) => forced.some(([start, end]) => index > start && index < end);
+
+  for (const match of text.matchAll(/var\(\s*(--kawai-comp-[a-z0-9-]+)\s*\)/g))
+    failures.push(`${at(match.index)}: ${match[1]} has no fallback; give it a sys token`);
+
+  for (const match of text.matchAll(/:focus(?![-\w])/g))
+    failures.push(`${at(match.index)}: \`:focus\`; use \`:focus-visible\` (or \`:focus-within\`)`);
+
+  let moves = false;
+  // Declarations: `property: value;` after `{`, `;` or a line start. Custom properties and SCSS
+  // variables are values, not styling, so they're skipped (the theme's tokens hold literals).
+  // Values may hold SCSS interpolation (`#{$duration}`).
+  for (const match of text.matchAll(
+    /(?:^|[{;])\s*([a-z][a-z-]*)\s*:\s*((?:#\{[^}]*\}|[^;{}])*?)\s*(?=[;}])/gm,
+  )) {
+    const [, property, value] = match;
+    const index = match.index + match[0].indexOf(property);
+    if (/^(transition|animation)/.test(property) && value !== 'none') moves = true;
+
+    const logical = PHYSICAL.get(property);
+    if (logical) failures.push(`${at(index)}: \`${property}\`; use \`${logical}\``);
+    if (property === 'text-align' && /^(left|right)$/.test(value))
+      failures.push(`${at(index)}: \`text-align: ${value}\`; use \`start\` or \`end\``);
+    if (property === 'float' && /^(left|right)$/.test(value))
+      failures.push(`${at(index)}: \`float: ${value}\`; use \`inline-start\` or \`inline-end\``);
+
+    const literal = withoutVars(value);
+    if (
+      !inForcedColors(index) &&
+      (/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i.test(literal) ||
+        NAMED_COLORS.test(literal))
+    )
+      failures.push(`${at(index)}: a literal color in \`${property}: ${value}\`; use a sys token`);
+    if (TOKEN_VALUED.test(property) && isLiteralValue(property, literal))
+      failures.push(`${at(index)}: a literal value in \`${property}: ${value}\`; use a token`);
+  }
+  if (moves && !/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(text))
+    failures.push(
+      `${name}: has a transition or animation but no \`prefers-reduced-motion: reduce\` rule`,
+    );
+}
+
+// 6. Registration of every component and directive folder.
+const UI = join(LIB, 'src/lib/ui');
+const PLAYGROUND = join(ROOT, 'projects/playground/src/app');
+const read = (path) => (existsSync(path) ? readFileSync(path, 'utf8') : null);
+const defaultsConfig = read(join(LIB, 'src/lib/defaults/kawai-defaults.ts')) ?? '';
+const routes = read(join(PLAYGROUND, 'app.routes.ts')) ?? '';
+const navLinks = read(join(PLAYGROUND, 'app.ts')) ?? '';
+const camelCase = (kebab) => kebab.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+let folders = 0;
+for (const kind of ['components', 'directives']) {
+  const barrelPath = join(UI, kind, 'index.ts');
+  const barrel = read(barrelPath) ?? '';
+  const names = readdirSync(join(UI, kind), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  for (const line of barrel.split('\n').filter((l) => l.trim())) {
+    const target = line.match(/^export \* from '\.\/([a-z0-9-]+)';$/)?.[1];
+    if (!target || !names.includes(target))
+      failures.push(`${kind}/index.ts: \`${line.trim()}\`; it only re-exports folders`);
+  }
+  for (const name of names) {
+    folders++;
+    const dir = join(UI, kind, name);
+    const type = kind === 'components' ? 'component' : 'directive';
+    const where = `${kind}/${name}`;
+    if (!existsSync(join(dir, 'index.ts'))) failures.push(`${where}: no index.ts barrel`);
+    if (!barrel.includes(`export * from './${name}';`))
+      failures.push(`${where}: missing from ${kind}/index.ts`);
+    if (
+      existsSync(join(dir, `${name}.model.ts`)) &&
+      !defaultsConfig.includes(`${camelCase(name)}?:`)
+    )
+      failures.push(
+        `${where}: has a model but no \`${camelCase(name)}\` key in KawaiDefaultsConfig`,
+      );
+    const spec = read(join(dir, `${name}.${type}.spec.ts`));
+    if (spec === null) failures.push(`${where}: no ${name}.${type}.spec.ts`);
+    else if (!spec.includes('expectNoAxeViolations('))
+      failures.push(`${where}: its spec never calls expectNoAxeViolations()`);
+    if (!existsSync(join(LIB, 'stories', kind, `${name}.stories.ts`)))
+      failures.push(`${where}: no stories/${kind}/${name}.stories.ts`);
+    if (!existsSync(join(PLAYGROUND, 'pages', `${name}-page.ts`)))
+      failures.push(`${where}: no playground page (pages/${name}-page.ts)`);
+    if (!routes.includes(`path: '${name}'`)) failures.push(`${where}: no playground route`);
+    if (!navLinks.includes(`path: '${name}'`)) failures.push(`${where}: no playground nav link`);
+  }
+}
+
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'));
   process.exit(1);
 }
-console.log(`✓ ${listed.size} tokens in sync; light and dark palettes pass WCAG AA.`);
+console.log(
+  `✓ ${listed.size} tokens in sync and named by the rules; light and dark palettes pass WCAG AA; ` +
+    `${stylesheets.length} stylesheets follow the styling rules; ${folders} folders registered.`,
+);
