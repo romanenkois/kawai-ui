@@ -35,7 +35,8 @@ import {
 /**
  * No arg may share a name with a member of the component (such as its `content` view child):
  * Storybook copies story props onto the component instance. So the projected text is
- * `buttonText`, not `content`.
+ * `buttonText`, not `content`, and the line count of `overflow` is `overflowLineCount`, not
+ * `overflowLines`.
  */
 interface Args extends LabelArgs {
   buttonText: string;
@@ -43,9 +44,9 @@ interface Args extends LabelArgs {
   tone: ButtonTone;
   size: string;
   width: ButtonWidth;
-  /** `overflow`, with `lines` standing for `{ lines: overflowLines }`. */
+  /** `overflow`, with `lines` standing for `{ lines: overflowLineCount }`. */
   overflow: 'wrap' | 'truncate' | 'lines';
-  overflowLines: number;
+  overflowLineCount: number;
   disabled: boolean;
   status: ButtonStatus;
   type: ButtonType;
@@ -59,7 +60,7 @@ interface Args extends LabelArgs {
 
 /** Rebuilds `overflow` from the flattened controls. */
 function overflowValue(args: Args): ButtonOverflow {
-  return args.overflow === 'lines' ? { lines: args.overflowLines } : args.overflow;
+  return args.overflow === 'lines' ? { lines: args.overflowLineCount } : args.overflow;
 }
 
 /** Rebuilds `statusLabels` from the flattened controls; empty ones keep their default. */
@@ -89,7 +90,7 @@ const meta: Meta<Args> = {
     size: 'md',
     width: 'content',
     overflow: 'wrap',
-    overflowLines: 2,
+    overflowLineCount: 2,
     disabled: false,
     status: 'default',
     type: 'button',
@@ -128,11 +129,11 @@ const meta: Meta<Args> = {
     },
     overflow: {
       description:
-        '`overflow`: content wider than the button wraps (`wrap`), stays on one line (`truncate`), or takes at most `overflowLines` lines (`{ lines }`). Cut off, its full text opens in a tooltip.',
+        '`overflow`: content wider than the button wraps (`wrap`), stays on one line (`truncate`), or takes at most `overflowLineCount` lines (`{ lines }`). Cut off, its full text opens in a tooltip.',
       control: 'inline-radio',
       options: ['wrap', 'truncate', 'lines'],
     },
-    overflowLines: {
+    overflowLineCount: {
       description: '`overflow.lines`, when `overflow` is `lines`.',
       control: { type: 'number', min: 1, step: 1 },
     },

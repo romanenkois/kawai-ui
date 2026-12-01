@@ -41,6 +41,9 @@ jsdom has no layout, so `npm test` can't judge color contrast or sizes; `npm run
 CI (`.github/workflows/ci.yml`) runs all of these except `test:pack` (it runs `test:pack:floor`) on every push to `master`
 and every pull request. It deploys nothing: Storybook goes to
 <https://romanenkois.github.io/kawai-ui/> with each release, so the site documents what is on npm.
+To redeploy it between releases (a story or docs fix), run Actions → Deploy Storybook → Run
+workflow (`.github/workflows/storybook.yml`): it builds and checks Storybook from `master` and
+deploys it. Only do so while `master`'s library matches the latest version on npm.
 
 ## Releasing
 
