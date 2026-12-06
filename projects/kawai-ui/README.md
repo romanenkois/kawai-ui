@@ -108,7 +108,7 @@ protected save(next: boolean): void {
 The sliders are form controls like the number stepper, without `required` (a slider always has a
 value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow
 work. The slider's bounds are `min` and `max`, which Signal Forms can fill; the range slider's are
-`floor` and `ceiling`, which you always bind. `handle` picks the handle's shape, or draw your own:
+`floor` and `ceiling`, which forms never set. `handle` picks the handle's shape, or draw your own:
 
 ```html
 <kawai-slider label="Volume" handle="pin" [(value)]="volume" (valueCommit)="save($event)" />

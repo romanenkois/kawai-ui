@@ -10,6 +10,26 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Range slider**: `kawai-range-slider`, a slider with two handles that picks a range,
+  `{ start, end }` (`SliderRange`). Works like the new slider (below), with the same options,
+  keys, handle shapes and form support, except:
+  - Its bounds are `floor` and `ceiling` (default 0 and 100), not `min` and `max`: Angular wants
+    those typed like the value, so Signal Forms never sets them. Bind them yourself, next to
+    `[formField]` too.
+  - `collision`: a handle that reaches the other stops there (`block`, default) or moves it along
+    (`push`). `minGap` (default 0) keeps them apart either way. With both on one value, the
+    direction you drag picks the handle.
+  - Pressing the track moves the nearer handle. The text display reads "3 – 6", and
+    `display="field"` shows two fields.
+  - Screen readers hear a group named by the label, with the handles named by `startLabel` and
+    `endLabel` (default `Minimum {label}` and `Maximum {label}`), which an app translates once
+    through `provideKawaiDefaults({ rangeSlider: { … } })`.
+  - One `<ng-template kawaiRangeSliderHandle>` draws both handles; `handle` in its context
+    (`start` or `end`) tells them apart.
+  - Styled by its own `--kawai-comp-range-slider-*` tokens. Exported types: `SliderRange`,
+    `RangeSliderCollision`, `RangeSliderHandleContext`, `RangeSliderDefaults` and
+    `RangeSliderDefaultsConfig`, with `KAWAI_RANGE_SLIDER_DEFAULTS` and
+    `KAWAI_RANGE_SLIDER_TICK_DEFAULTS`.
 - **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
   the control and at least `--kawai-sys-size-target-min` (24px) tall. Up and Down move between the
   options, Left and Right too with radio semantics, and a label at the start sits level with the
@@ -22,6 +42,43 @@ changes are marked **Breaking**, each with what to change in your app.
   the option. Default `center` in a row and `start` in a column. Also through
   `provideKawaiDefaults({ segmentedControl: { optionAlign } })`. Its type is exported as
   `SegmentedControlOptionAlign`.
+- **Slider**: `kawai-slider`, a labelled slider that picks a number between `min` and `max`
+  (default 0 and 100) in steps of `step` (default 1, decimals allowed). Drag the handle, press the
+  track, or use the keys: arrows by `step`, Page Up, Page Down and Shift+arrow by `largeStep`
+  (default a tenth of the range), Home and End. The handle is a native range input, so touch
+  screen readers can adjust it.
+  - `value` changes live while dragging; `valueCommit` fires once a change is finished (the
+    pointer let go, a key, the typed field), for work too slow to redo on every move.
+  - A form control like the number stepper: bind `[(value)]`, or use it with Signal Forms
+    (`[formField]`, which also sets `min`, `max` and `readonly` from the schema), reactive forms
+    or `ngModel`. It takes `disabled`, `readonly`, `invalid` and `touched`, emits `touch`, and
+    `focus()` focuses the handle. There is no `required`: a slider always has a value.
+    `aria-describedby` is an input that reaches the handle and the field.
+  - `display`: the value as `text` (default) or a `field` to type an exact number into, which
+    applies on blur or Enter; beside, above or below the track (`position`, `align`), or `null`
+    for none.
+  - `format` writes every value shown or heard (`(value) => value + ' MB'`), except in the typed
+    field. Default: the number with as many decimals as `step`.
+  - `tooltip` shows the value at the handle while it is dragged or has keyboard focus; `ticks`
+    marks every step or chosen values, with `labels` if wanted; `endLabels` writes `min` and `max`
+    `below` or `beside` the track's ends. All off by default.
+  - `handle`: `circle` (default), `square`, `bar` or `diamond` on the line, `triangle` or `pin`
+    pointing down at it from above, and `triangle-opposite` or `pin-opposite` pointing up from
+    below (from the sides on a vertical slider). `<ng-template kawaiSliderHandle let-text="text">`
+    draws your own instead.
+  - `orientation="vertical"` makes it a column with `min` at the bottom, its track as long as
+    `--kawai-comp-slider-track-length` (default 12rem).
+  - `disabled` and `readonly` keep it focusable and block every change. Disabled looks muted, also
+    inside a `<fieldset disabled>`; `readonlyStyle` draws read-only `outlined` (default), `normal`
+    or as the `track` alone, without a handle.
+  - The label, `display`, `format`, `tooltip`, `ticks`, `endLabels`, `handle`, `readonlyStyle` and
+    `orientation` also through `provideKawaiDefaults({ slider: { … } })`.
+  - Styled by the `--kawai-comp-slider-*` tokens, e.g. `-track-size` (the line's thickness) and
+    `-handle-size`. Exported types: `SliderDisplayOptions` (with `SliderDisplayKind`,
+    `SliderDisplayPosition` and `SliderDisplayAlign`), `SliderTickOptions`, `SliderEndLabels`,
+    `SliderFormat`, `SliderHandleShape`, `SliderHandleContext`, `SliderReadonlyStyle`,
+    `SliderOrientation`, `SliderDefaults` and `SliderDefaultsConfig`, with `KAWAI_SLIDER_DEFAULTS`
+    and `KAWAI_SLIDER_TICK_DEFAULTS`.
 - **Spinner**: a choice of looks, set per spinner or for the whole app with
   `provideKawaiDefaults({ spinner: { variant, ghost } })`, which the spinner in a loading
   `kawai-button` follows too.
