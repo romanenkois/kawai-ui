@@ -134,12 +134,47 @@ changes are marked **Breaking**, each with what to change in your app.
   - Styled by the `--kawai-comp-switch-*` tokens for the track, thumb, icons, state text, label,
     gaps, focus ring and motion, with `-checked`, `-readonly` and `-disabled` versions where a
     state changes the color.
-- **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#dde3e9`,
-  dark `#353b44`), for the hover of a filled switch track. A palette of your own that sets
+- **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#e6e6e6`,
+  dark `#242a38`), for the hover of a filled switch track. A palette of your own that sets
   `surface-hover` should set it too.
 
 ### Changed
 
+- **Breaking** **Theme**: the default palettes are red and near-black instead of blue. Light:
+  primary `#e41138` on white, with near-black text. Dark: primary `#f4627d` on a `#0c0e14` surface.
+  `secondary` is now the same gray as `text-muted`; success and danger keep their colors. To keep
+  the 0.2.0 colors, set them in your global styles:
+
+  ```css
+  :root {
+    --kawai-ref-light-surface-hover: #eef1f4;
+    --kawai-ref-light-surface-active: #dde3e9;
+    --kawai-ref-light-text: #1f2328;
+    --kawai-ref-light-text-muted: #57606a;
+    --kawai-ref-light-primary: #0a58b8;
+    --kawai-ref-light-primary-hover: #08458f;
+    --kawai-ref-light-secondary: #3e5068;
+    --kawai-ref-light-border: #808a95;
+
+    --kawai-ref-dark-surface: #1b1e23;
+    --kawai-ref-dark-surface-hover: #2a2f37;
+    --kawai-ref-dark-surface-active: #353b44;
+    --kawai-ref-dark-surface-raised: #2c3139;
+    --kawai-ref-dark-text: #e6e9ed;
+    --kawai-ref-dark-text-muted: #a3abb5;
+    --kawai-ref-dark-primary: #79b8ff;
+    --kawai-ref-dark-primary-hover: #a8d1ff;
+    --kawai-ref-dark-on-primary: #1b1e23;
+    --kawai-ref-dark-secondary: #b9c4d4;
+    --kawai-ref-dark-border: #6f7885;
+    --kawai-ref-dark-on-success: #1b1e23;
+    --kawai-ref-dark-on-danger: #1b1e23;
+  }
+  ```
+
+- **Breaking** **Theme**: `--kawai-sys-color-primary` text no longer reaches 4.5:1 on
+  `--kawai-sys-color-surface-hover` in the default light palette. Where your own CSS puts primary
+  text on it, use `--kawai-sys-color-primary-hover`, as the components do.
 - **Segmented control**: with radio semantics, the group tells assistive technology which way its
   options run (`aria-orientation`): `horizontal` in a row, `vertical` in a column.
 - **Spinner**: the `kawai-spinner` element is now `inline-grid` (it was `inline-block`), so the
