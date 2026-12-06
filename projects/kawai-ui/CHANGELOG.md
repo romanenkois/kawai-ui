@@ -10,6 +10,9 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Label**: two more values of `position`, per control or for the whole app. `hidden` leaves a
+  control's label to screen readers, with no space kept for it and no tooltip. `border` puts it in
+  the top border of the new text field (below); every other control treats it as `top`.
 - **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
   the control and at least `--kawai-sys-size-target-min` (24px) tall. Up and Down move between the
   options, Left and Right too with radio semantics, and a label at the start sits level with the
@@ -75,17 +78,65 @@ changes are marked **Breaking**, each with what to change in your app.
   - Styled by the `--kawai-comp-switch-*` tokens for the track, thumb, icons, state text, label,
     gaps, focus ring and motion, with `-checked`, `-readonly` and `-disabled` versions where a
     state changes the color.
+- **Text field**: `kawai-text-field`, a labelled box for typed text: names, searches, passwords,
+  notes. It renders the native `<input>` or `<textarea>` itself, with the label, hint, error and
+  character counter linked to it.
+  - A form control like the number stepper: bind `[(value)]`, or use it with Signal Forms
+    (`[formField]`, which also sets `maxLength`, `readonly` and `name`), reactive forms or
+    `ngModel`. It takes `disabled`, `readonly`, `required`, `invalid`, `touched` and `errors`, emits
+    `touch`, and `focus()` focuses it. Enter submits a surrounding form.
+  - `hint` and `error` sit in the bottom border on one line, where the error takes the hint's
+    place, or `below` the box (`hintPosition`, `errorPosition`). The error shows once the field is
+    touched: your `error` text, else the first `message` among the Signal Forms errors. Reactive
+    forms and `ngModel` have no messages, so bind `error` there. A new error is announced while
+    focus is in the field.
+  - `overflow`: text wider than the box scrolls sideways (`scroll`, default), faded at a side where
+    it goes on (`--kawai-comp-text-field-fade-size: 0px` turns that off), or wraps while the field
+    gets taller (`grow`, with `minLines` and `maxLines`). Enter still submits a growing field, and
+    pasted line breaks become spaces.
+  - `lineBreaks` makes it a text area, where Enter starts a new line. Set it per field;
+    `provideKawaiDefaults()` has no key for it.
+  - `type`: `text` (default), `password`, `email`, `url`, `tel` or `search`. Only `text` can grow or
+    take line breaks. A password has a show/hide button (`passwordButton`) and is hidden again when
+    the form is submitted or reset. Set `autocomplete` on it (`current-password` or `new-password`).
+  - `maxLength` adds a character counter, from the start or later (`[counter]="120"`,
+    `counter="75%"`, `null` for never). Longer text is allowed and makes the field look invalid;
+    `atMaxLength="stop"` stops typing there instead. Blocking the form takes the form's own rule.
+  - `clearButton` adds a button that empties the field. `<ng-template kawaiTextFieldPrefix>` and
+    `<ng-template kawaiTextFieldSuffix>` put your own icons, text or buttons inside the box.
+  - `placeholder`, `autocomplete`, `inputmode`, `enterkeyhint`, `autocapitalize`, `spellcheck`,
+    `name` and `aria-describedby` are inputs that reach the native element.
+  - `disabled` and `readonly` keep it focusable and block every change. Disabled looks muted, also
+    inside a `<fieldset disabled>`; read-only is filled.
+  - The label options, `hintPosition`, `errorPosition`, `overflow`, `atMaxLength`, `counter`,
+    `clearButton` and `passwordButton` also through `provideKawaiDefaults({ textField: { … } })`,
+    and so are `clearLabel`, `passwordLabels` and `counterLabels`, the texts to translate.
+  - Styled by the `--kawai-comp-text-field-*` tokens. Exported types: `TextFieldType`,
+    `TextFieldOverflowOptions` (with `TextFieldOverflowMode`), `TextFieldMessagePosition`,
+    `TextFieldAtMaxLength`, `TextFieldCounter`, `TextFieldCounterLabels`, `TextFieldPasswordLabels`,
+    `TextFieldError`, `TextFieldTemplateContext`, `TextFieldDefaults` and `TextFieldDefaultsConfig`,
+    with `KAWAI_TEXT_FIELD_DEFAULTS`.
 - **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#dde3e9`,
   dark `#353b44`), for the hover of a filled switch track. A palette of your own that sets
   `surface-hover` should set it too.
 
 ### Changed
 
+- **Number stepper**, **Segmented control**: their elements are now `position: relative`, which a
+  hidden label needs. If your global CSS gives one another `position`, put that on an element around
+  it instead.
 - **Segmented control**: with radio semantics, the group tells assistive technology which way its
   options run (`aria-orientation`): `horizontal` in a row, `vertical` in a column.
 - **Spinner**: the `kawai-spinner` element is now `inline-grid` (it was `inline-block`), so the
   ghost and your own component sit in the spinner's box. If your CSS sets its `display`, use
   `grid` or `inline-grid`, or the ghost ends up below the shape.
+
+### Fixed
+
+- **Tooltip**: typing in a text box no longer closes an open tooltip when the box scrolls its own
+  text.
+- **Tooltip**: near the side of the window, a tooltip wider than its text could cover the text or
+  its control. It now slides into the window and opens on the side that has room.
 
 ## [0.2.0] - 2026-12-01
 
