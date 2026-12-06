@@ -713,3 +713,141 @@ describe('SegmentedControlComponent radio semantics', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
+
+/** Vertical controls in both semantics, and option text alignment from a local level. */
+@Component({
+  imports: [SegmentedControlComponent],
+  template: `
+    <kawai-segmented-control
+      id="column"
+      label="Map mode"
+      orientation="vertical"
+      semantics="toggle"
+      [options]="options"
+      [(value)]="value"
+    />
+    <kawai-segmented-control
+      id="radio-column"
+      [label]="{ text: 'Radio column', position: 'start' }"
+      orientation="vertical"
+      [options]="options"
+      [(value)]="radioValue"
+    />
+    <kawai-segmented-control id="row" label="Row" [options]="options" value="terrain" />
+    <kawai-segmented-control
+      id="own-align"
+      label="Own"
+      orientation="vertical"
+      optionAlign="center"
+      [options]="options"
+      value="terrain"
+    />
+  `,
+})
+class VerticalComponent {
+  readonly options: SegmentedOption<string>[] = [
+    { value: 'terrain', label: 'Terrain' },
+    { value: 'latitude', label: 'Latitude' },
+    { value: 'biome', label: 'Biome' },
+  ];
+  readonly value = signal<string | null>('terrain');
+  readonly radioValue = signal<string | null>('terrain');
+}
+
+describe('SegmentedControlComponent vertical', () => {
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+  let fixture: ComponentFixture<VerticalComponent>;
+  function find(selector: string): HTMLElement {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`${selector} not rendered`);
+    return element;
+  }
+  function options(id: string): HTMLButtonElement[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(`#${id} button`),
+    );
+  }
+  function option(id: string, index: number): HTMLButtonElement {
+    const element = options(id).at(index);
+    if (!element) throw new Error(`#${id} button ${index} not rendered`);
+    return element;
+  }
+  function aligns(id: string): string[] {
+    return options(id).map((button) => button.querySelector('span')?.style.textAlign ?? '');
+  }
+  function press(target: HTMLButtonElement, key: string): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  beforeEach(async () => {
+    appDefaults.set({});
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    fixture = TestBed.createComponent(VerticalComponent);
+    await fixture.whenStable();
+  });
+
+  it('lays the options out in a column and says so on a radio group only', () => {
+    expect(find('#column').classList).toContain('vertical');
+    expect(find('#row').classList).not.toContain('vertical');
+    expect(find('#radio-column .options').getAttribute('aria-orientation')).toBe('vertical');
+    expect(find('#row .options').getAttribute('aria-orientation')).toBe('horizontal');
+    // A group of toggle buttons has no orientation to say.
+    expect(find('#column .options').hasAttribute('aria-orientation')).toBe(false);
+    expect(find('#radio-column').classList).toContain('label-start');
+  });
+
+  it('tells the CSS how many rows a column spans beside a start label, none in a row', () => {
+    const count = '--_kawai-segmented-control-option-count';
+    expect(find('#radio-column').style.getPropertyValue(count)).toBe('3');
+    expect(find('#column').style.getPropertyValue(count)).toBe('3');
+    expect(find('#row').style.getPropertyValue(count)).toBe('');
+  });
+
+  it('moves with Up and Down as toggle buttons, and leaves Left and Right to the browser', async () => {
+    const [terrain, latitude, biome] = [0, 1, 2].map((index) => option('column', index));
+    terrain.focus();
+    press(terrain, 'ArrowDown');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(latitude);
+    expect(fixture.componentInstance.value()).toBe('latitude');
+    const right = press(latitude, 'ArrowRight');
+    const left = press(latitude, 'ArrowLeft');
+    expect(document.activeElement).toBe(latitude);
+    expect(right.defaultPrevented || left.defaultPrevented).toBe(false);
+    press(latitude, 'End');
+    press(biome, 'ArrowUp');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(latitude);
+    expect(fixture.componentInstance.value()).toBe('latitude');
+  });
+
+  it('moves with all four arrows as a radio group', async () => {
+    const [terrain, latitude] = [0, 1].map((index) => option('radio-column', index));
+    terrain.focus();
+    press(terrain, 'ArrowRight');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(latitude);
+    press(latitude, 'ArrowUp');
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(terrain);
+    expect(fixture.componentInstance.radioValue()).toBe('terrain');
+  });
+
+  it('aligns option text centred in a row and at the start in a column, unless set', async () => {
+    expect(aligns('row')).toEqual(['center', 'center', 'center']);
+    expect(aligns('column')).toEqual(['start', 'start', 'start']);
+    expect(aligns('own-align')).toEqual(['center', 'center', 'center']); // instance
+
+    appDefaults.set({ segmentedControl: { optionAlign: 'end' } });
+    await fixture.whenStable();
+    expect(aligns('row')).toEqual(['end', 'end', 'end']); // a level beats both defaults
+    expect(aligns('column')).toEqual(['end', 'end', 'end']);
+    expect(aligns('own-align')).toEqual(['center', 'center', 'center']); // instance still wins
+  });
+
+  it('has no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});

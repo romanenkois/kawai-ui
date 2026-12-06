@@ -10,6 +10,18 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
+  the control and at least `--kawai-sys-size-target-min` (24px) tall. Up and Down move between the
+  options, Left and Right too with radio semantics, and a label at the start sits level with the
+  first option, however tall the options are. Set it per control; `provideKawaiDefaults()` has no
+  key for it. Its type is exported as `SegmentedControlOrientation`.
+- **Segmented control**: `--kawai-comp-segmented-control-option-min-size` sets the options'
+  minimum height, in a row and in a column (e.g. `2.75rem` for larger touch targets). Left unset,
+  a row is as tall as before and a column's options are 24px.
+- **Segmented control**: `optionAlign` (`start`, `center`, `end`) places each option's text within
+  the option. Default `center` in a row and `start` in a column. Also through
+  `provideKawaiDefaults({ segmentedControl: { optionAlign } })`. Its type is exported as
+  `SegmentedControlOptionAlign`.
 - **Spinner**: a choice of looks, set per spinner or for the whole app with
   `provideKawaiDefaults({ spinner: { variant, ghost } })`, which the spinner in a loading
   `kawai-button` follows too.
@@ -33,6 +45,8 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Changed
 
+- **Segmented control**: with radio semantics, the group tells assistive technology which way its
+  options run (`aria-orientation`): `horizontal` in a row, `vertical` in a column.
 - **Spinner**: the `kawai-spinner` element is now `inline-grid` (it was `inline-block`), so the
   ghost and your own component sit in the spinner's box. If your CSS sets its `display`, use
   `grid` or `inline-grid`, or the ghost ends up below the shape.
