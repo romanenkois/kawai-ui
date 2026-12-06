@@ -14,7 +14,10 @@ export type SpinnerBuiltInVariant = 'arc' | 'breathing' | 'comet';
  *
  * An app component fills the spinner's box (`--kawai-comp-spinner-size`, `1em` by default) and
  * is hidden from screen readers: `kawai-spinner` keeps its `aria-label` and `progressbar` role.
- * The component handles `prefers-reduced-motion` itself, and gets no inputs.
+ * The component handles `prefers-reduced-motion` itself, gets no inputs, and must contain nothing
+ * focusable (it sits inside `aria-hidden`). A `kawai-spinner` inside it never draws an app
+ * component from `provideKawaiDefaults()`: it takes the nearest built-in style set above, else
+ * `arc`.
  */
 export type SpinnerVariant = SpinnerBuiltInVariant | Type<unknown>;
 

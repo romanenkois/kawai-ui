@@ -1,6 +1,6 @@
 @if (custom(); as component) {
   <span class="custom" aria-hidden="true">
-    <ng-container *ngComponentOutlet="component" />
+    <ng-container *ngComponentOutlet="component; injector: appComponentInjector" />
   </span>
 } @else {
   @if (trackValue()) {

@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
-import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular';
+import { applicationConfig, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 
 import {
+  ButtonComponent,
   SpinnerComponent,
   type SpinnerBuiltInVariant,
   provideKawaiDefaults,
@@ -193,13 +194,17 @@ export const AppDefaults: Story = {
     applicationConfig({
       providers: [provideKawaiDefaults({ spinner: { variant: 'comet', track: true } })],
     }),
+    moduleMetadata({ imports: [ButtonComponent] }),
   ],
   render: () => ({
     template: `
-      <kawai-spinner
-        aria-label="Loading results"
-        style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
-      />
+      <div style="display: flex; align-items: center; gap: 1.5rem">
+        <kawai-spinner
+          aria-label="Loading results"
+          style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+        />
+        <kawai-button status="loading">Save</kawai-button>
+      </div>
     `,
   }),
 };

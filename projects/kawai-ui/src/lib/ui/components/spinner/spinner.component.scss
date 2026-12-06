@@ -75,6 +75,16 @@ circle {
   stroke-dashoffset: -5;
 }
 
+/*
+ * Forced colors may paint the faint track in the arc's own system color: a still, full ring that
+ * no longer says "busy". The arc alone carries the meaning there.
+ */
+@media (forced-colors: active) {
+  .track {
+    display: none;
+  }
+}
+
 /* Slower, not stopped: a still arc would no longer say "busy". */
 @media (prefers-reduced-motion: reduce) {
   .arc {
@@ -93,8 +103,9 @@ circle {
 }
 
 /*
- * The dash grows from a dot to 70% of the ring, then its start runs past the end of the path
- * (offset -99), so only a dot is left again, one step ahead of where it began.
+ * First half: the head runs ahead (1 → 85) while the tail moves a little (0 → 15). Second half: the
+ * tail catches up (15 → 99) while the head eases into the end of the path (85 → 100), so neither
+ * end ever stops short. A dot is left at 99–100, right before where the next breath starts.
  */
 @keyframes kawai-spinner-breathe {
   0% {
@@ -108,7 +119,7 @@ circle {
   }
 
   100% {
-    stroke-dasharray: 70 100;
+    stroke-dasharray: 1 100;
     stroke-dashoffset: -99;
   }
 }

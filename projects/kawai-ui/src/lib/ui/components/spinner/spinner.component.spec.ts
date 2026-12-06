@@ -13,6 +13,28 @@ import { SpinnerVariant } from './spinner.model';
 })
 class LogoSpinnerComponent {}
 
+/** An app's own spinner that wraps the library one: it must not draw itself forever. */
+@Component({
+  selector: 'kawai-test-wrapping-spinner',
+  imports: [SpinnerComponent],
+  template: `
+    <kawai-spinner class="inner" />
+    <kawai-spinner class="inner-own" variant="breathing" />
+  `,
+})
+class WrappingSpinnerComponent {}
+
+/** App level `breathing`, then two local levels: `comet`, and nearer the wrapping component. */
+@Component({
+  imports: [SpinnerComponent],
+  providers: [
+    provideKawaiDefaults({ spinner: { variant: 'comet' } }),
+    provideKawaiDefaults({ spinner: { variant: WrappingSpinnerComponent } }),
+  ],
+  template: `<kawai-spinner id="wrapping" />`,
+})
+class WrappingHostComponent {}
+
 @Component({
   imports: [SpinnerComponent],
   providers: [provideKawaiDefaults({ spinner: { track: true } })],
@@ -94,6 +116,27 @@ describe('SpinnerComponent', () => {
     await fixture.whenStable();
     expect(spinner('plain').querySelector('kawai-test-logo-spinner')).not.toBeNull();
     expect(spinner('plain').querySelector('svg')).toBeNull(); // the local track is ignored
+  });
+
+  it('inside an app component, takes the nearest built-in style instead of the app component', async () => {
+    const wrapping = TestBed.createComponent(WrappingHostComponent);
+    await wrapping.whenStable();
+    const outer = (wrapping.nativeElement as HTMLElement).querySelector('#wrapping');
+    const inner = outer?.querySelector<HTMLElement>('kawai-test-wrapping-spinner .inner');
+    expect(inner?.classList).toContain('comet'); // the local `comet`, not the nearer component
+    expect(inner?.querySelector('kawai-test-wrapping-spinner')).toBeNull();
+    expect(outer?.querySelector('.inner-own')?.classList).toContain('breathing'); // instance wins
+  });
+
+  it('inside an app component, falls back to arc when no built-in style is set above', async () => {
+    appDefaults.set({ spinner: { variant: WrappingSpinnerComponent } });
+    await fixture.whenStable();
+    const inner = spinner('plain').querySelector<HTMLElement>('kawai-test-wrapping-spinner .inner');
+    if (!inner) throw new Error('the inner spinner not rendered');
+    expect(inner.classList).not.toContain('comet');
+    expect(inner.classList).not.toContain('breathing');
+    expect(inner.querySelector('svg.arc')).not.toBeNull();
+    expect(inner.querySelector('svg.track')).not.toBeNull(); // track still follows the chain
   });
 
   it('has no axe violations', async () => {

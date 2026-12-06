@@ -411,6 +411,16 @@ describe('ButtonComponent', () => {
       expect(host('own').classList).toContain('kawai-button-loading');
     });
 
+    it('draws the loading spinner from the spinner defaults', async () => {
+      appDefaults.set({ spinner: { variant: 'comet', track: true } });
+      await set(() => {
+        fixture.componentInstance.status.set('loading');
+      });
+      const spinner = overlay('sized')?.querySelector('kawai-spinner');
+      expect(spinner?.classList).toContain('comet');
+      expect(spinner?.querySelector('svg.track')).not.toBeNull();
+    });
+
     it('shows a built-in mark for success and error, or the error template', async () => {
       await set(() => {
         fixture.componentInstance.status.set('success');

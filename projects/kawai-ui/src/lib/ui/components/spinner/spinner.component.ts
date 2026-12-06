@@ -1,4 +1,4 @@
-import { Component, Type, computed, input } from '@angular/core';
+import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
@@ -8,9 +8,17 @@ import { KAWAI_SPINNER_DEFAULTS } from './spinner.constant';
 import { SpinnerBuiltInVariant, SpinnerDefaultsConfig, SpinnerVariant } from './spinner.model';
 
 /**
+ * Set in the injector of an app component a spinner draws, so a `kawai-spinner` inside that
+ * component (or inside a loading `kawai-button` there) skips app components from the defaults
+ * levels. Without it, an app component set as the default that contains `<kawai-spinner />` would
+ * draw itself again and again, forever.
+ */
+const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
+
+/**
  * An indeterminate loading indicator, sized from the surrounding font (`1em`) and drawn in
- * `currentColor`, so it fits next to or inside text without configuration. Size, color, speed
- * and the track's color come from the `--kawai-comp-spinner-*` tokens. Under reduced motion it
+ * `currentColor`, so it fits next to or inside text without configuration. Size, color, speed,
+ * the breathing arc's easing and the track's color come from the `--kawai-comp-spinner-*` tokens. Under reduced motion it
  * turns slower instead of stopping, so it still reads as "busy"; a breathing arc then stops
  * growing and shrinking.
  *
@@ -55,6 +63,13 @@ export class SpinnerComponent {
   });
 
   private readonly defaultLevels = injectKawaiDefaults();
+  /** Whether this spinner sits inside an app component another spinner draws. */
+  private readonly insideAppSpinner = inject(INSIDE_APP_SPINNER, { optional: true }) ?? false;
+  /** The injector an app component is created with: this spinner's, plus the marker above. */
+  protected readonly appComponentInjector = Injector.create({
+    parent: inject(Injector),
+    providers: [{ provide: INSIDE_APP_SPINNER, useValue: true }],
+  });
   /** `provideKawaiDefaults()` levels above this spinner, app level first. */
   private readonly defaults = computed<readonly (SpinnerDefaultsConfig | undefined)[]>(() =>
     this.defaultLevels().map((level) => level.spinner),
@@ -62,9 +77,18 @@ export class SpinnerComponent {
 
   /** The name, or `''` when there is none (blank counts as none). */
   protected readonly name = computed<string>(() => this.ariaLabel()?.trim() ?? '');
+  /**
+   * Inside an app component another spinner draws, app components from the defaults levels are
+   * skipped, so the nearest built-in style above applies (an instance input still wins).
+   */
   private readonly variantValue = computed<SpinnerVariant>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.variant), this.variant()],
+      [
+        ...this.defaults().map((level) =>
+          this.insideAppSpinner && typeof level?.variant !== 'string' ? undefined : level?.variant,
+        ),
+        this.variant(),
+      ],
       KAWAI_SPINNER_DEFAULTS.variant,
     ),
   );
