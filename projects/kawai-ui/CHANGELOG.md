@@ -20,10 +20,11 @@ changes are marked **Breaking**, each with what to change in your app.
     (`push`). `minGap` (default 0) keeps them apart either way. With both on one value, the
     direction you drag picks the handle.
   - Pressing the track moves the nearer handle. The text display reads "3 – 6", and
-    `display="field"` shows two fields.
-  - Screen readers hear a group named by the label, with the handles named by `startLabel` and
-    `endLabel` (default `Minimum {label}` and `Maximum {label}`), which an app translates once
-    through `provideKawaiDefaults({ rangeSlider: { … } })`.
+    `display="field"` shows two fields. A number typed past the other end moves that end along,
+    also with `block`, so a new range can be typed in any order.
+  - Screen readers hear a group named by the label, with the handles named by `startHandleLabel`
+    and `endHandleLabel` (default `Minimum {label}` and `Maximum {label}`), which an app translates
+    once through `provideKawaiDefaults({ rangeSlider: { … } })`.
   - One `<ng-template kawaiRangeSliderHandle>` draws both handles; `handle` in its context
     (`start` or `end`) tells them apart.
   - Styled by its own `--kawai-comp-range-slider-*` tokens. Exported types: `SliderRange`,
@@ -48,7 +49,8 @@ changes are marked **Breaking**, each with what to change in your app.
   (default a tenth of the range), Home and End. The handle is a native range input, so touch
   screen readers can adjust it.
   - `value` changes live while dragging; `valueCommit` fires once a change is finished (the
-    pointer let go, a key, the typed field), for work too slow to redo on every move.
+    pointer let go, a key, the typed field), for work too slow to redo on every move. When a touch
+    turns out to scroll the page, `value` goes back and nothing is committed.
   - A form control like the number stepper: bind `[(value)]`, or use it with Signal Forms
     (`[formField]`, which also sets `min`, `max` and `readonly` from the schema), reactive forms
     or `ngModel`. It takes `disabled`, `readonly`, `invalid` and `touched`, emits `touch`, and
@@ -68,9 +70,9 @@ changes are marked **Breaking**, each with what to change in your app.
     draws your own instead.
   - `orientation="vertical"` makes it a column with `min` at the bottom, its track as long as
     `--kawai-comp-slider-track-length` (default 12rem).
-  - `disabled` and `readonly` keep it focusable and block every change. Disabled looks muted, also
-    inside a `<fieldset disabled>`; `readonlyStyle` draws read-only `outlined` (default), `normal`
-    or as the `track` alone, without a handle.
+  - `disabled` and `readonly` keep it focusable and block every change. Disabled looks muted; a
+    `<fieldset disabled>` mutes and blocks it too. `readonlyStyle` draws read-only `outlined`
+    (default), `normal` or as the `track` alone, without a handle.
   - The label, `display`, `format`, `tooltip`, `ticks`, `endLabels`, `handle`, `readonlyStyle` and
     `orientation` also through `provideKawaiDefaults({ slider: { … } })`.
   - Styled by the `--kawai-comp-slider-*` tokens, e.g. `-track-size` (the line's thickness) and
