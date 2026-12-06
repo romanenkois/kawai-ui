@@ -6,5 +6,5 @@ import type { SpinnerDefaults } from './spinner.model';
  */
 export const KAWAI_SPINNER_DEFAULTS: Readonly<SpinnerDefaults> = {
   variant: 'arc',
-  track: false,
+  ghost: false,
 };

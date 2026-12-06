@@ -211,7 +211,7 @@ export const KAWAI_COMP_TOKENS = [
 
   '--kawai-comp-spinner-size',
   '--kawai-comp-spinner-color',
-  '--kawai-comp-spinner-track-color',
+  '--kawai-comp-spinner-ghost-color',
   '--kawai-comp-spinner-motion-duration',
   '--kawai-comp-spinner-motion-easing',
 

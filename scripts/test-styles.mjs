@@ -290,9 +290,9 @@ const CHECKS = [
   },
   {
     story: 'components-spinner--variants',
-    name: 'Spinner: the track covers the spinner box, under the arc (2.5rem)',
-    elements: { host: '#track-comet', track: '#track-comet svg.track' },
-    verify: ({ host, track }) =>
+    name: 'Spinner: the ghost covers the spinner box, under the arc (2.5rem)',
+    elements: { host: '#ghost-comet', ghost: '#ghost-comet svg.ghost' },
+    verify: ({ host, ghost: track }) =>
       (near(host.width, 40) &&
         near(host.height, 40) &&
         near(track.x, host.x) &&
@@ -300,7 +300,21 @@ const CHECKS = [
         near(track.width, host.width) &&
         near(track.height, host.height)) ||
       `spinner ${host.width}×${host.height}px at ${host.x},${host.y}; ` +
-        `track ${track.width}×${track.height}px at ${track.x},${track.y}`,
+        `ghost ${track.width}×${track.height}px at ${track.x},${track.y}`,
+  },
+  {
+    story: 'components-spinner--variants',
+    name: 'Spinner: the dots and grid shapes fill the spinner box (2.5rem)',
+    elements: { host: '#variant-dots', dots: '#variant-dots .dots', cells: '#variant-grid .cells' },
+    verify: ({ host, dots, cells }) =>
+      (near(host.width, 40) &&
+        near(dots.x, host.x) &&
+        near(dots.width, host.width) &&
+        near(dots.height, host.height) &&
+        near(cells.width, 40) &&
+        near(cells.height, 40)) ||
+      `spinner ${host.width}×${host.height}px; dots ${dots.width}×${dots.height}px at ` +
+        `${dots.x}; cells ${cells.width}×${cells.height}px`,
   },
   {
     story: 'components-spinner--custom-component',

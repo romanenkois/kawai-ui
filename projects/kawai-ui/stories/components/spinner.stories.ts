@@ -56,15 +56,30 @@ import {
 })
 class DotsSpinnerComponent {}
 
+/** Every built-in style, in the order the docs list them. */
+const VARIANTS: SpinnerBuiltInVariant[] = [
+  'arc',
+  'breathing',
+  'comet',
+  'dual',
+  'orbit',
+  'pulse',
+  'ripple',
+  'segments',
+  'dots',
+  'bars',
+  'grid',
+];
+
 /**
  * No arg may share a name with a member of the component: Storybook copies story props onto the
  * component instance. So the `aria-label` input is `accessibleName` here, not `ariaLabel`, and
- * `variant` and `track` are `spinnerVariant` and `spinnerTrack`.
+ * `variant` and `ghost` are `spinnerVariant` and `spinnerGhost`.
  */
 interface Args {
   accessibleName: string;
   spinnerVariant: SpinnerBuiltInVariant;
-  spinnerTrack: boolean;
+  spinnerGhost: boolean;
   /** Story only: `--kawai-comp-spinner-size`. */
   spinnerSize: string;
   /** Story only: `--kawai-comp-spinner-color`. */
@@ -77,7 +92,7 @@ const meta: Meta<Args> = {
   args: {
     accessibleName: 'Loading results',
     spinnerVariant: 'arc',
-    spinnerTrack: false,
+    spinnerGhost: false,
     spinnerSize: '',
     spinnerColor: '',
   },
@@ -89,10 +104,10 @@ const meta: Meta<Args> = {
     spinnerVariant: {
       description:
         '`variant`: the built-in style. An app component class also works, see the Custom component story.',
-      control: 'inline-radio',
-      options: ['arc', 'breathing', 'comet'] satisfies SpinnerBuiltInVariant[],
+      control: 'select',
+      options: VARIANTS,
     },
-    spinnerTrack: { description: '`track`: a faint full ring behind the arc.' },
+    spinnerGhost: { description: '`ghost`: a still, faint copy of the shape behind it.' },
     spinnerSize: {
       description: 'Story only: `--kawai-comp-spinner-size`, e.g. `2rem`. Empty: `1em`.',
     },
@@ -108,7 +123,7 @@ const meta: Meta<Args> = {
       <kawai-spinner
         [aria-label]="accessibleName"
         [variant]="spinnerVariant"
-        [track]="spinnerTrack"
+        [ghost]="spinnerGhost"
         [style.--kawai-comp-spinner-size]="spinnerSize || null"
         [style.--kawai-comp-spinner-color]="spinnerColor || null"
       />
@@ -121,25 +136,26 @@ type Story = StoryObj<Args>;
 /** On its own, with an `aria-label`: a `progressbar` named "Loading results". */
 export const Default: Story = {};
 
-/** Every built-in style, without and with `track`. */
+/** Every built-in style: on its own, then with `ghost`. */
 export const Variants: Story = {
   render: () => ({
+    props: { variants: VARIANTS },
     template: `
       <div
-        style="display: grid; grid-template-columns: repeat(3, auto); gap: 1.5rem 3rem;
+        style="display: grid; grid-template-columns: repeat(4, auto); gap: 1.5rem 3rem;
           justify-items: center; font-size: 2.5rem; color: var(--kawai-sys-color-primary)"
       >
-        <kawai-spinner id="variant-arc" variant="arc" aria-label="Arc" />
-        <kawai-spinner id="variant-breathing" variant="breathing" aria-label="Breathing" />
-        <kawai-spinner id="variant-comet" variant="comet" aria-label="Comet" />
-        <kawai-spinner id="track-arc" variant="arc" track aria-label="Arc with track" />
-        <kawai-spinner
-          id="track-breathing"
-          variant="breathing"
-          track
-          aria-label="Breathing with track"
-        />
-        <kawai-spinner id="track-comet" variant="comet" track aria-label="Comet with track" />
+        @for (variant of variants; track variant) {
+          <div style="display: flex; gap: 1rem">
+            <kawai-spinner [id]="'variant-' + variant" [variant]="variant" [aria-label]="variant" />
+            <kawai-spinner
+              [id]="'ghost-' + variant"
+              [variant]="variant"
+              ghost
+              [aria-label]="variant + ' with ghost'"
+            />
+          </div>
+        }
       </div>
     `,
   }),
@@ -164,7 +180,7 @@ export const Tokens: Story = {
   args: {
     spinnerSize: '2.5rem',
     spinnerColor: 'var(--kawai-sys-color-primary)',
-    spinnerTrack: true,
+    spinnerGhost: true,
   },
 };
 
@@ -186,13 +202,13 @@ export const CustomComponent: Story = {
 };
 
 /**
- * `provideKawaiDefaults({ spinner: { variant: 'comet', track: true } })` at the app level: every
+ * `provideKawaiDefaults({ spinner: { variant: 'comet', ghost: true } })` at the app level: every
  * spinner without its own inputs follows, the one in a loading `kawai-button` included.
  */
 export const AppDefaults: Story = {
   decorators: [
     applicationConfig({
-      providers: [provideKawaiDefaults({ spinner: { variant: 'comet', track: true } })],
+      providers: [provideKawaiDefaults({ spinner: { variant: 'comet', ghost: true } })],
     }),
     moduleMetadata({ imports: [ButtonComponent] }),
   ],

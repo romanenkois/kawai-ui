@@ -18,12 +18,12 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
 /**
  * An indeterminate loading indicator, sized from the surrounding font (`1em`) and drawn in
  * `currentColor`, so it fits next to or inside text without configuration. Size, color, speed,
- * the breathing arc's easing and the track's color come from the `--kawai-comp-spinner-*` tokens. Under reduced motion it
- * turns slower instead of stopping, so it still reads as "busy"; a breathing arc then stops
- * growing and shrinking.
+ * the breathing arc's easing and the ghost's color come from the `--kawai-comp-spinner-*` tokens.
+ * Under reduced motion every look moves slower instead of stopping, so it still reads as "busy";
+ * a breathing arc then stops growing and shrinking.
  *
- * Its look is `variant` (a built-in style, or an app's own component) and `track` (a faint ring
- * behind it). Left out, both come from `provideKawaiDefaults()` levels, then
+ * Its look is `variant` (a built-in style, or an app's own component) and `ghost` (a faint copy
+ * of the shape behind it). Left out, both come from `provideKawaiDefaults()` levels, then
  * `KAWAI_SPINNER_DEFAULTS`, so an app sets its spinner once, the one in a loading `kawai-button`
  * included.
  *
@@ -53,12 +53,15 @@ export class SpinnerComponent {
    */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
-   * The look: `arc` (default), `breathing` or `comet`, or an app component class drawn instead.
-   * See {@link SpinnerVariant}.
+   * The look: a built-in style (`arc` by default, see {@link SpinnerBuiltInVariant}), or an app
+   * component class drawn instead. See {@link SpinnerVariant}.
    */
   readonly variant = input<SpinnerVariant>();
-  /** A faint full ring behind a built-in style. Default `false`. An app component ignores it. */
-  readonly track = input<boolean | undefined, unknown>(undefined, {
+  /**
+   * A faint copy of the shape behind it: the full ring behind the ring styles, every dot, bar,
+   * spoke or cell dimmed behind the others. Default `false`. An app component ignores it.
+   */
+  readonly ghost = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
 
@@ -102,10 +105,24 @@ export class SpinnerComponent {
     const variant = this.variantValue();
     return typeof variant === 'string' ? null : variant;
   });
-  protected readonly trackValue = computed<boolean>(() =>
+  protected readonly ghostValue = computed<boolean>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.track), this.track()],
-      KAWAI_SPINNER_DEFAULTS.track,
+      [...this.defaults().map((level) => level?.ghost), this.ghost()],
+      KAWAI_SPINNER_DEFAULTS.ghost,
     ),
   );
+
+  /** The three dots or bars, each a step later than the one before. */
+  protected readonly threeSteps: readonly number[] = [0, 1, 2];
+  /** The 3×3 grid's cells, row by row, each holding its diagonal (row + column). */
+  protected readonly cellSteps: readonly number[] = [0, 1, 2, 1, 2, 3, 2, 3, 4];
+  /** The eight spokes, clockwise from the top. */
+  protected readonly spokeSteps: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+  /** The ripple's two rings, the second half a ripple later. */
+  protected readonly rippleSteps: readonly number[] = [0, 1];
+
+  /** A spoke's SVG transform: an eighth of a turn per step, around the center. */
+  protected spokeRotation(step: number): string {
+    return `rotate(${step * 45} 8 8)`;
+  }
 }

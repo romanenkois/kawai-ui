@@ -412,13 +412,13 @@ describe('ButtonComponent', () => {
     });
 
     it('draws the loading spinner from the spinner defaults', async () => {
-      appDefaults.set({ spinner: { variant: 'comet', track: true } });
+      appDefaults.set({ spinner: { variant: 'comet', ghost: true } });
       await set(() => {
         fixture.componentInstance.status.set('loading');
       });
       const spinner = overlay('sized')?.querySelector('kawai-spinner');
       expect(spinner?.classList).toContain('comet');
-      expect(spinner?.querySelector('svg.track')).not.toBeNull();
+      expect(spinner?.querySelector('svg.ghost')).not.toBeNull();
     });
 
     it('shows a built-in mark for success and error, or the error template', async () => {
