@@ -325,7 +325,8 @@ change a component whose own key is set at the app level.
   reached checkpoints, and `Done` or `Failed`. `announce` changes that (`[announce]="10"`, or
   `null` when your app announces it). Translate its text with `statusLabels`,
   `checkpointLabels` and `format` in `provideKawaiDefaults({ progressBar })`. Each checkpoint is
-  a tab stop, so keep them few.
+  a tab stop, so keep them few; `checkpointStyle` and the `kawaiProgressBarCheckpoint` template
+  only change how they look.
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its
   `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
   switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,

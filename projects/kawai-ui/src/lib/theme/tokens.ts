@@ -218,8 +218,13 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-progress-bar-segment-gap',
   /** The fill of a full segment. */
   '--kawai-comp-progress-bar-segment-background-complete',
-  /** The dot; its pointer target is at least 24px. */
+  /** The dot, or the app's template; its pointer target is at least 24px. */
   '--kawai-comp-progress-bar-checkpoint-size',
+  /** On each side of a checkpoint where segments meet (`onSegments: 'gap'`). */
+  '--kawai-comp-progress-bar-checkpoint-gap',
+  /** The number or check mark inside. */
+  '--kawai-comp-progress-bar-checkpoint-color',
+  '--kawai-comp-progress-bar-checkpoint-color-reached',
   '--kawai-comp-progress-bar-checkpoint-border-width',
   '--kawai-comp-progress-bar-checkpoint-border-color',
   '--kawai-comp-progress-bar-checkpoint-background',

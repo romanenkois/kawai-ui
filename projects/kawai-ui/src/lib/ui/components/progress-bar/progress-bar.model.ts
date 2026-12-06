@@ -18,6 +18,47 @@ export interface ProgressBarCheckpoint {
   label: string;
 }
 
+/**
+ * The built-in checkpoint looks. Each fills in once reached. `circle`, `square` and `diamond` are
+ * dots; `bar` is a narrow upright pill; `check` is a larger circle that gets a check mark once
+ * reached; `number` is the largest, a circle with the checkpoint's place along the bar (1, 2, 3…).
+ */
+export type ProgressBarCheckpointShape =
+  'circle' | 'square' | 'diamond' | 'bar' | 'check' | 'number';
+
+/**
+ * How a checkpoint sits at the end of a segment: `gap` opens the track around it, so the segments
+ * stand out; `overlay` puts it on top of the track.
+ */
+export type ProgressBarCheckpointOnSegments = 'gap' | 'overlay';
+
+/** How checkpoints look. Shorthand: `shape`. */
+export interface ProgressBarCheckpointStyle {
+  /** The built-in look. A `kawaiProgressBarCheckpoint` template replaces it. */
+  shape: ProgressBarCheckpointShape;
+  /**
+   * Only for a checkpoint where a segment starts or ends; one inside a segment, or on a bar
+   * without `segments`, is always on top of the track. The gap on each side is the
+   * `--kawai-comp-progress-bar-checkpoint-gap` token.
+   */
+  onSegments: ProgressBarCheckpointOnSegments;
+}
+
+/** Context of the `kawaiProgressBarCheckpoint` template. */
+export interface ProgressBarCheckpointTemplateContext {
+  /** Whether the progress got there, also available as `let-reached="reached"`. */
+  $implicit: boolean;
+  reached: boolean;
+  /** The checkpoint's text. */
+  label: string;
+  /** Where it sits, on the `min`..`max` scale. */
+  value: number;
+  /** Its place along the bar, from 0. */
+  index: number;
+  /** The bar's status. */
+  status: ProgressBarStatus;
+}
+
 /** Where the value text sits: `end` beside the bar, after it; `top` / `bottom` above or below it. */
 export type ProgressBarDisplayPosition = 'end' | 'top' | 'bottom';
 
@@ -81,6 +122,7 @@ export interface ProgressBarDefaults {
   display: ProgressBarDisplayOptions;
   statusLabels: ProgressBarStatusLabels;
   checkpointLabels: ProgressBarCheckpointLabels;
+  checkpointStyle: ProgressBarCheckpointStyle;
   /** What is announced. `null` at a level silences the bar. */
   announce: ProgressBarAnnounceOptions;
   /** A dot at the track's end, showing where "full" is. */
@@ -97,6 +139,7 @@ export interface ProgressBarDefaultsConfig {
   display?: KawaiDeepPartial<ProgressBarDisplayOptions> | null;
   statusLabels?: KawaiDeepPartial<ProgressBarStatusLabels>;
   checkpointLabels?: KawaiDeepPartial<ProgressBarCheckpointLabels>;
+  checkpointStyle?: ProgressBarCheckpointShape | KawaiDeepPartial<ProgressBarCheckpointStyle>;
   announce?: number | KawaiDeepPartial<ProgressBarAnnounceOptions> | null;
   endMark?: boolean;
 }

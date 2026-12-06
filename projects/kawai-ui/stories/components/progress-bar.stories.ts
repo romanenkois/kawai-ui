@@ -2,14 +2,18 @@ import { signal } from '@angular/core';
 import {
   applicationConfig,
   componentWrapperDecorator,
+  moduleMetadata,
   type Meta,
   type StoryObj,
 } from '@storybook/angular';
 
 import {
+  ProgressBarCheckpointDirective,
   ProgressBarComponent,
   provideKawaiDefaults,
   type ProgressBarCheckpoint,
+  type ProgressBarCheckpointOnSegments,
+  type ProgressBarCheckpointShape,
   type ProgressBarDisplayAlign,
   type ProgressBarDisplayPosition,
   type ProgressBarStatus,
@@ -30,6 +34,10 @@ interface Args extends LabelArgs {
   buffer: number | undefined;
   segments: number | number[] | undefined;
   checkpoints: ProgressBarCheckpoint[];
+  /** `checkpointStyle.shape`. */
+  checkpointShape: ProgressBarCheckpointShape;
+  /** `checkpointStyle.onSegments`. */
+  checkpointOnSegments: ProgressBarCheckpointOnSegments;
   /** `display.position`; `none` is `display: null`. */
   displayPosition: ProgressBarDisplayPosition | 'none';
   displayAlign: ProgressBarDisplayAlign;
@@ -70,6 +78,8 @@ const meta: Meta<Args> = {
     buffer: undefined,
     segments: undefined,
     checkpoints: [],
+    checkpointShape: 'circle',
+    checkpointOnSegments: 'gap',
     displayPosition: 'end',
     displayAlign: 'end',
     statusSuccess: '',
@@ -107,6 +117,17 @@ const meta: Meta<Args> = {
       control: 'object',
     },
     checkpoints: { description: '`checkpoints`: points with a text in a tooltip.' },
+    checkpointShape: {
+      description: '`checkpointStyle.shape`, or `checkpointStyle` as a shorthand.',
+      control: 'inline-radio',
+      options: ['circle', 'square', 'diamond', 'bar', 'check', 'number'],
+    },
+    checkpointOnSegments: {
+      description:
+        '`checkpointStyle.onSegments`: where segments meet, open the track around a checkpoint (`gap`) or put it on top (`overlay`).',
+      control: 'inline-radio',
+      options: ['gap', 'overlay'],
+    },
     displayPosition: {
       description:
         '`display.position`: where the value text sits. `none` is `display: null`; the status text still shows.',
@@ -144,6 +165,10 @@ const meta: Meta<Args> = {
         ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
         ...(args.statusError ? { error: args.statusError } : {}),
       },
+      checkpointStyleOption: {
+        shape: args.checkpointShape,
+        onSegments: args.checkpointOnSegments,
+      },
       announceOption: {
         start: args.announceStart,
         every: args.announceEvery || null,
@@ -163,6 +188,7 @@ const meta: Meta<Args> = {
         [buffer]="buffer"
         [segments]="segments"
         [checkpoints]="checkpoints"
+        [checkpointStyle]="checkpointStyleOption"
         [display]="displayOption"
         [statusLabels]="statusLabelsOption"
         [announce]="announceOption"
@@ -303,7 +329,112 @@ export const IndeterminateSegments: Story = { args: { segments: 5, indeterminate
  * `checkpoints`: points with a text in a tooltip, on hover and keyboard focus. Passed ones fill,
  * and are announced once.
  */
-export const Checkpoints: Story = { args: { checkpoints: STAGES, segments: [10, 40, 70, 100] } };
+export const Checkpoints: Story = { args: { checkpoints: STAGES } };
+
+/**
+ * Where segments meet, the track opens around a checkpoint (`checkpointStyle.onSegments: 'gap'`,
+ * the default), by `--kawai-comp-progress-bar-checkpoint-gap` on each side. `overlay` puts it on
+ * top of the track. A checkpoint inside a segment is always on top, so the parts still count.
+ */
+export const CheckpointsOnSegments: Story = {
+  render: () => ({
+    props: { stages: STAGES, ends: [10, 40, 70, 100] },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="on-gap" label="Gap" [value]="58" [segments]="ends" [checkpoints]="stages" />
+        <kawai-progress-bar
+          id="on-wide"
+          label="Gap, wider by its token"
+          style="--kawai-comp-progress-bar-checkpoint-gap: 0.625rem"
+          [value]="58"
+          [segments]="ends"
+          [checkpoints]="stages"
+        />
+        <kawai-progress-bar
+          id="on-overlay"
+          label="Overlay"
+          [value]="58"
+          [segments]="ends"
+          [checkpoints]="stages"
+          [checkpointStyle]="{ onSegments: 'overlay' }"
+        />
+        <kawai-progress-bar
+          id="on-inside"
+          label="Gap, one inside a segment"
+          [value]="58"
+          [segments]="[40, 100]"
+          [checkpoints]="stages"
+        />
+      </div>
+    `,
+  }),
+};
+
+/** `checkpointStyle`: the built-in shapes, on segments and on a plain bar. */
+export const CheckpointShapes: Story = {
+  render: () => ({
+    props: {
+      shapes: ['circle', 'square', 'diamond', 'bar', 'check', 'number'],
+      stages: STAGES,
+      ends: [10, 40, 70, 100],
+    },
+    template: `
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1.5rem">
+        @for (shape of shapes; track shape) {
+          <kawai-progress-bar
+            [id]="'shape-' + shape"
+            [label]="shape + ', segments'"
+            [value]="58"
+            [segments]="ends"
+            [checkpoints]="stages"
+            [checkpointStyle]="shape"
+            [display]="{ position: 'top' }"
+          />
+          <kawai-progress-bar
+            [label]="shape + ', plain'"
+            [value]="58"
+            [checkpoints]="stages"
+            [checkpointStyle]="shape"
+            [display]="{ position: 'top' }"
+          />
+        }
+      </div>
+    `,
+  }),
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="inline-size: 32rem">${story}</div>`),
+  ],
+};
+
+/**
+ * A `kawaiProgressBarCheckpoint` template draws the checkpoints. The size token is the template's
+ * width, so the gaps and the pointer target fit it. Tooltip, focus and name stay the same.
+ */
+export const CheckpointTemplate: Story = {
+  decorators: [moduleMetadata({ imports: [ProgressBarCheckpointDirective] })],
+  render: () => ({
+    props: { stages: STAGES, ends: [10, 40, 70, 100] },
+    template: `
+      <kawai-progress-bar
+        label="Generating planet"
+        style="--kawai-comp-progress-bar-checkpoint-size: 1.25rem"
+        [value]="58"
+        [segments]="ends"
+        [checkpoints]="stages"
+      >
+        <ng-template kawaiProgressBarCheckpoint let-reached>
+          <svg viewBox="0 0 20 20" width="20" height="20" style="display: block">
+            <path
+              d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L1.500 7.700l5.900-.800z"
+              stroke="currentColor"
+              [attr.fill]="reached ? 'currentColor' : 'none'"
+            />
+          </svg>
+        </ng-template>
+      </kawai-progress-bar>
+    `,
+  }),
+};
 
 /** `endMark`: a dot where "full" is. The fill covers it at the end. */
 export const EndMark: Story = { args: { endMark: true } };

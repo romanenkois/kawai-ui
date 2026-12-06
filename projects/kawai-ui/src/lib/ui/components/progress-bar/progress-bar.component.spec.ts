@@ -3,10 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { ProgressBarCheckpointDirective } from './progress-bar-templates.directive';
 import { ProgressBarComponent } from './progress-bar.component';
 import {
   ProgressBarAnnounceOptions,
   ProgressBarCheckpoint,
+  ProgressBarCheckpointShape,
+  ProgressBarCheckpointStyle,
   ProgressBarStatus,
 } from './progress-bar.model';
 import { crossesMilestone, trackSegments } from './progress-bar.util';
@@ -135,6 +138,7 @@ describe('ProgressBarComponent defaults', () => {
       [buffer]="buffer()"
       [segments]="segments()"
       [checkpoints]="checkpoints()"
+      [checkpointStyle]="checkpointStyle()"
       [announce]="announce()"
       [display]="display()"
     />
@@ -151,11 +155,90 @@ class TaskHostComponent {
   readonly buffer = signal<number | undefined>(undefined);
   readonly segments = signal<number | readonly number[] | undefined>(undefined);
   readonly checkpoints = signal<readonly ProgressBarCheckpoint[]>([]);
+  readonly checkpointStyle = signal<
+    ProgressBarCheckpointShape | Partial<ProgressBarCheckpointStyle> | undefined
+  >(undefined);
   readonly announce = signal<number | Partial<ProgressBarAnnounceOptions> | null | undefined>(
     undefined,
   );
   readonly display = signal<null | undefined>(undefined);
 }
+
+/** App level `number` and `overlay`; the first bar draws its own checkpoints. */
+@Component({
+  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
+    provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
+  ],
+  template: `
+    <kawai-progress-bar
+      id="template"
+      label="Generating"
+      [value]="20"
+      [segments]="[10]"
+      [checkpoints]="checkpoints"
+      [checkpointStyle]="{ onSegments: 'gap' }"
+    >
+      <ng-template
+        kawaiProgressBarCheckpoint
+        let-reached
+        let-label="label"
+        let-value="value"
+        let-index="index"
+        let-status="status"
+      >
+        {{ index }} {{ label }} {{ value }} {{ reached }} {{ status }}
+      </ng-template>
+    </kawai-progress-bar>
+    <kawai-progress-bar
+      id="defaults"
+      label="Loading"
+      [segments]="[10]"
+      [checkpoints]="checkpoints"
+    />
+  `,
+})
+class CheckpointTemplateHostComponent {
+  readonly checkpoints: ProgressBarCheckpoint[] = [
+    { value: 10, label: 'Faces' },
+    { value: 70, label: 'Meshing' },
+  ];
+}
+
+describe('ProgressBarComponent checkpoint template', () => {
+  let root: HTMLElement;
+
+  beforeEach(async () => {
+    const fixture = TestBed.createComponent(CheckpointTemplateHostComponent);
+    await fixture.whenStable();
+    root = fixture.nativeElement as HTMLElement;
+  });
+
+  it('replaces the shape and keeps the name, the tab stop and the gap', async () => {
+    const bar = find(root, '#template');
+    const points = Array.from(bar.querySelectorAll<HTMLElement>('.checkpoint'));
+    expect(points.map((point) => point.textContent.trim())).toEqual([
+      '0 Faces 10 true active',
+      '1 Meshing 70 false active',
+    ]);
+    expect(points.map((point) => point.getAttribute('aria-label'))).toEqual([
+      'Faces, reached',
+      'Meshing',
+    ]);
+    expect(points.every((point) => point.tabIndex === 0)).toBe(true);
+    expect(bar.querySelector('.point')).toBeNull();
+    expect(find(bar, '.rail').dataset['shape']).toBe('custom');
+    expect(bar.querySelector('.cut-end')).not.toBeNull(); // the instance's `gap`
+    await expectNoAxeViolations(root);
+  });
+
+  it('merges checkpointStyle through the defaults, field by field', () => {
+    const bar = find(root, '#defaults');
+    expect(find(bar, '.rail').dataset['shape']).toBe('number');
+    expect(bar.querySelector('.cut-end')).toBeNull();
+  });
+});
 
 describe('ProgressBarComponent', () => {
   let fixture: ComponentFixture<TaskHostComponent>;
@@ -367,6 +450,53 @@ describe('ProgressBarComponent', () => {
     ]);
     expect(checkpoints().every((point) => point.tabIndex === 0)).toBe(true);
     expect(track().querySelector('.checkpoint')).toBeNull();
+  });
+
+  it('opens the track only around checkpoints where a segment starts or ends', async () => {
+    const cuts = (): string[] =>
+      Array.from(root.querySelectorAll('.segment')).map((segment) =>
+        ['cut-start', 'cut-end'].filter((name) => segment.classList.contains(name)).join(' '),
+      );
+    task.checkpoints.set([
+      { value: 60, label: 'Where segments meet' },
+      { value: 70, label: 'Inside one' },
+      { value: 100, label: 'The end' },
+    ]);
+    await fixture.whenStable();
+    expect(cuts()).toEqual(['']); // no segments
+    task.segments.set(5);
+    await fixture.whenStable();
+    expect(cuts()).toEqual(['', '', 'cut-end', 'cut-start', 'cut-end']);
+    task.checkpointStyle.set({ onSegments: 'overlay' });
+    await fixture.whenStable();
+    expect(cuts()).toEqual(['', '', '', '', '']);
+  });
+
+  it('draws the shape, numbering checkpoints in their order on the bar', async () => {
+    const points = (): string[] =>
+      Array.from(root.querySelectorAll('.point')).map((point) => point.textContent.trim());
+    task.value.set(20);
+    task.checkpoints.set([
+      { value: 70, label: 'Meshing' },
+      { value: 10, label: 'Faces' },
+    ]);
+    await fixture.whenStable();
+    expect(find(root, '.rail').dataset['shape']).toBe('circle');
+    expect(points()).toEqual(['', '']);
+    expect(checkpoints().map((point) => point.getAttribute('aria-label'))).toEqual([
+      'Faces, reached',
+      'Meshing',
+    ]);
+    task.checkpointStyle.set('number');
+    await fixture.whenStable();
+    expect(find(root, '.rail').dataset['shape']).toBe('number');
+    expect(points()).toEqual(['1', '2']);
+    task.checkpointStyle.set('check');
+    await fixture.whenStable();
+    expect(checkpoints().map((point) => point.querySelector('.mark') !== null)).toEqual([
+      true,
+      false,
+    ]);
   });
 
   it("opens a checkpoint's tooltip on focus, without describing it a second time", async () => {

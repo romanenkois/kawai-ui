@@ -11,7 +11,12 @@
 
 <span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
 <div class="body" [attr.data-display]="displayLayout().position">
-  <div #rail class="rail" [class.with-checkpoints]="checkpointViews().length > 0">
+  <div
+    #rail
+    class="rail"
+    [class.with-checkpoints]="checkpointViews().length > 0"
+    [attr.data-shape]="checkpointTemplate() ? 'custom' : checkpointStyleValue().shape"
+  >
     <div
       class="track"
       role="progressbar"
@@ -34,6 +39,8 @@
           [class.first]="$first"
           [class.last]="$last"
           [class.complete]="segment.complete"
+          [class.cut-start]="segment.cutStart"
+          [class.cut-end]="segment.cutEnd"
           [style.--_kawai-progress-bar-start]="segment.start"
           [style.--_kawai-progress-bar-end]="segment.end"
         >
@@ -59,11 +66,36 @@
         class="checkpoint"
         role="img"
         tabindex="0"
-        [class.reached]="checkpoint.reached"
+        [class.reached]="checkpoint.context.reached"
         [attr.aria-label]="checkpoint.name"
         [kawaiProgressBarTooltip]="checkpoint.text"
         [style.--_kawai-progress-bar-checkpoint-at]="checkpoint.at"
-      ></span>
+      >
+        @if (checkpointTemplate(); as custom) {
+          <span class="custom">
+            <ng-container
+              [ngTemplateOutlet]="custom.template"
+              [ngTemplateOutletContext]="checkpoint.context"
+            />
+          </span>
+        } @else {
+          <span class="point">
+            @switch (checkpointStyleValue().shape) {
+              @case ('check') {
+                @if (checkpoint.context.reached) {
+                  <ng-container
+                    [ngTemplateOutlet]="statusMark"
+                    [ngTemplateOutletContext]="{ $implicit: 'success' }"
+                  />
+                }
+              }
+              @case ('number') {
+                {{ checkpoint.context.index + 1 }}
+              }
+            }
+          </span>
+        }
+      </span>
     }
   </div>
   <!-- Only seen: screen readers get it from the bar. The hidden texts keep the widest one's space. -->

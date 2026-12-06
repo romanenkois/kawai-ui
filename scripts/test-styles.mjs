@@ -621,6 +621,39 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-progress-bar--checkpoints-on-segments',
+    name: 'Progress bar: the track opens around a checkpoint where segments meet, by its gap token',
+    elements: {
+      gapBefore: '#on-gap .segment:nth-child(1)',
+      gapAfter: '#on-gap .segment:nth-child(2)',
+      gapPoint: '#on-gap .checkpoint:nth-of-type(1) .point',
+      wideBefore: '#on-wide .segment:nth-child(1)',
+      widePoint: '#on-wide .checkpoint:nth-of-type(1) .point',
+      overlayBefore: '#on-overlay .segment:nth-child(1)',
+      overlayAfter: '#on-overlay .segment:nth-child(2)',
+      track: '#on-gap .track',
+      fill: '#on-gap .segment:nth-child(3) .fill',
+    },
+    verify: (measured) => {
+      const { gapBefore, gapAfter, gapPoint, wideBefore, widePoint } = measured;
+      const { overlayBefore, overlayAfter, track, fill } = measured;
+      const before = gapPoint.x - gapBefore.right;
+      const after = gapAfter.x - gapPoint.right;
+      const wide = widePoint.x - wideBefore.right;
+      const overlay = overlayAfter.x - overlayBefore.right;
+      const filled = (fill.right - track.x) / track.width;
+      return (
+        (near(before, 4) &&
+          near(after, 4) &&
+          near(wide, 10) &&
+          near(overlay, 4) &&
+          Math.abs(filled - 0.58) < 0.005) ||
+        `gap ${before}px before, ${after}px after; with the token ${wide}px; overlay segments ` +
+          `${overlay}px apart; filled ${filled}`
+      );
+    },
+  },
+  {
     story: 'components-progress-bar--right-to-left',
     name: 'Progress bar: right to left, the fill and checkpoints count from the right',
     elements: {

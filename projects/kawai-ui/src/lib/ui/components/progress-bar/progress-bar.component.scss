@@ -42,6 +42,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     --kawai-comp-progress-bar-fill-background,
     var(--kawai-sys-color-primary)
   );
+  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-primary);
   --_kawai-progress-bar-complete-background: var(
     --kawai-comp-progress-bar-segment-background-complete,
     var(--_kawai-progress-bar-fill-background)
@@ -73,6 +74,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     --kawai-comp-progress-bar-fill-background-success,
     var(--kawai-sys-color-success)
   );
+  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-success);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
   --_kawai-progress-bar-value-color: var(
     --kawai-comp-progress-bar-value-color-success,
@@ -85,6 +87,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     --kawai-comp-progress-bar-fill-background-error,
     var(--kawai-sys-color-danger)
   );
+  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-danger);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
   --_kawai-progress-bar-value-color: var(
     --kawai-comp-progress-bar-value-color-error,
@@ -118,8 +121,21 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   grid-template: 'rail' 'display' / minmax(0, 1fr);
 }
 
-/* What the checkpoints are placed in. With any, it is as tall as their pointer targets. */
+/*
+ * What the checkpoints are placed in. With any, it is as tall as their pointer targets. Their size
+ * depends on the shape, and is set here because the gaps in the track follow it too.
+ */
 .rail {
+  --_kawai-progress-bar-checkpoint-size: var(
+    --kawai-comp-progress-bar-checkpoint-size,
+    var(--kawai-sys-space-lg)
+  );
+  --_kawai-progress-bar-checkpoint-width: var(--_kawai-progress-bar-checkpoint-size);
+  --_kawai-progress-bar-target-size: max(
+    var(--kawai-sys-size-target-min),
+    var(--_kawai-progress-bar-checkpoint-size)
+  );
+
   position: relative;
   grid-area: rail;
   display: grid;
@@ -127,8 +143,31 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   min-inline-size: 0;
 }
 
+.rail:is([data-shape='bar'], [data-shape='check']) {
+  --_kawai-progress-bar-checkpoint-size: var(
+    --kawai-comp-progress-bar-checkpoint-size,
+    var(--kawai-sys-space-xl)
+  );
+}
+
+.rail[data-shape='number'] {
+  --_kawai-progress-bar-checkpoint-size: var(
+    --kawai-comp-progress-bar-checkpoint-size,
+    calc(5 * var(--kawai-sys-space-xs))
+  );
+}
+
+.rail[data-shape='bar'] {
+  --_kawai-progress-bar-checkpoint-width: calc(var(--_kawai-progress-bar-checkpoint-size) * 0.375);
+}
+
+/* Corner to corner: the diagonal of its square. */
+.rail[data-shape='diamond'] {
+  --_kawai-progress-bar-checkpoint-width: calc(var(--_kawai-progress-bar-checkpoint-size) * 1.13);
+}
+
 .with-checkpoints {
-  min-block-size: var(--kawai-sys-size-target-min);
+  min-block-size: var(--_kawai-progress-bar-target-size);
 }
 
 /* A size container, so a segment's lane can be as long as the whole track (`100cqi`). */
@@ -165,6 +204,21 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 
 .last {
   --_kawai-progress-bar-inset-end: 0px;
+}
+
+/* `checkpointStyle.onSegments: 'gap'`: room for the checkpoint there, and a gap beside it. */
+.cut-start {
+  --_kawai-progress-bar-inset-start: calc(
+    var(--_kawai-progress-bar-checkpoint-width) / 2 +
+      var(--kawai-comp-progress-bar-checkpoint-gap, var(--kawai-sys-space-xs))
+  );
+}
+
+.cut-end {
+  --_kawai-progress-bar-inset-end: calc(
+    var(--_kawai-progress-bar-checkpoint-width) / 2 +
+      var(--kawai-comp-progress-bar-checkpoint-gap, var(--kawai-sys-space-xs))
+  );
 }
 
 /* The outline shows where the empty part ends. The fill comes after it, so it covers it. */
@@ -277,30 +331,22 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   }
 }
 
-/* The pointer target and focus ring; the dot is drawn inside it. */
+/* The pointer target; the dot or the app's template is centred in it. */
 .checkpoint {
-  --_kawai-progress-bar-checkpoint-size: var(
-    --kawai-comp-progress-bar-checkpoint-size,
-    var(--kawai-sys-space-lg)
-  );
-  --_kawai-progress-bar-target-size: max(
-    var(--kawai-sys-size-target-min),
-    var(--_kawai-progress-bar-checkpoint-size)
-  );
-
   position: absolute;
   inset-block-start: calc(50% - var(--_kawai-progress-bar-target-size) / 2);
   inset-inline-start: calc(
     var(--_kawai-progress-bar-checkpoint-at) * 100% - var(--_kawai-progress-bar-target-size) / 2
   );
   display: grid;
-  place-items: center;
+  place-content: center;
   inline-size: var(--_kawai-progress-bar-target-size);
   block-size: var(--_kawai-progress-bar-target-size);
-  border-radius: 50%;
 }
 
-.checkpoint::before {
+.point {
+  display: grid;
+  place-content: center;
   box-sizing: border-box;
   inline-size: var(--_kawai-progress-bar-checkpoint-size);
   block-size: var(--_kawai-progress-bar-checkpoint-size);
@@ -311,22 +357,62 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     solid var(--kawai-comp-progress-bar-checkpoint-border-color, var(--kawai-sys-color-border));
   border-radius: 50%;
   background: var(--kawai-comp-progress-bar-checkpoint-background, var(--kawai-sys-color-surface));
-  content: '';
+  color: var(--kawai-comp-progress-bar-checkpoint-color, var(--kawai-sys-color-text-muted));
+  line-height: var(--kawai-sys-line-height-tight);
   transition: background-color $fill-duration $fill-easing;
 }
 
-.reached::before {
+.reached .point {
   background: var(
     --kawai-comp-progress-bar-checkpoint-background-reached,
     var(--_kawai-progress-bar-fill-background)
   );
+  color: var(
+    --kawai-comp-progress-bar-checkpoint-color-reached,
+    var(--_kawai-progress-bar-on-fill-color)
+  );
+}
+
+[data-shape='square'] .point {
+  border-radius: 0;
+}
+
+[data-shape='diamond'] .point {
+  inline-size: calc(var(--_kawai-progress-bar-checkpoint-size) * 0.8);
+  block-size: calc(var(--_kawai-progress-bar-checkpoint-size) * 0.8);
+  border-radius: 0;
+  rotate: 45deg;
+}
+
+/* Thin, so a thinner border, or nothing would be left to fill. */
+[data-shape='bar'] .point {
+  inline-size: var(--_kawai-progress-bar-checkpoint-width);
+  border-width: var(
+    --kawai-comp-progress-bar-checkpoint-border-width,
+    var(--kawai-sys-border-width)
+  );
+  border-radius: calc(var(--_kawai-progress-bar-checkpoint-width) / 2);
+}
+
+[data-shape='check'] .point {
+  font-size: calc(var(--_kawai-progress-bar-checkpoint-size) * 0.7);
+}
+
+[data-shape='number'] .point {
+  font-size: calc(var(--_kawai-progress-bar-checkpoint-size) * 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.custom {
+  display: block;
+  border-radius: var(--kawai-sys-radius-sm);
 }
 
 .checkpoint:focus-visible {
   outline: none;
 }
 
-.checkpoint:focus-visible::before {
+.checkpoint:focus-visible > :is(.point, .custom) {
   outline: var(--kawai-sys-focus-ring-width) solid
     var(--kawai-comp-progress-bar-checkpoint-focus-ring-color, var(--kawai-sys-color-primary));
   outline-offset: var(--kawai-sys-focus-ring-width);
@@ -401,7 +487,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 @media (prefers-reduced-motion: reduce) {
   .fill,
   .buffer,
-  .checkpoint::before {
+  .point {
     transition: none;
   }
 
@@ -415,7 +501,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 /* Forced colors drop backgrounds, which is all the bar is drawn with: system colors instead. */
 @media (forced-colors: active) {
   .segment,
-  .checkpoint {
+  .point {
     forced-color-adjust: none;
   }
 
@@ -424,7 +510,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   }
 
   .segment::before,
-  .checkpoint::before {
+  .point {
     border-color: CanvasText;
   }
 
@@ -432,19 +518,24 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   .complete .fill,
   .stripe,
   .end-mark,
-  .reached::before {
+  .reached .point {
     background: Highlight;
+  }
+
+  .reached .point {
+    color: HighlightText;
   }
 
   .buffer {
     background: GrayText;
   }
 
-  .checkpoint:not(.reached)::before {
+  .checkpoint:not(.reached) .point {
     background: Canvas;
+    color: CanvasText;
   }
 
-  .checkpoint:focus-visible::before {
+  .checkpoint:focus-visible > :is(.point, .custom) {
     outline-color: Highlight;
   }
 }

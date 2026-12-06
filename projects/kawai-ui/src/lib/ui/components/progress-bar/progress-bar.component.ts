@@ -7,6 +7,7 @@ import {
   afterRenderEffect,
   booleanAttribute,
   computed,
+  contentChild,
   effect,
   inject,
   input,
@@ -24,12 +25,16 @@ import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { ProgressBarCheckpointDirective } from './progress-bar-templates.directive';
 import { ProgressBarTooltipDirective } from './progress-bar-tooltip.directive';
 import { KAWAI_PROGRESS_BAR_DEFAULTS } from './progress-bar.constant';
 import {
   ProgressBarAnnounceOptions,
   ProgressBarCheckpoint,
   ProgressBarCheckpointLabels,
+  ProgressBarCheckpointShape,
+  ProgressBarCheckpointStyle,
+  ProgressBarCheckpointTemplateContext,
   ProgressBarDefaultsConfig,
   ProgressBarDisplayOptions,
   ProgressBarFormat,
@@ -59,10 +64,16 @@ const MESSAGE_LIFETIME = 5000;
 
 let nextId = 0;
 
+/** Two places along the track (0 to 1) this close are the same one. */
+const SAME_PLACE = 1e-9;
+
 /** A segment as drawn. */
 interface SegmentView extends ProgressBarSegment {
   /** Full, when the bar has `segments`. */
   complete: boolean;
+  /** The track opens around a checkpoint at its start, or at its end. */
+  cutStart: boolean;
+  cutEnd: boolean;
 }
 
 /** A checkpoint as drawn. */
@@ -72,7 +83,7 @@ interface CheckpointView {
   name: string;
   /** Where it sits along the track, 0 to 1. */
   at: number;
-  reached: boolean;
+  context: ProgressBarCheckpointTemplateContext;
 }
 
 /**
@@ -88,7 +99,8 @@ interface CheckpointView {
  *
  * Optional parts: `segments` splits the track, `buffer` draws a second, lighter fill, `checkpoints`
  * are points with a text in a tooltip (each a tab stop, so keep them few), and `endMark` puts a
- * dot where "full" is.
+ * dot where "full" is. `checkpointStyle` picks the shape of checkpoints and whether the track
+ * opens around one where segments meet; a `kawaiProgressBarCheckpoint` template draws them instead.
  *
  * Screen readers don't announce a progress bar that changes, so the bar says it in a polite status
  * region: the label at the start, the value every 25 %, reached checkpoints and the end
@@ -154,6 +166,13 @@ export class ProgressBarComponent {
    * `reached` one is also announced. Default `{label}` and `{label}, reached`.
    */
   readonly checkpointLabels = input<KawaiDeepPartial<ProgressBarCheckpointLabels>>();
+  /**
+   * How checkpoints look: the shape, or {@link ProgressBarCheckpointStyle}. Default
+   * `{ shape: 'circle', onSegments: 'gap' }`.
+   */
+  readonly checkpointStyle = input<
+    ProgressBarCheckpointShape | KawaiDeepPartial<ProgressBarCheckpointStyle>
+  >();
   /** Writes the value wherever it is shown or heard. Default a rounded percentage, `58 %`. */
   readonly format = input<ProgressBarFormat>();
   /**
@@ -176,6 +195,10 @@ export class ProgressBarComponent {
   });
   /** Native `aria-describedby` of the bar, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+
+  protected readonly checkpointTemplate = contentChild<ProgressBarCheckpointDirective>(
+    ProgressBarCheckpointDirective,
+  );
 
   private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above this bar, app level first. */
@@ -215,6 +238,13 @@ export class ProgressBarComponent {
       [...this.defaults().map((level) => level?.checkpointLabels), this.checkpointLabels()],
       KAWAI_PROGRESS_BAR_DEFAULTS.checkpointLabels,
       'pending',
+    ),
+  );
+  protected readonly checkpointStyleValue = computed<ProgressBarCheckpointStyle>(() =>
+    resolveOptionsChain(
+      [...this.defaults().map((level) => level?.checkpointStyle), this.checkpointStyle()],
+      KAWAI_PROGRESS_BAR_DEFAULTS.checkpointStyle,
+      'shape',
     ),
   );
   private readonly announceOptions = computed<ProgressBarAnnounceOptions | null>(() =>
@@ -263,24 +293,34 @@ export class ProgressBarComponent {
 
   protected readonly segmentViews = computed<SegmentView[]>(() => {
     const segments = trackSegments(this.segments(), this.scale());
+    const split = segments.length > 1;
     const filled = this.fraction();
+    const cuts =
+      split && this.checkpointStyleValue().onSegments === 'gap'
+        ? this.checkpointViews().map(({ at }) => at)
+        : [];
+    const cutAt = (place: number): boolean => cuts.some((at) => Math.abs(at - place) < SAME_PLACE);
     return segments.map((segment) => ({
       ...segment,
-      complete: segments.length > 1 && filled >= segment.end,
+      complete: split && filled >= segment.end,
+      cutStart: cutAt(segment.start),
+      cutEnd: cutAt(segment.end),
     }));
   });
+  /** In the order they sit on the bar, which is also their tab order. */
   protected readonly checkpointViews = computed<CheckpointView[]>(() => {
     const { min, max } = this.scale();
     const labels = this.checkpointLabelsValue();
     return this.checkpoints()
       .filter(({ value }) => value >= min && value <= max)
-      .map(({ value, label }) => {
+      .sort((a, b) => a.value - b.value)
+      .map(({ value, label }, index) => {
         const reached = !this.unknown() && this.shown() >= value;
         return {
           text: label,
           name: withLabel(reached ? labels.reached : labels.pending, label),
           at: scaleFraction(value, this.scale()),
-          reached,
+          context: { $implicit: reached, reached, label, value, index, status: this.status() },
         };
       });
   });
@@ -428,9 +468,9 @@ export class ProgressBarComponent {
     }
     if (options.checkpoints) {
       const { reached } = this.checkpointLabelsValue();
-      for (const checkpoint of this.checkpoints()) {
-        if (checkpoint.value > from.value && checkpoint.value <= value) {
-          parts.push(withLabel(reached, checkpoint.label));
+      for (const { text, context } of this.checkpointViews()) {
+        if (context.value > from.value && context.value <= value) {
+          parts.push(withLabel(reached, text));
         }
       }
     }
@@ -482,7 +522,6 @@ export class ProgressBarComponent {
       const positions = computed<string>(() =>
         this.checkpointViews()
           .map(({ at }) => at)
-          .sort((a, b) => a - b)
           .join(' '),
       );
       afterRenderEffect({
