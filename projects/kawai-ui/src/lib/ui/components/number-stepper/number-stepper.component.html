@@ -1,4 +1,9 @@
-<label class="label" [for]="inputId" [kawaiLabel]="labelOptions()"></label>
+<label
+  class="label"
+  [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+  [for]="inputId"
+  [kawaiLabel]="labelOptions()"
+></label>
 <div class="stepper">
   <button
     type="button"

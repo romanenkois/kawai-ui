@@ -179,11 +179,14 @@ export class TooltipController {
    * Must be created in an injection context (a field initializer or constructor of the
    * directive on the host). `options` is the same value `kawaiTooltip` takes. `tabStop` false
    * keeps a clipped host that nothing else makes reachable from becoming a tab stop (the info
-   * panel's `truncatedTabStops`); hover still opens the tooltip.
+   * panel's `truncatedTabStops`); hover still opens the tooltip. `owner` is the element whose
+   * focus, or focus inside it, opens the tooltip, for a host nothing in the DOM links to its
+   * control (the text field's hint and error); such a host is never a tab stop.
    */
   constructor(
     options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>,
     private readonly tabStop: Signal<boolean> = TAB_STOP_ALLOWED,
+    private readonly owner?: Signal<HTMLElement>,
   ) {
     this.resolved = computed<TooltipOptions | null>(() =>
       resolveOptionsChain(
@@ -346,8 +349,8 @@ export class TooltipController {
 
   /**
    * Finds how keyboard focus reaches this tooltip: the host itself; else an owning control (the
-   * control of the `<label>` the host is or is in, or the button or link around it), whose focus,
-   * or focus inside it, opens it. Else the host may be named by a control elsewhere, looked up
+   * constructor's `owner`, the control of the `<label>` the host is or is in, or the button or
+   * link around it), whose focus, or focus inside it, opens it. Else the host may be named by a control elsewhere, looked up
    * on every measure ({@link measureTabStop}), and is a tab stop while clipped and unnamed.
    */
   private connect(): void {
@@ -356,7 +359,9 @@ export class TooltipController {
     if (host.matches(FOCUSABLE)) return;
 
     const owner =
-      host.closest('label')?.control ?? host.parentElement?.closest<HTMLElement>(OWNING_CONTROL);
+      this.owner?.() ??
+      host.closest('label')?.control ??
+      host.parentElement?.closest<HTMLElement>(OWNING_CONTROL);
     if (owner) {
       this.listenTo(owner);
       return;
@@ -431,16 +436,22 @@ export class TooltipController {
     const obstacle =
       this.control && !this.control.contains(host) ? this.control.getBoundingClientRect() : null;
 
+    const clampX = (x: number): number => clamp(x, GAP_PX, viewWidth - width - GAP_PX);
+    const clampY = (y: number): number => clamp(y, GAP_PX, viewHeight - height - GAP_PX);
+    // Centred on the host, then moved along it into the viewport: a tooltip wider than its host
+    // near the edge still has room above and below.
+    const centredX = clampX(anchor.left + (anchor.width - width) / 2);
+    const centredY = clampY(anchor.top + (anchor.height - height) / 2);
     const coordinates = (side: TooltipPosition): { x: number; y: number } => {
       switch (side) {
         case 'top':
-          return { x: anchor.left + (anchor.width - width) / 2, y: anchor.top - height - GAP_PX };
+          return { x: centredX, y: anchor.top - height - GAP_PX };
         case 'bottom':
-          return { x: anchor.left + (anchor.width - width) / 2, y: anchor.bottom + GAP_PX };
+          return { x: centredX, y: anchor.bottom + GAP_PX };
         case 'left':
-          return { x: anchor.left - width - GAP_PX, y: anchor.top + (anchor.height - height) / 2 };
+          return { x: anchor.left - width - GAP_PX, y: centredY };
         case 'right':
-          return { x: anchor.right + GAP_PX, y: anchor.top + (anchor.height - height) / 2 };
+          return { x: anchor.right + GAP_PX, y: centredY };
       }
     };
     const fits = ({ x, y }: { x: number; y: number }): boolean =>
@@ -457,10 +468,8 @@ export class TooltipController {
 
     const sides = [coordinates(preferred), coordinates(OPPOSITE[preferred])];
     const point = sides.find((side) => fits(side) && clear(side)) ?? sides.find(fits) ?? sides[0];
-    const x = clamp(point.x, GAP_PX, viewWidth - width - GAP_PX);
-    const y = clamp(point.y, GAP_PX, viewHeight - height - GAP_PX);
-    tooltip.style.left = `${x}px`;
-    tooltip.style.top = `${y}px`;
+    tooltip.style.left = `${clampX(point.x)}px`;
+    tooltip.style.top = `${clampY(point.y)}px`;
   }
 }
 

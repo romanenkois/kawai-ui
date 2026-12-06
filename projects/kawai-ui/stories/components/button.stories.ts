@@ -391,6 +391,11 @@ export const LabelAtStart: Story = {
   },
 };
 
+/** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
+export const HiddenLabel: Story = {
+  args: { labelText: 'Files', labelPosition: 'hidden' },
+};
+
 /**
  * Disabled buttons stay focusable (`aria-disabled`), so hover and keyboard focus can show a
  * tooltip saying why, and screen readers hear it as the button's description. Clicks and form

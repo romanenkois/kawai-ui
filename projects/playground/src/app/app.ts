@@ -31,6 +31,7 @@ export class App {
     { path: 'segmented-control', label: 'Segmented control' },
     { path: 'spinner', label: 'Spinner' },
     { path: 'switch', label: 'Switch' },
+    { path: 'text-field', label: 'Text field' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
   protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [

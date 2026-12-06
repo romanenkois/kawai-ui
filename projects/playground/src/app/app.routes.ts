@@ -45,6 +45,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/switch-page').then((m) => m.SwitchPage),
   },
   {
+    path: 'text-field',
+    title: 'Text field',
+    loadComponent: () => import('./pages/text-field-page').then((m) => m.TextFieldPage),
+  },
+  {
     path: 'tooltip',
     title: 'Tooltip',
     loadComponent: () => import('./pages/tooltip-page').then((m) => m.TooltipPage),

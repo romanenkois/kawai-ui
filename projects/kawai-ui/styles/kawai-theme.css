@@ -232,3 +232,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/*
+ * The label of a control with `label.position: 'hidden'`: screen readers read it, the page
+ * doesn't show it, and it leaves the layout, so no gap is kept for it. Next to the rule above
+ * because it styles the same elements.
+ */
+.kawai-label-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

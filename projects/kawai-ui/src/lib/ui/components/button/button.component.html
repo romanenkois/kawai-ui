@@ -5,7 +5,12 @@
   <ng-container [ngTemplateOutlet]="projected" />
 } @else {
   @if (labelOptions(); as label) {
-    <span class="label" [id]="labelId" [kawaiLabel]="label"></span>
+    <span
+      class="label"
+      [class.kawai-label-hidden]="label.position === 'hidden'"
+      [id]="labelId"
+      [kawaiLabel]="label"
+    ></span>
   }
   <button
     #button

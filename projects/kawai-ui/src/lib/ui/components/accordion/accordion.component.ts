@@ -18,7 +18,7 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { resolveHeadingChain } from '../../directives/label/label.util';
 import {
   AccordionBodyDirective,
   AccordionHeadingDirective,
@@ -114,7 +114,7 @@ export class AccordionComponent {
   );
 
   protected readonly headingOptions = computed<AccordionHeadingOptions>(() =>
-    resolveLabelChain(
+    resolveHeadingChain(
       this.defaultLevels(),
       (level) => level.accordion?.heading,
       this.heading(),

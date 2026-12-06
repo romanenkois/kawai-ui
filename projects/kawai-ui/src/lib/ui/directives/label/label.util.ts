@@ -4,14 +4,29 @@ import type { TooltipOptions } from '../tooltip/tooltip.model';
 import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model';
 
 /**
- * Resolves a label or heading for a component. Nearest first: the instance `input`, the
+ * Resolves the label of a control, like {@link resolveHeadingChain}. A label with
+ * `position: 'hidden'` has no tooltip: clipped to nothing, it would always count as truncated.
+ * The component puts the `kawai-label-hidden` class on that label's element.
+ */
+export function resolveLabelChain(
+  levels: readonly KawaiDefaultsConfig[],
+  own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined,
+  input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined,
+  defaults: KawaiLabelOptions,
+): KawaiLabelOptions {
+  const label = resolveHeadingChain(levels, own, input, defaults);
+  return label.position === 'hidden' ? { ...label, tooltip: null } : label;
+}
+
+/**
+ * Resolves a heading, for which `position` means nothing. Nearest first: the instance `input`, the
  * component's own key at every `provideKawaiDefaults()` level, the shared `label` key at every
  * level, then `defaults`. So a component key always beats the shared key, whichever level
  * either is set at.
  *
  * `own` picks the component's key from a level: `(level) => level.numberStepper?.label`.
  */
-export function resolveLabelChain(
+export function resolveHeadingChain(
   levels: readonly KawaiDefaultsConfig[],
   own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined,
   input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined,
