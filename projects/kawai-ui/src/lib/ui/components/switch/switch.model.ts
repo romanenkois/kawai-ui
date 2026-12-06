@@ -10,6 +10,24 @@ import type {
  */
 export type SwitchIndicator = 'icons' | 'text' | 'both';
 
+/**
+ * How a read-only switch stands apart from one that can be used:
+ * - `hollow`: its thumb is a ring with no fill (grey off, the checked color on); every other
+ *   switch looks as usual.
+ * - `filled`: every other switch's off track gets a faint fill, so the read-only one is the only
+ *   outlined track; its thumb stays solid.
+ */
+export type SwitchReadonlyStyle = 'hollow' | 'filled';
+
+/** What screen readers hear for each status, for translation. */
+export interface SwitchStatusLabels {
+  /**
+   * Heard once while `loading`, after `statusAnnounceDelay`. `{label}` is replaced with the label
+   * text, so a translation can put it anywhere: `'{label} wird angewendet'`.
+   */
+  loading: string;
+}
+
 /** The indicator text for each state, for translation. */
 export interface SwitchStateLabels {
   /** Shown while the switch is on. */
@@ -31,16 +49,15 @@ export interface SwitchDefaults {
    * one is kept, so nothing moves on a toggle.
    */
   stateLabels: SwitchStateLabels;
+  /** How a read-only switch stands apart from one that can be used. */
+  readonlyStyle: SwitchReadonlyStyle;
+  /** What screen readers hear for each status. */
+  statusLabels: SwitchStatusLabels;
   /**
-   * What screen readers hear once while `loading`. `{label}` is replaced with the label text, so
-   * a translation can put it anywhere: `'{label} wird angewendet'`.
+   * How long `loading` must last, in milliseconds, before `statusLabels.loading` is announced, so
+   * a quick change says nothing. `0` announces it once the switch has rendered.
    */
-  loadingLabel: string;
-  /**
-   * How long `loading` must last, in milliseconds, before `loadingLabel` is announced, so a
-   * quick change says nothing. `0` announces it at once.
-   */
-  loadingAnnounceDelay: number;
+  statusAnnounceDelay: number;
 }
 
 /**
@@ -51,6 +68,7 @@ export interface SwitchDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
   indicator?: SwitchIndicator | null;
   stateLabels?: Partial<SwitchStateLabels>;
-  loadingLabel?: string;
-  loadingAnnounceDelay?: number;
+  readonlyStyle?: SwitchReadonlyStyle;
+  statusLabels?: Partial<SwitchStatusLabels>;
+  statusAnnounceDelay?: number;
 }

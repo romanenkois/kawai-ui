@@ -8,7 +8,12 @@ import {
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { SwitchComponent, provideKawaiDefaults, type SwitchIndicator } from '../../src/public-api';
+import {
+  SwitchComponent,
+  provideKawaiDefaults,
+  type SwitchIndicator,
+  type SwitchReadonlyStyle,
+} from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -21,12 +26,14 @@ interface Args extends LabelArgs {
   loading: boolean;
   disabled: boolean;
   readonly: boolean;
+  readonlyStyle: SwitchReadonlyStyle;
   /** `indicator`; `none` is `null`. */
   indicator: SwitchIndicator | 'none';
   stateOn: string;
   stateOff: string;
-  loadingLabel: string;
-  loadingAnnounceDelay: number | undefined;
+  /** `statusLabels.loading`. */
+  statusLoading: string;
+  statusAnnounceDelay: number | undefined;
   /** Story only: `--kawai-comp-switch-label-width`. */
   labelWidth: string;
   valueChange: (value: boolean) => void;
@@ -45,11 +52,12 @@ const meta: Meta<Args> = {
     loading: false,
     disabled: false,
     readonly: false,
+    readonlyStyle: 'hollow',
     indicator: 'icons',
     stateOn: '',
     stateOff: '',
-    loadingLabel: '',
-    loadingAnnounceDelay: undefined,
+    statusLoading: '',
+    statusAnnounceDelay: undefined,
     labelWidth: '',
     valueChange: fn(),
   },
@@ -66,7 +74,13 @@ const meta: Meta<Args> = {
     },
     readonly: {
       description:
-        '`readonly`: outlined; nothing toggles it, but it stays focusable. Screen readers may say "read only".',
+        '`readonly`: looks as `readonlyStyle` says; nothing toggles it, but it stays focusable. Screen readers may say "read only".',
+    },
+    readonlyStyle: {
+      description:
+        '`readonlyStyle`: how read-only stands apart. `hollow`: its thumb is a ring. `filled`: every other off track gets a faint fill, so only read-only is outlined.',
+      control: 'inline-radio',
+      options: ['hollow', 'filled'],
     },
     indicator: {
       description:
@@ -80,13 +94,13 @@ const meta: Meta<Args> = {
     stateOff: {
       description: '`stateLabels.off`: the text while off. Empty keeps the default (`Off`).',
     },
-    loadingLabel: {
+    statusLoading: {
       description:
-        '`loadingLabel`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
+        '`statusLabels.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
     },
-    loadingAnnounceDelay: {
+    statusAnnounceDelay: {
       description:
-        '`loadingAnnounceDelay`: milliseconds of loading before `loadingLabel` is announced. Left out: 2000.',
+        '`statusAnnounceDelay`: milliseconds of loading before `statusLabels.loading` is announced. Left out: 2000.',
       control: 'number',
     },
     labelWidth: {
@@ -104,6 +118,7 @@ const meta: Meta<Args> = {
         ...(args.stateOn ? { on: args.stateOn } : {}),
         ...(args.stateOff ? { off: args.stateOff } : {}),
       },
+      statusLabelsOption: args.statusLoading ? { loading: args.statusLoading } : undefined,
     },
     template: `
       <kawai-switch
@@ -113,10 +128,11 @@ const meta: Meta<Args> = {
         [loading]="loading"
         [disabled]="disabled"
         [readonly]="readonly"
+        [readonlyStyle]="readonlyStyle"
         [indicator]="indicatorOption"
         [stateLabels]="stateLabelsOption"
-        [loadingLabel]="loadingLabel || undefined"
-        [loadingAnnounceDelay]="loadingAnnounceDelay"
+        [statusLabels]="statusLabelsOption"
+        [statusAnnounceDelay]="statusAnnounceDelay"
         (valueChange)="value = $event; valueChange($event)"
       />
     `,
@@ -152,6 +168,26 @@ export const Indicators: Story = {
 };
 
 /**
+ * State text longer than the room it has is cut off with an ellipsis; hovering it, or focusing
+ * the switch with the keyboard, shows the full word in a tooltip.
+ */
+export const LongStateText: Story = {
+  render: () => ({
+    template: `
+      <div style="inline-size: 10rem">
+        <kawai-switch
+          id="long-state"
+          [label]="{ text: 'Rahmen', position: 'start' }"
+          indicator="text"
+          [stateLabels]="{ on: 'Eingeschaltet und angewendet', off: 'Ausgeschaltet' }"
+          [value]="true"
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
  * The state text is translatable, once for the whole app with `provideKawaiDefaults()`, or per
  * instance with `stateLabels`.
  */
@@ -163,7 +199,7 @@ export const TranslatedStateLabels: Story = {
         provideKawaiDefaults({
           switch: {
             stateLabels: { on: 'An', off: 'Aus' },
-            loadingLabel: '{label} wird angewendet',
+            statusLabels: { loading: '{label} wird angewendet' },
           },
         }),
       ],
@@ -199,15 +235,40 @@ export const InDisabledFieldset: Story = {
 };
 
 /**
- * `readonly`: outlined with no fill, off and on, so it doesn't look like it can be used or like
- * it's disabled. Both stay focusable.
+ * `readonly`, beside switches that can be used. `readonlyStyle: 'hollow'` (the default): the
+ * read-only thumb is a ring. Both stay focusable.
  */
 export const ReadOnly: Story = {
   render: () => ({
     template: `
-      <div style="display: flex; gap: 2rem">
-        <kawai-switch id="readonly-off" label="Off" readonly />
-        <kawai-switch id="readonly-on" label="On" readonly [value]="true" />
+      <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 1rem 2rem">
+        <kawai-switch id="editable-off" label="Off" />
+        <kawai-switch id="editable-on" label="On" [value]="true" />
+        <kawai-switch id="readonly-off" label="Read-only off" readonly />
+        <kawai-switch id="readonly-on" label="Read-only on" readonly [value]="true" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `readonlyStyle: 'filled'`: every off track that can be used gets a faint fill, so the
+ * read-only one is the only outlined track; its thumb stays solid.
+ */
+export const ReadOnlyFilled: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 1rem 2rem">
+        <kawai-switch id="filled-off" label="Off" readonlyStyle="filled" />
+        <kawai-switch id="filled-on" label="On" readonlyStyle="filled" [value]="true" />
+        <kawai-switch id="filled-readonly-off" label="Read-only off" readonlyStyle="filled" readonly />
+        <kawai-switch
+          id="filled-readonly-on"
+          label="Read-only on"
+          readonlyStyle="filled"
+          readonly
+          [value]="true"
+        />
       </div>
     `,
   }),
@@ -215,10 +276,11 @@ export const ReadOnly: Story = {
 
 /**
  * `loading`: the app is applying the change. A spinner sits on the thumb and nothing toggles it;
- * after `loadingAnnounceDelay` (here 0) screen readers hear `loadingLabel` once.
+ * after `statusAnnounceDelay` (here 0: once it has rendered) screen readers hear
+ * `statusLabels.loading` once.
  */
 export const Loading: Story = {
-  args: { loading: true, value: true, loadingAnnounceDelay: 0, labelText: 'Rebuild chunks' },
+  args: { loading: true, value: true, statusAnnounceDelay: 0, labelText: 'Rebuild chunks' },
 };
 
 /**
@@ -233,6 +295,34 @@ export const SlowApply: Story = {
       on: false,
       apply(this: { busy: boolean; on: boolean }, next: boolean): void {
         this.on = next;
+        this.busy = true;
+        setTimeout(() => (this.busy = false), 3000);
+      },
+    },
+    template: `
+      <kawai-switch
+        label="Rebuild chunks"
+        [value]="on"
+        [loading]="busy"
+        (valueChange)="apply($event); valueChange($event)"
+      />
+    `,
+  }),
+};
+
+/**
+ * A slow apply that fails, as an app does it pessimistically: `[value]` one way, set only once
+ * the apply succeeds. Here it always fails, so when `loading` ends the switch goes back to the
+ * bound value and emits it; the app ignores a `valueChange` equal to its own value.
+ */
+export const ApplyFails: Story = {
+  render: (args) => ({
+    props: {
+      ...args,
+      busy: false,
+      on: false,
+      apply(this: { busy: boolean; on: boolean }, next: boolean): void {
+        if (next === this.on) return; // the switch going back after the failure
         this.busy = true;
         setTimeout(() => (this.busy = false), 3000);
       },

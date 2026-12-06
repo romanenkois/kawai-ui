@@ -24,6 +24,7 @@
     /* ref: light palette */
     --kawai-ref-light-surface: #ffffff;
     --kawai-ref-light-surface-hover: #eef1f4;
+    --kawai-ref-light-surface-active: #dde3e9;
     --kawai-ref-light-surface-raised: #ffffff;
     --kawai-ref-light-text: #1f2328;
     --kawai-ref-light-text-muted: #57606a;
@@ -42,6 +43,7 @@
     /* ref: dark palette */
     --kawai-ref-dark-surface: #1b1e23;
     --kawai-ref-dark-surface-hover: #2a2f37;
+    --kawai-ref-dark-surface-active: #353b44;
     --kawai-ref-dark-surface-raised: #2c3139;
     --kawai-ref-dark-text: #e6e9ed;
     --kawai-ref-dark-text-muted: #a3abb5;
@@ -98,6 +100,7 @@
   [kawai-theme='auto'] {
     --kawai-sys-color-surface: var(--kawai-ref-light-surface);
     --kawai-sys-color-surface-hover: var(--kawai-ref-light-surface-hover);
+    --kawai-sys-color-surface-active: var(--kawai-ref-light-surface-active);
     --kawai-sys-color-surface-raised: var(--kawai-ref-light-surface-raised);
     --kawai-sys-color-text: var(--kawai-ref-light-text);
     --kawai-sys-color-text-muted: var(--kawai-ref-light-text-muted);
@@ -128,6 +131,7 @@
     color-scheme: dark;
     --kawai-sys-color-surface: var(--kawai-ref-dark-surface);
     --kawai-sys-color-surface-hover: var(--kawai-ref-dark-surface-hover);
+    --kawai-sys-color-surface-active: var(--kawai-ref-dark-surface-active);
     --kawai-sys-color-surface-raised: var(--kawai-ref-dark-surface-raised);
     --kawai-sys-color-text: var(--kawai-ref-dark-text);
     --kawai-sys-color-text-muted: var(--kawai-ref-dark-text-muted);
@@ -149,6 +153,7 @@
     [kawai-theme='auto'] {
       --kawai-sys-color-surface: var(--kawai-ref-dark-surface);
       --kawai-sys-color-surface-hover: var(--kawai-ref-dark-surface-hover);
+      --kawai-sys-color-surface-active: var(--kawai-ref-dark-surface-active);
       --kawai-sys-color-surface-raised: var(--kawai-ref-dark-surface-raised);
       --kawai-sys-color-text: var(--kawai-ref-dark-text);
       --kawai-sys-color-text-muted: var(--kawai-ref-dark-text-muted);

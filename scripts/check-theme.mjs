@@ -86,6 +86,8 @@ const pairs = [
   // Switch icons on its thumb: a dash on the off thumb, a check on the on thumb (1.4.11).
   ['surface', 'text-muted', 3],
   ['primary', 'on-primary', 3],
+  // The switch's off thumb on its hovered filled track (`readonlyStyle: 'filled'`).
+  ['text-muted', 'surface-active', 3],
 ];
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {

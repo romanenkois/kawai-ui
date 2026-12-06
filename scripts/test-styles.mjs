@@ -370,24 +370,62 @@ const CHECKS = [
   },
   {
     story: 'components-switch--indicators',
-    name: 'Switch: the state text keeps the same width on and off',
+    name: 'Switch: the state text keeps the same width on and off, on one line',
     elements: { off: '#text-off .state', on: '#text-on .state' },
-    verify: ({ off, on }) => near(off.width, on.width) || `off ${off.width}px, on ${on.width}px`,
+    verify: ({ off, on }) =>
+      (near(off.width, on.width) && on.height < 1.5 * on.lineHeight) ||
+      `off ${off.width}px, on ${on.width}px; ${on.height}px tall, line ${on.lineHeight}px`,
+  },
+  {
+    story: 'components-switch--long-state-text',
+    name: 'Switch: long state text is cut off inside the component',
+    elements: { host: '#long-state', state: '#long-state .state', text: '#long-state .state-text' },
+    verify: ({ host, state, text }) =>
+      (state.right <= host.right + 0.5 && text.scrollWidth > text.clientWidth) ||
+      `state ends at ${state.right}px, host at ${host.right}px; text ${text.scrollWidth}px in ` +
+        `${text.clientWidth}px`,
   },
   {
     story: 'components-switch--read-only',
-    name: 'Switch: read-only is outlined, its checked color on the border and thumb',
+    name: 'Switch: read-only (hollow) has a ring thumb, unlike a switch that can be used',
     elements: {
+      editableTrack: '#editable-off .track',
+      editableThumb: '#editable-off .thumb',
       offTrack: '#readonly-off .track',
+      offThumb: '#readonly-off .thumb',
       onTrack: '#readonly-on .track',
       onThumb: '#readonly-on .thumb',
     },
-    verify: ({ offTrack, onTrack, onThumb }) =>
-      (onTrack.background === offTrack.background &&
-        onThumb.background === onTrack.borderColor &&
+    verify: ({ editableTrack, editableThumb, offTrack, offThumb, onTrack, onThumb }) =>
+      (editableThumb.background !== editableTrack.background &&
+        offThumb.background === offTrack.background &&
+        offThumb.borderColor !== offThumb.background &&
+        onThumb.background === onTrack.background &&
+        onThumb.borderColor === onTrack.borderColor &&
         onTrack.borderColor !== offTrack.borderColor) ||
-      `on: ${onTrack.background}, border ${onTrack.borderColor}, thumb ${onThumb.background}; ` +
-        `off: ${offTrack.background}, border ${offTrack.borderColor}`,
+      `editable off: thumb ${editableThumb.background} on ${editableTrack.background}; ` +
+        `read-only off: thumb ${offThumb.background}, ring ${offThumb.borderColor} on ` +
+        `${offTrack.background}; on: thumb ${onThumb.background}, ring ${onThumb.borderColor}, ` +
+        `border ${onTrack.borderColor}`,
+  },
+  {
+    story: 'components-switch--read-only-filled',
+    name: 'Switch: read-only (filled) is the only outlined track, its checked color on the thumb',
+    elements: {
+      editableTrack: '#filled-off .track',
+      offTrack: '#filled-readonly-off .track',
+      offThumb: '#filled-readonly-off .thumb',
+      onTrack: '#filled-readonly-on .track',
+      onThumb: '#filled-readonly-on .thumb',
+    },
+    verify: ({ editableTrack, offTrack, offThumb, onTrack, onThumb }) =>
+      (editableTrack.background !== offTrack.background &&
+        offThumb.background !== offTrack.background &&
+        onTrack.background === offTrack.background &&
+        onThumb.background === onTrack.borderColor) ||
+      `editable off ${editableTrack.background}; read-only off ${offTrack.background}, thumb ` +
+        `${offThumb.background}; on ${onTrack.background}, border ${onTrack.borderColor}, thumb ` +
+        `${onThumb.background}`,
   },
   {
     story: 'components-switch--in-disabled-fieldset',
@@ -464,6 +502,7 @@ function measure(elements) {
           left: box.left,
           right: box.right,
           textMiddle: (text.top + text.bottom) / 2,
+          lineHeight: parseFloat(style.lineHeight),
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,

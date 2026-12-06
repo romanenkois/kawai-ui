@@ -9,6 +9,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<SwitchDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',
   stateLabels: { on: 'On', off: 'Off' },
-  loadingLabel: 'Applying {label}',
-  loadingAnnounceDelay: 2000,
+  readonlyStyle: 'hollow',
+  statusLabels: { loading: 'Applying {label}' },
+  statusAnnounceDelay: 2000,
 };

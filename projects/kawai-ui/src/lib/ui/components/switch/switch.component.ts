@@ -1,6 +1,10 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   Component,
   ElementRef,
+  OnChanges,
+  PLATFORM_ID,
+  SimpleChanges,
   booleanAttribute,
   computed,
   effect,
@@ -20,11 +24,19 @@ import { touchAfterClick } from '../../../utils/touch';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
 import { KAWAI_SWITCH_DEFAULTS } from './switch.constant';
-import { SwitchDefaultsConfig, SwitchIndicator, SwitchStateLabels } from './switch.model';
+import {
+  SwitchDefaultsConfig,
+  SwitchIndicator,
+  SwitchReadonlyStyle,
+  SwitchStateLabels,
+  SwitchStatusLabels,
+} from './switch.model';
 
-/** Stands for the label text in `loadingLabel`. */
+/** Stands for the label text in `statusLabels.loading`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the switch takes as inputs and hands to its input. */
@@ -48,14 +60,16 @@ let nextId = 0;
  * does.
  *
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` outlined, and `loading` (set by the app while it
- * applies a slow change) puts a spinner on the thumb and says `loadingLabel` once it has lasted
- * `loadingAnnounceDelay`.
+ * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a hollow thumb by default),
+ * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
+ * says `statusLabels.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
+ * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the switch, or beside it with
  * `position: 'start'`, and its text never changes with the state. `indicator` shows the state
- * besides colour: icons on the thumb, `stateLabels` text after the track, or both; screen readers
- * don't hear it, they hear the state itself. `aria-describedby` (e.g. the id of the app's error
+ * besides colour: icons on the thumb, `stateLabels` text after the track (cut off with an
+ * ellipsis and a tooltip when there is no room), or both; screen readers don't hear it, they hear
+ * the state itself. `aria-describedby` (e.g. the id of the app's error
  * message) reaches the switch. Configuration left out comes from `provideKawaiDefaults()` levels,
  * then `KAWAI_SWITCH_DEFAULTS`.
  */
@@ -67,24 +81,32 @@ let nextId = 0;
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
     '[class.loading]': 'loading()',
+    '[class.filled]': "readonlyStyleValue() === 'filled'",
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, SpinnerComponent],
+  imports: [LabelDirective, SpinnerComponent, TooltipDirective],
   templateUrl: './switch.component.html',
   styleUrl: './switch.component.scss',
 })
-export class SwitchComponent {
+export class SwitchComponent implements OnChanges {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the switch. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * Whether the switch is on. Two-way: `[(value)]`. A toggle by the user emits `valueChange`; a
    * value set from outside (a binding or a form) doesn't.
+   *
+   * A one-way `[value]` that the parent only sets once a slow apply succeeds works too: when
+   * `loading` ends and the bound value still differs from the shown one (the apply failed), the
+   * switch goes back to the bound value and emits it in `valueChange`, so ignore a change equal
+   * to your own value. Set the value before, or together with, turning `loading` off.
    */
   readonly value = model<boolean>(false);
   /**
    * The app is applying a change: a spinner sits on the thumb, and nothing toggles the switch.
-   * It stays focusable and isn't announced as disabled; screen readers hear `loadingLabel` once
-   * it has lasted `loadingAnnounceDelay`. The parent sets it back to `false`.
+   * It stays focusable and isn't announced as disabled; screen readers hear
+   * `statusLabels.loading` once it has lasted `statusAnnounceDelay`. The parent sets it back to
+   * `false`; if the bound `value` then differs from the shown one, the switch goes back to it
+   * (see `value`).
    */
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
@@ -94,8 +116,8 @@ export class SwitchComponent {
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * Nothing changes the value, but the switch doesn't look disabled: it is outlined, with no
-   * fill. It stays focusable. Signal Forms sets it from the schema's `readonly()`.
+   * Nothing changes the value, but the switch doesn't look disabled: `readonlyStyle` says how it
+   * looks. It stays focusable. Signal Forms sets it from the schema's `readonly()`.
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
@@ -124,15 +146,21 @@ export class SwitchComponent {
   /** The indicator text, for translation. Default `On` and `Off`. */
   readonly stateLabels = input<KawaiDeepPartial<SwitchStateLabels>>();
   /**
-   * What screen readers hear while `loading`; `{label}` is replaced with the label text. Default
-   * `Applying {label}`.
+   * How a read-only switch stands apart: `hollow` (its thumb is a ring) or `filled` (every other
+   * off track gets a faint fill, so only the read-only one is outlined). Default `hollow`. Best
+   * set once for the app with `provideKawaiDefaults()`, so all switches agree.
    */
-  readonly loadingLabel = input<string>();
+  readonly readonlyStyle = input<SwitchReadonlyStyle>();
   /**
-   * Milliseconds `loading` must last before `loadingLabel` is announced; `0` announces it at
-   * once. Default `2000`.
+   * What screen readers hear for each status, for translation; in `loading`, `{label}` is
+   * replaced with the label text. Default `{ loading: 'Applying {label}' }`.
    */
-  readonly loadingAnnounceDelay = input<number>();
+  readonly statusLabels = input<KawaiDeepPartial<SwitchStatusLabels>>();
+  /**
+   * Milliseconds `loading` must last before `statusLabels.loading` is announced; `0` announces it
+   * once the switch has rendered. Default `2000`.
+   */
+  readonly statusAnnounceDelay = input<number>();
   /** Native `aria-describedby` of the switch, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
@@ -142,6 +170,7 @@ export class SwitchComponent {
   readonly touch = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   /** `disabled`, `readonly` or `loading`: nothing may change the value. */
   private readonly blocked = computed<boolean>(
@@ -177,6 +206,12 @@ export class SwitchComponent {
     const indicator = this.indicatorValue();
     return indicator === 'text' || indicator === 'both';
   });
+  protected readonly readonlyStyleValue = computed<SwitchReadonlyStyle>(() =>
+    resolveValueChain(
+      [...this.defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      KAWAI_SWITCH_DEFAULTS.readonlyStyle,
+    ),
+  );
   protected readonly stateLabelsValue = computed<SwitchStateLabels>(() =>
     resolveOptionsChain(
       [...this.defaults().map((level) => level?.stateLabels), this.stateLabels()],
@@ -184,16 +219,29 @@ export class SwitchComponent {
       'on',
     ),
   );
+  /** The state text shown now, for its tooltip when it is cut off. */
+  protected readonly stateText = computed<string>(() => {
+    const labels = this.stateLabelsValue();
+    return this.value() ? labels.on : labels.off;
+  });
+  protected readonly stateTooltip = computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+    text: this.stateText(),
+    onlyWhenTruncated: true,
+  }));
+  private readonly statusLabelsValue = computed<SwitchStatusLabels>(() =>
+    resolveOptionsChain(
+      [...this.defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      KAWAI_SWITCH_DEFAULTS.statusLabels,
+      'loading',
+    ),
+  );
   private readonly loadingMessage = computed<string>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.loadingLabel), this.loadingLabel()],
-      KAWAI_SWITCH_DEFAULTS.loadingLabel,
-    ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this.statusLabelsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   private readonly announceDelay = computed<number>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.loadingAnnounceDelay), this.loadingAnnounceDelay()],
-      KAWAI_SWITCH_DEFAULTS.loadingAnnounceDelay,
+      [...this.defaults().map((level) => level?.statusAnnounceDelay), this.statusAnnounceDelay()],
+      KAWAI_SWITCH_DEFAULTS.statusAnnounceDelay,
     ),
   );
   /** Whether loading has lasted the announce delay, so its message goes in the status region. */
@@ -203,25 +251,33 @@ export class SwitchComponent {
     this.loading() && this.loadingHeard() ? this.loadingMessage() : '',
   );
 
-  protected readonly inputId = `kawai-switch-${nextId++}`;
+  private readonly id = nextId++;
+  protected readonly inputId = `kawai-switch-${this.id}`;
+  protected readonly labelId = `kawai-switch-${this.id}-label`;
+
+  /** The value last written from outside (a binding or a form); `undefined` while none was. */
+  private boundValue: boolean | undefined;
+  /** `loading` as of the last change of inputs, to see it end. */
+  private wasLoading = false;
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
 
-    // Loading starts a timer; when it ends first, nothing is said.
+    // Loading starts a timer; when it ends first, nothing is said. Even a delay of 0 waits for a
+    // timer, so a switch that renders already loading fills its status region after it is in
+    // the page, where screen readers notice the change. Never on the server, where nothing is
+    // announced and a pending timer would only hold up the render.
     effect((onCleanup) => {
       this.loadingHeard.set(false);
-      if (!this.loading()) return;
-      const delay = this.announceDelay();
-      if (delay <= 0) {
-        this.loadingHeard.set(true);
-        return;
-      }
-      const timer = setTimeout(() => {
-        this.loadingHeard.set(true);
-      }, delay);
+      if (!this.loading() || !this.browser) return;
+      const timer = setTimeout(
+        () => {
+          this.loadingHeard.set(true);
+        },
+        Math.max(0, this.announceDelay()),
+      );
       onCleanup(() => {
         clearTimeout(timer);
       });
@@ -233,6 +289,21 @@ export class SwitchComponent {
         console.warn('kawai-switch: `label` has no text, so the switch has no accessible name.');
       });
       warnAboutHostAria(host, 'kawai-switch', NATIVE_ATTRIBUTES, 'switch');
+    }
+  }
+
+  /**
+   * Keeps the value last bound from outside, and when `loading` ends goes back to it if the
+   * parent never took the user's toggle (`[value]` one way, set only on a successful apply).
+   * `[(value)]` and forms write the toggle back at once, so for them nothing changes here.
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    if ('value' in changes) this.boundValue = this.value();
+    const loading = this.loading();
+    const ended = this.wasLoading && !loading;
+    this.wasLoading = loading;
+    if (ended && this.boundValue !== undefined && this.value() !== this.boundValue) {
+      this.value.set(this.boundValue);
     }
   }
 

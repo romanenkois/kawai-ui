@@ -53,6 +53,7 @@ function press(input: HTMLInputElement, key: string, repeat = false): KeyboardEv
       [label]="{ text: 'Grid', align: 'center', position: 'start' }"
       indicator="both"
       [stateLabels]="{ on: 'An' }"
+      readonlyStyle="hollow"
       [value]="true"
     />
   `,
@@ -72,7 +73,7 @@ describe('SwitchComponent', () => {
     return parts(fixture.nativeElement as HTMLElement, `#${id}`).label;
   }
   function stateTexts(id: string): string[] {
-    return Array.from(host(id).querySelectorAll('.state > span')).map((span) =>
+    return Array.from(host(id).querySelectorAll('.state-space')).map((span) =>
       span.textContent.trim(),
     );
   }
@@ -130,9 +131,17 @@ describe('SwitchComponent', () => {
     expect(host('plain').querySelector('.icon')).not.toBeNull();
   });
 
+  it('resolves readonlyStyle through the chain', async () => {
+    expect(host('plain').classList).not.toContain('filled'); // library `hollow`
+    appDefaults.set({ switch: { readonlyStyle: 'filled' } });
+    await fixture.whenStable();
+    expect(host('plain').classList).toContain('filled'); // app level
+    expect(host('own').classList).not.toContain('filled'); // the instance's `hollow`
+  });
+
   it('shows only the current state text, and hides the indicator from screen readers', async () => {
     const shown = (): string | undefined =>
-      host('plain').querySelector('.state > .shown')?.textContent.trim();
+      host('plain').querySelector('.state-text')?.textContent.trim();
     expect(shown()).toBe('Aus');
     parts(fixture.nativeElement as HTMLElement, '#plain').input.click();
     await fixture.whenStable();
@@ -141,12 +150,46 @@ describe('SwitchComponent', () => {
     expect(host('own').querySelector('.track')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('is a native checkbox with the switch role, named by its label', () => {
-    const { input, label: element } = parts(fixture.nativeElement as HTMLElement, '#plain');
+  it('is a native checkbox with the switch role, named by its label alone', () => {
+    const {
+      host: element,
+      input,
+      label: own,
+    } = parts(fixture.nativeElement as HTMLElement, '#plain');
     expect(input.type).toBe('checkbox');
     expect(input.getAttribute('role')).toBe('switch');
-    expect(element.htmlFor).toBe(input.id);
+    expect(own.htmlFor).toBe(input.id);
+    // The state text is a label too, for its clicks and tooltip, but never part of the name.
+    expect(element.querySelector<HTMLLabelElement>('label.state')?.htmlFor).toBe(input.id);
+    expect(input.getAttribute('aria-labelledby')).toBe(own.id);
     expect(input.hasAttribute('aria-checked')).toBe(false);
+  });
+
+  it('toggles on a click of the state text', async () => {
+    const state = host('plain').querySelector<HTMLLabelElement>('label.state');
+    if (!state) throw new Error('state text not rendered');
+    state.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe(true);
+  });
+
+  it('shows cut-off state text in a tooltip, also while the switch has keyboard focus', async () => {
+    // jsdom has no layout: the state text is clipped when its scrollWidth beats its clientWidth (0).
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('state-text') ? 200 : 0;
+    });
+    appDefaults.set({ switch: { indicator: 'text' }, tooltip: { showDelay: 0 } });
+    await fixture.whenStable();
+    const tooltip = (): Element | null => document.querySelector('.kawai-tooltip');
+    const { input } = parts(fixture.nativeElement as HTMLElement, '#plain');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    input.focus();
+    expect(tooltip()?.textContent).toBe('Aus');
+    input.blur();
+    expect(tooltip()).toBeNull();
+    vi.restoreAllMocks();
   });
 
   it('has no axe violations', async () => {
@@ -278,7 +321,7 @@ describe('SwitchComponent toggling', () => {
   template: `<kawai-switch
     label="Rebuild chunks"
     [loading]="loading()"
-    [loadingAnnounceDelay]="delay()"
+    [statusAnnounceDelay]="delay()"
   />`,
 })
 class LoadingComponent {
@@ -312,7 +355,7 @@ describe('SwitchComponent loading announcement', () => {
     fixture.detectChanges();
   }
 
-  it('announces loadingLabel once loading has lasted the delay', async () => {
+  it('announces statusLabels.loading once loading has lasted the delay', async () => {
     fixture.componentInstance.loading.set(true);
     await settle(1999);
     expect(message()).toBe('');
@@ -332,16 +375,117 @@ describe('SwitchComponent loading announcement', () => {
     expect(message()).toBe('');
   });
 
-  it('announces at once with a delay of 0, from the defaults chain', async () => {
+  it('with a delay of 0, fills the region only after the first render', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideKawaiDefaults({ switch: { loadingLabel: '{label} läuft' } })],
+      providers: [provideKawaiDefaults({ switch: { statusLabels: { loading: '{label} läuft' } } })],
     });
     fixture = TestBed.createComponent(LoadingComponent);
     fixture.componentInstance.delay.set(0);
     fixture.componentInstance.loading.set(true);
+    fixture.detectChanges();
+    expect(message()).toBe(''); // rendered empty, so the change is announced
     await settle();
     expect(message()).toBe('Rebuild chunks läuft');
+  });
+
+  it('takes statusAnnounceDelay from the defaults chain', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ switch: { statusAnnounceDelay: 500 } })],
+    });
+    fixture = TestBed.createComponent(LoadingComponent);
+    fixture.componentInstance.loading.set(true);
+    await settle(499);
+    expect(message()).toBe('');
+    await settle(1);
+    expect(message()).toBe('Applying Rebuild chunks');
+  });
+});
+
+/** A pessimistic apply: `value` one way, set only once the apply succeeds. */
+@Component({
+  imports: [SwitchComponent],
+  template: `
+    <kawai-switch
+      id="one-way"
+      label="Chunk bounds"
+      [value]="bounds()"
+      [loading]="saving()"
+      (valueChange)="changes.push($event)"
+    />
+    <kawai-switch
+      id="two-way"
+      label="Wireframe"
+      [(value)]="wireframe"
+      [loading]="saving()"
+      (valueChange)="wireframeChanges.push($event)"
+    />
+    <kawai-switch
+      id="unbound"
+      label="Grid"
+      [loading]="saving()"
+      (valueChange)="gridChanges.push($event)"
+    />
+  `,
+})
+class ApplyComponent {
+  readonly bounds = signal<boolean>(false);
+  readonly wireframe = signal<boolean>(false);
+  readonly saving = signal<boolean>(false);
+  readonly changes: boolean[] = [];
+  readonly wireframeChanges: boolean[] = [];
+  readonly gridChanges: boolean[] = [];
+}
+
+describe('SwitchComponent after loading', () => {
+  let fixture: ComponentFixture<ApplyComponent>;
+  let app: ApplyComponent;
+
+  function field(id: string): HTMLInputElement {
+    return parts(fixture.nativeElement as HTMLElement, `#${id}`).input;
+  }
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(ApplyComponent);
+    app = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('goes back to the bound value when a one-way apply fails, and emits it', async () => {
+    field('one-way').click();
+    app.saving.set(true);
+    await fixture.whenStable();
+    expect(field('one-way').checked).toBe(true);
+
+    app.saving.set(false); // failed: `bounds` stays false
+    await fixture.whenStable();
+    expect(field('one-way').checked).toBe(false);
+    expect(app.changes).toEqual([true, false]);
+  });
+
+  it('keeps the toggle when a one-way apply succeeds', async () => {
+    field('one-way').click();
+    app.saving.set(true);
+    await fixture.whenStable();
+    app.bounds.set(true);
+    app.saving.set(false);
+    await fixture.whenStable();
+    expect(field('one-way').checked).toBe(true);
+    expect(app.changes).toEqual([true]);
+  });
+
+  it('changes nothing for a two-way or an unbound value', async () => {
+    field('two-way').click();
+    field('unbound').click();
+    app.saving.set(true);
+    await fixture.whenStable();
+    app.saving.set(false);
+    await fixture.whenStable();
+    expect(field('two-way').checked).toBe(true);
+    expect(field('unbound').checked).toBe(true);
+    expect(app.wireframeChanges).toEqual([true]);
+    expect(app.gridChanges).toEqual([true]);
   });
 });
 
