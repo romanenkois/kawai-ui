@@ -54,7 +54,7 @@
           />
         </div>
       }
-      <div class="text">
+      <div class="text" [class.limited]="overflowOptions().maxLines !== null">
         @if (multiline()) {
           <!-- The same text in the same place, so the field is always as tall as its text. -->
           <div class="copy" aria-hidden="true">{{ copyText() }}</div>

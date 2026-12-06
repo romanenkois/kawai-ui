@@ -555,13 +555,20 @@ const CHECKS = [
   {
     story: 'components-text-field--growing-heights',
     name: 'Text field: grows with the text, or to maxLines (3) and then scrolls',
-    elements: { max: '#max-lines .native', free: '#no-limit .native' },
-    verify: ({ max, free }) =>
+    elements: {
+      max: '#max-lines .native',
+      below: '#below-max .native',
+      free: '#no-limit .native',
+    },
+    verify: ({ max, below, free }) =>
       (near(max.height, 3 * max.lineHeight) &&
         max.scrollHeight > max.clientHeight &&
+        below.height > max.height &&
+        below.scrollHeight <= below.clientHeight &&
         free.height > max.height &&
         free.scrollHeight <= free.clientHeight) ||
       `maxLines ${max.height}px (text ${max.scrollHeight}px, line ${max.lineHeight}px); ` +
+        `below maxLines ${below.height}px (text ${below.scrollHeight}px); ` +
         `no limit ${free.height}px (text ${free.scrollHeight}px)`,
   },
   {
@@ -677,7 +684,8 @@ function measure(elements) {
 const known = new Set(readStories().map((story) => story.id));
 const server = await serveStorybook();
 const failures = [];
-const browser = await chromium.launch();
+// With scrollbars, which headless Chromium hides: they take space from the text beside them.
+const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   const page = await browser.newPage();
   for (const check of CHECKS) {

@@ -450,7 +450,7 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 
 textarea.native {
   block-size: 100%;
-  overflow: hidden auto;
+  overflow: hidden;
   resize: none;
 }
 
@@ -467,6 +467,19 @@ textarea.native {
   max-block-size: calc(var(--_kawai-text-field-max-lines) * 1lh);
   overflow: hidden;
   visibility: hidden;
+}
+
+/*
+ * Only a field with `maxLines` ever scrolls. The space of its scrollbar is always kept, in the copy
+ * too: a scrollbar that took space from the text would wrap it onto more lines than the copy has,
+ * and so keep itself needed.
+ */
+.limited > :is(textarea, .copy) {
+  scrollbar-gutter: stable;
+}
+
+.limited > textarea {
+  overflow-y: auto;
 }
 
 .native::placeholder {

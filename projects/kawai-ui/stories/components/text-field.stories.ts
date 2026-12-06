@@ -322,6 +322,12 @@ export const GrowingHeights: Story = {
           [overflow]="{ mode: 'grow', maxLines: 3 }"
           [value]="long"
         />
+        <kawai-text-field
+          id="below-max"
+          label="Grows to 8 lines"
+          [overflow]="{ mode: 'grow', maxLines: 8 }"
+          [value]="long"
+        />
         <kawai-text-field id="no-limit" label="Grows with the text" overflow="grow" [value]="long" />
       </div>
     `,
