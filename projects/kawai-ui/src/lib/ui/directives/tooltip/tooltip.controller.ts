@@ -152,8 +152,12 @@ export class TooltipController {
    */
   private managesTabindex = false;
 
-  /** Scroll events do not bubble, so any scrolling ancestor is caught in the capture phase. */
-  private readonly onScroll = (): void => {
+  /**
+   * Scroll events do not bubble, so any scrolling ancestor is caught in the capture phase. A text
+   * box scrolling its own text, as it does while the user types, moves no host.
+   */
+  private readonly onScroll = (event: Event): void => {
+    if (event.target instanceof Element && event.target.matches('input, textarea')) return;
     this.hide();
   };
   private readonly onKeydown = (event: KeyboardEvent): void => {

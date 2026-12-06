@@ -383,6 +383,17 @@ describe('TooltipDirective', () => {
     expect(openTooltip().style.top).toBe('274px');
   });
 
+  it('closes on scroll, but not when a text box scrolls its own text', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    keyboardFocus(element('clipped'));
+    input.dispatchEvent(new Event('scroll'));
+    expect(openTooltip().textContent).toBe('Full text');
+    document.dispatchEvent(new Event('scroll'));
+    expect(document.querySelector('.kawai-tooltip')).toBeNull();
+    input.remove();
+  });
+
   it('makes static text a tab stop only while it is clipped', () => {
     expect(element('clipped').getAttribute('tabindex')).toBe('0');
     expect(element('fits').hasAttribute('tabindex')).toBe(false);
