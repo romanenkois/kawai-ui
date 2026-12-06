@@ -183,13 +183,16 @@ export class TooltipController {
    * Must be created in an injection context (a field initializer or constructor of the
    * directive on the host). `options` is the same value `kawaiTooltip` takes. `tabStop` false
    * keeps a clipped host that nothing else makes reachable from becoming a tab stop (the info
-   * panel's `truncatedTabStops`); hover still opens the tooltip. `owner` is the element whose
-   * focus, or focus inside it, opens the tooltip, for a host nothing in the DOM links to its
-   * control (the text field's hint and error); such a host is never a tab stop.
+   * panel's `truncatedTabStops`); hover still opens the tooltip. `describes` false never links
+   * the tooltip as a description, for text the host's accessible name already has (a progress
+   * bar checkpoint). `owner` is the element whose focus, or focus inside it, opens the tooltip,
+   * for a host nothing in the DOM links to its control (the text field's hint and error); such a
+   * host is never a tab stop.
    */
   constructor(
     options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>,
     private readonly tabStop: Signal<boolean> = TAB_STOP_ALLOWED,
+    private readonly describes = true,
     private readonly owner?: Signal<HTMLElement>,
   ) {
     this.resolved = computed<TooltipOptions | null>(() =>
@@ -316,7 +319,7 @@ export class TooltipController {
    */
   private syncDescription(): void {
     const options = this.resolved();
-    if (!this.tooltip || !options || options.onlyWhenTruncated) return;
+    if (!this.describes || !this.tooltip || !options || options.onlyWhenTruncated) return;
     const host = this.host.nativeElement;
     const focused = this.document.activeElement;
     const onFocused =

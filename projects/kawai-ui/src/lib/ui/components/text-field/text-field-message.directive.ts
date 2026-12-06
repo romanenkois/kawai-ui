@@ -32,6 +32,7 @@ export class TextFieldMessageDirective {
       onlyWhenTruncated: true,
     })),
     undefined,
+    undefined,
     this.box,
   );
 

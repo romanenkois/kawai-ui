@@ -516,6 +516,430 @@ const CHECKS = [
       `spinner ${host.width}×${host.height}px, component ${custom.width}×${custom.height}px`,
   },
   {
+    story: 'components-slider--default',
+    name: 'Slider: the pointer area is at least 24px tall, the display a display gap from it',
+    elements: { zone: '.zone', control: '.control', display: '.display' },
+    verify: ({ zone, control, display }) =>
+      (zone.height >= 24 && near(display.x - (control.x + control.width), 6)) ||
+      `zone ${zone.height}px tall; display ${display.x - (control.x + control.width)}px after it`,
+  },
+  {
+    story: 'components-slider--stable-readout',
+    name: "Slider: the readout keeps the wider end's width, so tracks match at any value",
+    elements: {
+      low: '#readout-low .readout',
+      high: '#readout-high .readout',
+      lowRail: '#readout-low .rail',
+      highRail: '#readout-high .rail',
+    },
+    verify: ({ low, high, lowRail, highRail }) =>
+      (near(low.width, high.width) && near(lowRail.width, highRail.width)) ||
+      `readouts ${low.width}px and ${high.width}px; rails ${lowRail.width}px and ${highRail.width}px`,
+  },
+  {
+    story: 'components-slider--tick-steps',
+    name: 'Slider: tick marks sit evenly, from the start of the track to its end',
+    elements: {
+      rail: '.rail',
+      first: '.tick:nth-child(1)',
+      second: '.tick:nth-child(2)',
+      third: '.tick:nth-child(3)',
+      last: '.tick:nth-child(9)',
+    },
+    verify: ({ rail, first, second, third, last }) => {
+      const center = (tick) => tick.x + tick.width / 2;
+      return (
+        (near(center(first), rail.x) &&
+          near(center(last), rail.x + rail.width) &&
+          near(center(second) - center(first), center(third) - center(second))) ||
+        `rail ${rail.x}–${rail.x + rail.width}px; ticks at ${center(first)}, ${center(second)}, ` +
+          `${center(third)} … ${center(last)}px`
+      );
+    },
+  },
+  {
+    story: 'components-slider--right-to-left',
+    name: 'Slider: right to left, min is at the right and the handle counts from there',
+    elements: {
+      rail: '.rail',
+      knob: '.knob',
+      min: '.end-label-min',
+      max: '.end-label-max',
+    },
+    verify: ({ rail, knob, min, max }) => {
+      const from = (rail.x + rail.width - (knob.x + knob.width / 2)) / rail.width;
+      return (
+        (min.x > max.x && Math.abs(from - 0.4) < 0.01) ||
+        `min label at ${min.x}px, max at ${max.x}px; handle ${from} of the way from the right`
+      );
+    },
+  },
+  {
+    story: 'components-slider--vertical',
+    name: 'Slider: vertical has min at the bottom, a 12rem track, the display at its side',
+    elements: { zone: '.zone', rail: '.rail', knob: '.knob', display: '.display' },
+    verify: ({ zone, rail, knob, display }) => {
+      const from = (rail.bottom - (knob.y + knob.height / 2)) / rail.height;
+      return (
+        (near(rail.height, 192) &&
+          Math.abs(from - 0.4) < 0.01 &&
+          display.x >= zone.x + zone.width) ||
+        `track ${rail.height}px; handle ${from} of the way up; display at ${display.x}px, ` +
+          `column ends ${zone.x + zone.width}px`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--default',
+    name: 'Range slider: a 24px pointer area; the fill runs from one handle to the other',
+    elements: {
+      zone: '.zone',
+      fill: '.fill',
+      start: '.handle-start .knob',
+      end: '.handle-end .knob',
+    },
+    verify: ({ zone, fill, start, end }) => {
+      const center = (knob) => knob.x + knob.width / 2;
+      return (
+        (zone.height >= 24 &&
+          near(fill.x, center(start)) &&
+          near(fill.x + fill.width, center(end))) ||
+        `zone ${zone.height}px; fill ${fill.x}–${fill.x + fill.width}px; handles at ` +
+          `${center(start)} and ${center(end)}px`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--right-to-left',
+    name: 'Range slider: right to left, the start handle is the right one',
+    elements: { rail: '.rail', start: '.handle-start .knob', end: '.handle-end .knob' },
+    verify: ({ rail, start, end }) => {
+      const from = (knob) => (rail.x + rail.width - (knob.x + knob.width / 2)) / rail.width;
+      return (
+        (Math.abs(from(start) - 0.2) < 0.01 && Math.abs(from(end) - 0.6) < 0.01) ||
+        `start ${from(start)}, end ${from(end)} of the way from the right`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--vertical',
+    name: 'Range slider: vertical has the floor at the bottom and the fill between the handles',
+    elements: {
+      rail: '.rail',
+      fill: '.fill',
+      start: '.handle-start .knob',
+      end: '.handle-end .knob',
+    },
+    verify: ({ rail, fill, start, end }) => {
+      const up = (y) => (rail.bottom - y) / rail.height;
+      const middle = (knob) => knob.y + knob.height / 2;
+      return (
+        (near(rail.height, 192) &&
+          Math.abs(up(middle(start)) - 0.2) < 0.01 &&
+          Math.abs(up(middle(end)) - 0.6) < 0.01 &&
+          near(fill.bottom, middle(start)) &&
+          near(fill.top, middle(end))) ||
+        `track ${rail.height}px; handles ${up(middle(start))} and ${up(middle(end))} up; fill ` +
+          `${fill.top}–${fill.bottom}px`
+      );
+    },
+  },
+  {
+    story: 'components-slider--handle-shapes',
+    name: 'Slider: a pointing handle ends at the line, inside the pointer area',
+    elements: {
+      zone: '#handle-triangle .zone',
+      track: '#handle-triangle .track',
+      knob: '#handle-triangle .knob',
+    },
+    verify: ({ zone, track, knob }) =>
+      (near(knob.bottom, track.top) && knob.top >= zone.top - 0.5) ||
+      `handle ${knob.top}–${knob.bottom}px, line from ${track.top}px, area from ${zone.top}px`,
+  },
+  {
+    story: 'components-range-slider--handle-shapes',
+    name: 'Range slider: a pointing handle ends at the line, inside the pointer area',
+    elements: {
+      zone: '#handle-triangle .zone',
+      track: '#handle-triangle .track',
+      knob: '#handle-triangle .handle-end .knob',
+    },
+    verify: ({ zone, track, knob }) =>
+      (near(knob.bottom, track.top) && knob.top >= zone.top - 0.5) ||
+      `handle ${knob.top}–${knob.bottom}px, line from ${track.top}px, area from ${zone.top}px`,
+  },
+  {
+    story: 'components-slider--opposite-handle-with-ticks',
+    name: 'Slider: an opposite handle starts under the line, above the tick labels',
+    elements: { track: '.track', knob: '.knob', labels: '.tick-labels', zone: '.zone' },
+    verify: ({ track, knob, labels, zone }) =>
+      (near(knob.top, track.bottom) &&
+        labels.top >= knob.bottom - 0.5 &&
+        labels.bottom <= zone.bottom + 0.5) ||
+      `line ends ${track.bottom}px, handle ${knob.top}–${knob.bottom}px, labels from ${labels.top}px`,
+  },
+  {
+    story: 'components-slider--vertical-handle-shapes',
+    name: "Slider: vertical, an opposite handle starts at the line's end side, inside the pointer area",
+    elements: {
+      track: '#vertical-triangle-opposite .track',
+      knob: '#vertical-triangle-opposite .knob',
+      zone: '#vertical-triangle-opposite .zone',
+    },
+    verify: ({ track, knob, zone }) =>
+      (near(knob.x, track.x + track.width) && knob.x + knob.width <= zone.x + zone.width + 0.5) ||
+      `line ends ${track.x + track.width}px, handle ${knob.x}–${knob.x + knob.width}px, area ends ${zone.x + zone.width}px`,
+  },
+  {
+    story: 'components-range-slider--opposite-handle-with-ticks',
+    name: 'Range slider: an opposite handle starts under the line, above the tick labels',
+    elements: { track: '.track', knob: '.knob', labels: '.tick-labels', zone: '.zone' },
+    verify: ({ track, knob, labels, zone }) =>
+      (near(knob.top, track.bottom) &&
+        labels.top >= knob.bottom - 0.5 &&
+        labels.bottom <= zone.bottom + 0.5) ||
+      `line ends ${track.bottom}px, handle ${knob.top}–${knob.bottom}px, labels from ${labels.top}px`,
+  },
+  {
+    story: 'components-range-slider--vertical-handle-shapes',
+    name: "Range slider: vertical, an opposite handle starts at the line's end side, inside the pointer area",
+    elements: {
+      track: '#vertical-triangle-opposite .track',
+      knob: '#vertical-triangle-opposite .knob',
+      zone: '#vertical-triangle-opposite .zone',
+    },
+    verify: ({ track, knob, zone }) =>
+      (near(knob.x, track.x + track.width) && knob.x + knob.width <= zone.x + zone.width + 0.5) ||
+      `line ends ${track.x + track.width}px, handle ${knob.x}–${knob.x + knob.width}px, area ends ${zone.x + zone.width}px`,
+  },
+  {
+    story: 'components-slider--vertical-with-css-reset',
+    name: "Slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-slider--read-only-ticks',
+    name: 'Slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(1).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
+  {
+    story: 'components-range-slider--vertical-with-css-reset',
+    name: "Range slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-range-slider--read-only-ticks',
+    name: 'Range slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(5).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
+  {
+    story: 'components-progress-bar--states',
+    name: 'Progress bar: the track keeps its length and place in every mode and status',
+    elements: {
+      empty: '#state-empty .track',
+      unknown: '#state-unknown .track',
+      active: '#state-active .track',
+      success: '#state-success .track',
+      error: '#state-error .track',
+      emptyHost: '#state-empty',
+      unknownHost: '#state-unknown',
+      errorHost: '#state-error',
+    },
+    verify: ({ empty, emptyHost, unknownHost, errorHost, ...tracks }) => {
+      const { unknown, active, success, error } = tracks;
+      return (
+        ([unknown, active, success, error].every((track) => near(track.width, empty.width)) &&
+          near(unknownHost.height, emptyHost.height) &&
+          near(errorHost.height, emptyHost.height)) ||
+        `tracks ${[empty, unknown, active, success, error].map((track) => track.width).join(', ')}px; ` +
+          `hosts ${emptyHost.height}, ${unknownHost.height}, ${errorHost.height}px tall`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--display-positions',
+    name: 'Progress bar: the value text sits beside, above or below the bar; a status never moves it',
+    elements: {
+      endTrack: '#display-end .track',
+      endText: '#display-end .display-value',
+      topTrack: '#display-top .track',
+      topText: '#display-top .display-value',
+      bottomTrack: '#display-bottom .track',
+      bottomText: '#display-bottom .display-value',
+      none: '#display-none .track',
+      noneError: '#display-none-error .track',
+    },
+    verify: ({ endTrack, endText, topTrack, topText, bottomTrack, bottomText, none, noneError }) =>
+      (endText.x >= endTrack.right &&
+        topText.bottom <= topTrack.top &&
+        near(topText.right, topTrack.right) &&
+        bottomText.top >= bottomTrack.bottom &&
+        near((bottomText.x + bottomText.right) / 2, (bottomTrack.x + bottomTrack.right) / 2) &&
+        near(none.width, noneError.width)) ||
+      `end text at ${endText.x}px, track ends ${endTrack.right}px; top text ends ` +
+        `${topText.bottom}px, track from ${topTrack.top}px; bottom text from ${bottomText.top}px, ` +
+        `track ends ${bottomTrack.bottom}px; tracks without a value ${none.width}, ${noneError.width}px`,
+  },
+  {
+    story: 'components-progress-bar--unequal-segments',
+    name: 'Progress bar: segment gaps sit at the values; the fill runs through them to 58 %',
+    elements: {
+      track: '.track',
+      first: '.segment:nth-child(1)',
+      second: '.segment:nth-child(2)',
+      third: '.segment:nth-child(3)',
+      last: '.segment:nth-child(4)',
+      firstFill: '.segment:nth-child(1) .fill',
+      fill: '.segment:nth-child(3) .fill',
+    },
+    verify: ({ track, first, second, third, last, firstFill, fill }) => {
+      const at = (x) => (x - track.x) / track.width;
+      const gaps = [
+        [first, second],
+        [second, third],
+        [third, last],
+      ].map(([before, after]) => at((before.right + after.x) / 2));
+      return (
+        (near(first.x, track.x) &&
+          near(last.right, track.right) &&
+          near(second.x - first.right, 4) &&
+          [0.1, 0.4, 0.7].every((value, index) => Math.abs(gaps[index] - value) < 0.005) &&
+          [firstFill, fill].every(
+            (each) => near(each.x, track.x) && Math.abs(at(each.right) - 0.58) < 0.005,
+          )) ||
+        `gaps at ${gaps.join(', ')}; gap ${second.x - first.right}px; fill ${at(fill.x)}–${at(fill.right)}`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints',
+    name: 'Progress bar: checkpoints are centred on their values, with a 24px pointer target',
+    elements: {
+      track: '.track',
+      rail: '.rail',
+      first: '.checkpoint:nth-of-type(1)',
+      second: '.checkpoint:nth-of-type(2)',
+      third: '.checkpoint:nth-of-type(3)',
+    },
+    verify: ({ track, rail, first, second, third }) => {
+      const points = [first, second, third];
+      const ats = points.map((point) => (point.x + point.width / 2 - track.x) / track.width);
+      return (
+        ([0.1, 0.4, 0.7].every((value, index) => Math.abs(ats[index] - value) < 0.005) &&
+          points.every(
+            (point) =>
+              point.width >= 24 &&
+              point.height >= 24 &&
+              near(point.y + point.height / 2, track.y + track.height / 2),
+          ) &&
+          rail.height >= 24) ||
+        `checkpoints at ${ats.join(', ')}; target ${first.width}×${first.height}px; rail ${rail.height}px`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints-on-segments',
+    name: 'Progress bar: the track opens around a checkpoint where segments meet, by its gap token',
+    elements: {
+      gapBefore: '#on-gap .segment:nth-child(1)',
+      gapAfter: '#on-gap .segment:nth-child(2)',
+      gapPoint: '#on-gap .checkpoint:nth-of-type(1) .point',
+      wideBefore: '#on-wide .segment:nth-child(1)',
+      widePoint: '#on-wide .checkpoint:nth-of-type(1) .point',
+      overlayBefore: '#on-overlay .segment:nth-child(1)',
+      overlayAfter: '#on-overlay .segment:nth-child(2)',
+      track: '#on-gap .track',
+      fill: '#on-gap .segment:nth-child(3) .fill',
+    },
+    verify: (measured) => {
+      const { gapBefore, gapAfter, gapPoint, wideBefore, widePoint } = measured;
+      const { overlayBefore, overlayAfter, track, fill } = measured;
+      const before = gapPoint.x - gapBefore.right;
+      const after = gapAfter.x - gapPoint.right;
+      const wide = widePoint.x - wideBefore.right;
+      const overlay = overlayAfter.x - overlayBefore.right;
+      const filled = (fill.right - track.x) / track.width;
+      return (
+        (near(before, 4) &&
+          near(after, 4) &&
+          near(wide, 10) &&
+          near(overlay, 4) &&
+          Math.abs(filled - 0.58) < 0.005) ||
+        `gap ${before}px before, ${after}px after; with the token ${wide}px; overlay segments ` +
+          `${overlay}px apart; filled ${filled}`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints-at-the-ends',
+    name: 'Progress bar: checkpoints at min and max stay inside the bar, on the ends of the track',
+    elements: {
+      plain: '#ends-plain',
+      plainTrack: '#ends-plain .track',
+      plainFirst: '#ends-plain .checkpoint:nth-of-type(1)',
+      plainLast: '#ends-plain .checkpoint:nth-of-type(3)',
+      plainText: '#ends-plain .display',
+      number: '#ends-number',
+      numberFirst: '#ends-number .checkpoint:nth-of-type(1) .point',
+      numberLast: '#ends-number .checkpoint:nth-of-type(3) .point',
+    },
+    verify: (measured) => {
+      const { plain, plainTrack, plainFirst, plainLast, plainText } = measured;
+      const { number, numberFirst, numberLast } = measured;
+      // The focus ring: 2px, 2px away from the point.
+      const ring = 4;
+      return (
+        (near(plainFirst.x, plain.x) &&
+          near(plainFirst.x + plainFirst.width / 2, plainTrack.x) &&
+          near(plainLast.x + plainLast.width / 2, plainTrack.right) &&
+          plainLast.right <= plainText.x &&
+          near(numberFirst.x - ring, number.x) &&
+          near(numberLast.right + ring, number.right)) ||
+        `plain ${plain.x}px: checkpoints ${plainFirst.x}–${plainLast.right}px, track ` +
+          `${plainTrack.x}–${plainTrack.right}px, text from ${plainText.x}px; number ` +
+          `${number.x}–${number.right}px: points ${numberFirst.x}–${numberLast.right}px`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--many-segments',
+    name: 'Progress bar: segments shorter than their gaps stay visible (2px)',
+    elements: { segment: '.segment:nth-child(50)' },
+    verify: ({ segment }) => near(segment.width, 2) || `segment is ${segment.width}px wide`,
+  },
+  {
+    story: 'components-progress-bar--long-value-text',
+    name: 'Progress bar: a value text wider than the component is cut off inside it',
+    elements: { host: '#long-value', text: '#long-value .display-value .display-text' },
+    verify: ({ host, text }) =>
+      (near(text.x, host.x) && near(text.right, host.right)) ||
+      `text ${text.x}–${text.right}px, component ${host.x}–${host.right}px`,
+  },
+  {
+    story: 'components-progress-bar--right-to-left',
+    name: 'Progress bar: right to left, the fill and checkpoints count from the right',
+    elements: {
+      track: '#rtl-known .track',
+      fill: '#rtl-known .segment:nth-child(2) .fill',
+      point: '#rtl-known .checkpoint:nth-of-type(1)',
+    },
+    verify: ({ track, fill, point }) => {
+      const from = (track.right - (point.x + point.width / 2)) / track.width;
+      return (
+        (near(fill.right, track.right) &&
+          Math.abs(fill.width / track.width - 0.4) < 0.005 &&
+          Math.abs(from - 0.1) < 0.005) ||
+        `fill ${fill.x}–${fill.right}px, track ${track.x}–${track.right}px; checkpoint ${from} from the right`
+      );
+    },
+  },
+  {
     story: 'components-text-field--error-moves-nothing',
     name: 'Text field: an error in the border moves nothing',
     elements: { without: '#without-error', withError: '#with-error' },

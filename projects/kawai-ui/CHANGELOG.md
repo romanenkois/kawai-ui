@@ -13,6 +13,62 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Label**: two more values of `position`, per control or for the whole app. `hidden` leaves a
   control's label to screen readers, with no space kept for it and no tooltip. `border` puts it in
   the top border of the new text field (below); every other control treats it as `top`.
+- **Progress bar**: `kawai-progress-bar`, a labelled bar for a task that takes a while. It fills
+  from `min` to `max` (default 0 and 100) as `value` grows, or shows a moving stripe while
+  `indeterminate`, in the same element, so a task can start unknown and fill later without the
+  layout moving. Under reduced motion the stripe pulses and the fill jumps.
+  - `status` ends the task: `success` fills the bar, `error` leaves it where it stopped (empty while
+    `indeterminate`), each with a mark and the `statusLabels` text (default `Done` and `Failed`).
+    Say why a task failed in your own text and link it with `aria-describedby`, an input that
+    reaches the bar.
+  - Screen readers don't announce a bar that changes, so it says it itself, politely: its label at
+    the start, the value every 25 %, reached checkpoints and the end. `announce` changes that
+    (`[announce]="10"`, options, or `null` for nothing). `announceLabels` words it, by default with
+    the label (`Copying: 25 %`), so several bars can be told apart. A `value` that goes down after
+    going up starts a new task, announced from the start.
+  - `display`: the value text at the `end` of the bar (default), at the `top` or `bottom`, with
+    `align`, or `null` for none; the status text still shows then. `format` writes the value
+    wherever it is shown or heard. Default a rounded percentage, `58 %`.
+  - `segments` splits the track into equal parts (`5`) or at given values (`[10, 40, 70, 100]`).
+    `buffer` draws a lighter second fill, and `endMark` a dot where "full" is.
+  - `checkpoints` (`{ value, label }`) are points on the bar with their text in a tooltip. Each is a
+    tab stop, so keep them few; `checkpointLabels` translates what screen readers hear. One at `min`
+    or `max` makes the track a little shorter there.
+  - `checkpointStyle`: `circle` (default), `square`, `diamond`, `bar`, `check` or `number`. Where
+    segments meet, the track opens around a checkpoint; `{ onSegments: 'overlay' }` puts it on top
+    instead. `<ng-template kawaiProgressBarCheckpoint let-reached>` draws your own.
+  - The label options, `format`, `display`, `statusLabels`, `checkpointLabels`, `checkpointStyle`,
+    `announce`, `announceLabels` and `endMark` also through
+    `provideKawaiDefaults({ progressBar: { … } })`.
+  - Styled by the `--kawai-comp-progress-bar-*` tokens, e.g. `-track-size` (the bar's thickness) and
+    `-fill-background`. Exported types: `ProgressBarStatus`, `ProgressBarCheckpoint`,
+    `ProgressBarCheckpointStyle` (with `ProgressBarCheckpointShape` and
+    `ProgressBarCheckpointOnSegments`), `ProgressBarCheckpointLabels`,
+    `ProgressBarCheckpointTemplateContext`, `ProgressBarDisplayOptions` (with
+    `ProgressBarDisplayPosition` and `ProgressBarDisplayAlign`), `ProgressBarStatusLabels`,
+    `ProgressBarAnnounceOptions`, `ProgressBarAnnounceLabels`, `ProgressBarFormat`,
+    `ProgressBarDefaults` and `ProgressBarDefaultsConfig`, with `KAWAI_PROGRESS_BAR_DEFAULTS`.
+- **Range slider**: `kawai-range-slider`, a slider with two handles that picks a range,
+  `{ start, end }` (`SliderRange`). Works like the new slider (below), with the same options,
+  keys, handle shapes and form support, except:
+  - Its bounds are `floor` and `ceiling` (default 0 and 100), not `min` and `max`: Angular wants
+    those typed like the value, so Signal Forms never sets them. Bind them yourself, next to
+    `[formField]` too.
+  - `collision`: a handle that reaches the other stops there (`block`, default) or moves it along
+    (`push`). `minGap` (default 0) keeps them apart either way. With both on one value, the
+    direction you drag picks the handle.
+  - Pressing the track moves the nearer handle. The text display reads "3 – 6", and
+    `display="field"` shows two fields. A number typed past the other end moves that end along,
+    also with `block`, so a new range can be typed in any order.
+  - Screen readers hear a group named by the label, with the handles named by `startHandleLabel`
+    and `endHandleLabel` (default `Minimum {label}` and `Maximum {label}`), which an app translates
+    once through `provideKawaiDefaults({ rangeSlider: { … } })`.
+  - One `<ng-template kawaiRangeSliderHandle>` draws both handles; `handle` in its context
+    (`start` or `end`) tells them apart.
+  - Styled by its own `--kawai-comp-range-slider-*` tokens. Exported types: `SliderRange`,
+    `RangeSliderCollision`, `RangeSliderHandleContext`, `RangeSliderDefaults` and
+    `RangeSliderDefaultsConfig`, with `KAWAI_RANGE_SLIDER_DEFAULTS` and
+    `KAWAI_RANGE_SLIDER_TICK_DEFAULTS`.
 - **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
   the control and at least `--kawai-sys-size-target-min` (24px) tall. Up and Down move between the
   options, Left and Right too with radio semantics, and a label at the start sits level with the
@@ -25,6 +81,44 @@ changes are marked **Breaking**, each with what to change in your app.
   the option. Default `center` in a row and `start` in a column. Also through
   `provideKawaiDefaults({ segmentedControl: { optionAlign } })`. Its type is exported as
   `SegmentedControlOptionAlign`.
+- **Slider**: `kawai-slider`, a labelled slider that picks a number between `min` and `max`
+  (default 0 and 100) in steps of `step` (default 1, decimals allowed). Drag the handle, press the
+  track, or use the keys: arrows by `step`, Page Up, Page Down and Shift+arrow by `largeStep`
+  (default a tenth of the range), Home and End. The handle is a native range input, so touch
+  screen readers can adjust it.
+  - `value` changes live while dragging; `valueCommit` fires once a change is finished (the
+    pointer let go, a key, the typed field), for work too slow to redo on every move. When a touch
+    turns out to scroll the page, `value` goes back and nothing is committed.
+  - A form control like the number stepper: bind `[(value)]`, or use it with Signal Forms
+    (`[formField]`, which also sets `min`, `max` and `readonly` from the schema), reactive forms
+    or `ngModel`. It takes `disabled`, `readonly`, `invalid` and `touched`, emits `touch`, and
+    `focus()` focuses the handle. There is no `required`: a slider always has a value.
+    `aria-describedby` is an input that reaches the handle and the field.
+  - `display`: the value as `text` (default) or a `field` to type an exact number into, which
+    applies on blur or Enter; beside, above or below the track (`position`, `align`), or `null`
+    for none.
+  - `format` writes every value shown or heard (`(value) => value + ' MB'`), except in the typed
+    field. Default: the number with as many decimals as `step`.
+  - `tooltip` shows the value at the handle while it is dragged or has keyboard focus; `ticks`
+    marks every step or chosen values, with `labels` if wanted; `endLabels` writes `min` and `max`
+    `below` or `beside` the track's ends. All off by default.
+  - `handle`: `circle` (default), `square`, `bar` or `diamond` on the line, `triangle` or `pin`
+    pointing down at it from above, and `triangle-opposite` or `pin-opposite` pointing up from
+    below (from the sides on a vertical slider). `<ng-template kawaiSliderHandle let-text="text">`
+    draws your own instead.
+  - `orientation="vertical"` makes it a column with `min` at the bottom, its track as long as
+    `--kawai-comp-slider-track-length` (default 12rem).
+  - `disabled` and `readonly` keep it focusable and block every change. Disabled looks muted; a
+    `<fieldset disabled>` mutes and blocks it too. `readonlyStyle` draws read-only `outlined`
+    (default), `normal` or as the `track` alone, without a handle.
+  - The label, `display`, `format`, `tooltip`, `ticks`, `endLabels`, `handle`, `readonlyStyle` and
+    `orientation` also through `provideKawaiDefaults({ slider: { … } })`.
+  - Styled by the `--kawai-comp-slider-*` tokens, e.g. `-track-size` (the line's thickness) and
+    `-handle-size`. Exported types: `SliderDisplayOptions` (with `SliderDisplayKind`,
+    `SliderDisplayPosition` and `SliderDisplayAlign`), `SliderTickOptions`, `SliderEndLabels`,
+    `SliderFormat`, `SliderHandleShape`, `SliderHandleContext`, `SliderReadonlyStyle`,
+    `SliderOrientation`, `SliderDefaults` and `SliderDefaultsConfig`, with `KAWAI_SLIDER_DEFAULTS`
+    and `KAWAI_SLIDER_TICK_DEFAULTS`.
 - **Spinner**: a choice of looks, set per spinner or for the whole app with
   `provideKawaiDefaults({ spinner: { variant, ghost } })`, which the spinner in a loading
   `kawai-button` follows too.
@@ -116,12 +210,47 @@ changes are marked **Breaking**, each with what to change in your app.
     `TextFieldAtMaxLength`, `TextFieldCounter`, `TextFieldCounterLabels`, `TextFieldPasswordLabels`,
     `TextFieldError`, `TextFieldTemplateContext`, `TextFieldDefaults` and `TextFieldDefaultsConfig`,
     with `KAWAI_TEXT_FIELD_DEFAULTS`.
-- **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#dde3e9`,
-  dark `#353b44`), for the hover of a filled switch track. A palette of your own that sets
-  `surface-hover` should set it too.
+- **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#e6e6e6`,
+  dark `#242a38`), for the hover of a filled switch track and the progress bar's track. A palette of
+  your own that sets `surface-hover` should set it too.
 
 ### Changed
 
+- **Breaking** **Theme**: the default palettes are red and near-black instead of blue. Light:
+  primary `#e41138` on white, with near-black text. Dark: primary `#f4627d` on a `#0c0e14` surface.
+  `secondary` is now the same gray as `text-muted`; success and danger keep their colors. To keep
+  the 0.2.0 colors, set them in your global styles:
+
+  ```css
+  :root {
+    --kawai-ref-light-surface-hover: #eef1f4;
+    --kawai-ref-light-surface-active: #dde3e9;
+    --kawai-ref-light-text: #1f2328;
+    --kawai-ref-light-text-muted: #57606a;
+    --kawai-ref-light-primary: #0a58b8;
+    --kawai-ref-light-primary-hover: #08458f;
+    --kawai-ref-light-secondary: #3e5068;
+    --kawai-ref-light-border: #808a95;
+
+    --kawai-ref-dark-surface: #1b1e23;
+    --kawai-ref-dark-surface-hover: #2a2f37;
+    --kawai-ref-dark-surface-active: #353b44;
+    --kawai-ref-dark-surface-raised: #2c3139;
+    --kawai-ref-dark-text: #e6e9ed;
+    --kawai-ref-dark-text-muted: #a3abb5;
+    --kawai-ref-dark-primary: #79b8ff;
+    --kawai-ref-dark-primary-hover: #a8d1ff;
+    --kawai-ref-dark-on-primary: #1b1e23;
+    --kawai-ref-dark-secondary: #b9c4d4;
+    --kawai-ref-dark-border: #6f7885;
+    --kawai-ref-dark-on-success: #1b1e23;
+    --kawai-ref-dark-on-danger: #1b1e23;
+  }
+  ```
+
+- **Breaking** **Theme**: `--kawai-sys-color-primary` text no longer reaches 4.5:1 on
+  `--kawai-sys-color-surface-hover` in the default light palette. Where your own CSS puts primary
+  text on it, use `--kawai-sys-color-primary-hover`, as the components do.
 - **Number stepper**, **Segmented control**: their elements are now `position: relative`, which a
   hidden label needs. If your global CSS gives one another `position`, put that on an element around
   it instead.
