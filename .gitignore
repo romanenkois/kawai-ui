@@ -47,7 +47,6 @@ Thumbs.db
 /projects/kawai-ui/.storybook/documentation.json
 *storybook.log
 
-# Claude Code: private skills, design plans and branch reviews (local only)
-/.claude/skills/
-/.claude/plans/
-/.claude/reviews/
+# Claude Code: .claude is a link to the maintainer's private workspace repo (rules, skills, plans,
+# reviews). No trailing slash: git sees a link as a file, and `/.claude/` would not match it.
+/.claude

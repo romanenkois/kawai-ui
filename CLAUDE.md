@@ -1,8 +1,6 @@
 You are an expert in TypeScript, Angular, and component library development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.
 
-# Agent mode
-
-User is always here, always ask about anything that is not 100% clear, never just assume, ask as much question as needed to clarify all the potential cases of the dispatched work. How questions always call the tool, not just ask in plain text. If the question has some fundamental important decision, explain the pros and cons of each options, what are the potential pitfalls
+Rules for every project (how the agent works with the user, TypeScript) come from the maintainer's global `~/.claude/CLAUDE.md`. Where this file disagrees with them, this file wins.
 
 ## Project
 
@@ -26,29 +24,23 @@ The second project, `playground` in `projects/playground`, is a sandbox app with
 - A new component or public directive gets a page in `src/app/pages/`, a route in `app.routes.ts` and a nav link in `app.ts`.
 - The theme stylesheet is added per mode in `angular.json` (`styles`), not imported in `styles.scss`.
 
-A new component or public directive may have a design plan in `.claude/plans/<name>.plan.md` (local only, not in the repo). A plan's status is `draft` (being discussed), `agreed` (build from it) or `implemented` (built, with any differences written back).
-
 Everything public goes through the `index.ts` barrels into `src/public-api.ts`. Export every new public symbol there.
 
 `projects/kawai-ui/CHANGELOG.md` (shipped in the package, [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format) lists every change apps can notice. Commits don't touch it: a branch's notes are written once it is final (after its pre-merge review and fixes, before merging), from its diff against `master`, by the `/patch-notes` skill (`.claude/skills/patch-notes/`, local); `/patch-notes release` dates a section for a release. The rules both follow: notes go in the topmost section, `## [x.y.z] - Unreleased`; if the topmost section already has a date (released), ask which version comes next and start its section. Entries go under Added (new public API), Changed (behaviour, looks, types, peer range), Fixed (bugs) or Removed (public API gone), start with the component in bold (`**Button**:`), and say what an app notices, not how the code changed. A breaking change starts with `**Breaking**` and says what apps change. Internal refactors, specs, stories, the playground and repo tooling don't go in. Before 1.0, a release with a breaking change bumps the minor version (0.1.0 → 0.2.0) and anything else the patch version; a section marked `Unreleased` that gains its first **Breaking** entry is renumbered to the next minor (ask first).
 
 Releases are published by CI, never from a machine: pushing a `v<version>` tag runs `.github/workflows/release.yml`. It checks the tag matches the version in `projects/kawai-ui/package.json`, the tagged commit is on `master` and npm doesn't have that version yet (`scripts/check-release.mjs`), runs `npm run release:check` (`check:changelog`: a dated changelog section with entries for that version; every check below plus `test:pack` and `test:pack:floor`; `npm publish --dry-run`), waits for approval on the `npm` environment, publishes that build with npm trusted publishing, creates the GitHub Release from the version's changelog section, then deploys Storybook to GitHub Pages. `npm run release:check` locally tries the same without publishing. Never publish from `projects/kawai-ui`: that is the source, and its `prepublishOnly` refuses. `projects/kawai-ui/README.md` is the npm page; repo-only notes go in the root `README.md`. `.github/workflows/ci.yml` runs the checks on every push and pull request and deploys nothing. `.github/workflows/storybook.yml` is a manual button (Actions → Deploy Storybook) that redeploys Storybook from `master` between releases, for story and docs fixes, only while `master`'s library matches npm. Keep the three in step when scripts change.
 
-Project-wide rules (TypeScript, Angular, theme, accessibility, Storybook):
+The maintainer's private instructions (project-wide rules, the component guide, design plans and branch reviews) are in `.claude/`, a link to a private repo, and load from here when it is there:
 
-@.claude/project-rules.md
-
-How components and directives are built (files, inputs, options, defaults, styling, tests, stories, checklist, skeletons):
-
-@.claude/component-guide.md
+@.claude/project.md
 
 ## Before finishing
 
 Run whichever of these the change touches. All must pass:
 
-- `npm run lint`: ESLint, including template accessibility, the type rules in `project-rules.md`, and the guide's mechanical rules: signal APIs only (no `@Input`, `@HostBinding`, `CommonModule`, `[ngClass]`), no `standalone` / `changeDetection` / inline `styles` in library components, `console.warn` only inside `isDevMode()`, model files types only, constant files only `KAWAI_*_DEFAULTS`, no focused or skipped tests
+- `npm run lint`: ESLint, including template accessibility, the type rules, and the mechanical component rules: signal APIs only (no `@Input`, `@HostBinding`, `CommonModule`, `[ngClass]`), no `standalone` / `changeDetection` / inline `styles` in library components, `console.warn` only inside `isDevMode()`, model files types only, constant files only `KAWAI_*_DEFAULTS`, no focused or skipped tests
 - `npm test`: unit tests, including an axe check per component and directive
-- `npm run check:theme`: token list in sync with usage; built-in palettes pass WCAG AA contrast; comp token names; the stylesheet rules of the guide's §7 and §8 (comp tokens with a fallback, logical properties, no literal colors or values, `:focus-visible`, reduced motion, tokens only inside `@layer kawai`); every component and directive folder registered (barrels, defaults key, axe check in the spec, story, playground page, route and nav link)
+- `npm run check:theme`: token list in sync with usage; built-in palettes pass WCAG AA contrast; comp token names; the stylesheet rules (comp tokens with a fallback, logical properties, no literal colors or values, `:focus-visible`, reduced motion, tokens only inside `@layer kawai`); every component and directive folder registered (barrels, defaults key, axe check in the spec, story, playground page, route and nav link)
 - `ng build kawai-ui`: library build
 - `npm run build:playground`: when the public API or the playground changed. The playground must compile; it isn't linted or tested
 - `npm run test:pack`: before a release, or when `package.json`, `ng-package.json`, `exports` or the shipped styles changed. Packs the built library, checks the license ships (`projects/kawai-ui/LICENSE` is a copy of the root `LICENSE.txt` and must match it), installs the tarball into a temp app outside the workspace and builds it (needs network, takes a few minutes)
