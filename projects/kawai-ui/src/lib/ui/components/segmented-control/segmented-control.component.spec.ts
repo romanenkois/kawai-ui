@@ -798,6 +798,13 @@ describe('SegmentedControlComponent vertical', () => {
     expect(find('#radio-column').classList).toContain('label-start');
   });
 
+  it('tells the CSS how many rows a column spans beside a start label, none in a row', () => {
+    const count = '--_kawai-segmented-control-option-count';
+    expect(find('#radio-column').style.getPropertyValue(count)).toBe('3');
+    expect(find('#column').style.getPropertyValue(count)).toBe('3');
+    expect(find('#row').style.getPropertyValue(count)).toBe('');
+  });
+
   it('moves with Up and Down as toggle buttons, and leaves Left and Right to the browser', async () => {
     const [terrain, latitude, biome] = [0, 1, 2].map((index) => option('column', index));
     terrain.focus();

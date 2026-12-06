@@ -248,6 +248,47 @@ const CHECKS = [
         `${first.bottom}px`,
   },
   {
+    story: 'components-segmented-control--vertical-label-at-start-padded',
+    // Taller options (padding-y 0.5rem) must not leave the label's text above the first option's.
+    name: 'Segmented control: beside a column of padded options, the label text is level with the first',
+    elements: { label: '.label', first: '.options button:nth-child(1) span' },
+    verify: ({ label, first }) =>
+      (first.height > 30 && near(label.textMiddle, first.textMiddle)) ||
+      `first option ${first.height}px tall; text middles: label ${label.textMiddle}px, ` +
+        `first option ${first.textMiddle}px`,
+  },
+  {
+    story: 'components-segmented-control--vertical-long-labels',
+    name: 'Segmented control: a long option label truncates in a column, the option as wide as it',
+    elements: {
+      box: '.options',
+      long: '.options button:nth-child(2)',
+      text: '.options button:nth-child(2) span',
+    },
+    verify: ({ box, long, text }) =>
+      (near(long.width, box.clientWidth) && text.scrollWidth > text.clientWidth) ||
+      `box ${box.clientWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
+        `${text.clientWidth}px`,
+  },
+  {
+    story: 'components-segmented-control--option-min-size',
+    // The span is what is seen, so it must fill the taller option in both orientations.
+    name: 'Segmented control: the option min-size token sets the height in a row and a column (44px)',
+    elements: {
+      row: '#min-size-row button',
+      rowText: '#min-size-row button span',
+      column: '#min-size-column button',
+      columnText: '#min-size-column button span',
+    },
+    verify: ({ row, rowText, column, columnText }) =>
+      (near(row.height, 44) &&
+        near(rowText.height, row.height) &&
+        near(column.height, 44) &&
+        near(columnText.height, column.height)) ||
+      `row option ${row.height}px (text box ${rowText.height}px), column option ` +
+        `${column.height}px (text box ${columnText.height}px)`,
+  },
+  {
     story: 'components-segmented-control--long-labels',
     name: 'Segmented control: a long option label truncates inside its equal share',
     elements: {
@@ -333,6 +374,10 @@ function measure(elements) {
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
       const box = element.getBoundingClientRect();
+      // Where the element's text is drawn, apart from its padding and border.
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
       return [
         name,
         {
@@ -340,6 +385,7 @@ function measure(elements) {
           height: box.height,
           top: box.top,
           bottom: box.bottom,
+          textMiddle: (text.top + text.bottom) / 2,
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,

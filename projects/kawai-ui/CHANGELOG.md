@@ -11,18 +11,21 @@ changes are marked **Breaking**, each with what to change in your app.
 ### Added
 
 - **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
-  the control and at least `--kawai-sys-size-target-min` (24px) tall, set by
-  `--kawai-comp-segmented-control-option-min-size`. Up and Down move between the options, Left and
-  Right too with radio semantics, and a label at the start sits level with the first option. Set it
-  per control; `provideKawaiDefaults()` has no key for it.
+  the control and at least `--kawai-sys-size-target-min` (24px) tall. Up and Down move between the
+  options, Left and Right too with radio semantics, and a label at the start sits level with the
+  first option, however tall the options are. Set it per control; `provideKawaiDefaults()` has no
+  key for it.
+- **Segmented control**: `--kawai-comp-segmented-control-option-min-size` sets the options'
+  minimum height, in a row and in a column (e.g. `2.75rem` for larger touch targets). Left unset,
+  a row is as tall as before and a column's options are 24px.
 - **Segmented control**: `optionAlign` (`start`, `center`, `end`) places each option's text within
   the option. Default `center` in a row and `start` in a column. Also through
   `provideKawaiDefaults({ segmentedControl: { optionAlign } })`.
 
 ### Changed
 
-- **Segmented control**: with radio semantics, screen readers hear which way the options run: the
-  group says `horizontal` in a row and `vertical` in a column (`aria-orientation`).
+- **Segmented control**: with radio semantics, the group tells assistive technology which way its
+  options run (`aria-orientation`): `horizontal` in a row, `vertical` in a column.
 
 ## [0.2.0] - 2026-12-01
 

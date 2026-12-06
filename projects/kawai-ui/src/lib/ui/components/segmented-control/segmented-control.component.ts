@@ -58,7 +58,9 @@ let nextId = 0;
  * changing the value.
  *
  * `label` takes the text or {@link KawaiLabelOptions} and sits above the options, or beside
- * them with `position: 'start'` (level with the first option in a vertical control).
+ * them with `position: 'start'` (in a vertical control, level with the first option whatever
+ * its padding or size). `--kawai-comp-segmented-control-option-min-size` sets the options'
+ * minimum height in either orientation (default: none in a row, 24px in a column).
  * `optionAlign` places each option's text: centred in a row, at the start in a column, unless
  * set. `aria-describedby` (e.g. the id of the app's error message)
  * reaches the group. Configuration left out (`label` options, `semantics`, `arrowKeys`,
@@ -71,6 +73,9 @@ let nextId = 0;
   host: {
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientation() === 'vertical'",
+    // The rows a column of options spans beside a start label (at least one, for the label).
+    '[style.--_kawai-segmented-control-option-count]':
+      "orientation() === 'vertical' ? options().length || 1 : null",
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },

@@ -36,6 +36,10 @@ interface Args extends LabelArgs {
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
+  /** Story only: `--kawai-comp-segmented-control-option-padding-y`. */
+  optionPaddingY: string;
+  /** Story only: `--kawai-comp-segmented-control-option-min-size`. */
+  optionMinSize: string;
   valueChange: (value: string | null) => void;
 }
 
@@ -61,6 +65,8 @@ const meta: Meta<Args> = {
     optionAlign: undefined,
     disabled: false,
     labelWidth: '',
+    optionPaddingY: '',
+    optionMinSize: '',
     valueChange: fn(),
   },
   argTypes: {
@@ -101,6 +107,14 @@ const meta: Meta<Args> = {
       description:
         'Story only: `--kawai-comp-segmented-control-label-width`, e.g. `6rem`, for `label.position: start`. Empty keeps the default (fits the text).',
     },
+    optionPaddingY: {
+      description:
+        'Story only: `--kawai-comp-segmented-control-option-padding-y`, e.g. `0.5rem`. Empty keeps the default (none).',
+    },
+    optionMinSize: {
+      description:
+        'Story only: `--kawai-comp-segmented-control-option-min-size`, e.g. `2.75rem`. Empty keeps the default (none in a row, 24px in a column).',
+    },
   },
   // The parent owns `value`; this story stores each emitted value, like an app would.
   render: (args) => ({
@@ -108,6 +122,8 @@ const meta: Meta<Args> = {
     template: `
       <kawai-segmented-control
         [style.--kawai-comp-segmented-control-label-width]="labelWidth || null"
+        [style.--kawai-comp-segmented-control-option-padding-y]="optionPaddingY || null"
+        [style.--kawai-comp-segmented-control-option-min-size]="optionMinSize || null"
         [label]="label"
         [options]="options"
         [value]="value"
@@ -183,6 +199,48 @@ export const VerticalToggle: Story = {
 /** Beside a column of options, the label sits level with the first one. */
 export const VerticalLabelAtStart: Story = {
   args: { ...Vertical.args, labelPosition: 'start' },
+};
+
+/**
+ * The label stays level with the first option when the options are taller: here with
+ * `--kawai-comp-segmented-control-option-padding-y: 0.5rem`.
+ */
+export const VerticalLabelAtStartPadded: Story = {
+  args: { ...VerticalLabelAtStart.args, optionPaddingY: '0.5rem' },
+};
+
+/** Option labels that don't fit a column are truncated too, each option as wide as the control. */
+export const VerticalLongLabels: Story = {
+  args: {
+    ...Vertical.args,
+    options: [
+      { value: 'terrain', label: 'Terrain' },
+      { value: 'temperature', label: 'Temperature at the surface, averaged over a whole year' },
+    ],
+    value: 'temperature',
+  },
+};
+
+/**
+ * `--kawai-comp-segmented-control-option-min-size` sets the options' minimum height in a row and
+ * in a column alike: 2.75rem (44px) touch targets here.
+ */
+export const OptionMinSize: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; --kawai-comp-segmented-control-option-min-size: 2.75rem">
+        <kawai-segmented-control id="min-size-row" label="Row" [options]="options" value="list" />
+        <kawai-segmented-control
+          id="min-size-column"
+          label="Column"
+          orientation="vertical"
+          [options]="options"
+          value="list"
+        />
+      </div>
+    `,
+  }),
 };
 
 /** `optionAlign` places each option's text; `end` here, in a row. */
