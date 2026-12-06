@@ -42,6 +42,42 @@ changes are marked **Breaking**, each with what to change in your app.
     `--kawai-comp-spinner-ghost-color`. Ignored with your own component, and hidden under forced
     colors.
   - `--kawai-comp-spinner-motion-easing`: the easing of the breathing arc.
+- **Switch**: `kawai-switch`, a labelled on/off switch for a setting that applies at once: a
+  native checkbox with the `switch` role, drawn as a track and thumb. A click on it, its label or
+  its state text, Space and Enter toggle it; Enter never submits a surrounding form. Some screen
+  readers (NVDA with Firefox, iOS VoiceOver) call it a checkbox.
+  - A form control like the number stepper and segmented control: bind `[(value)]`, or use it
+    with Signal Forms (`[formField]`), reactive forms or `ngModel`. It takes `disabled`,
+    `readonly`, `required`, `invalid` and `touched`, emits `touch`, and `focus()` focuses it.
+    `required` means "must be on" only with Signal Forms' `required()`; reactive forms check that
+    with `Validators.requiredTrue`, which doesn't set it. `aria-describedby` is an input that
+    reaches the switch.
+  - `label`: the text or label options, above the switch, or beside it with
+    `position: 'start'` in a column as wide as `--kawai-comp-switch-label-width`.
+  - `indicator`: what shows the state besides colour, hidden from screen readers: `icons`
+    (default, a check when on and a dash when off, on the thumb), `text` (`stateLabels` after
+    the track, default `On` and `Off`), `both`, or `null` for nothing. State text with too little
+    room is cut off with an ellipsis, and its tooltip shows the whole word.
+  - `disabled`, `readonly` and `loading` keep it focusable and block every toggle. Disabled looks
+    muted, also inside a `<fieldset disabled>`. `readonlyStyle` says how read-only stands apart:
+    `hollow` (default) draws its thumb as a ring, `filled` gives every other switch's off track a
+    faint fill, so only the read-only one is outlined.
+  - `loading`, set while your app applies a slow change, puts a spinner on the thumb (following
+    the `spinner` defaults); once it has lasted `statusAnnounceDelay` (default 2000 ms), screen
+    readers hear `statusLabels.loading` (default `Applying {label}`, where `{label}` is the label
+    text). When `loading` ends and a one-way `[value]` was never set to the user's toggle (the
+    apply failed), the switch goes back to your value and emits it in `valueChange`, so ignore a
+    change equal to your own value. `[(value)]` and forms aren't affected.
+  - Every option also through `provideKawaiDefaults({ switch: { … } })`, so `stateLabels` and
+    `statusLabels` are translated once for the app. Exported types: `SwitchIndicator`,
+    `SwitchReadonlyStyle`, `SwitchStateLabels`, `SwitchStatusLabels`, `SwitchDefaults` and
+    `SwitchDefaultsConfig`, with `KAWAI_SWITCH_DEFAULTS`.
+  - Styled by the `--kawai-comp-switch-*` tokens for the track, thumb, icons, state text, label,
+    gaps, focus ring and motion, with `-checked`, `-readonly` and `-disabled` versions where a
+    state changes the color.
+- **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#dde3e9`,
+  dark `#353b44`), for the hover of a filled switch track. A palette of your own that sets
+  `surface-hover` should set it too.
 
 ### Changed
 
