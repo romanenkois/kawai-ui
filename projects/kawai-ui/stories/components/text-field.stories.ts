@@ -294,7 +294,10 @@ export const Password: Story = {
   render: withTemplates(`<ng-template kawaiTextFieldPrefix>${LOCK_ICON}</ng-template>`),
 };
 
-/** By default, text wider than the box scrolls sideways. */
+/**
+ * By default, text wider than the box scrolls sideways. It fades at a side where it goes on,
+ * except near the caret. `--kawai-comp-text-field-fade-size: 0px` turns the fade off.
+ */
 export const LongTextScrolls: Story = { args: { value: LONG_TEXT } };
 
 /** `overflow="grow"`: it wraps and the field gets taller. Enter still submits the form. */

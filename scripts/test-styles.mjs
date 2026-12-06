@@ -580,6 +580,20 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-text-field--long-text-scrolls',
+    name: 'Text field: text that goes on out of view fades at that side only',
+    elements: { native: '.native' },
+    verify: ({ native }) =>
+      (native.scrollWidth > native.clientWidth && native.maskImage.includes('0px')) ||
+      `text ${native.scrollWidth}px in ${native.clientWidth}px, mask ${native.maskImage}`,
+  },
+  {
+    story: 'components-text-field--counter',
+    name: 'Text field: text that fits has no fade',
+    elements: { native: '.native' },
+    verify: ({ native }) => native.maskImage === 'none' || `mask ${native.maskImage}`,
+  },
+  {
     story: 'components-text-field--label-at-start',
     name: 'Text field: a start label is level with the first line, messages in the box column',
     elements: { label: '.label', native: '.native', hint: '.below', box: '.frame' },
@@ -648,6 +662,7 @@ function measure(elements) {
           scrollHeight: element.scrollHeight,
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
+          maskImage: style.maskImage,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,

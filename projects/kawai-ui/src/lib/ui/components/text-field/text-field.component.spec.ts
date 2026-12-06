@@ -459,6 +459,35 @@ describe('TextFieldComponent native element', () => {
     expect(joinMessages(['Wrong!', 'Left: 2'])).toBe('Wrong! Left: 2');
   });
 
+  it('fades the sides where text goes on, and measures the caret while focused', async () => {
+    @Component({
+      imports: [TextFieldComponent],
+      template: `<kawai-text-field label="Password" type="password" value="0123456789" />`,
+    })
+    class FadeComponent {}
+    const { root } = await render(FadeComponent);
+    const field = query<HTMLInputElement>(root, 'input.native');
+    const px = (name: string): string =>
+      field.style.getPropertyValue(`--_kawai-text-field-${name}`);
+    expect(field.classList).not.toContain('fade'); // jsdom has no layout: nothing overflows
+
+    Object.defineProperty(field, 'clientWidth', { value: 100 });
+    Object.defineProperty(field, 'scrollWidth', { value: 200 });
+    field.scrollLeft = 31;
+    field.dispatchEvent(new Event('scroll'));
+    expect(field.classList).toContain('fade');
+    expect([px('hidden-left'), px('hidden-right')]).toEqual(['30px', '68px']);
+    expect(px('caret-left')).toBe(''); // not focused: the caret is nowhere
+
+    field.focus();
+    field.setSelectionRange(5, 5); // half of the text: 100px in, 69px after the left side
+    field.dispatchEvent(new Event('selectionchange'));
+    expect([px('caret-left'), px('caret-right')]).toEqual(['69px', '31px']);
+    field.setSelectionRange(0, 0); // scrolled out of view: near neither side
+    field.dispatchEvent(new Event('selectionchange'));
+    expect(px('caret-left')).toBe('');
+  });
+
   it('hands native attributes over and takes them off the host', async () => {
     @Component({
       imports: [TextFieldComponent],

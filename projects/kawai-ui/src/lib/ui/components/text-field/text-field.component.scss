@@ -11,7 +11,9 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
  * - `radius`, the token capped at a line's height, so a pill radius still leaves room between the
  *   corners for the texts in the border;
  * - `row`, the height of the first line: the text, or a button where that is taller;
- * - `ring`, how far the focus ring reaches out of the box.
+ * - `ring`, how far the focus ring reaches out of the box;
+ * - `hidden-left`, `caret-left` and their right twins, set inline on an `<input>` whose text
+ *   scrolls: see `.native.fade`.
  */
 :host {
   --_kawai-text-field-border-color: var(
@@ -416,6 +418,36 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   cursor: inherit;
 }
 
+/*
+ * Scrolling text fades out at a side where it goes on: at most by the fade size, by no more than
+ * is hidden there, and not within a fade size of the caret. So it grows and shrinks with
+ * scrolling and the caret, and what is being typed is never faded.
+ */
+.native.fade {
+  --_kawai-text-field-fade: var(
+    --kawai-comp-text-field-fade-size,
+    calc(2 * var(--kawai-sys-space-lg))
+  );
+  --_kawai-text-field-fade-left: min(
+    var(--_kawai-text-field-fade),
+    var(--_kawai-text-field-hidden-left),
+    max(0px, var(--_kawai-text-field-caret-left, 100vw) - var(--_kawai-text-field-fade))
+  );
+  --_kawai-text-field-fade-right: min(
+    var(--_kawai-text-field-fade),
+    var(--_kawai-text-field-hidden-right),
+    max(0px, var(--_kawai-text-field-caret-right, 100vw) - var(--_kawai-text-field-fade))
+  );
+
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor var(--_kawai-text-field-fade-left),
+    currentColor calc(100% - var(--_kawai-text-field-fade-right)),
+    transparent
+  );
+}
+
 textarea.native {
   block-size: 100%;
   overflow: hidden auto;
@@ -516,8 +548,15 @@ textarea.native {
   white-space: nowrap;
 }
 
-/* Forced colors replace every color: disabled parts and the ring use the system's own. */
+/*
+ * Forced colors replace every color: disabled parts and the ring use the system's own, and no
+ * text is faded.
+ */
 @media (forced-colors: active) {
+  .native.fade {
+    mask-image: none;
+  }
+
   .frame:has(.native:focus-visible) :is(.corner, .line)::before {
     border-color: Highlight;
   }

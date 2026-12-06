@@ -78,7 +78,8 @@ once the field is touched:
 ```
 
 Hint and error sit in the box's bottom border, or below it (`hintPosition`, `errorPosition`). Long
-text scrolls sideways; `overflow="grow"` wraps it while Enter still submits the form, and
+text scrolls sideways, faded at a side where it goes on, except near the caret (the
+`--kawai-comp-text-field-fade-size` token; `0px` turns it off); `overflow="grow"` wraps it while Enter still submits the form, and
 `lineBreaks` makes it a text area. `maxLength` adds a character counter, and `type="password"` a
 show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 

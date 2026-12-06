@@ -268,6 +268,7 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-text-field-border-color-error',
   '--kawai-comp-text-field-focus-ring-color',
   '--kawai-comp-text-field-placeholder-color',
+  '--kawai-comp-text-field-fade-size',
   '--kawai-comp-text-field-prefix-color',
   '--kawai-comp-text-field-suffix-color',
   '--kawai-comp-text-field-button-color',

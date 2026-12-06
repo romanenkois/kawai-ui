@@ -27,6 +27,7 @@ import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { TextFieldFadeDirective } from './text-field-fade.directive';
 import { TextFieldMessageDirective } from './text-field-message.directive';
 import {
   TextFieldPrefixDirective,
@@ -89,7 +90,8 @@ let nextId = 0;
  * element itself, an `<input>`, or a `<textarea>` when it grows or takes line breaks, with the
  * label, hint, error and character counter linked to it.
  *
- * Text wider than the box scrolls sideways. With `overflow="grow"` it wraps and the field gets
+ * Text wider than the box scrolls sideways, faded at a side where it goes on, except near the
+ * caret (`--kawai-comp-text-field-fade-size: 0px` turns that off). With `overflow="grow"` it wraps and the field gets
  * taller, up to `overflow.maxLines`; Enter still submits the form and pasted line breaks become
  * spaces. `lineBreaks` makes it a text area: Enter starts a new line. Some screen readers say
  * "multi line" for both. Changing `overflow`, `lineBreaks` or `type` on a live field may swap the
@@ -129,7 +131,7 @@ let nextId = 0;
     '(focusin)': 'enter()',
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, NgTemplateOutlet, TextFieldMessageDirective],
+  imports: [LabelDirective, NgTemplateOutlet, TextFieldFadeDirective, TextFieldMessageDirective],
   templateUrl: './text-field.component.html',
   styleUrl: './text-field.component.scss',
 })
