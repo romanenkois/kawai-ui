@@ -10,6 +10,41 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Progress bar**: `kawai-progress-bar`, a labelled bar for a task that takes a while. It fills
+  from `min` to `max` (default 0 and 100) as `value` grows, or shows a moving stripe while
+  `indeterminate`, in the same element, so a task can start unknown and fill later without the
+  layout moving. Under reduced motion the stripe pulses and the fill jumps.
+  - `status` ends the task: `success` fills the bar, `error` leaves it where it stopped (empty while
+    `indeterminate`), each with a mark and the `statusLabels` text (default `Done` and `Failed`).
+    Say why a task failed in your own text and link it with `aria-describedby`, an input that
+    reaches the bar.
+  - Screen readers don't announce a bar that changes, so it says it itself, politely: its label at
+    the start, the value every 25 %, reached checkpoints and the end. `announce` changes that
+    (`[announce]="10"`, options, or `null` for nothing). `announceLabels` words it, by default with
+    the label (`Copying: 25 %`), so several bars can be told apart. A `value` that goes down after
+    going up starts a new task, announced from the start.
+  - `display`: the value text at the `end` of the bar (default), at the `top` or `bottom`, with
+    `align`, or `null` for none; the status text still shows then. `format` writes the value
+    wherever it is shown or heard. Default a rounded percentage, `58 %`.
+  - `segments` splits the track into equal parts (`5`) or at given values (`[10, 40, 70, 100]`).
+    `buffer` draws a lighter second fill, and `endMark` a dot where "full" is.
+  - `checkpoints` (`{ value, label }`) are points on the bar with their text in a tooltip. Each is a
+    tab stop, so keep them few; `checkpointLabels` translates what screen readers hear. One at `min`
+    or `max` makes the track a little shorter there.
+  - `checkpointStyle`: `circle` (default), `square`, `diamond`, `bar`, `check` or `number`. Where
+    segments meet, the track opens around a checkpoint; `{ onSegments: 'overlay' }` puts it on top
+    instead. `<ng-template kawaiProgressBarCheckpoint let-reached>` draws your own.
+  - The label options, `format`, `display`, `statusLabels`, `checkpointLabels`, `checkpointStyle`,
+    `announce`, `announceLabels` and `endMark` also through
+    `provideKawaiDefaults({ progressBar: { … } })`.
+  - Styled by the `--kawai-comp-progress-bar-*` tokens, e.g. `-track-size` (the bar's thickness) and
+    `-fill-background`. Exported types: `ProgressBarStatus`, `ProgressBarCheckpoint`,
+    `ProgressBarCheckpointStyle` (with `ProgressBarCheckpointShape` and
+    `ProgressBarCheckpointOnSegments`), `ProgressBarCheckpointLabels`,
+    `ProgressBarCheckpointTemplateContext`, `ProgressBarDisplayOptions` (with
+    `ProgressBarDisplayPosition` and `ProgressBarDisplayAlign`), `ProgressBarStatusLabels`,
+    `ProgressBarAnnounceOptions`, `ProgressBarAnnounceLabels`, `ProgressBarFormat`,
+    `ProgressBarDefaults` and `ProgressBarDefaultsConfig`, with `KAWAI_PROGRESS_BAR_DEFAULTS`.
 - **Range slider**: `kawai-range-slider`, a slider with two handles that picks a range,
   `{ start, end }` (`SliderRange`). Works like the new slider (below), with the same options,
   keys, handle shapes and form support, except:
@@ -135,8 +170,8 @@ changes are marked **Breaking**, each with what to change in your app.
     gaps, focus ring and motion, with `-checked`, `-readonly` and `-disabled` versions where a
     state changes the color.
 - **Theme**: `--kawai-sys-color-surface-active`, one step beyond `surface-hover` (light `#e6e6e6`,
-  dark `#242a38`), for the hover of a filled switch track. A palette of your own that sets
-  `surface-hover` should set it too.
+  dark `#242a38`), for the hover of a filled switch track and the progress bar's track. A palette of
+  your own that sets `surface-hover` should set it too.
 
 ### Changed
 

@@ -1,0 +1,38 @@
+import { Directive, booleanAttribute, computed, input, signal } from '@angular/core';
+
+import { KawaiDeepPartial } from '../../../utils/options';
+import { TooltipController } from '../../directives/tooltip/tooltip.controller';
+import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+
+/**
+ * Progress bar internal, not exported: a tooltip whose text screen readers already have (a
+ * checkpoint's is its name, the value text is the bar's `aria-valuetext`). Like `kawaiTooltip`,
+ * except that it never becomes the host's description, so nothing is read twice, and never makes
+ * the host a tab stop (the value text is hidden from screen readers, so it can't take focus).
+ */
+@Directive({
+  selector: '[kawaiProgressBarTooltip]',
+  host: {
+    '(mouseenter)': 'tooltip.scheduleShow()',
+    '(mouseleave)': 'tooltip.scheduleHide()',
+    '(focusin)': 'tooltip.showOnFocus()',
+    '(focusout)': 'tooltip.hide()',
+  },
+})
+export class ProgressBarTooltipDirective {
+  readonly text = input.required<string>({ alias: 'kawaiProgressBarTooltip' });
+  /** Only open while the host clips its text. */
+  readonly onlyWhenTruncated = input<boolean, unknown>(false, {
+    alias: 'kawaiProgressBarTooltipOnlyWhenTruncated',
+    transform: booleanAttribute,
+  });
+
+  protected readonly tooltip = new TooltipController(
+    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+      text: this.text(),
+      onlyWhenTruncated: this.onlyWhenTruncated(),
+    })),
+    signal<boolean>(false).asReadonly(),
+    false,
+  );
+}

@@ -738,6 +738,207 @@ const CHECKS = [
     verify: ({ fill, tick }) =>
       tick.background !== fill.background || `mark and fill are both ${fill.background}`,
   },
+  {
+    story: 'components-progress-bar--states',
+    name: 'Progress bar: the track keeps its length and place in every mode and status',
+    elements: {
+      empty: '#state-empty .track',
+      unknown: '#state-unknown .track',
+      active: '#state-active .track',
+      success: '#state-success .track',
+      error: '#state-error .track',
+      emptyHost: '#state-empty',
+      unknownHost: '#state-unknown',
+      errorHost: '#state-error',
+    },
+    verify: ({ empty, emptyHost, unknownHost, errorHost, ...tracks }) => {
+      const { unknown, active, success, error } = tracks;
+      return (
+        ([unknown, active, success, error].every((track) => near(track.width, empty.width)) &&
+          near(unknownHost.height, emptyHost.height) &&
+          near(errorHost.height, emptyHost.height)) ||
+        `tracks ${[empty, unknown, active, success, error].map((track) => track.width).join(', ')}px; ` +
+          `hosts ${emptyHost.height}, ${unknownHost.height}, ${errorHost.height}px tall`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--display-positions',
+    name: 'Progress bar: the value text sits beside, above or below the bar; a status never moves it',
+    elements: {
+      endTrack: '#display-end .track',
+      endText: '#display-end .display-value',
+      topTrack: '#display-top .track',
+      topText: '#display-top .display-value',
+      bottomTrack: '#display-bottom .track',
+      bottomText: '#display-bottom .display-value',
+      none: '#display-none .track',
+      noneError: '#display-none-error .track',
+    },
+    verify: ({ endTrack, endText, topTrack, topText, bottomTrack, bottomText, none, noneError }) =>
+      (endText.x >= endTrack.right &&
+        topText.bottom <= topTrack.top &&
+        near(topText.right, topTrack.right) &&
+        bottomText.top >= bottomTrack.bottom &&
+        near((bottomText.x + bottomText.right) / 2, (bottomTrack.x + bottomTrack.right) / 2) &&
+        near(none.width, noneError.width)) ||
+      `end text at ${endText.x}px, track ends ${endTrack.right}px; top text ends ` +
+        `${topText.bottom}px, track from ${topTrack.top}px; bottom text from ${bottomText.top}px, ` +
+        `track ends ${bottomTrack.bottom}px; tracks without a value ${none.width}, ${noneError.width}px`,
+  },
+  {
+    story: 'components-progress-bar--unequal-segments',
+    name: 'Progress bar: segment gaps sit at the values; the fill runs through them to 58 %',
+    elements: {
+      track: '.track',
+      first: '.segment:nth-child(1)',
+      second: '.segment:nth-child(2)',
+      third: '.segment:nth-child(3)',
+      last: '.segment:nth-child(4)',
+      firstFill: '.segment:nth-child(1) .fill',
+      fill: '.segment:nth-child(3) .fill',
+    },
+    verify: ({ track, first, second, third, last, firstFill, fill }) => {
+      const at = (x) => (x - track.x) / track.width;
+      const gaps = [
+        [first, second],
+        [second, third],
+        [third, last],
+      ].map(([before, after]) => at((before.right + after.x) / 2));
+      return (
+        (near(first.x, track.x) &&
+          near(last.right, track.right) &&
+          near(second.x - first.right, 4) &&
+          [0.1, 0.4, 0.7].every((value, index) => Math.abs(gaps[index] - value) < 0.005) &&
+          [firstFill, fill].every(
+            (each) => near(each.x, track.x) && Math.abs(at(each.right) - 0.58) < 0.005,
+          )) ||
+        `gaps at ${gaps.join(', ')}; gap ${second.x - first.right}px; fill ${at(fill.x)}–${at(fill.right)}`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints',
+    name: 'Progress bar: checkpoints are centred on their values, with a 24px pointer target',
+    elements: {
+      track: '.track',
+      rail: '.rail',
+      first: '.checkpoint:nth-of-type(1)',
+      second: '.checkpoint:nth-of-type(2)',
+      third: '.checkpoint:nth-of-type(3)',
+    },
+    verify: ({ track, rail, first, second, third }) => {
+      const points = [first, second, third];
+      const ats = points.map((point) => (point.x + point.width / 2 - track.x) / track.width);
+      return (
+        ([0.1, 0.4, 0.7].every((value, index) => Math.abs(ats[index] - value) < 0.005) &&
+          points.every(
+            (point) =>
+              point.width >= 24 &&
+              point.height >= 24 &&
+              near(point.y + point.height / 2, track.y + track.height / 2),
+          ) &&
+          rail.height >= 24) ||
+        `checkpoints at ${ats.join(', ')}; target ${first.width}×${first.height}px; rail ${rail.height}px`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints-on-segments',
+    name: 'Progress bar: the track opens around a checkpoint where segments meet, by its gap token',
+    elements: {
+      gapBefore: '#on-gap .segment:nth-child(1)',
+      gapAfter: '#on-gap .segment:nth-child(2)',
+      gapPoint: '#on-gap .checkpoint:nth-of-type(1) .point',
+      wideBefore: '#on-wide .segment:nth-child(1)',
+      widePoint: '#on-wide .checkpoint:nth-of-type(1) .point',
+      overlayBefore: '#on-overlay .segment:nth-child(1)',
+      overlayAfter: '#on-overlay .segment:nth-child(2)',
+      track: '#on-gap .track',
+      fill: '#on-gap .segment:nth-child(3) .fill',
+    },
+    verify: (measured) => {
+      const { gapBefore, gapAfter, gapPoint, wideBefore, widePoint } = measured;
+      const { overlayBefore, overlayAfter, track, fill } = measured;
+      const before = gapPoint.x - gapBefore.right;
+      const after = gapAfter.x - gapPoint.right;
+      const wide = widePoint.x - wideBefore.right;
+      const overlay = overlayAfter.x - overlayBefore.right;
+      const filled = (fill.right - track.x) / track.width;
+      return (
+        (near(before, 4) &&
+          near(after, 4) &&
+          near(wide, 10) &&
+          near(overlay, 4) &&
+          Math.abs(filled - 0.58) < 0.005) ||
+        `gap ${before}px before, ${after}px after; with the token ${wide}px; overlay segments ` +
+          `${overlay}px apart; filled ${filled}`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--checkpoints-at-the-ends',
+    name: 'Progress bar: checkpoints at min and max stay inside the bar, on the ends of the track',
+    elements: {
+      plain: '#ends-plain',
+      plainTrack: '#ends-plain .track',
+      plainFirst: '#ends-plain .checkpoint:nth-of-type(1)',
+      plainLast: '#ends-plain .checkpoint:nth-of-type(3)',
+      plainText: '#ends-plain .display',
+      number: '#ends-number',
+      numberFirst: '#ends-number .checkpoint:nth-of-type(1) .point',
+      numberLast: '#ends-number .checkpoint:nth-of-type(3) .point',
+    },
+    verify: (measured) => {
+      const { plain, plainTrack, plainFirst, plainLast, plainText } = measured;
+      const { number, numberFirst, numberLast } = measured;
+      // The focus ring: 2px, 2px away from the point.
+      const ring = 4;
+      return (
+        (near(plainFirst.x, plain.x) &&
+          near(plainFirst.x + plainFirst.width / 2, plainTrack.x) &&
+          near(plainLast.x + plainLast.width / 2, plainTrack.right) &&
+          plainLast.right <= plainText.x &&
+          near(numberFirst.x - ring, number.x) &&
+          near(numberLast.right + ring, number.right)) ||
+        `plain ${plain.x}px: checkpoints ${plainFirst.x}–${plainLast.right}px, track ` +
+          `${plainTrack.x}–${plainTrack.right}px, text from ${plainText.x}px; number ` +
+          `${number.x}–${number.right}px: points ${numberFirst.x}–${numberLast.right}px`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--many-segments',
+    name: 'Progress bar: segments shorter than their gaps stay visible (2px)',
+    elements: { segment: '.segment:nth-child(50)' },
+    verify: ({ segment }) => near(segment.width, 2) || `segment is ${segment.width}px wide`,
+  },
+  {
+    story: 'components-progress-bar--long-value-text',
+    name: 'Progress bar: a value text wider than the component is cut off inside it',
+    elements: { host: '#long-value', text: '#long-value .display-value .display-text' },
+    verify: ({ host, text }) =>
+      (near(text.x, host.x) && near(text.right, host.right)) ||
+      `text ${text.x}–${text.right}px, component ${host.x}–${host.right}px`,
+  },
+  {
+    story: 'components-progress-bar--right-to-left',
+    name: 'Progress bar: right to left, the fill and checkpoints count from the right',
+    elements: {
+      track: '#rtl-known .track',
+      fill: '#rtl-known .segment:nth-child(2) .fill',
+      point: '#rtl-known .checkpoint:nth-of-type(1)',
+    },
+    verify: ({ track, fill, point }) => {
+      const from = (track.right - (point.x + point.width / 2)) / track.width;
+      return (
+        (near(fill.right, track.right) &&
+          Math.abs(fill.width / track.width - 0.4) < 0.005 &&
+          Math.abs(from - 0.1) < 0.005) ||
+        `fill ${fill.x}–${fill.right}px, track ${track.x}–${track.right}px; checkpoint ${from} from the right`
+      );
+    },
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */

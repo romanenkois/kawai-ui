@@ -12,6 +12,7 @@ import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordi
 import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
+import type { ProgressBarDefaultsConfig } from '../ui/components/progress-bar/progress-bar.model';
 import type { RangeSliderDefaultsConfig } from '../ui/components/range-slider/range-slider.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
 import type { SliderDefaultsConfig } from '../ui/components/slider/slider.model';
@@ -35,6 +36,7 @@ export interface KawaiDefaultsConfig {
    */
   label?: KawaiLabelDefaultsConfig;
   numberStepper?: NumberStepperDefaultsConfig;
+  progressBar?: ProgressBarDefaultsConfig;
   rangeSlider?: RangeSliderDefaultsConfig;
   segmentedControl?: SegmentedControlDefaultsConfig;
   slider?: SliderDefaultsConfig;
