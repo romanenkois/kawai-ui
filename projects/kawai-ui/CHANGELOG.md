@@ -6,6 +6,23 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
+## [0.3.0] - Unreleased
+
+### Added
+
+- **Spinner**: a choice of looks, set per spinner or for the whole app with
+  `provideKawaiDefaults({ spinner: { variant, track } })`, which the spinner in a loading
+  `kawai-button` follows too.
+  - `variant`: `arc` (default, the look so far), `breathing` (the arc grows and shrinks as it
+    turns) or `comet` (it fades from its tail to a bright, round head). Under reduced motion every
+    look turns slower, and `breathing` stops growing and shrinking.
+  - `variant` also takes your own component class, drawn inside the spinner's box instead. The
+    spinner keeps its `aria-label` and `progressbar` role and hides your component from screen
+    readers; your component slows its own animation under reduced motion.
+  - `track`: a faint full ring behind the arc, colored by `--kawai-comp-spinner-track-color`.
+    Ignored with your own component.
+  - `--kawai-comp-spinner-motion-easing`: the easing of the breathing arc.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
