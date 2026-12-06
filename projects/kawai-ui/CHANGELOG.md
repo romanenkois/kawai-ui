@@ -11,17 +11,31 @@ changes are marked **Breaking**, each with what to change in your app.
 ### Added
 
 - **Spinner**: a choice of looks, set per spinner or for the whole app with
-  `provideKawaiDefaults({ spinner: { variant, track } })`, which the spinner in a loading
+  `provideKawaiDefaults({ spinner: { variant, ghost } })`, which the spinner in a loading
   `kawai-button` follows too.
   - `variant`: `arc` (default, the look so far), `breathing` (the arc grows and shrinks as it
-    turns) or `comet` (it fades from its tail to a bright, round head). Under reduced motion every
-    look turns slower, and `breathing` stops growing and shrinking.
+    turns), `comet` (it fades from its tail to a bright, round head), `dual` (two short arcs on
+    opposite sides), `orbit` (a dot circling the ring), `pulse` (a ring growing from the center
+    and fading out), `ripple` (two such rings, one after the other), `segments` (eight spokes
+    lighting up in turn), `dots` (three dots growing in turn), `bars` (three bars rising in turn)
+    or `grid` (a 3×3 grid lighting up in a diagonal wave). Under reduced motion every look moves
+    slower, and `breathing` stops growing and shrinking.
   - `variant` also takes your own component class, drawn inside the spinner's box instead. The
     spinner keeps its `aria-label` and `progressbar` role and hides your component from screen
-    readers; your component slows its own animation under reduced motion.
-  - `track`: a faint full ring behind the arc, colored by `--kawai-comp-spinner-track-color`.
-    Ignored with your own component.
+    readers; your component slows its own animation under reduced motion and must contain
+    nothing focusable. A `kawai-spinner` inside your component never draws your component again:
+    it takes the nearest built-in look set above it, else `arc`.
+  - `ghost`: a still, faint copy of the shape behind it (the full ring behind the ring looks,
+    every dot, bar, spoke or cell dimmed behind the others), colored by
+    `--kawai-comp-spinner-ghost-color`. Ignored with your own component, and hidden under forced
+    colors.
   - `--kawai-comp-spinner-motion-easing`: the easing of the breathing arc.
+
+### Changed
+
+- **Spinner**: the `kawai-spinner` element is now `inline-grid` (it was `inline-block`), so the
+  ghost and your own component sit in the spinner's box. If your CSS sets its `display`, use
+  `grid` or `inline-grid`, or the ghost ends up below the shape.
 
 ## [0.2.0] - 2026-12-01
 
