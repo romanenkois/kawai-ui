@@ -23,16 +23,16 @@
   :root {
     /* ref: light palette */
     --kawai-ref-light-surface: #ffffff;
-    --kawai-ref-light-surface-hover: #eef1f4;
-    --kawai-ref-light-surface-active: #dde3e9;
+    --kawai-ref-light-surface-hover: #f0f0f2;
+    --kawai-ref-light-surface-active: #e6e6e6;
     --kawai-ref-light-surface-raised: #ffffff;
-    --kawai-ref-light-text: #1f2328;
-    --kawai-ref-light-text-muted: #57606a;
-    --kawai-ref-light-primary: #0a58b8;
-    --kawai-ref-light-primary-hover: #08458f;
+    --kawai-ref-light-text: #080a0f;
+    --kawai-ref-light-text-muted: #545a64;
+    --kawai-ref-light-primary: #e41138;
+    --kawai-ref-light-primary-hover: #be0e2e;
     --kawai-ref-light-on-primary: #ffffff;
-    --kawai-ref-light-secondary: #3e5068;
-    --kawai-ref-light-border: #808a95;
+    --kawai-ref-light-secondary: #545a64;
+    --kawai-ref-light-border: #7f8798;
     --kawai-ref-light-shadow: rgb(0 0 0 / 0.16);
     --kawai-ref-light-success: #1f7a3a;
     --kawai-ref-light-on-success: #ffffff;
@@ -41,23 +41,23 @@
     --kawai-ref-light-on-danger: #ffffff;
 
     /* ref: dark palette */
-    --kawai-ref-dark-surface: #1b1e23;
-    --kawai-ref-dark-surface-hover: #2a2f37;
-    --kawai-ref-dark-surface-active: #353b44;
-    --kawai-ref-dark-surface-raised: #2c3139;
-    --kawai-ref-dark-text: #e6e9ed;
-    --kawai-ref-dark-text-muted: #a3abb5;
-    --kawai-ref-dark-primary: #79b8ff;
-    --kawai-ref-dark-primary-hover: #a8d1ff;
-    --kawai-ref-dark-on-primary: #1b1e23;
-    --kawai-ref-dark-secondary: #b9c4d4;
-    --kawai-ref-dark-border: #6f7885;
+    --kawai-ref-dark-surface: #0c0e14;
+    --kawai-ref-dark-surface-hover: #1c212d;
+    --kawai-ref-dark-surface-active: #242a38;
+    --kawai-ref-dark-surface-raised: #202532;
+    --kawai-ref-dark-text: #e6e6e6;
+    --kawai-ref-dark-text-muted: #8c94a5;
+    --kawai-ref-dark-primary: #f4627d;
+    --kawai-ref-dark-primary-hover: #f88fa3;
+    --kawai-ref-dark-on-primary: #0c0e14;
+    --kawai-ref-dark-secondary: #8c94a5;
+    --kawai-ref-dark-border: #6b7280;
     --kawai-ref-dark-shadow: rgb(0 0 0 / 0.5);
     --kawai-ref-dark-success: #4ac26b;
-    --kawai-ref-dark-on-success: #1b1e23;
+    --kawai-ref-dark-on-success: #0c0e14;
     --kawai-ref-dark-danger: #ff7b72;
     --kawai-ref-dark-danger-hover: #ffa198;
-    --kawai-ref-dark-on-danger: #1b1e23;
+    --kawai-ref-dark-on-danger: #0c0e14;
 
     /*
      * sys: typography. `--kawai-sys-font-family` is deliberately not declared, so components

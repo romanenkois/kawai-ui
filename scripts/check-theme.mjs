@@ -66,13 +66,15 @@ const pairs = [
   ...[
     'text',
     'text-muted',
-    'primary',
     'primary-hover',
     'secondary',
     'success',
     'danger',
     'danger-hover',
   ].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 4.5])),
+  // Primary text, but not on `surface-hover`: components switch to `primary-hover` there.
+  ['primary', 'surface', 4.5],
+  ['primary', 'surface-raised', 4.5],
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
@@ -83,6 +85,7 @@ const pairs = [
   ['border', 'surface', 3],
   ['border', 'surface-hover', 3],
   ['primary', 'surface', 3],
+  ['primary', 'surface-hover', 3],
   // Switch icons on its thumb: a dash on the off thumb, a check on the on thumb (1.4.11).
   ['surface', 'text-muted', 3],
   ['primary', 'on-primary', 3],

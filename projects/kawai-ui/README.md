@@ -198,7 +198,8 @@ tokens set by other selectors on their host's ancestors.
 
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
 surface colors, borders and focus rings 3:1. The built-in palettes are checked against these
-ratios. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
+ratios, with one exception: on `surface-hover`, text uses `primary-hover`, not `primary`, as the
+components do. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
 (the CHANGELOG lists them): any it leaves out keep their light values.
 
 ## Defaults
