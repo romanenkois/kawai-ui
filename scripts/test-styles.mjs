@@ -515,6 +515,229 @@ const CHECKS = [
         near(custom.height, host.height)) ||
       `spinner ${host.width}×${host.height}px, component ${custom.width}×${custom.height}px`,
   },
+  {
+    story: 'components-slider--default',
+    name: 'Slider: the pointer area is at least 24px tall, the display a display gap from it',
+    elements: { zone: '.zone', control: '.control', display: '.display' },
+    verify: ({ zone, control, display }) =>
+      (zone.height >= 24 && near(display.x - (control.x + control.width), 6)) ||
+      `zone ${zone.height}px tall; display ${display.x - (control.x + control.width)}px after it`,
+  },
+  {
+    story: 'components-slider--stable-readout',
+    name: "Slider: the readout keeps the wider end's width, so tracks match at any value",
+    elements: {
+      low: '#readout-low .readout',
+      high: '#readout-high .readout',
+      lowRail: '#readout-low .rail',
+      highRail: '#readout-high .rail',
+    },
+    verify: ({ low, high, lowRail, highRail }) =>
+      (near(low.width, high.width) && near(lowRail.width, highRail.width)) ||
+      `readouts ${low.width}px and ${high.width}px; rails ${lowRail.width}px and ${highRail.width}px`,
+  },
+  {
+    story: 'components-slider--tick-steps',
+    name: 'Slider: tick marks sit evenly, from the start of the track to its end',
+    elements: {
+      rail: '.rail',
+      first: '.tick:nth-child(1)',
+      second: '.tick:nth-child(2)',
+      third: '.tick:nth-child(3)',
+      last: '.tick:nth-child(9)',
+    },
+    verify: ({ rail, first, second, third, last }) => {
+      const center = (tick) => tick.x + tick.width / 2;
+      return (
+        (near(center(first), rail.x) &&
+          near(center(last), rail.x + rail.width) &&
+          near(center(second) - center(first), center(third) - center(second))) ||
+        `rail ${rail.x}–${rail.x + rail.width}px; ticks at ${center(first)}, ${center(second)}, ` +
+          `${center(third)} … ${center(last)}px`
+      );
+    },
+  },
+  {
+    story: 'components-slider--right-to-left',
+    name: 'Slider: right to left, min is at the right and the handle counts from there',
+    elements: {
+      rail: '.rail',
+      knob: '.knob',
+      min: '.end-label-min',
+      max: '.end-label-max',
+    },
+    verify: ({ rail, knob, min, max }) => {
+      const from = (rail.x + rail.width - (knob.x + knob.width / 2)) / rail.width;
+      return (
+        (min.x > max.x && Math.abs(from - 0.4) < 0.01) ||
+        `min label at ${min.x}px, max at ${max.x}px; handle ${from} of the way from the right`
+      );
+    },
+  },
+  {
+    story: 'components-slider--vertical',
+    name: 'Slider: vertical has min at the bottom, a 12rem track, the display at its side',
+    elements: { zone: '.zone', rail: '.rail', knob: '.knob', display: '.display' },
+    verify: ({ zone, rail, knob, display }) => {
+      const from = (rail.bottom - (knob.y + knob.height / 2)) / rail.height;
+      return (
+        (near(rail.height, 192) &&
+          Math.abs(from - 0.4) < 0.01 &&
+          display.x >= zone.x + zone.width) ||
+        `track ${rail.height}px; handle ${from} of the way up; display at ${display.x}px, ` +
+          `column ends ${zone.x + zone.width}px`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--default',
+    name: 'Range slider: a 24px pointer area; the fill runs from one handle to the other',
+    elements: {
+      zone: '.zone',
+      fill: '.fill',
+      start: '.handle-start .knob',
+      end: '.handle-end .knob',
+    },
+    verify: ({ zone, fill, start, end }) => {
+      const center = (knob) => knob.x + knob.width / 2;
+      return (
+        (zone.height >= 24 &&
+          near(fill.x, center(start)) &&
+          near(fill.x + fill.width, center(end))) ||
+        `zone ${zone.height}px; fill ${fill.x}–${fill.x + fill.width}px; handles at ` +
+          `${center(start)} and ${center(end)}px`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--right-to-left',
+    name: 'Range slider: right to left, the start handle is the right one',
+    elements: { rail: '.rail', start: '.handle-start .knob', end: '.handle-end .knob' },
+    verify: ({ rail, start, end }) => {
+      const from = (knob) => (rail.x + rail.width - (knob.x + knob.width / 2)) / rail.width;
+      return (
+        (Math.abs(from(start) - 0.2) < 0.01 && Math.abs(from(end) - 0.6) < 0.01) ||
+        `start ${from(start)}, end ${from(end)} of the way from the right`
+      );
+    },
+  },
+  {
+    story: 'components-range-slider--vertical',
+    name: 'Range slider: vertical has the floor at the bottom and the fill between the handles',
+    elements: {
+      rail: '.rail',
+      fill: '.fill',
+      start: '.handle-start .knob',
+      end: '.handle-end .knob',
+    },
+    verify: ({ rail, fill, start, end }) => {
+      const up = (y) => (rail.bottom - y) / rail.height;
+      const middle = (knob) => knob.y + knob.height / 2;
+      return (
+        (near(rail.height, 192) &&
+          Math.abs(up(middle(start)) - 0.2) < 0.01 &&
+          Math.abs(up(middle(end)) - 0.6) < 0.01 &&
+          near(fill.bottom, middle(start)) &&
+          near(fill.top, middle(end))) ||
+        `track ${rail.height}px; handles ${up(middle(start))} and ${up(middle(end))} up; fill ` +
+          `${fill.top}–${fill.bottom}px`
+      );
+    },
+  },
+  {
+    story: 'components-slider--handle-shapes',
+    name: 'Slider: a pointing handle ends at the line, inside the pointer area',
+    elements: {
+      zone: '#handle-triangle .zone',
+      track: '#handle-triangle .track',
+      knob: '#handle-triangle .knob',
+    },
+    verify: ({ zone, track, knob }) =>
+      (near(knob.bottom, track.top) && knob.top >= zone.top - 0.5) ||
+      `handle ${knob.top}–${knob.bottom}px, line from ${track.top}px, area from ${zone.top}px`,
+  },
+  {
+    story: 'components-range-slider--handle-shapes',
+    name: 'Range slider: a pointing handle ends at the line, inside the pointer area',
+    elements: {
+      zone: '#handle-triangle .zone',
+      track: '#handle-triangle .track',
+      knob: '#handle-triangle .handle-end .knob',
+    },
+    verify: ({ zone, track, knob }) =>
+      (near(knob.bottom, track.top) && knob.top >= zone.top - 0.5) ||
+      `handle ${knob.top}–${knob.bottom}px, line from ${track.top}px, area from ${zone.top}px`,
+  },
+  {
+    story: 'components-slider--opposite-handle-with-ticks',
+    name: 'Slider: an opposite handle starts under the line, above the tick labels',
+    elements: { track: '.track', knob: '.knob', labels: '.tick-labels', zone: '.zone' },
+    verify: ({ track, knob, labels, zone }) =>
+      (near(knob.top, track.bottom) &&
+        labels.top >= knob.bottom - 0.5 &&
+        labels.bottom <= zone.bottom + 0.5) ||
+      `line ends ${track.bottom}px, handle ${knob.top}–${knob.bottom}px, labels from ${labels.top}px`,
+  },
+  {
+    story: 'components-slider--vertical-handle-shapes',
+    name: "Slider: vertical, an opposite handle starts at the line's end side, inside the pointer area",
+    elements: {
+      track: '#vertical-triangle-opposite .track',
+      knob: '#vertical-triangle-opposite .knob',
+      zone: '#vertical-triangle-opposite .zone',
+    },
+    verify: ({ track, knob, zone }) =>
+      (near(knob.x, track.x + track.width) && knob.x + knob.width <= zone.x + zone.width + 0.5) ||
+      `line ends ${track.x + track.width}px, handle ${knob.x}–${knob.x + knob.width}px, area ends ${zone.x + zone.width}px`,
+  },
+  {
+    story: 'components-range-slider--opposite-handle-with-ticks',
+    name: 'Range slider: an opposite handle starts under the line, above the tick labels',
+    elements: { track: '.track', knob: '.knob', labels: '.tick-labels', zone: '.zone' },
+    verify: ({ track, knob, labels, zone }) =>
+      (near(knob.top, track.bottom) &&
+        labels.top >= knob.bottom - 0.5 &&
+        labels.bottom <= zone.bottom + 0.5) ||
+      `line ends ${track.bottom}px, handle ${knob.top}–${knob.bottom}px, labels from ${labels.top}px`,
+  },
+  {
+    story: 'components-range-slider--vertical-handle-shapes',
+    name: "Range slider: vertical, an opposite handle starts at the line's end side, inside the pointer area",
+    elements: {
+      track: '#vertical-triangle-opposite .track',
+      knob: '#vertical-triangle-opposite .knob',
+      zone: '#vertical-triangle-opposite .zone',
+    },
+    verify: ({ track, knob, zone }) =>
+      (near(knob.x, track.x + track.width) && knob.x + knob.width <= zone.x + zone.width + 0.5) ||
+      `line ends ${track.x + track.width}px, handle ${knob.x}–${knob.x + knob.width}px, area ends ${zone.x + zone.width}px`,
+  },
+  {
+    story: 'components-slider--vertical-with-css-reset',
+    name: "Slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-slider--read-only-ticks',
+    name: 'Slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(1).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
+  {
+    story: 'components-range-slider--vertical-with-css-reset',
+    name: "Range slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-range-slider--read-only-ticks',
+    name: 'Range slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(5).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */

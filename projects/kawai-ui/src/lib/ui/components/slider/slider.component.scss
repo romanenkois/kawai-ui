@@ -1,0 +1,775 @@
+$duration: var(--kawai-comp-slider-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-standard));
+
+/*
+ * Private custom properties (`--_kawai-slider-*`, not tokens):
+ * - `-at` (on the rail): where the handle sits along the track, 0 to 1; `-tick-at` per tick mark;
+ *   `-display-align` and `-field-chars` from the display options;
+ * - the handle's size, which places the handle, ticks and labels;
+ * - the colors of the current state (usable, read-only, disabled), set by the state rules on the
+ *   host and read by the fill and handle. So the state rules only ever change these, never fight
+ *   over specificity with hover, and their order in this file says which wins (disabled last).
+ */
+
+:host {
+  --_kawai-slider-handle-size: var(
+    --kawai-comp-slider-handle-size,
+    calc(4 * var(--kawai-sys-space-xs))
+  );
+  --_kawai-slider-track-size: var(--kawai-comp-slider-track-size, var(--kawai-sys-space-sm));
+  --_kawai-slider-fill-background: var(
+    --kawai-comp-slider-fill-background,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-slider-fill-border-color: var(--_kawai-slider-fill-background);
+  --_kawai-slider-handle-background: var(
+    --kawai-comp-slider-handle-background,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-slider-handle-background-hover: var(
+    --kawai-comp-slider-handle-background-hover,
+    var(--kawai-sys-color-primary-hover)
+  );
+  --_kawai-slider-handle-border-color: var(
+    --kawai-comp-slider-handle-border-color,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-slider-tick-color-checked: var(
+    --kawai-comp-slider-tick-color-checked,
+    var(--kawai-sys-color-on-primary)
+  );
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kawai-comp-slider-gap, var(--kawai-sys-space-xs));
+  font-family: var(--kawai-sys-font-family);
+}
+
+/* `label.position: 'start'`: the label in its own column, beside the slider. */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-slider-label-width, fit-content(50%)) minmax(0, 1fr);
+  gap: 0 var(--kawai-comp-slider-gap, var(--kawai-sys-space-lg));
+  align-items: center;
+}
+
+/* Read-only: no hover. */
+:host(.readonly) {
+  --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
+}
+
+/*
+ * `readonlyStyle: 'outlined'` (the default): the fill and handle keep their color only as an
+ * outline, so the slider reads as set but not to be moved.
+ */
+:host(.readonly-outlined) {
+  --_kawai-slider-track-size: var(--kawai-comp-slider-track-size, var(--kawai-sys-space-sm));
+  --_kawai-slider-fill-background: var(
+    --kawai-comp-slider-fill-background-readonly,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-slider-fill-border-color: var(
+    --kawai-comp-slider-fill-background,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-slider-handle-background: var(
+    --kawai-comp-slider-handle-background-readonly,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
+  --_kawai-slider-handle-border-color: var(
+    --kawai-comp-slider-handle-background,
+    var(--kawai-sys-color-primary)
+  );
+  /* The fill is the surface here, so its marks take the outline's color. */
+  --_kawai-slider-tick-color-checked: var(--_kawai-slider-fill-border-color);
+}
+
+/* Disabled, or inside a `<fieldset disabled>`: muted. Exempt from contrast minimums (1.4.3). */
+:host(.disabled),
+:host(:has(.input:disabled)) {
+  --_kawai-slider-track-size: var(--kawai-comp-slider-track-size, var(--kawai-sys-space-sm));
+  --_kawai-slider-fill-background: var(
+    --kawai-comp-slider-fill-background-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+  --_kawai-slider-fill-border-color: var(--_kawai-slider-fill-background);
+  --_kawai-slider-handle-background: var(
+    --kawai-comp-slider-handle-background-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+  --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
+  --_kawai-slider-handle-border-color: var(
+    --kawai-comp-slider-handle-border-color,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-slider-tick-color-checked: var(
+    --kawai-comp-slider-tick-color-checked,
+    var(--kawai-sys-color-on-primary)
+  );
+}
+
+.label {
+  min-inline-size: 0;
+  color: var(--kawai-comp-slider-label-color, var(--kawai-sys-color-text-muted));
+}
+
+:host(.disabled) .label,
+:host(:has(.input:disabled)) .label {
+  color: var(--kawai-comp-slider-label-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+/* The control and the value display: beside it (`end`), or above or below it. */
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kawai-comp-slider-display-gap, var(--kawai-sys-space-sm));
+  align-items: center;
+  min-inline-size: 0;
+}
+
+:host(.display-end) .body {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+:host(.display-top) .display {
+  order: -1;
+}
+
+.display {
+  display: grid;
+  justify-self: var(--_kawai-slider-display-align, end);
+}
+
+/* The track, with the end labels before and after it or under its ends. */
+.control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--kawai-sys-space-sm);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+:host(.end-labels-beside) .control {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+:host(.end-labels-below) .control {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+:host(.end-labels-below) .zone {
+  grid-column: 1 / -1;
+}
+
+:host(.end-labels-below) .end-label-min {
+  grid-row: 2;
+  justify-self: start;
+}
+
+:host(.end-labels-below) .end-label-max {
+  grid-row: 2;
+  grid-column: 2;
+  justify-self: end;
+}
+
+.end-label,
+.tick-labels {
+  color: var(--kawai-comp-slider-scale-label-color, var(--kawai-sys-color-text-muted));
+  font-size: var(--kawai-comp-slider-scale-label-font-size, var(--kawai-sys-font-size-sm));
+  line-height: var(--kawai-sys-line-height-tight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * The pointer area: at least a pointer target tall (WCAG 2.5.8), with half a handle of room at
+ * each end so the handle stays inside it at `min` and `max`. A horizontal drag on a touch screen
+ * moves the handle; a vertical one still scrolls the page.
+ */
+.zone {
+  /* Also under an app's border-box reset: the padding is outside the track's length. */
+  box-sizing: content-box;
+  display: grid;
+  align-content: center;
+  min-inline-size: 0;
+  min-block-size: var(--kawai-sys-size-target-min);
+  padding-inline: calc(var(--_kawai-slider-handle-size) / 2);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+:host(.disabled) .zone,
+:host(.readonly) .zone,
+:host(:has(.input:disabled)) .zone {
+  cursor: default;
+}
+
+/* The track's coordinates: the handle's center goes from its start (`min`) to its end (`max`). */
+.rail {
+  position: relative;
+  display: grid;
+  align-items: center;
+  block-size: var(--_kawai-slider-handle-size);
+}
+
+.track {
+  position: relative;
+  overflow: hidden;
+  block-size: var(--_kawai-slider-track-size);
+  border-radius: var(--kawai-comp-slider-track-radius, var(--kawai-sys-radius-sm));
+  background: var(--kawai-comp-slider-track-background, var(--kawai-sys-color-border));
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--_kawai-slider-at) * 100%);
+  border-radius: inherit;
+  background: var(--_kawai-slider-fill-background);
+  box-shadow: inset 0 0 0 var(--kawai-sys-border-width) var(--_kawai-slider-fill-border-color);
+}
+
+.ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tick {
+  --_kawai-slider-tick-size: var(--kawai-comp-slider-tick-size, var(--kawai-sys-space-2xs));
+
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(var(--_kawai-slider-tick-at) * 100%);
+  inline-size: var(--_kawai-slider-tick-size);
+  block-size: var(--_kawai-slider-tick-size);
+  margin-block-start: calc(var(--_kawai-slider-tick-size) / -2);
+  margin-inline-start: calc(var(--_kawai-slider-tick-size) / -2);
+  border-radius: 50%;
+  background: var(--kawai-comp-slider-tick-color, var(--kawai-sys-color-text-muted));
+}
+
+/* Over the fill. */
+.tick-reached {
+  background: var(--_kawai-slider-tick-color-checked);
+}
+
+/*
+ * Tick labels share one grid cell; each is moved along it to its mark and centred there (a box
+ * of no width, centring its text), so the row is as tall as one label.
+ */
+.tick-labels {
+  display: grid;
+  margin-block-start: var(--kawai-sys-space-2xs);
+}
+
+.tick-label {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: start;
+  inset-inline-start: calc(var(--_kawai-slider-tick-at) * 100%);
+  display: flex;
+  justify-content: center;
+  inline-size: 0;
+}
+
+.handle {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--_kawai-slider-at) * 100%);
+  inline-size: var(--_kawai-slider-handle-size);
+  block-size: var(--_kawai-slider-handle-size);
+  margin-inline-start: calc(var(--_kawai-slider-handle-size) / -2);
+}
+
+/* The native handle: invisible, over the drawn one. The pointer goes to the zone instead. */
+.input {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+}
+
+.knob {
+  --_kawai-slider-knob-fill: var(--_kawai-slider-handle-background);
+
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: var(--kawai-comp-slider-handle-border-width, calc(2 * var(--kawai-sys-border-width)))
+    solid var(--_kawai-slider-handle-border-color);
+  border-radius: var(--kawai-comp-slider-handle-radius, 50%);
+  background: var(--_kawai-slider-knob-fill);
+}
+
+.zone:hover .knob,
+:host(.dragging) .knob {
+  --_kawai-slider-knob-fill: var(--_kawai-slider-handle-background-hover);
+}
+
+/* `handle: 'square'`: slightly rounded corners. */
+:host(.handle-square) .knob {
+  border-radius: var(--kawai-comp-slider-handle-radius, var(--kawai-sys-radius-sm));
+}
+
+/* `handle: 'bar'`: a narrow upright pill, half as wide as the handle is tall. */
+:host(.handle-bar) .knob {
+  inset-inline: calc(var(--_kawai-slider-handle-size) * 0.25);
+  border-radius: var(--kawai-comp-slider-handle-radius, calc(var(--_kawai-slider-handle-size) / 2));
+}
+
+/* `handle: 'diamond'`: a square on its corner, pointing at the value. */
+:host(.handle-diamond) .knob {
+  border-radius: var(--kawai-comp-slider-handle-radius, var(--kawai-sys-space-2xs));
+  rotate: 45deg;
+  scale: 0.75;
+}
+
+/*
+ * `handle: 'triangle'` and `'pin'`: drawn shapes, filled and outlined like the others, that sit
+ * above the line with their point on it. The pointer area grows to hold them.
+ */
+.knob-svg {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  fill: var(--_kawai-slider-knob-fill);
+  stroke: var(--_kawai-slider-knob-fill);
+  stroke-width: var(
+    --kawai-comp-slider-handle-border-width,
+    calc(2 * var(--kawai-sys-border-width))
+  );
+  stroke-linejoin: round;
+}
+
+.knob-svg path {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Off the line they need no ring around them; only the read-only outline has its own color. */
+:host(.readonly-outlined:not(.disabled)) .knob-svg {
+  stroke: var(--_kawai-slider-handle-border-color);
+}
+
+:host(.pointing:not(.vertical):not(.opposite)) .zone {
+  padding-block-start: calc(
+    var(--_kawai-slider-handle-size) / 2 + var(--_kawai-slider-track-size) / 2
+  );
+}
+
+:host(.pointing:not(.vertical):not(.opposite)) .handle {
+  inset-block-start: auto;
+  inset-block-end: calc(50% + var(--_kawai-slider-track-size) / 2);
+}
+
+/*
+ * The `-opposite` ones: below the line, pointing up. The room for them is the rail's, so tick
+ * labels come after the handles; the tooltip goes below them, away from the line.
+ */
+:host(.opposite:not(.vertical)) .rail {
+  margin-block-end: calc(
+    var(--_kawai-slider-handle-size) / 2 + var(--_kawai-slider-track-size) / 2
+  );
+}
+
+:host(.opposite:not(.vertical)) .handle {
+  inset-block-start: calc(50% + var(--_kawai-slider-track-size) / 2);
+}
+
+:host(.opposite:not(.vertical)) .knob-svg {
+  rotate: 180deg;
+}
+
+:host(.opposite:not(.vertical)) .bubble-anchor {
+  inset-block-start: calc(100% + var(--kawai-sys-space-xs));
+  inset-block-end: auto;
+}
+
+/*
+ * A `kawaiSliderHandle` template: drawn in the handle's box, centred, free to draw beyond it; its
+ * `color` is the handle's color for the state.
+ */
+.knob-custom {
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--_kawai-slider-knob-fill);
+}
+
+:host(:not(.pointer-focus)) .input:focus-visible ~ .knob {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-slider-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/* `readonlyStyle: 'track'`: the fill without a handle; the focus ring goes round the track. */
+:host(.readonly-track) .knob {
+  visibility: hidden;
+}
+
+:host(.readonly-track:not(.pointer-focus)) .zone:has(.input:focus-visible) .track {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-slider-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/*
+ * The value tooltip: above the handle, centred on it (a box of no width, centring the bubble).
+ * Shown while dragging and while the handle has keyboard focus (not focus from a press), until
+ * Escape.
+ */
+.bubble-anchor {
+  position: absolute;
+  inset-block-end: calc(100% + var(--kawai-sys-space-xs));
+  inset-inline-start: 50%;
+  display: flex;
+  justify-content: center;
+  inline-size: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.bubble {
+  flex: none;
+  padding: var(
+    --kawai-comp-slider-tooltip-padding,
+    var(--kawai-comp-slider-tooltip-padding-y, var(--kawai-sys-space-2xs))
+      var(--kawai-comp-slider-tooltip-padding-x, var(--kawai-sys-space-sm))
+  );
+  border-radius: var(--kawai-comp-slider-tooltip-radius, var(--kawai-sys-radius-sm));
+  background: var(--kawai-comp-slider-tooltip-background, var(--kawai-sys-color-surface-raised));
+  color: var(--kawai-comp-slider-tooltip-color, var(--kawai-sys-color-text));
+  font-size: var(--kawai-comp-slider-tooltip-font-size, var(--kawai-sys-font-size-sm));
+  line-height: var(--kawai-sys-line-height-tight);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: var(--kawai-comp-slider-tooltip-shadow, var(--kawai-sys-shadow-raised));
+}
+
+:host(.dragging) .bubble-anchor,
+:host(:not(.pointer-focus)) .input:focus-visible ~ .bubble-anchor {
+  visibility: visible;
+}
+
+:host(.tooltip-dismissed) .bubble-anchor {
+  visibility: hidden;
+}
+
+/* The text display keeps the space of the wider end, so nothing moves while dragging. */
+.readout {
+  display: grid;
+  justify-items: var(--_kawai-slider-display-align, end);
+  inline-size: var(--kawai-comp-slider-value-width, auto);
+  color: var(--kawai-comp-slider-value-color, var(--kawai-sys-color-text));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.readout > span {
+  grid-area: 1 / 1;
+}
+
+.readout-space {
+  visibility: hidden;
+}
+
+/* The typed field: as wide as the longest value on the scale, unless the token says otherwise. */
+.field {
+  --_kawai-slider-field-padding-x: var(
+    --kawai-comp-slider-field-padding-x,
+    var(--kawai-sys-space-md)
+  );
+
+  box-sizing: border-box;
+  inline-size: var(
+    --kawai-comp-slider-field-width,
+    calc(
+      var(--_kawai-slider-field-chars, 4) * 1ch + 2 * var(--_kawai-slider-field-padding-x) + 2 *
+        var(--kawai-sys-border-width)
+    )
+  );
+  min-block-size: var(--kawai-sys-size-target-min);
+  margin: 0;
+  padding: var(
+    --kawai-comp-slider-field-padding,
+    var(--kawai-comp-slider-field-padding-y, 0) var(--_kawai-slider-field-padding-x)
+  );
+  border: var(--kawai-sys-border-width) solid
+    var(--kawai-comp-slider-field-border-color, var(--kawai-sys-color-border));
+  border-radius: var(--kawai-comp-slider-field-radius, var(--kawai-sys-radius-sm));
+  background: none;
+  color: var(--kawai-comp-slider-field-color, var(--kawai-sys-color-text));
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  appearance: textfield;
+}
+
+.field::-webkit-inner-spin-button,
+.field::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+:host(.disabled) .field,
+.field:disabled {
+  color: var(--kawai-comp-slider-field-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+.field:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-slider-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/*
+ * `orientation: 'vertical'`: a column as tall as the track length token, `min` at the bottom.
+ * The display, tooltip and labels move to its side.
+ */
+:host(.vertical) .body {
+  grid-template-columns: auto;
+  justify-content: start;
+  justify-items: start;
+}
+
+:host(.vertical.display-end) .body {
+  grid-template-columns: auto auto;
+}
+
+:host(.vertical) .control {
+  grid-template-columns: auto;
+  justify-items: center;
+}
+
+:host(.vertical.end-labels-beside) .control {
+  grid-template-columns: auto;
+}
+
+:host(.vertical.end-labels-beside) .end-label-min {
+  grid-row: 3;
+}
+
+:host(.vertical.end-labels-beside) .end-label-max {
+  grid-row: 1;
+}
+
+:host(.vertical.end-labels-below) .control {
+  grid-template-columns: auto auto;
+  grid-template-rows: auto 1fr auto;
+  justify-items: start;
+}
+
+:host(.vertical.end-labels-below) .zone {
+  grid-row: 1 / -1;
+  grid-column: 1;
+}
+
+:host(.vertical.end-labels-below) .end-label-max {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: start;
+}
+
+:host(.vertical.end-labels-below) .end-label-min {
+  grid-row: 3;
+  grid-column: 2;
+  align-self: end;
+}
+
+:host(.vertical) .zone {
+  grid-auto-flow: column;
+  align-content: stretch;
+  justify-content: center;
+  block-size: var(--kawai-comp-slider-track-length, calc(8 * var(--kawai-sys-size-target-min)));
+  min-inline-size: var(--kawai-sys-size-target-min);
+  padding-block: calc(var(--_kawai-slider-handle-size) / 2);
+  padding-inline: 0;
+  touch-action: pan-x;
+}
+
+:host(.vertical) .rail {
+  justify-items: center;
+  align-items: stretch;
+  inline-size: var(--_kawai-slider-handle-size);
+  block-size: auto;
+}
+
+:host(.vertical) .track {
+  inline-size: var(--_kawai-slider-track-size);
+  block-size: auto;
+}
+
+:host(.vertical) .fill {
+  inset-block: auto 0;
+  inset-inline: 0;
+  inline-size: auto;
+  block-size: calc(var(--_kawai-slider-at) * 100%);
+}
+
+:host(.vertical) .tick {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--_kawai-slider-tick-at) * 100%);
+  inset-inline-start: 50%;
+  margin-block-start: 0;
+  margin-block-end: calc(var(--_kawai-slider-tick-size) / -2);
+}
+
+:host(.vertical) .tick-labels {
+  margin-block-start: 0;
+  margin-inline-start: var(--kawai-sys-space-xs);
+}
+
+:host(.vertical) .tick-label {
+  align-self: end;
+  justify-self: start;
+  inset-inline-start: 0;
+  inset-block-end: calc(var(--_kawai-slider-tick-at) * 100%);
+  align-items: center;
+  justify-content: start;
+  inline-size: auto;
+  block-size: 0;
+}
+
+:host(.vertical) .handle {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--_kawai-slider-at) * 100%);
+  inset-inline-start: 0;
+  margin-inline-start: 0;
+  margin-block-end: calc(var(--_kawai-slider-handle-size) / -2);
+}
+
+:host(.vertical) .bubble-anchor {
+  inset-block-start: 50%;
+  inset-block-end: auto;
+  inset-inline-start: calc(100% + var(--kawai-sys-space-xs));
+  align-items: center;
+  justify-content: start;
+  inline-size: auto;
+  block-size: 0;
+}
+
+/* Vertical: the bar lies across the line; pointing handles sit on its start side. */
+:host(.vertical.handle-bar) .knob {
+  inset-inline: 0;
+  inset-block: calc(var(--_kawai-slider-handle-size) * 0.25);
+}
+
+:host(.vertical.pointing:not(.opposite)) .zone {
+  padding-inline-start: calc(
+    var(--_kawai-slider-handle-size) / 2 + var(--_kawai-slider-track-size) / 2
+  );
+}
+
+:host(.vertical.pointing:not(.opposite)) .handle {
+  inset-inline-start: auto;
+  inset-inline-end: calc(50% + var(--_kawai-slider-track-size) / 2);
+}
+
+:host(.vertical.pointing:not(.opposite)) .knob-svg {
+  rotate: -90deg;
+}
+
+:host(.vertical.pointing:not(.opposite)) .knob-svg:dir(rtl) {
+  rotate: 90deg;
+}
+
+/* The tooltip goes on the side away from the line. */
+:host(.vertical.pointing:not(.opposite)) .bubble-anchor {
+  inset-inline-start: auto;
+  inset-inline-end: calc(100% + var(--kawai-sys-space-xs));
+}
+
+/* The `-opposite` ones: on the line's end side, pointing back at it. */
+:host(.vertical.opposite) .rail {
+  margin-inline-end: calc(
+    var(--_kawai-slider-handle-size) / 2 + var(--_kawai-slider-track-size) / 2
+  );
+}
+
+:host(.vertical.opposite) .handle {
+  inset-inline-start: calc(50% + var(--_kawai-slider-track-size) / 2);
+}
+
+:host(.vertical.opposite) .knob-svg {
+  rotate: 90deg;
+}
+
+:host(.vertical.opposite) .knob-svg:dir(rtl) {
+  rotate: -90deg;
+}
+
+/* A press on the track sends the handle there with a short move; a drag follows at once. */
+:host(.jumping) .handle {
+  transition-property: inset-inline-start, inset-block-end;
+  transition-duration: $duration;
+  transition-timing-function: $easing;
+}
+
+:host(.jumping) .fill {
+  transition-property: inline-size, block-size;
+  transition-duration: $duration;
+  transition-timing-function: $easing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.jumping) .handle,
+  :host(.jumping) .fill {
+    transition: none;
+  }
+}
+
+/*
+ * Forced colors drop the backgrounds' colors: the track gets an edge, the fill and handle the
+ * system's highlight, and a disabled slider its gray.
+ */
+@media (forced-colors: active) {
+  :host {
+    --_kawai-slider-fill-background: Highlight;
+    --_kawai-slider-fill-border-color: Highlight;
+    --_kawai-slider-handle-background: Highlight;
+    --_kawai-slider-handle-background-hover: Highlight;
+    --_kawai-slider-handle-border-color: Canvas;
+  }
+
+  :host(.readonly-outlined) {
+    --_kawai-slider-fill-background: Canvas;
+    --_kawai-slider-handle-background: Canvas;
+    --_kawai-slider-handle-background-hover: Canvas;
+    --_kawai-slider-handle-border-color: Highlight;
+  }
+
+  :host(.disabled),
+  :host(:has(.input:disabled)) {
+    --_kawai-slider-fill-background: GrayText;
+    --_kawai-slider-fill-border-color: GrayText;
+    --_kawai-slider-handle-background: GrayText;
+    --_kawai-slider-handle-background-hover: GrayText;
+    --_kawai-slider-handle-border-color: Canvas;
+  }
+
+  .track {
+    outline: var(--kawai-sys-border-width) solid CanvasText;
+  }
+
+  .tick,
+  .tick-reached {
+    background: CanvasText;
+  }
+
+  :host(.disabled) .label,
+  :host(:has(.input:disabled)) .label,
+  :host(.disabled) .field {
+    color: GrayText;
+  }
+}

@@ -85,7 +85,9 @@ protected save(next: boolean): void {
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
+| Range slider      | `kawai-range-slider`              | [Slider with two handles that picks a start and an end][range]            |
 | Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented] |
+| Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]   |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
 | Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]       |
 | Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
@@ -95,11 +97,28 @@ protected save(next: boolean): void {
 [button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
+[range]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-range-slider--docs
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
+[slider]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-slider--docs
 [spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [switch]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
+
+The sliders are form controls like the number stepper, without `required` (a slider always has a
+value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow
+work. The slider's bounds are `min` and `max`, which Signal Forms can fill; the range slider's are
+`floor` and `ceiling`, which forms never set. `handle` picks the handle's shape, or draw your own:
+
+```html
+<kawai-slider label="Volume" handle="pin" [(value)]="volume" (valueCommit)="save($event)" />
+
+<kawai-range-slider label="Price" [ceiling]="500" [(value)]="price">
+  <ng-template kawaiRangeSliderHandle let-text="text" let-handle="handle">
+    <span class="tag">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span>
+  </ng-template>
+</kawai-range-slider>
+```
 
 The attribute form of the button is only for links (`<a kawai-button routerLink="…">`):
 `<button kawai-button>` matches nothing, so write `<kawai-button>` for a button.
