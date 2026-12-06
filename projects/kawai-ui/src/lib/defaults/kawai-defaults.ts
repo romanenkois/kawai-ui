@@ -13,6 +13,7 @@ import type { ButtonDefaultsConfig } from '../ui/components/button/button.model'
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
+import type { SwitchDefaultsConfig } from '../ui/components/switch/switch.model';
 import type { KawaiLabelDefaultsConfig } from '../ui/directives/label/label.model';
 import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.model';
 
@@ -32,6 +33,7 @@ export interface KawaiDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
   numberStepper?: NumberStepperDefaultsConfig;
   segmentedControl?: SegmentedControlDefaultsConfig;
+  switch?: SwitchDefaultsConfig;
   tooltip?: TooltipDefaultsConfig;
 }
 

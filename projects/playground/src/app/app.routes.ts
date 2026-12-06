@@ -40,6 +40,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/spinner-page').then((m) => m.SpinnerPage),
   },
   {
+    path: 'switch',
+    title: 'Switch',
+    loadComponent: () => import('./pages/switch-page').then((m) => m.SwitchPage),
+  },
+  {
     path: 'tooltip',
     title: 'Tooltip',
     loadComponent: () => import('./pages/tooltip-page').then((m) => m.TooltipPage),

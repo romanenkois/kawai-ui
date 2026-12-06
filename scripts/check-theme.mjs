@@ -83,6 +83,9 @@ const pairs = [
   ['border', 'surface', 3],
   ['border', 'surface-hover', 3],
   ['primary', 'surface', 3],
+  // Switch icons on its thumb: a dash on the off thumb, a check on the on thumb (1.4.11).
+  ['surface', 'text-muted', 3],
+  ['primary', 'on-primary', 3],
 ];
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {
@@ -113,7 +116,7 @@ const PROPERTIES = [
   'motion-duration',
   'motion-easing',
 ];
-const STATES = ['hover', 'checked', 'disabled', 'success', 'error'];
+const STATES = ['hover', 'checked', 'readonly', 'disabled', 'success', 'error'];
 const tokenName = new RegExp(
   `^--kawai-comp-[a-z0-9]+(-[a-z0-9]+)*?-(${PROPERTIES.join('|')})(-(${STATES.join('|')}))?$`,
 );

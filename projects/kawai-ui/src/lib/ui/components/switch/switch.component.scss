@@ -1,0 +1,334 @@
+$duration: var(--kawai-comp-switch-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-standard));
+
+/*
+ * Private custom properties (`--_kawai-switch-*`, not tokens):
+ * - the track's and thumb's measures, from their tokens, so the thumb's place can be worked out
+ *   from them;
+ * - the colors of the current state (off, checked, read-only, disabled), set by the state rules
+ *   on the host and read by the track and thumb. So the state rules only ever change these, never
+ *   fight over specificity with hover, and their order in this file says which wins (disabled
+ *   last).
+ */
+
+:host {
+  --_kawai-switch-track-size: var(--kawai-comp-switch-track-size, var(--kawai-sys-size-target-min));
+  --_kawai-switch-border-width: var(
+    --kawai-comp-switch-track-border-width,
+    var(--kawai-sys-border-width)
+  );
+  --_kawai-switch-thumb-size: var(
+    --kawai-comp-switch-thumb-size,
+    calc(var(--_kawai-switch-track-size) - 4 * var(--kawai-sys-space-2xs))
+  );
+  /* The space between the thumb and the track's edge: the same on every side. */
+  --_kawai-switch-inset: calc(
+    (
+        var(--_kawai-switch-track-size) - 2 *
+          var(--_kawai-switch-border-width) - var(--_kawai-switch-thumb-size)
+      ) /
+      2
+  );
+
+  /* Off. */
+  --_kawai-switch-track-background: var(
+    --kawai-comp-switch-track-background,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-switch-track-background-hover: var(
+    --kawai-comp-switch-track-background-hover,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-switch-track-border-color: var(
+    --kawai-comp-switch-track-border-color,
+    var(--kawai-sys-color-border)
+  );
+  --_kawai-switch-thumb-background: var(
+    --kawai-comp-switch-thumb-background,
+    var(--kawai-sys-color-text-muted)
+  );
+  --_kawai-switch-icon-color: var(--kawai-comp-switch-icon-color, var(--kawai-sys-color-surface));
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kawai-comp-switch-gap, var(--kawai-sys-space-xs));
+  font-family: var(--kawai-sys-font-family);
+}
+
+/* `label.position: 'start'`: the label in its own column, beside the switch. */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-switch-label-width, fit-content(50%)) minmax(0, 1fr);
+  gap: 0 var(--kawai-comp-switch-gap, var(--kawai-sys-space-lg));
+  align-items: center;
+}
+
+/* On: the track fills, the thumb turns to the color on it. */
+:host(.checked) {
+  --_kawai-switch-track-background: var(
+    --kawai-comp-switch-track-background-checked,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-switch-track-background-hover: var(
+    --kawai-comp-switch-track-background-checked,
+    var(--kawai-sys-color-primary-hover)
+  );
+  --_kawai-switch-track-border-color: var(--_kawai-switch-track-background);
+  --_kawai-switch-thumb-background: var(
+    --kawai-comp-switch-thumb-background-checked,
+    var(--kawai-sys-color-on-primary)
+  );
+  --_kawai-switch-icon-color: var(
+    --kawai-comp-switch-icon-color-checked,
+    var(--kawai-sys-color-primary)
+  );
+}
+
+/*
+ * Read-only: outlined, no fill and no hover. On, the checked color moves to the border and the
+ * thumb, so a themed "on" color carries over, and the icon takes the thumb's checked color.
+ */
+:host(.readonly) {
+  --_kawai-switch-track-background: var(
+    --kawai-comp-switch-track-background-readonly,
+    var(--kawai-sys-color-surface)
+  );
+  --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
+}
+
+:host(.readonly.checked) {
+  --_kawai-switch-track-border-color: var(
+    --kawai-comp-switch-track-background-checked,
+    var(--kawai-sys-color-primary)
+  );
+  --_kawai-switch-thumb-background: var(--_kawai-switch-track-border-color);
+  --_kawai-switch-icon-color: var(
+    --kawai-comp-switch-thumb-background-checked,
+    var(--kawai-sys-color-on-primary)
+  );
+}
+
+/* Loading: nothing toggles it, so hovering changes nothing. */
+:host(.loading) {
+  --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
+}
+
+/*
+ * Disabled, or inside a `<fieldset disabled>`: muted, no hover. Last, so it wins over every
+ * other state. Exempt from contrast minimums (WCAG 1.4.3, 1.4.11).
+ */
+:host(.disabled),
+:host(:has(.input:disabled)),
+:host(.disabled.readonly.checked),
+:host(.readonly.checked:has(.input:disabled)) {
+  --_kawai-switch-track-background: var(
+    --kawai-comp-switch-track-background-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
+  --_kawai-switch-track-border-color: var(
+    --kawai-comp-switch-track-border-color-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-switch-thumb-background: var(
+    --kawai-comp-switch-thumb-background-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+  --_kawai-switch-icon-color: var(
+    --kawai-comp-switch-icon-color-disabled,
+    var(--kawai-sys-color-surface-hover)
+  );
+}
+
+.label {
+  min-inline-size: 0;
+  color: var(--kawai-comp-switch-label-color, var(--kawai-sys-color-text-muted));
+}
+
+:host(.disabled) .label,
+:host(:has(.input:disabled)) .label {
+  color: var(--kawai-comp-switch-label-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+/* As wide as the track and the state text; the checkbox lies over both. */
+.control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--kawai-comp-switch-state-gap, var(--kawai-sys-space-sm));
+  max-inline-size: 100%;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+:host(.disabled) .input,
+:host(.readonly) .input,
+.input:disabled {
+  cursor: default;
+}
+
+:host(.loading) .input {
+  cursor: progress;
+}
+
+/* The track and state text let clicks through to the checkbox under them. */
+.track {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--kawai-comp-switch-track-width, calc(var(--_kawai-switch-track-size) * 1.75));
+  block-size: var(--_kawai-switch-track-size);
+  border: var(--_kawai-switch-border-width) solid var(--_kawai-switch-track-border-color);
+  border-radius: var(--kawai-comp-switch-track-radius, calc(var(--_kawai-switch-track-size) / 2));
+  background: var(--_kawai-switch-track-background);
+  pointer-events: none;
+  transition:
+    background-color $duration $easing,
+    border-color $duration $easing;
+}
+
+.input:hover + .track {
+  background: var(--_kawai-switch-track-background-hover);
+}
+
+.input:focus-visible + .track {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-switch-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+/*
+ * The thumb at the inline start when off and the inline end when on, so it mirrors in
+ * right-to-left text. Its icons and spinner are sized from its font size.
+ */
+.thumb {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--_kawai-switch-inset);
+  display: grid;
+  place-items: center;
+  inline-size: var(--_kawai-switch-thumb-size);
+  block-size: var(--_kawai-switch-thumb-size);
+  border-radius: var(--kawai-comp-switch-thumb-radius, 50%);
+  background: var(--_kawai-switch-thumb-background);
+  color: var(--_kawai-switch-icon-color);
+  font-size: calc(var(--_kawai-switch-thumb-size) * 0.75);
+  translate: 0 -50%;
+  transition:
+    inset-inline-start $duration $easing,
+    background-color $duration $easing,
+    color $duration $easing;
+}
+
+:host(.checked) .thumb {
+  inset-inline-start: calc(100% - var(--_kawai-switch-thumb-size) - var(--_kawai-switch-inset));
+}
+
+.icon {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Both words share one cell; only the current one is visible. */
+.state {
+  display: grid;
+  color: var(--kawai-comp-switch-state-color, var(--kawai-sys-color-text-muted));
+  font-size: var(--kawai-comp-switch-state-font-size, 100%);
+  line-height: var(--kawai-sys-line-height-tight);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.state > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.state > .shown {
+  visibility: visible;
+}
+
+/* The status region: read by screen readers, never shown. */
+.status-message {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
+  }
+}
+
+/*
+ * Forced colors replace backgrounds, which would hide the thumb, so the track and thumb take
+ * system colors of their own: Highlight when on, GrayText when disabled.
+ */
+@media (forced-colors: active) {
+  .track {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .thumb {
+    background: CanvasText;
+    color: Canvas;
+  }
+
+  :host(.checked) .track {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  :host(.checked) .thumb {
+    background: HighlightText;
+    color: Highlight;
+  }
+
+  :host(.readonly.checked) .track {
+    background: Canvas;
+  }
+
+  :host(.readonly.checked) .thumb {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  :host(.disabled) .track,
+  :host(:has(.input:disabled)) .track {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  :host(.disabled) .thumb,
+  :host(:has(.input:disabled)) .thumb {
+    background: GrayText;
+    color: Canvas;
+  }
+
+  :host(.disabled) .label,
+  :host(:has(.input:disabled)) .label {
+    color: GrayText;
+  }
+}

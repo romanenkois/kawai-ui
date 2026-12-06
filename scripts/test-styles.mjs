@@ -259,6 +259,82 @@ const CHECKS = [
         `(${disabledOption.color})`,
   },
   {
+    story: 'components-switch--default',
+    name: 'Switch: the track is a 24px pointer target',
+    elements: { track: '.track' },
+    verify: ({ track }) => track.height >= 24 - 0.5 || `track ${track.height}px tall`,
+  },
+  {
+    story: 'components-switch--indicators',
+    name: 'Switch: the thumb sits at the inline start when off and the inline end when on',
+    elements: {
+      offTrack: '#icons-off .track',
+      offThumb: '#icons-off .thumb',
+      onTrack: '#icons-on .track',
+      onThumb: '#icons-on .thumb',
+    },
+    verify: ({ offTrack, offThumb, onTrack, onThumb }) =>
+      (offThumb.left - offTrack.left < offTrack.right - offThumb.right &&
+        onTrack.right - onThumb.right < onThumb.left - onTrack.left) ||
+      `off: thumb ${offThumb.left - offTrack.left}px from the start; on: thumb ` +
+        `${onTrack.right - onThumb.right}px from the end`,
+  },
+  {
+    story: 'components-switch--right-to-left',
+    name: 'Switch: in right-to-left text the thumb is on the left when on',
+    elements: {
+      offTrack: '#rtl-off .track',
+      offThumb: '#rtl-off .thumb',
+      onTrack: '#rtl-on .track',
+      onThumb: '#rtl-on .thumb',
+    },
+    verify: ({ offTrack, offThumb, onTrack, onThumb }) =>
+      (offTrack.right - offThumb.right < offThumb.left - offTrack.left &&
+        onThumb.left - onTrack.left < onTrack.right - onThumb.right) ||
+      `off: thumb ${offTrack.right - offThumb.right}px from the right; on: thumb ` +
+        `${onThumb.left - onTrack.left}px from the left`,
+  },
+  {
+    story: 'components-switch--indicators',
+    name: 'Switch: the state text keeps the same width on and off',
+    elements: { off: '#text-off .state', on: '#text-on .state' },
+    verify: ({ off, on }) => near(off.width, on.width) || `off ${off.width}px, on ${on.width}px`,
+  },
+  {
+    story: 'components-switch--read-only',
+    name: 'Switch: read-only is outlined, its checked color on the border and thumb',
+    elements: {
+      offTrack: '#readonly-off .track',
+      onTrack: '#readonly-on .track',
+      onThumb: '#readonly-on .thumb',
+    },
+    verify: ({ offTrack, onTrack, onThumb }) =>
+      (onTrack.background === offTrack.background &&
+        onThumb.background === onTrack.borderColor &&
+        onTrack.borderColor !== offTrack.borderColor) ||
+      `on: ${onTrack.background}, border ${onTrack.borderColor}, thumb ${onThumb.background}; ` +
+        `off: ${offTrack.background}, border ${offTrack.borderColor}`,
+  },
+  {
+    story: 'components-switch--in-disabled-fieldset',
+    name: 'Switch: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-switch .label',
+      track: '#fieldset-switch .track',
+      thumb: '#fieldset-switch .thumb',
+      disabledLabel: '#disabled-switch .label',
+      disabledTrack: '#disabled-switch .track',
+      disabledThumb: '#disabled-switch .thumb',
+    },
+    verify: ({ label, track, thumb, disabledLabel, disabledTrack, disabledThumb }) =>
+      (label.color === disabledLabel.color &&
+        track.background === disabledTrack.background &&
+        track.borderColor === disabledTrack.borderColor &&
+        thumb.background === disabledThumb.background) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); track ${track.background} ` +
+        `(${disabledTrack.background}); thumb ${thumb.background} (${disabledThumb.background})`,
+  },
+  {
     story: 'components-accordion--in-disabled-fieldset',
     name: 'Accordion: in a disabled fieldset the header looks disabled',
     elements: {
@@ -303,6 +379,9 @@ function measure(elements) {
         name,
         {
           width: element.getBoundingClientRect().width,
+          height: element.getBoundingClientRect().height,
+          left: element.getBoundingClientRect().left,
+          right: element.getBoundingClientRect().right,
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,
