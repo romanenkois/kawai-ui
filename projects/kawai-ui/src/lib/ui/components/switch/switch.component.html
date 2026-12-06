@@ -1,0 +1,57 @@
+<label class="label" [id]="labelId" [for]="inputId" [kawaiLabel]="labelOptions()"></label>
+<span class="control">
+  <span class="toggle">
+    <!--
+      The checkbox itself is invisible and covers the track, so a click anywhere on it toggles
+      it. `attr.checked` is its default too, so a native form reset shows `value` again. It is
+      named by the label alone (`aria-labelledby`), never by the state text's label below.
+    -->
+    <input
+      #field
+      class="input"
+      type="checkbox"
+      role="switch"
+      [id]="inputId"
+      [checked]="value()"
+      [attr.checked]="value() ? '' : null"
+      [required]="required()"
+      [attr.aria-labelledby]="labelId"
+      [attr.aria-disabled]="disabled() || null"
+      [attr.aria-readonly]="readonly() || null"
+      [attr.aria-invalid]="invalidHeard() || null"
+      [attr.aria-describedby]="ariaDescribedby() ?? null"
+      (click)="clicked($event, field)"
+      (keydown.enter)="enter($event, field)"
+    />
+    <!-- What is seen. Screen readers hear the state from the checkbox instead. -->
+    <span class="track" aria-hidden="true">
+      <span class="thumb">
+        @if (loading()) {
+          <kawai-spinner />
+        } @else if (showIcons()) {
+          <svg class="icon" viewBox="0 0 16 16" focusable="false">
+            @if (value()) {
+              <path d="M3.5 8.5l3 3 6-7" />
+            } @else {
+              <path d="M4.5 8h7" />
+            }
+          </svg>
+        }
+      </span>
+    </span>
+  </span>
+  @if (showText()) {
+    <!--
+      A label of the checkbox, so a click on it toggles and keyboard focus on the switch opens
+      the tooltip of text cut off here. The two hidden words keep the longer one's space, so
+      nothing moves on a toggle.
+    -->
+    <label class="state" [for]="inputId" aria-hidden="true">
+      <span class="state-text" [kawaiTooltip]="stateTooltip()">{{ stateText() }}</span>
+      <span class="state-space">{{ stateLabelsValue().on }}</span>
+      <span class="state-space">{{ stateLabelsValue().off }}</span>
+    </label>
+  }
+</span>
+<!-- Present from the start, so the loading message is announced once it fills. -->
+<span class="status-message" role="status">{{ statusMessage() }}</span>

@@ -30,6 +30,7 @@ export class App {
     { path: 'number-stepper', label: 'Number stepper' },
     { path: 'segmented-control', label: 'Segmented control' },
     { path: 'spinner', label: 'Spinner' },
+    { path: 'switch', label: 'Switch' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
   protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [
