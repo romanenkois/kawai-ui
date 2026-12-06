@@ -55,7 +55,8 @@ export async function serveStorybook() {
 }
 
 /**
- * Opens story `id` in `theme` and waits until it has rendered and the theme is applied.
+ * Opens story `id` in `theme` and waits until it has rendered and the theme is applied, colors
+ * included.
  * Resolves to `null`, or to why the story can't be checked.
  */
 export async function openStory(page, origin, id, theme) {
@@ -79,5 +80,17 @@ export async function openStory(page, origin, id, theme) {
       () => true,
       () => false,
     );
-  return themed ? null : `kawai-theme="${theme}" was not applied`;
+  if (!themed) return `kawai-theme="${theme}" was not applied`;
+  // The theme change starts the components' color transitions: halfway through one, text can miss
+  // its contrast. Only transitions: a spinner's animation never ends.
+  await page.evaluate(async () => {
+    const running = () =>
+      document
+        .getAnimations()
+        .filter((each) => each instanceof CSSTransition && each.playState === 'running');
+    for (let left = running(); left.length > 0; left = running()) {
+      await Promise.allSettled(left.map((each) => each.finished));
+    }
+  });
+  return null;
 }
