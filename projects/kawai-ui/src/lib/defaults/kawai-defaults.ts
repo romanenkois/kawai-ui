@@ -16,6 +16,7 @@ import type { RangeSliderDefaultsConfig } from '../ui/components/range-slider/ra
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
 import type { SliderDefaultsConfig } from '../ui/components/slider/slider.model';
 import type { SpinnerDefaultsConfig } from '../ui/components/spinner/spinner.model';
+import type { SwitchDefaultsConfig } from '../ui/components/switch/switch.model';
 import type { KawaiLabelDefaultsConfig } from '../ui/directives/label/label.model';
 import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.model';
 
@@ -37,8 +38,9 @@ export interface KawaiDefaultsConfig {
   rangeSlider?: RangeSliderDefaultsConfig;
   segmentedControl?: SegmentedControlDefaultsConfig;
   slider?: SliderDefaultsConfig;
-  /** Every `kawai-spinner`, the one in a loading `kawai-button` included. */
+  /** Every `kawai-spinner`, the ones in a loading `kawai-button` and `kawai-switch` included. */
   spinner?: SpinnerDefaultsConfig;
+  switch?: SwitchDefaultsConfig;
   tooltip?: TooltipDefaultsConfig;
 }
 

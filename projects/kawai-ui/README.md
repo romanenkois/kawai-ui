@@ -46,16 +46,36 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
 their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
 
-The number stepper and the segmented control are form controls too, and the exception: they set
-their own `value` when the user changes it. They work with Signal Forms (`[formField]`), reactive
-forms (`formControlName`, `[formControl]`) and `ngModel`, including disabled and touched, through
-Angular's signal form-control contract (no `ControlValueAccessor`). A value the form writes doesn't
-emit `valueChange`; only the user's changes do. The forms also pass in their state: both take
-`required` and `invalid` (screen readers say "required", and "invalid entry" once the control is
-touched; the segmented control says "required" only as a radio group, its default), and with
-Signal Forms the stepper's `min`, `max` and `readonly` come from the schema (`min(path.guests, 0)`),
-so don't bind `[min]` next to `[formField]`. Link your error text with `[aria-describedby]` on
-either control.
+The number stepper, the segmented control and the switch are form controls too, and the
+exception: they set their own `value` when the user changes it. They work with Signal Forms
+(`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
+disabled and touched, through Angular's signal form-control contract (no `ControlValueAccessor`).
+A value the form writes doesn't emit `valueChange`; only the user's changes do. The forms also pass
+in their state: all take `required` and `invalid` (screen readers say "required", and "invalid
+entry" once the control is touched; the segmented control says "required" only as a radio group,
+its default), and with Signal Forms the stepper's `min`, `max` and `readonly` and the switch's
+`readonly` come from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to
+`[formField]`. On the switch, `required` means "must be on" only with Signal Forms' `required()`;
+reactive forms check that with `Validators.requiredTrue`, which doesn't set it. Link your error
+text with `[aria-describedby]` on any of them.
+
+The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
+nothing toggles it, and screen readers hear `statusLabels.loading` once it has lasted
+`statusAnnounceDelay`. Bind `[(value)]` to update at once, or bind `[value]` one way and set it
+only once the change has worked: if it fails and you turn `loading` off without setting it, the
+switch goes back to your value and emits it in `valueChange`, so ignore a change equal to your own
+value:
+
+```ts
+protected save(next: boolean): void {
+  if (next === this.bounds()) return; // the switch going back after a failure
+  this.saving.set(true);
+  this.api.saveBounds(next).subscribe({
+    next: () => this.bounds.set(next),
+    finalize: () => this.saving.set(false),
+  });
+}
+```
 
 ## Components and directives
 
@@ -69,6 +89,7 @@ either control.
 | Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented] |
 | Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]   |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
+| Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]       |
 | Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
 | Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
 
@@ -80,6 +101,7 @@ either control.
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
 [slider]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-slider--docs
 [spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
+[switch]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
 
@@ -195,7 +217,8 @@ tokens set by other selectors on their host's ancestors.
 
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
 surface colors, borders and focus rings 3:1. The built-in palettes are checked against these
-ratios. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
+ratios, with one exception: on `surface-hover`, text uses `primary-hover`, not `primary`, as the
+components do. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
 (the CHANGELOG lists them): any it leaves out keep their light values.
 
 ## Defaults
@@ -246,7 +269,7 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control, button) put it on top
+Components that pair a label with a control (number stepper, segmented control, switch, button) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position` has no effect on a bare
@@ -296,8 +319,10 @@ change a component whose own key is set at the app level.
   menu's trigger. On `<a kawai-button>` the link is the element, so ARIA written on it either way
   stays there.
 - **Translating built-in text**: the number stepper names its buttons from the templates
-  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text, and the button
-  announces its status in the words of `statusLabels`:
+  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text. The button and
+  the switch announce their status in the words of `statusLabels`; the switch's `loading` is a
+  template with `{label}` too. The switch shows its state as `stateLabels` text when `indicator`
+  is `text` or `both`:
 
   ```ts
   provideKawaiDefaults({
@@ -305,8 +330,17 @@ change a component whose own key is set at the app level.
     button: {
       statusLabels: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
     },
+    switch: {
+      stateLabels: { on: 'An', off: 'Aus' },
+      statusLabels: { loading: '{label} wird angewendet' },
+    },
   });
   ```
+
+- **Read-only switches**: a read-only switch stands apart from one that can be used by its
+  `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
+  switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,
+  so all switches agree: `provideKawaiDefaults({ switch: { readonlyStyle: 'filled' } })`.
 
 ## License
 

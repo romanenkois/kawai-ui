@@ -6,3 +6,4 @@ export * from './range-slider';
 export * from './segmented-control';
 export * from './slider';
 export * from './spinner';
+export * from './switch';
