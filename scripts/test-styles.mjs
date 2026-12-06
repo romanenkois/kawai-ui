@@ -996,6 +996,16 @@ const CHECKS = [
         `no limit ${free.height}px (text ${free.scrollHeight}px)`,
   },
   {
+    story: 'components-text-field--growing-in-styled-text',
+    name: "Text field: the page's text styles don't change the height of a growing field",
+    elements: { plain: '#plain-text .native', styled: '#styled-text .native' },
+    verify: ({ plain, styled }) =>
+      (plain.height > plain.lineHeight &&
+        near(plain.height, styled.height) &&
+        styled.scrollHeight <= styled.clientHeight) ||
+      `plain ${plain.height}px, styled ${styled.height}px (text ${styled.scrollHeight}px)`,
+  },
+  {
     story: 'components-text-field--long-text-grows',
     name: 'Text field: the prefix and the clear button are level with the first line',
     elements: { prefix: '#grow-prefix', clear: '.clear', native: '.native' },
@@ -1015,7 +1025,9 @@ const CHECKS = [
     name: 'Text field: text that goes on out of view fades at that side only',
     elements: { native: '.native' },
     verify: ({ native }) =>
-      (native.scrollWidth > native.clientWidth && native.maskImage.includes('0px')) ||
+      (native.scrollWidth > native.clientWidth &&
+        / 0px,/.test(native.maskImage) &&
+        /calc\(100% - [1-9][\d.]*px\)/.test(native.maskImage)) ||
       `text ${native.scrollWidth}px in ${native.clientWidth}px, mask ${native.maskImage}`,
   },
   {
@@ -1048,6 +1060,9 @@ const CHECKS = [
     ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
     ['switch', 'Switch', 'kawai-switch', '.control'],
     ['button', 'Button', 'kawai-button', 'button'],
+    ['slider', 'Slider', 'kawai-slider', '.body'],
+    ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
+    ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
   ].map(([story, title, host, control]) => ({
     story: `components-${story}--hidden-label`,
     name: `${title}: a hidden label leaves no gap`,

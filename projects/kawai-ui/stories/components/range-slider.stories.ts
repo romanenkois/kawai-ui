@@ -362,6 +362,9 @@ export const LongLabel: Story = {
 
 export const LabelAtStart: Story = { args: { labelPosition: 'start', labelWidth: '5rem' } };
 
+/** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
+export const HiddenLabel: Story = { args: { labelPosition: 'hidden' } };
+
 /** The handle names are templates, so an app can translate them once. */
 export const TranslatedHandleNames: Story = {
   args: { labelText: 'Preis' },

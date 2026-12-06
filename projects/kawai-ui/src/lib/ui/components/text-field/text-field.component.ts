@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   booleanAttribute,
   computed,
   contentChild,
@@ -103,7 +104,8 @@ let nextId = 0;
  * entry", once the field is `touched` and invalid: `invalid` is set, there is an `error`, or the
  * text is longer than `maxLength`. Its text is `error`, else the first `message` among the form's
  * `errors` (Signal Forms only). A new error is announced at once only while focus is in the field.
- * `focus()` focuses the native element, as Signal Forms' `focusBoundControl()` does.
+ * `focus()` focuses the native element, as Signal Forms' `focusBoundControl()` does; `select()`
+ * also selects its text.
  *
  * Hint and error sit in the bottom border on one line, where the error takes the hint's place, or
  * below the box (`hintPosition`, `errorPosition`). Text cut off in the border shows in full in a
@@ -190,7 +192,11 @@ export class TextFieldComponent {
    * reader users still find it and hear its text. Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
-  /** Native `type`. Default `text`, the only one that can grow. */
+  /**
+   * Native `type`. Default `text`, the only one that can grow. A shown password is hidden again
+   * when the field is `disabled`. A `<fieldset disabled>` only draws dots over it, and screen
+   * readers may still read it, so disable the field itself where that matters.
+   */
   readonly type = input<TextFieldType>('text');
   /**
    * What text wider than the box does: `scroll` sideways (default), or `grow`: wrap while the
@@ -507,11 +513,25 @@ export class TextFieldComponent {
       const error = this.errorText();
       untracked(() => {
         if (!error) {
+          // Emptied, so the same error is announced again when it comes back. Any other message
+          // (the password's) stays.
+          if (this.heardError && this.announcement().startsWith(this.heardError)) {
+            this.announcement.set('');
+          }
           this.heardError = '';
           return;
         }
         if (this.focusInside && error !== this.heardError) this.announceAfterPause();
       });
+    });
+
+    // Reads `value` itself: a form that takes back what was typed sets the text that was rendered
+    // last, so neither `shownText` nor the template's binding sees a change.
+    afterRenderEffect({
+      write: () => {
+        this.value();
+        this.syncNative();
+      },
     });
 
     afterNextRender(() => {
@@ -526,8 +546,7 @@ export class TextFieldComponent {
         // The browser empties the native element after this event: show `value` again. (Not a
         // `value` attribute, as it would put passwords in the markup.)
         setTimeout(() => {
-          const field = this.field()?.nativeElement;
-          if (field && field.value !== this.shownText()) field.value = this.shownText();
+          this.syncNative();
         });
       };
       const onPageShow = (event: PageTransitionEvent): void => {
@@ -573,6 +592,15 @@ export class TextFieldComponent {
   /** Moves focus to the native field: e.g. to the first invalid one after a failed submit. */
   focus(options?: FocusOptions): void {
     this.field()?.nativeElement.focus(options);
+  }
+
+  /**
+   * Moves focus to the native field and selects its text, so typing replaces it: e.g. when a
+   * rename dialog opens.
+   */
+  select(options?: FocusOptions): void {
+    this.focus(options);
+    this.field()?.nativeElement.select();
   }
 
   /** Every change by the user: typing, pasting, dropping, autofill, undo. */
@@ -690,6 +718,20 @@ export class TextFieldComponent {
       this.typing.set(false);
       if (this.focusInside && messages.length) this.announcement.set(joinMessages(messages));
     }, TYPING_PAUSE_MS);
+  }
+
+  /** Makes the native element show `value`, with the caret as far from the end as it was. */
+  private syncNative(): void {
+    const field = this.field()?.nativeElement;
+    const text = this.shownText();
+    if (!field || field.value === text) return;
+    const { selectionEnd } = field;
+    const afterCaret = field.value.length - (selectionEnd ?? 0);
+    field.value = text;
+    // `null`: a type that has no caret to set (`email`). Only with focus, which Safari would move.
+    if (selectionEnd === null || !field.matches(':focus')) return;
+    const caret = Math.max(0, field.value.length - afterCaret);
+    field.setSelectionRange(caret, caret);
   }
 
   /** Renders at once: the selection and a form being submitted can't wait for the new type. */

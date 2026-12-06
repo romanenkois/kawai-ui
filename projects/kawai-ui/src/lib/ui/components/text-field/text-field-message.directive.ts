@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { Directive, afterRenderEffect, computed, inject, input, untracked } from '@angular/core';
+import { Directive, afterRenderEffect, computed, input, untracked } from '@angular/core';
 
 import { KawaiDeepPartial } from '../../../utils/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
@@ -25,7 +24,6 @@ export class TextFieldMessageDirective {
   /** The field's box: focus inside it opens the tooltip. */
   readonly box = input.required<HTMLElement>({ alias: 'kawaiTextFieldMessageBox' });
 
-  private readonly document = inject(DOCUMENT);
   protected readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: this.text(),
@@ -44,7 +42,7 @@ export class TextFieldMessageDirective {
       const box = this.box();
       untracked(() => {
         this.tooltip.hide();
-        if (box.contains(this.document.activeElement)) this.tooltip.showOnFocus();
+        if (box.matches(':focus-within')) this.tooltip.showOnFocus();
       });
     });
   }

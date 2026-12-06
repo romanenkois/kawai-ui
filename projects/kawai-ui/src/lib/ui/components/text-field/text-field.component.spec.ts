@@ -1,4 +1,4 @@
-import { Component, Type, signal } from '@angular/core';
+import { Component, Type, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
@@ -17,7 +17,7 @@ import {
   TextFieldOverflowMode,
   TextFieldType,
 } from './text-field.model';
-import { joinMessages, pastedOnOneLine } from './text-field.util';
+import { joinMessages, pastedOnOneLine, submitImplicitly } from './text-field.util';
 
 type NativeField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -26,7 +26,7 @@ const PAUSE_MS = 1000;
 
 /** Like `querySelector`, but the element must be there. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
-function query<T extends Element>(root: Element, selector: string): T {
+function query<T extends Element>(root: ParentNode, selector: string): T {
   const element = root.querySelector<T>(selector);
   if (!element) throw new Error(`${selector} not rendered`);
   return element;
@@ -254,6 +254,56 @@ describe('TextFieldComponent hint, error and counter', () => {
     expect(status(root)).toBe('');
   });
 
+  it('announces an error again when it comes back, also without typing', async () => {
+    const { fixture, app, root } = await render(MessagesComponent);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const settle = (): void => {
+      fixture.detectChanges();
+      vi.advanceTimersByTime(PAUSE_MS);
+      fixture.detectChanges();
+    };
+    native(root).focus();
+    app.error.set('No such tile');
+    settle();
+    expect(status(root)).toBe('No such tile');
+    app.error.set('');
+    fixture.detectChanges();
+    expect(status(root)).toBe('');
+    app.error.set('No such tile');
+    settle();
+    expect(status(root)).toBe('No such tile');
+  });
+
+  it('shows a cut-off hint or error in a tooltip while the field has focus, never as a tab stop', async () => {
+    // jsdom has no layout: every message counts as cut off.
+    const scrollWidth = vi
+      .spyOn(Element.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: Element): number {
+        return this.matches('.message-text') ? 200 : 0;
+      });
+    const tooltip = (): string | undefined => document.querySelector('.kawai-tooltip')?.textContent;
+    const { fixture, app, root } = await render(MessagesComponent);
+    expect(tooltip()).toBeUndefined();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    native(root).focus();
+    expect(tooltip()).toBe('For example 07-mb');
+    expect(query(root, '.message-text').hasAttribute('tabindex')).toBe(false);
+
+    app.error.set('No such tile'); // takes the hint's place while focus is inside
+    await fixture.whenStable();
+    expect(document.querySelectorAll('.kawai-tooltip')).toHaveLength(1);
+    expect(tooltip()).toBe('No such tile');
+    app.error.set('Still no such tile');
+    await fixture.whenStable();
+    expect(tooltip()).toBe('Still no such tile');
+    expect(query(root, '.message-text').hasAttribute('tabindex')).toBe(false);
+
+    query<HTMLButtonElement>(root, '#after').focus();
+    expect(tooltip()).toBeUndefined();
+    scrollWidth.mockRestore();
+  });
+
   it('announces the count once per pause, after a new error, and keeps the description still', async () => {
     const { fixture, app, root } = await render(MessagesComponent);
     app.maxLength.set(5);
@@ -424,6 +474,15 @@ describe('TextFieldComponent native element', () => {
     expect(app.submits).toBe(1);
   });
 
+  it('finds the default button of a form inside a shadow root', () => {
+    const root = document.createElement('div').attachShadow({ mode: 'open' });
+    root.innerHTML = '<form><textarea></textarea><button disabled>Save</button></form>';
+    const form = query<HTMLFormElement>(root, 'form');
+    const submit = vi.spyOn(form, 'requestSubmit').mockReturnValue();
+    submitImplicitly(query<HTMLTextAreaElement>(root, 'textarea'));
+    expect(submit).not.toHaveBeenCalled(); // the button is disabled
+  });
+
   it('lets Enter start a new line with lineBreaks', async () => {
     const { fixture, app, root } = await render(GrowComponent);
     app.lineBreaks.set(true);
@@ -488,6 +547,21 @@ describe('TextFieldComponent native element', () => {
     expect(px('caret-left')).toBe('');
   });
 
+  it('focuses the field and selects its text with select()', async () => {
+    @Component({
+      imports: [TextFieldComponent],
+      template: `<kawai-text-field label="Name" value="Harbour" />`,
+    })
+    class SelectComponent {
+      readonly field = viewChild.required<TextFieldComponent>(TextFieldComponent);
+    }
+    const { app, root } = await render(SelectComponent);
+    app.field().select();
+    const field = native(root);
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 7]);
+  });
+
   it('hands native attributes over and takes them off the host', async () => {
     @Component({
       imports: [TextFieldComponent],
@@ -529,6 +603,7 @@ describe('TextFieldComponent native element', () => {
     <form (submit)="$event.preventDefault()">
       <kawai-text-field
         label="Password"
+        name="password"
         clearButton
         [type]="type()"
         [readonly]="readonly()"
@@ -641,6 +716,7 @@ describe('TextFieldComponent buttons and templates', () => {
     await fixture.whenStable();
     blocked();
     expect(field.hasAttribute('aria-disabled')).toBe(false);
+    expect(new FormData(query<HTMLFormElement>(root, 'form')).has('password')).toBe(true);
     click(toggle(root), 1);
     expect(field.getAttribute('type')).toBe('text');
 
@@ -650,6 +726,8 @@ describe('TextFieldComponent buttons and templates', () => {
     blocked();
     expect(field.getAttribute('aria-disabled')).toBe('true');
     expect(field.disabled).toBe(false);
+    // As with a native disabled field, the form is sent without it.
+    expect(new FormData(query<HTMLFormElement>(root, 'form')).has('password')).toBe(false);
     click(toggle(root), 1);
     await fixture.whenStable();
     expect(field.getAttribute('type')).toBe('password');
@@ -764,6 +842,34 @@ describe('TextFieldComponent in forms', () => {
     await fixture.whenStable();
     expect(app.name.touched).toBe(true);
     expect(query(root, '.error').textContent.trim()).toBe('Give it a name');
+  });
+
+  it('takes back what a reactive form rejects, and keeps the caret', async () => {
+    @Component({
+      imports: [TextFieldComponent, ReactiveFormsModule],
+      template: `<kawai-text-field label="Seed" [formControl]="seed" />`,
+    })
+    class DigitsComponent {
+      readonly seed = new FormControl<string>('12', { nonNullable: true });
+
+      constructor() {
+        this.seed.valueChanges.subscribe((seed) => {
+          this.seed.setValue(seed.replace(/\D/g, ''), { emitEvent: false });
+        });
+      }
+    }
+    const { fixture, app, root } = await render(DigitsComponent);
+    const field = native(root);
+    field.focus();
+    for (let times = 0; times < 2; times++) {
+      field.value = '1a2';
+      field.setSelectionRange(2, 2); // after the "a"
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await fixture.whenStable();
+      expect(app.seed.value).toBe('12');
+      expect(field.value).toBe('12');
+      expect([field.selectionStart, field.selectionEnd]).toEqual([1, 1]);
+    }
   });
 
   it('works with ngModel', async () => {

@@ -29,7 +29,7 @@ const TILES: ReadonlySet<string> = new Set<string>(['07-mb', '12-ka', '31-zz']);
       <p class="note" aria-live="polite">Camera on: {{ camera() || 'nothing yet' }}</p>
 
       <h2>In a form</h2>
-      <form (submit)="save($event)">
+      <form novalidate (submit)="save($event)">
         <kawai-text-field label="Save name" overflow="grow" [formField]="game.name" />
         <kawai-text-field
           label="Password"

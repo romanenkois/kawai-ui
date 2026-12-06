@@ -511,6 +511,9 @@ export const LabelAtStartAligned: Story = {
   args: { labelPosition: 'start', labelWidth: '10rem', labelAlign: 'end' },
 };
 
+/** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
+export const HiddenLabel: Story = { args: { labelPosition: 'hidden' } };
+
 /** In right-to-left text the bar fills from the right. */
 export const RightToLeft: Story = {
   render: () => ({

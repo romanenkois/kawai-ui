@@ -395,6 +395,10 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   padding-block: calc((var(--_kawai-text-field-row) - 1lh) / 2);
 }
 
+/*
+ * Browsers reset some inherited text properties on a native field. The copy resets them too, or it
+ * would wrap differently.
+ */
 .native,
 .copy {
   grid-area: 1 / 1;
@@ -405,6 +409,11 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   border: 0;
   font: inherit;
   letter-spacing: inherit;
+  word-spacing: normal;
+  text-indent: 0;
+  text-rendering: auto;
+  text-transform: none;
+  hyphens: manual;
 }
 
 .native {
@@ -421,7 +430,8 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 /*
  * Scrolling text fades out at a side where it goes on: at most by the fade size, by no more than
  * is hidden there, and not within a fade size of the caret. So it grows and shrinks with
- * scrolling and the caret, and what is being typed is never faded.
+ * scrolling and the caret, and what is being typed is never faded. `CanvasText` is only the mask's
+ * opaque end, never seen: `currentColor` would count a see-through text color twice.
  */
 .native.fade {
   --_kawai-text-field-fade: var(
@@ -442,10 +452,15 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   mask-image: linear-gradient(
     to right,
     transparent,
-    currentColor var(--_kawai-text-field-fade-left),
-    currentColor calc(100% - var(--_kawai-text-field-fade-right)),
+    CanvasText var(--_kawai-text-field-fade-left),
+    CanvasText calc(100% - var(--_kawai-text-field-fade-right)),
     transparent
   );
+}
+
+/* A shown password in a `<fieldset disabled>`, whose hide button is disabled too. */
+.password:disabled {
+  -webkit-text-security: disc;
 }
 
 textarea.native {

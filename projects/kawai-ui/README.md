@@ -61,7 +61,9 @@ text with `[aria-describedby]` on any of them.
 
 The text field shows its own hint and error. The error text is the `message` of a Signal Forms rule
 (`required(path.name, { message: 'Give it a name' })`), or the `error` input, which wins and works
-without a form too; reactive forms and `ngModel` have no messages, so bind `error` there. It shows
+without a form too; reactive forms and `ngModel` have no messages, so bind `error` there. Put
+`novalidate` on a plain `<form>` with `required` fields, or the browser stops the submit with its own
+message first (Angular's form directives, `[formRoot]` included, add it themselves). The error shows
 once the field is touched:
 
 ```html

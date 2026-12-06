@@ -385,6 +385,9 @@ export const LabelAtStart: Story = {
   args: { labelPosition: 'start', labelWidth: '6rem' },
 };
 
+/** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
+export const HiddenLabel: Story = { args: { labelPosition: 'hidden' } };
+
 /** App-wide defaults: the field below, ticks on, end labels beside. */
 export const AppDefaults: Story = {
   decorators: [

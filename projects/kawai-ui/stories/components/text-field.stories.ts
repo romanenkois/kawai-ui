@@ -334,6 +334,24 @@ export const GrowingHeights: Story = {
   }),
 };
 
+/**
+ * A page's `text-transform` or word spacing doesn't reach the typed text, nor the hidden copy that
+ * sets a growing field's height: both fields are equally tall.
+ */
+export const GrowingInStyledText: Story = {
+  render: () => ({
+    props: { long: LONG_TEXT },
+    template: `
+      <div style="display: grid; gap: 0.5rem">
+        <kawai-text-field id="plain-text" label="Plain" overflow="grow" [value]="long" />
+        <div style="text-transform: uppercase; word-spacing: 1em; text-indent: 4em">
+          <kawai-text-field id="styled-text" label="Styled" overflow="grow" [value]="long" />
+        </div>
+      </div>
+    `,
+  }),
+};
+
 /** `lineBreaks`: Enter starts a new line. `minLines` sets the height of the empty field. */
 export const Notes: Story = {
   name: 'Notes: several lines (text area)',
