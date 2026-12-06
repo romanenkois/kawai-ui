@@ -1,11 +1,19 @@
 /*
- * One full turn takes this long. No sys duration is that slow (they are for transitions), so the
- * default derives from the longest one.
+ * One cycle of a look (a full turn of the ring styles, one wave of the dots, bars, spokes and
+ * cells) takes this long. No sys duration is that slow (they are for transitions), so the default
+ * derives from the longest one. Reduced motion multiplies it by `--_kawai-spinner-slow`.
  */
 $duration: var(--kawai-comp-spinner-motion-duration, calc(var(--kawai-sys-motion-duration-lg) * 3));
+$cycle: calc(#{$duration} * var(--_kawai-spinner-slow, 1));
+/* One grow-and-shrink of the breathing arc: longer than a turn, so the two never line up. */
+$breath: calc(#{$cycle} * 1.6);
+/* One ring growing out, for `pulse` and `ripple`. */
+$pulse: calc(#{$cycle} * 1.2);
+$easing: var(--kawai-comp-spinner-motion-easing, var(--kawai-sys-motion-easing-standard));
 
+/* The ghost, the shape and an app's own drawing all fill the one grid cell. */
 :host {
-  display: inline-block;
+  display: inline-grid;
   flex: none;
   inline-size: var(--kawai-comp-spinner-size, 1em);
   block-size: var(--kawai-comp-spinner-size, 1em);
@@ -13,31 +21,262 @@ $duration: var(--kawai-comp-spinner-motion-duration, calc(var(--kawai-sys-motion
   vertical-align: middle;
 }
 
-svg {
-  display: block;
+svg,
+.custom,
+.dots,
+.bars,
+.cells {
+  grid-area: 1 / 1;
   inline-size: 100%;
   block-size: 100%;
-  animation: kawai-spinner-turn $duration linear infinite;
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
-/* Three quarters of the ring, with round ends. */
-circle {
+svg {
+  display: block;
+}
+
+/* Grid, so an app component's host stretches to the spinner's box. */
+.custom {
+  display: grid;
+}
+
+circle,
+line {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
+}
+
+/*
+ * The ghost: a still, faint copy of the shape. Every part is drawn at rest (full size, full
+ * opacity), in a faint color. Decoration: the moving shape carries the meaning.
+ */
+.ghost {
+  color: var(--kawai-comp-spinner-ghost-color, color-mix(in srgb, currentColor 20%, transparent));
+}
+
+.ghost,
+.ghost * {
+  animation: none;
+}
+
+/* Ring styles that turn. */
+.arc,
+.dual,
+.orbit {
+  animation: kawai-spinner-turn $cycle linear infinite;
+}
+
+/* `arc`: three quarters of the ring, with round ends. */
+.arc circle {
   stroke-linecap: round;
   stroke-dasharray: 70 100;
 }
 
-/* Slower, not stopped: a still arc would no longer say "busy". */
+/* `breathing`: the head runs ahead and the tail catches up, while the whole arc turns. */
+:host(.breathing) .arc circle {
+  animation: kawai-spinner-breathe $breath $easing infinite;
+}
+
+/*
+ * `comet`: the arc (path 5 to 80) fades in from its tail. The mask turns with the arc; it stays
+ * opaque past the head (80%) so the round cap shows, and clear before the tail (10%) so its cap
+ * doesn't.
+ */
+:host(.comet) .arc {
+  mask-image: conic-gradient(from 90deg, transparent 10%, currentColor 80%);
+}
+
+:host(.comet) .arc circle {
+  stroke-dasharray: 75 100;
+  stroke-dashoffset: -5;
+}
+
+/* `dual`: two short arcs on opposite sides (a fifth of the ring each), with round ends. */
+.dual circle {
+  stroke-linecap: round;
+  stroke-dasharray: 20 30;
+}
+
+/* `orbit`: a dot on the ring, at the top; the turning svg carries it round. */
+.orbit circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* `pulse` and `ripple`: a ring grows from the center and fades out; ripple's second is half later. */
+.pulse circle,
+.ripple circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kawai-spinner-pulse $pulse ease-out infinite;
+  animation-delay: calc(var(--_kawai-spinner-step, 0) * #{$pulse} / -2);
+}
+
+/* `segments`: each spoke lights up an eighth of a turn after the one before, then fades. */
+line {
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.segments line {
+  animation: kawai-spinner-fade $cycle linear infinite;
+  animation-delay: calc((var(--_kawai-spinner-step, 0) - 8) * #{$cycle} / 8);
+}
+
+/* `dots` and `bars`: three in a row, each a sixth of a cycle after the one before. */
+.dots,
+.bars {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dots > span {
+  inline-size: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  animation: kawai-spinner-dot $cycle ease-in-out infinite;
+  animation-delay: calc((var(--_kawai-spinner-step, 0) - 3) * #{$cycle} / 6);
+}
+
+/* Round ends: the vertical radius is half the bar's width, as a share of its height. */
+.bars > span {
+  inline-size: 22%;
+  block-size: 80%;
+  border-radius: 50% / 14%;
+  background: currentColor;
+  animation: kawai-spinner-bar $cycle ease-in-out infinite;
+  animation-delay: calc((var(--_kawai-spinner-step, 0) - 3) * #{$cycle} / 6);
+}
+
+/* `grid`: 3×3 cells lighting up in a wave from the top-left corner (step = row + column). */
+.cells {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 14%;
+}
+
+.cells > span {
+  border-radius: 20%;
+  background: currentColor;
+  animation: kawai-spinner-cell $cycle ease-in-out infinite;
+  animation-delay: calc((var(--_kawai-spinner-step, 0) - 5) * #{$cycle} / 10);
+}
+
+/*
+ * Forced colors may paint the faint ghost in the shape's own system color: a still, full shape
+ * that no longer says "busy". The moving shape alone carries the meaning there.
+ */
+@media (forced-colors: active) {
+  .ghost {
+    display: none;
+  }
+}
+
+/* Slower, not stopped: a still shape would no longer say "busy". */
 @media (prefers-reduced-motion: reduce) {
-  svg {
-    animation-duration: calc(#{$duration} * 3);
+  :host {
+    --_kawai-spinner-slow: 3;
+  }
+
+  :host(.breathing) .arc circle {
+    animation: none;
   }
 }
 
 @keyframes kawai-spinner-turn {
   to {
     rotate: 1turn;
+  }
+}
+
+/*
+ * First half: the head runs ahead (1 → 85) while the tail moves a little (0 → 15). Second half: the
+ * tail catches up (15 → 99) while the head eases into the end of the path (85 → 100), so neither
+ * end ever stops short. A dot is left at 99–100, right before where the next breath starts.
+ */
+@keyframes kawai-spinner-breathe {
+  0% {
+    stroke-dasharray: 1 100;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 70 100;
+    stroke-dashoffset: -15;
+  }
+
+  100% {
+    stroke-dasharray: 1 100;
+    stroke-dashoffset: -99;
+  }
+}
+
+@keyframes kawai-spinner-pulse {
+  from {
+    scale: 0.15;
+    opacity: 1;
+  }
+
+  to {
+    scale: 1;
+    opacity: 0;
+  }
+}
+
+@keyframes kawai-spinner-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.15;
+  }
+}
+
+@keyframes kawai-spinner-dot {
+  0%,
+  80%,
+  100% {
+    scale: 0.5;
+    opacity: 0.5;
+  }
+
+  40% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes kawai-spinner-bar {
+  0%,
+  80%,
+  100% {
+    scale: 1 0.4;
+    opacity: 0.5;
+  }
+
+  40% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+@keyframes kawai-spinner-cell {
+  0%,
+  70%,
+  100% {
+    scale: 0.7;
+    opacity: 0.25;
+  }
+
+  35% {
+    scale: 1;
+    opacity: 1;
   }
 }

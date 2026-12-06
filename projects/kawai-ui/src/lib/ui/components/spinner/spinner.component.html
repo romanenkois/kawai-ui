@@ -1,3 +1,110 @@
-<svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">
-  <circle cx="8" cy="8" r="6.5" pathLength="100" />
-</svg>
+@if (custom(); as component) {
+  <span class="custom" aria-hidden="true">
+    <ng-container *ngComponentOutlet="component; injector: appComponentInjector" />
+  </span>
+} @else {
+  <!-- The ghost: a still, faint copy of the shape, under it. -->
+  @if (ghostValue()) {
+    @switch (builtIn()) {
+      @case ('segments') {
+        <svg class="segments ghost" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+          @for (step of spokeSteps; track step) {
+            <line x1="8" y1="1.5" x2="8" y2="4.5" [attr.transform]="spokeRotation(step)" />
+          }
+        </svg>
+      }
+      @case ('dots') {
+        <span class="dots ghost" aria-hidden="true">
+          @for (step of threeSteps; track step) {
+            <span></span>
+          }
+        </span>
+      }
+      @case ('bars') {
+        <span class="bars ghost" aria-hidden="true">
+          @for (step of threeSteps; track step) {
+            <span></span>
+          }
+        </span>
+      }
+      @case ('grid') {
+        <span class="cells ghost" aria-hidden="true">
+          @for (step of cellSteps; track $index) {
+            <span></span>
+          }
+        </span>
+      }
+      @default {
+        <svg class="ring ghost" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" />
+        </svg>
+      }
+    }
+  }
+
+  @switch (builtIn()) {
+    @case ('dual') {
+      <svg class="dual" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5" pathLength="100" />
+      </svg>
+    }
+    @case ('orbit') {
+      <svg class="orbit" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        <circle cx="8" cy="1.5" r="1.5" />
+      </svg>
+    }
+    @case ('pulse') {
+      <svg class="pulse" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5" />
+      </svg>
+    }
+    @case ('ripple') {
+      <svg class="ripple" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        @for (step of rippleSteps; track step) {
+          <circle cx="8" cy="8" r="6.5" [style.--_kawai-spinner-step]="step" />
+        }
+      </svg>
+    }
+    @case ('segments') {
+      <svg class="segments" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        @for (step of spokeSteps; track step) {
+          <line
+            x1="8"
+            y1="1.5"
+            x2="8"
+            y2="4.5"
+            [attr.transform]="spokeRotation(step)"
+            [style.--_kawai-spinner-step]="step"
+          />
+        }
+      </svg>
+    }
+    @case ('dots') {
+      <span class="dots" aria-hidden="true">
+        @for (step of threeSteps; track step) {
+          <span [style.--_kawai-spinner-step]="step"></span>
+        }
+      </span>
+    }
+    @case ('bars') {
+      <span class="bars" aria-hidden="true">
+        @for (step of threeSteps; track step) {
+          <span [style.--_kawai-spinner-step]="step"></span>
+        }
+      </span>
+    }
+    @case ('grid') {
+      <span class="cells" aria-hidden="true">
+        @for (step of cellSteps; track $index) {
+          <span [style.--_kawai-spinner-step]="step"></span>
+        }
+      </span>
+    }
+    @default {
+      <!-- arc, breathing, comet: the host class picks the dash. -->
+      <svg class="arc" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+        <circle cx="8" cy="8" r="6.5" pathLength="100" />
+      </svg>
+    }
+  }
+}
