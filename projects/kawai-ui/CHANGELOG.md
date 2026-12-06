@@ -6,6 +6,24 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
+## [0.3.0] - Unreleased
+
+### Added
+
+- **Segmented control**: `orientation="vertical"` puts the options in a column, each as wide as
+  the control and at least `--kawai-sys-size-target-min` (24px) tall, set by
+  `--kawai-comp-segmented-control-option-min-size`. Up and Down move between the options, Left and
+  Right too with radio semantics, and a label at the start sits level with the first option. Set it
+  per control; `provideKawaiDefaults()` has no key for it.
+- **Segmented control**: `optionAlign` (`start`, `center`, `end`) places each option's text within
+  the option. Default `center` in a row and `start` in a column. Also through
+  `provideKawaiDefaults({ segmentedControl: { optionAlign } })`.
+
+### Changed
+
+- **Segmented control**: with radio semantics, screen readers hear which way the options run: the
+  group says `horizontal` in a row and `vertical` in a column (`aria-orientation`).
+
 ## [0.2.0] - 2026-12-01
 
 ### Added
