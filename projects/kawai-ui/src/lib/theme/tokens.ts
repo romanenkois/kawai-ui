@@ -227,6 +227,7 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-progress-bar-checkpoint-color-reached',
   '--kawai-comp-progress-bar-checkpoint-border-width',
   '--kawai-comp-progress-bar-checkpoint-border-color',
+  '--kawai-comp-progress-bar-checkpoint-border-color-reached',
   '--kawai-comp-progress-bar-checkpoint-background',
   '--kawai-comp-progress-bar-checkpoint-background-reached',
   '--kawai-comp-progress-bar-checkpoint-focus-ring-color',

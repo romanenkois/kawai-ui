@@ -15,6 +15,8 @@
     #rail
     class="rail"
     [class.with-checkpoints]="checkpointViews().length > 0"
+    [class.start-taken]="startTaken()"
+    [class.end-taken]="endTaken()"
     [attr.data-shape]="checkpointTemplate() ? 'custom' : checkpointStyleValue().shape"
   >
     <div
@@ -24,7 +26,7 @@
       [attr.aria-describedby]="ariaDescribedby() ?? null"
       [attr.aria-valuemin]="min()"
       [attr.aria-valuemax]="max()"
-      [attr.aria-valuenow]="unknown() ? null : shown()"
+      [attr.aria-valuenow]="known() ? shown() : null"
       [attr.aria-valuetext]="ariaValueText()"
       [style.--_kawai-progress-bar-at]="fraction()"
       [style.--_kawai-progress-bar-buffer-at]="bufferFraction()"
@@ -46,7 +48,7 @@
         >
           <span class="lane">
             @if (bufferFraction() !== null) {
-              <span class="buffer"></span>
+              <span class="buffer" [class.falling]="bufferFalling()"></span>
             }
             @if (endMarkValue()) {
               <span class="end-mark"></span>
@@ -67,6 +69,7 @@
         role="img"
         tabindex="0"
         [class.reached]="checkpoint.context.reached"
+        [class.in-gap]="checkpoint.inGap"
         [attr.aria-label]="checkpoint.name"
         [kawaiProgressBarTooltip]="checkpoint.text"
         [style.--_kawai-progress-bar-checkpoint-at]="checkpoint.at"
@@ -98,7 +101,8 @@
       </span>
     }
   </div>
-  <!-- Only seen: screen readers get it from the bar. The hidden texts keep the widest one's space. -->
+  <!-- Only seen: screen readers get it from the bar. The hidden texts keep the widest one's
+       space; drawn by CSS, so nothing looking for "Done" in the page finds it too early. -->
   <span
     class="display"
     aria-hidden="true"
@@ -119,21 +123,21 @@
       >
     </span>
     @for (text of valueSpaces(); track $index) {
-      <span class="display-space">{{ text }}</span>
+      <span class="display-space"><span class="display-text" [attr.data-text]="text"></span></span>
     }
     <span class="display-space">
       <ng-container
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'success' }"
       />
-      <span class="display-text">{{ statusLabelsValue().success }}</span>
+      <span class="display-text" [attr.data-text]="statusLabelsValue().success"></span>
     </span>
     <span class="display-space">
       <ng-container
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'error' }"
       />
-      <span class="display-text">{{ statusLabelsValue().error }}</span>
+      <span class="display-text" [attr.data-text]="statusLabelsValue().error"></span>
     </span>
   </span>
 </div>

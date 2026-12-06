@@ -322,9 +322,11 @@ change a component whose own key is set at the app level.
 
 - **Progress bars**: screen readers don't announce a progress bar that changes, so
   `kawai-progress-bar` says it itself, politely: its label at the start, the value every 25 %,
-  reached checkpoints, and `Done` or `Failed`. `announce` changes that (`[announce]="10"`, or
-  `null` when your app announces it). Translate its text with `statusLabels`,
-  `checkpointLabels` and `format` in `provideKawaiDefaults({ progressBar })`. Each checkpoint is
+  reached checkpoints, and `Done` or `Failed`, each with its label (`Copying: 25 %`). `announce`
+  changes that (`[announce]="10"`, or `null` when your app announces it). A `value` that goes down
+  after going up counts as a new task and is announced from the start. Translate its text with
+  `statusLabels`, `checkpointLabels`, `announceLabels` and `format` in
+  `provideKawaiDefaults({ progressBar })`. Each checkpoint is
   a tab stop, so keep them few; `checkpointStyle` and the `kawaiProgressBarCheckpoint` template
   only change how they look.
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its

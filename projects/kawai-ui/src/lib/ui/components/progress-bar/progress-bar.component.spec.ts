@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, NgZone, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
@@ -12,7 +12,10 @@ import {
   ProgressBarCheckpointStyle,
   ProgressBarStatus,
 } from './progress-bar.model';
-import { crossesMilestone, trackSegments } from './progress-bar.util';
+import { crossesMilestone, fillTemplate, trackSegments } from './progress-bar.util';
+
+/** How long the status region stays empty after the bar appears. */
+const REGION_DELAY = 100;
 
 function find(root: HTMLElement, selector: string): HTMLElement {
   const element = root.querySelector<HTMLElement>(selector);
@@ -66,8 +69,9 @@ describe('ProgressBarComponent defaults', () => {
     return find(bar(id), '.label');
   }
   function spaces(id: string): string[] {
-    return Array.from(bar(id).querySelectorAll('.display-space')).map((space) =>
-      space.textContent.trim(),
+    return Array.from(
+      bar(id).querySelectorAll<HTMLElement>('.display-space .display-text'),
+      (text) => text.dataset['text'] ?? '',
     );
   }
 
@@ -75,7 +79,7 @@ describe('ProgressBarComponent defaults', () => {
     appDefaults.set({
       progressBar: {
         label: { align: 'end' },
-        display: { position: 'top' },
+        display: 'top',
         endMark: true,
         format: (value) => `${value} points`,
       },
@@ -92,6 +96,8 @@ describe('ProgressBarComponent defaults', () => {
     expect(shownText(bar('plain'))).toBe('40 points');
     expect(bar('plain').querySelector('.end-mark')).not.toBeNull();
     expect(spaces('plain')).toEqual(['0 points', '100 points', 'Done', 'Fehler']);
+    // Drawn by CSS: an app's test waiting for "Done" must not find it yet.
+    expect(bar('plain').textContent).not.toContain('Done');
   });
 
   it('lets instance inputs win, field by field', () => {
@@ -162,6 +168,43 @@ class TaskHostComponent {
     undefined,
   );
   readonly display = signal<null | undefined>(undefined);
+}
+
+/** Wording and `announce` from the app level; the second bar changes part of it. */
+@Component({
+  imports: [ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({
+      progressBar: {
+        announce: 10,
+        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
+        checkpointLabels: { reached: '{label} erreicht' },
+      },
+    }),
+  ],
+  template: `
+    <kawai-progress-bar
+      id="app"
+      label="Planet"
+      [value]="value()"
+      [status]="status()"
+      [checkpoints]="checkpoints"
+    />
+    <kawai-progress-bar
+      id="own"
+      label="Monde"
+      [value]="value()"
+      [status]="status()"
+      [checkpoints]="checkpoints"
+      [announceLabels]="{ progress: '{label}, {value}' }"
+      [checkpointLabels]="{ reached: '{label}!' }"
+    />
+  `,
+})
+class WordingHostComponent {
+  readonly value = signal<number>(0);
+  readonly status = signal<ProgressBarStatus>('active');
+  readonly checkpoints: ProgressBarCheckpoint[] = [{ value: 10, label: 'Faces' }];
 }
 
 /** App level `number` and `overlay`; the first bar draws its own checkpoints. */
@@ -306,11 +349,14 @@ describe('ProgressBarComponent', () => {
     task.checkpoints.set([{ value: 120, label: 'Beyond' }]);
     await fixture.whenStable();
     expect(checkpoints()).toEqual([]);
+    task.checkpoints.set([{ value: 10, label: '' }]);
+    await fixture.whenStable();
     task.max.set(0);
     await fixture.whenStable();
     const warnings = warn.mock.calls.map(([text]) => String(text)).join('\n');
     expect(warnings).toContain('no accessible name');
     expect(warnings).toContain('a checkpoint outside');
+    expect(warnings).toContain('a checkpoint has no `label`');
     expect(warnings).toContain('`max` must be above `min`');
     expect(at()).toBe('0');
     warn.mockRestore();
@@ -352,6 +398,23 @@ describe('ProgressBarComponent', () => {
     expect(host().classList).not.toContain('falling');
   });
 
+  it('moves and jumps the buffer by its own value, not by the fill', async () => {
+    const falling = (): boolean => find(root, '.buffer').classList.contains('falling');
+    task.buffer.set(75);
+    await fixture.whenStable();
+    expect(falling()).toBe(false);
+    task.buffer.set(10);
+    await fixture.whenStable();
+    expect(falling()).toBe(true);
+    task.value.set(5);
+    await fixture.whenStable();
+    task.value.set(0);
+    task.buffer.set(20);
+    await fixture.whenStable();
+    expect(find(root, 'kawai-progress-bar').classList).toContain('falling');
+    expect(falling()).toBe(false);
+  });
+
   it('fills up on success and stops where it was on error, each with a mark and text', async () => {
     task.value.set(40);
     task.buffer.set(60);
@@ -364,6 +427,7 @@ describe('ProgressBarComponent', () => {
     expect(shownText(root)).toBe('Done');
     expect(root.querySelector('.display-value .mark')).not.toBeNull();
 
+    task.indeterminate.set(false);
     task.status.set('error');
     await fixture.whenStable();
     expect(at()).toBe('0.4');
@@ -371,6 +435,21 @@ describe('ProgressBarComponent', () => {
     expect(aria('valuetext')).toBe('40 %, Failed');
     expect(shownText(root)).toBe('Failed');
     expect(root.querySelector('.stripe, .buffer')).toBeNull();
+  });
+
+  it('is empty and only says the status when an unknown task fails', async () => {
+    task.value.set(40);
+    task.checkpoints.set([{ value: 10, label: 'Faces' }]);
+    task.indeterminate.set(true);
+    task.status.set('error');
+    await fixture.whenStable();
+    expect(at()).toBe('0');
+    expect(aria('valuenow')).toBeNull();
+    expect(aria('valuetext')).toBe('Failed');
+    expect(shownText(root)).toBe('Failed');
+    expect(root.querySelector('.stripe')).toBeNull();
+    expect(checkpoints()[0].classList).not.toContain('reached');
+    await expectNoAxeViolations(root);
   });
 
   it('still shows the status with display null', async () => {
@@ -411,6 +490,17 @@ describe('ProgressBarComponent', () => {
     task.value.set(40);
     await fixture.whenStable();
     expect(complete()).toEqual([true, true, false, false]);
+  });
+
+  it('counts segments and checkpoints as reached despite floating point error', async () => {
+    task.max.set(1);
+    task.value.set(Array.from({ length: 8 }, () => 0.1).reduce((sum, step) => sum + step, 0));
+    task.segments.set([0.8]);
+    task.checkpoints.set([{ value: 0.8, label: 'Meshing' }]);
+    await fixture.whenStable();
+    expect(task.value()).toBeLessThan(0.8);
+    expect(find(root, '.segment').classList).toContain('complete');
+    expect(checkpoints()[0].classList).toContain('reached');
   });
 
   it('splits the track by a count or by the values where parts end', () => {
@@ -470,6 +560,20 @@ describe('ProgressBarComponent', () => {
     task.checkpointStyle.set({ onSegments: 'overlay' });
     await fixture.whenStable();
     expect(cuts()).toEqual(['', '', '', '', '']);
+  });
+
+  it('leaves room at an end of the track that has a checkpoint', async () => {
+    const taken = (): string[] =>
+      ['start-taken', 'end-taken'].filter((name) => find(root, '.rail').classList.contains(name));
+    task.checkpoints.set([{ value: 50, label: 'Halfway' }]);
+    await fixture.whenStable();
+    expect(taken()).toEqual([]);
+    task.checkpoints.set([{ value: 100, label: 'The end' }]);
+    await fixture.whenStable();
+    expect(taken()).toEqual(['end-taken']);
+    task.checkpoints.update((points) => [...points, { value: 0, label: 'The start' }]);
+    await fixture.whenStable();
+    expect(taken()).toEqual(['start-taken', 'end-taken']);
   });
 
   it('draws the shape, numbering checkpoints in their order on the bar', async () => {
@@ -542,6 +646,12 @@ describe('ProgressBarComponent', () => {
     expect(crossesMilestone({ from: 0, to: 100, every: 0 })).toBe(false);
   });
 
+  it('fills templates in one pass, leaving unknown names alone', () => {
+    expect(fillTemplate('{label}: {value} {other}', { label: '{value}', value: '5 $&' })).toBe(
+      '{value}: 5 $& {other}',
+    );
+  });
+
   it('passes axe while running, unknown, failed and done', async () => {
     task.value.set(40);
     task.segments.set(4);
@@ -584,32 +694,84 @@ describe('ProgressBarComponent', () => {
     it('says the label once the bar is in the page, then clears it', async () => {
       fixture.detectChanges();
       expect(heard()).toBe('');
+      await settle(REGION_DELAY - 1);
+      expect(heard()).toBe('');
       await settle(1);
       expect(heard()).toBe('Generating planet');
       await settle(5000);
       expect(heard()).toBe('');
     });
 
+    it('keeps the region empty that long for a task that moves at once too', async () => {
+      await settle();
+      expect(await move(30)).toBe('');
+      await settle(REGION_DELAY);
+      expect(heard()).toBe('Generating planet: 30 %');
+    });
+
+    it('starts its timers outside the Angular zone', async () => {
+      await settle(REGION_DELAY + 5000);
+      const outside = vi.spyOn(TestBed.inject(NgZone), 'runOutsideAngular');
+      await move(30);
+      expect(vi.getTimerCount()).toBe(1); // the one that clears the message
+      // The only timer left is one that a call outside the zone returned.
+      for (const { value } of outside.mock.results) {
+        if (typeof value !== 'function') clearTimeout(value as ReturnType<typeof setTimeout>);
+      }
+      expect(vi.getTimerCount()).toBe(0);
+      outside.mockRestore();
+    });
+
     it('says each milestone once, going up only', async () => {
       await settle(6000);
       await settle();
       expect(await move(24)).toBe('');
-      expect(await move(26)).toBe('26 %');
+      expect(await move(26)).toBe('Generating planet: 26 %');
       await settle(5000);
       expect(await move(40)).toBe('');
-      expect(await move(10)).toBe('');
-      expect(await move(30)).toBe('');
-      expect(await move(80)).toBe('80 %');
+      expect(await move(80)).toBe('Generating planet: 80 %');
+    });
+
+    it('starts over when the value goes down after going up', async () => {
+      task.checkpoints.set([{ value: 10, label: 'Faces' }]);
+      await settle(REGION_DELAY);
+      await move(60);
+      expect(await move(40)).toBe('Generating planet');
+      await settle(5000);
+      expect(await move(0)).toBe(''); // still the same new task
+      expect(await move(30)).toBe('Generating planet: 30 %. Faces, reached');
+    });
+
+    it('starts over when a running task goes back to unknown with its value reset', async () => {
+      await settle(REGION_DELAY);
+      await move(60);
+      task.indeterminate.set(true);
+      expect(await move(0)).toBe('Generating planet');
+      await settle(5000);
+      task.indeterminate.set(false);
+      expect(await move(30)).toBe('Generating planet: 30 %');
+    });
+
+    it('is the same task when it is unknown for a while, or its value is only rounded', async () => {
+      await settle(REGION_DELAY);
+      task.max.set(1);
+      await move(0.1 + 0.2);
+      await settle(5000);
+      task.indeterminate.set(true);
+      await settle();
+      expect(heard()).toBe('');
+      task.indeterminate.set(false);
+      expect(await move(0.3)).toBe('');
     });
 
     it('says nothing about the value while unknown, and catches up once known', async () => {
       task.indeterminate.set(true);
-      await settle(1);
+      await settle(REGION_DELAY);
       await settle(5000);
       expect(await move(60)).toBe('');
       task.indeterminate.set(false);
       await settle();
-      expect(heard()).toBe('60 %');
+      expect(heard()).toBe('Generating planet: 60 %');
     });
 
     it('says reached checkpoints once, with the milestone they share', async () => {
@@ -617,43 +779,42 @@ describe('ProgressBarComponent', () => {
         { value: 10, label: 'Faces' },
         { value: 50, label: 'Subdivide' },
       ]);
-      await settle(1);
-      expect(await move(10)).toBe('Faces, reached');
-      expect(await move(50)).toBe('50 %. Subdivide, reached');
+      await settle(REGION_DELAY);
+      expect(await move(10)).toBe('Generating planet: Faces, reached');
+      expect(await move(50)).toBe('Generating planet: 50 %. Subdivide, reached');
       await settle(5000);
-      expect(await move(5)).toBe('');
       expect(await move(55)).toBe('');
     });
 
     it('says the end, and starts over when the task does, even if value resets later', async () => {
       task.value.set(80);
-      await settle(1);
+      await settle(REGION_DELAY);
       task.status.set('error');
       await settle();
-      expect(heard()).toBe('Failed');
+      expect(heard()).toBe('Generating planet: Failed');
       task.status.set('active');
       await settle();
       expect(heard()).toBe('Generating planet');
       await move(0);
-      expect(await move(30)).toBe('30 %');
+      expect(await move(30)).toBe('Generating planet: 30 %');
       task.status.set('success');
       await settle();
-      expect(heard()).toBe('Done');
+      expect(heard()).toBe('Generating planet: Done');
     });
 
     it('says nothing for a bar that appears already finished', async () => {
       task.status.set('success');
-      await settle(1);
+      await settle(REGION_DELAY);
       expect(heard()).toBe('');
     });
 
     it('takes the interval as a shorthand, options one by one, and null for nothing', async () => {
       task.announce.set(10);
-      await settle(1);
+      await settle(REGION_DELAY);
       expect(heard()).toBe('Generating planet');
-      expect(await move(10)).toBe('10 %');
+      expect(await move(10)).toBe('Generating planet: 10 %');
       task.announce.set({ every: null, end: false });
-      expect(await move(90)).toBe('10 %');
+      expect(await move(90)).toBe('Generating planet: 10 %');
       task.status.set('success');
       await settle();
       expect(heard()).toBe('');
@@ -664,6 +825,32 @@ describe('ProgressBarComponent', () => {
       task.status.set('error');
       await settle();
       expect(heard()).toBe('');
+    });
+
+    it('leaves out the start and checkpoints when told to', async () => {
+      task.announce.set({ start: false, checkpoints: false });
+      task.checkpoints.set([{ value: 10, label: 'Faces' }]);
+      await settle(REGION_DELAY);
+      expect(heard()).toBe('');
+      expect(await move(10)).toBe('');
+      expect(await move(30)).toBe('Generating planet: 30 %');
+    });
+
+    it('takes announce and every wording from the defaults, and an instance wins', async () => {
+      const words = TestBed.createComponent(WordingHostComponent);
+      root = words.nativeElement as HTMLElement;
+      const says = (id: string): string => find(root, `#${id} [role="status"]`).textContent;
+      words.detectChanges();
+      await vi.advanceTimersByTimeAsync(REGION_DELAY);
+      words.componentInstance.value.set(10);
+      words.detectChanges();
+      expect(says('app')).toBe('10 %. Faces erreicht');
+      expect(says('own')).toBe('Monde, 10 %. Faces!');
+      expect(find(root, '#own .checkpoint').getAttribute('aria-label')).toBe('Faces!');
+      words.componentInstance.status.set('success');
+      words.detectChanges();
+      expect(says('app')).toBe('Planet ist fertig: Done');
+      expect(says('own')).toBe('Monde ist fertig: Done');
     });
   });
 });

@@ -15,5 +15,6 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<ProgressBarDefaults> = {
   checkpointLabels: { pending: '{label}', reached: '{label}, reached' },
   checkpointStyle: { shape: 'circle', onSegments: 'gap' },
   announce: { start: true, every: 25, end: true, checkpoints: true },
+  announceLabels: { progress: '{label}: {value}', end: '{label}: {status}' },
   endMark: false,
 };

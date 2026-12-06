@@ -135,6 +135,10 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     var(--kawai-sys-size-target-min),
     var(--_kawai-progress-bar-checkpoint-size)
   );
+  --_kawai-progress-bar-end-room: max(
+    var(--_kawai-progress-bar-target-size) / 2,
+    var(--_kawai-progress-bar-checkpoint-width) / 2 + 2 * var(--kawai-sys-focus-ring-width)
+  );
 
   position: relative;
   grid-area: rail;
@@ -170,6 +174,18 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   min-block-size: var(--_kawai-progress-bar-target-size);
 }
 
+/*
+ * A checkpoint at `min` or `max`: the track is shorter there, so its pointer target and focus ring
+ * stay inside the component.
+ */
+.start-taken {
+  margin-inline-start: var(--_kawai-progress-bar-end-room);
+}
+
+.end-taken {
+  margin-inline-end: var(--_kawai-progress-bar-end-room);
+}
+
 /* A size container, so a segment's lane can be as long as the whole track (`100cqi`). */
 .track {
   position: relative;
@@ -177,7 +193,10 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   block-size: var(--_kawai-progress-bar-track-size);
 }
 
-/* Half the gap comes off each side where segments meet; the ends of the track stay put. */
+/*
+ * Half the gap comes off each side where segments meet; the ends of the track stay put. A segment
+ * shorter than its gaps keeps a sliver, so a bar with very many of them doesn't vanish.
+ */
 .segment {
   --_kawai-progress-bar-inset-start: calc(var(--_kawai-progress-bar-segment-gap) / 2);
   --_kawai-progress-bar-inset-end: calc(var(--_kawai-progress-bar-segment-gap) / 2);
@@ -190,6 +209,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   inset-inline-end: calc(
     (1 - var(--_kawai-progress-bar-end)) * 100% + var(--_kawai-progress-bar-inset-end)
   );
+  min-inline-size: var(--kawai-sys-space-2xs);
   overflow: hidden;
   border-radius: var(
     --kawai-comp-progress-bar-track-radius,
@@ -274,7 +294,8 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 }
 
 /* A new task starts over: jump back, don't run backwards. */
-:host(.falling) :is(.fill, .buffer) {
+:host(.falling) .fill,
+.buffer.falling {
   transition: none;
 }
 
@@ -362,7 +383,17 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   transition: background-color $fill-duration $fill-easing;
 }
 
+/* On the fill, a ring in the page's color sets a reached one apart; in a gap the gap does. */
 .reached .point {
+  --_kawai-progress-bar-reached-border-color: var(--kawai-sys-color-surface);
+
+  border-color: var(
+    --kawai-comp-progress-bar-checkpoint-border-color-reached,
+    var(
+      --kawai-comp-progress-bar-checkpoint-border-color,
+      var(--_kawai-progress-bar-reached-border-color)
+    )
+  );
   background: var(
     --kawai-comp-progress-bar-checkpoint-background-reached,
     var(--_kawai-progress-bar-fill-background)
@@ -371,6 +402,10 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     --kawai-comp-progress-bar-checkpoint-color-reached,
     var(--_kawai-progress-bar-on-fill-color)
   );
+}
+
+.reached.in-gap .point {
+  --_kawai-progress-bar-reached-border-color: var(--kawai-sys-color-border);
 }
 
 [data-shape='square'] .point {
@@ -457,6 +492,10 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   text-overflow: ellipsis;
 }
 
+.display-text[data-text]::before {
+  content: attr(data-text);
+}
+
 .mark {
   flex: none;
   inline-size: 1em;
@@ -510,7 +549,8 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   }
 
   .segment::before,
-  .point {
+  .point,
+  .reached .point {
     border-color: CanvasText;
   }
 

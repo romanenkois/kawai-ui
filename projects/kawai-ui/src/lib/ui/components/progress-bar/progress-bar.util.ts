@@ -47,6 +47,14 @@ export function trackSegments(
   return ends.map((end, index) => ({ start: index ? ends[index - 1] : 0, end }));
 }
 
+/** `template` with each `{name}` replaced by that value; a name without one stays as written. */
+export function fillTemplate(
+  template: string,
+  values: Readonly<Record<string, string | undefined>>,
+): string {
+  return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
+}
+
 /** Whether going up from one percentage to another crosses a multiple of `every` percent. */
 export function crossesMilestone(params: {
   from: number;

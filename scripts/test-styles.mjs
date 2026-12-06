@@ -654,6 +654,51 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-progress-bar--checkpoints-at-the-ends',
+    name: 'Progress bar: checkpoints at min and max stay inside the bar, on the ends of the track',
+    elements: {
+      plain: '#ends-plain',
+      plainTrack: '#ends-plain .track',
+      plainFirst: '#ends-plain .checkpoint:nth-of-type(1)',
+      plainLast: '#ends-plain .checkpoint:nth-of-type(3)',
+      plainText: '#ends-plain .display',
+      number: '#ends-number',
+      numberFirst: '#ends-number .checkpoint:nth-of-type(1) .point',
+      numberLast: '#ends-number .checkpoint:nth-of-type(3) .point',
+    },
+    verify: (measured) => {
+      const { plain, plainTrack, plainFirst, plainLast, plainText } = measured;
+      const { number, numberFirst, numberLast } = measured;
+      // The focus ring: 2px, 2px away from the point.
+      const ring = 4;
+      return (
+        (near(plainFirst.x, plain.x) &&
+          near(plainFirst.x + plainFirst.width / 2, plainTrack.x) &&
+          near(plainLast.x + plainLast.width / 2, plainTrack.right) &&
+          plainLast.right <= plainText.x &&
+          near(numberFirst.x - ring, number.x) &&
+          near(numberLast.right + ring, number.right)) ||
+        `plain ${plain.x}px: checkpoints ${plainFirst.x}–${plainLast.right}px, track ` +
+          `${plainTrack.x}–${plainTrack.right}px, text from ${plainText.x}px; number ` +
+          `${number.x}–${number.right}px: points ${numberFirst.x}–${numberLast.right}px`
+      );
+    },
+  },
+  {
+    story: 'components-progress-bar--many-segments',
+    name: 'Progress bar: segments shorter than their gaps stay visible (2px)',
+    elements: { segment: '.segment:nth-child(50)' },
+    verify: ({ segment }) => near(segment.width, 2) || `segment is ${segment.width}px wide`,
+  },
+  {
+    story: 'components-progress-bar--long-value-text',
+    name: 'Progress bar: a value text wider than the component is cut off inside it',
+    elements: { host: '#long-value', text: '#long-value .display-value .display-text' },
+    verify: ({ host, text }) =>
+      (near(text.x, host.x) && near(text.right, host.right)) ||
+      `text ${text.x}–${text.right}px, component ${host.x}–${host.right}px`,
+  },
+  {
     story: 'components-progress-bar--right-to-left',
     name: 'Progress bar: right to left, the fill and checkpoints count from the right',
     elements: {

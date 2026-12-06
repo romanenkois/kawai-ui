@@ -50,6 +50,10 @@ interface Args extends LabelArgs {
   announceEvery: number;
   announceEnd: boolean;
   announceCheckpoints: boolean;
+  /** `announceLabels.progress`. */
+  announceProgressLabel: string;
+  /** `announceLabels.end`. */
+  announceEndLabel: string;
   endMark: boolean;
   /** Story only: `--kawai-comp-progress-bar-label-width`. */
   labelWidth: string;
@@ -88,6 +92,8 @@ const meta: Meta<Args> = {
     announceEvery: 25,
     announceEnd: true,
     announceCheckpoints: true,
+    announceProgressLabel: '{label}: {value}',
+    announceEndLabel: '{label}: {status}',
     endMark: false,
     labelWidth: '',
   },
@@ -130,7 +136,7 @@ const meta: Meta<Args> = {
     },
     displayPosition: {
       description:
-        '`display.position`: where the value text sits. `none` is `display: null`; the status text still shows.',
+        '`display.position`, or `display` as a shorthand: where the value text sits. `none` is `display: null`; the status text still shows.',
       control: 'inline-radio',
       options: ['end', 'top', 'bottom', 'none'],
     },
@@ -147,6 +153,10 @@ const meta: Meta<Args> = {
     },
     announceEnd: { description: '`announce.end`: say the status text when the task ends.' },
     announceCheckpoints: { description: '`announce.checkpoints`: say each reached checkpoint.' },
+    announceProgressLabel: {
+      description: '`announceLabels.progress`: how a milestone or reached checkpoint is said.',
+    },
+    announceEndLabel: { description: '`announceLabels.end`: how the end is said.' },
     endMark: { description: '`endMark`: a dot where "full" is.' },
     labelWidth: {
       description:
@@ -175,6 +185,10 @@ const meta: Meta<Args> = {
         end: args.announceEnd,
         checkpoints: args.announceCheckpoints,
       },
+      announceLabelsOption: {
+        progress: args.announceProgressLabel,
+        end: args.announceEndLabel,
+      },
     },
     template: `
       <kawai-progress-bar
@@ -192,6 +206,7 @@ const meta: Meta<Args> = {
         [display]="displayOption"
         [statusLabels]="statusLabelsOption"
         [announce]="announceOption"
+        [announceLabels]="announceLabelsOption"
         [endMark]="endMark"
       />
     `,
@@ -225,6 +240,7 @@ export const States: Story = {
           aria-describedby="state-error-text"
         />
         <p id="state-error-text" style="margin: 0">The worker ran out of memory.</p>
+        <kawai-progress-bar id="state-unknown-error" label="Preparing" indeterminate status="error" />
       </div>
     `,
   }),
@@ -275,7 +291,7 @@ export const DisplayPositions: Story = {
     template: `
       <div style="display: grid; gap: 1rem">
         <kawai-progress-bar id="display-end" label="End" [value]="58" />
-        <kawai-progress-bar id="display-top" label="Top" [value]="58" [display]="{ position: 'top' }" />
+        <kawai-progress-bar id="display-top" label="Top" [value]="58" display="top" />
         <kawai-progress-bar
           id="display-bottom"
           label="Bottom, centred"
@@ -315,6 +331,9 @@ export const CustomFormat: Story = {
 export const Buffer: Story = { args: { labelText: 'Processing tiles', value: 40, buffer: 75 } };
 
 export const EqualSegments: Story = { args: { segments: 5 } };
+
+/** More segments than the gaps leave room for: each keeps a sliver, so the bar stays visible. */
+export const ManySegments: Story = { args: { segments: 100 } };
 
 /**
  * `segments` as the values where parts end, for stages of different length. Full ones can have
@@ -364,6 +383,33 @@ export const CheckpointsOnSegments: Story = {
           [value]="58"
           [segments]="[40, 100]"
           [checkpoints]="stages"
+        />
+      </div>
+    `,
+  }),
+};
+
+/** A checkpoint at `min` or `max` makes the track shorter there, so it stays in the component. */
+export const CheckpointsAtTheEnds: Story = {
+  render: () => ({
+    props: {
+      ends: [
+        { value: 0, label: 'Start' },
+        { value: 50, label: 'Halfway' },
+        { value: 100, label: 'Finish' },
+      ],
+    },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="ends-plain" label="Plain" [value]="58" [checkpoints]="ends" />
+        <kawai-progress-bar
+          id="ends-number"
+          label="Segments, numbers, value on top"
+          display="top"
+          checkpointStyle="number"
+          [value]="58"
+          [segments]="2"
+          [checkpoints]="ends"
         />
       </div>
     `,
@@ -442,6 +488,19 @@ export const EndMark: Story = { args: { endMark: true } };
 /** A label wider than the component is truncated; the full text shows in a tooltip. */
 export const LongLabel: Story = {
   args: { labelText: 'Generating the planet, its moons and every tile of their surfaces' },
+};
+
+/** A value text wider than the component is cut off too, with the full text in a tooltip. */
+export const LongValueText: Story = {
+  render: () => ({
+    props: {
+      files: (value: number, _min: number, max: number) =>
+        `${value} of ${max} files copied to the backup drive in the other room, then checked`,
+    },
+    template: `
+      <kawai-progress-bar id="long-value" label="Copying" display="top" [value]="58" [format]="files" />
+    `,
+  }),
 };
 
 /** `label.position: 'start'` puts the label beside the bar, in the same line. */

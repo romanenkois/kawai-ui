@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  NgZone,
   PLATFORM_ID,
   afterRenderEffect,
   booleanAttribute,
@@ -29,6 +30,7 @@ import { ProgressBarCheckpointDirective } from './progress-bar-templates.directi
 import { ProgressBarTooltipDirective } from './progress-bar-tooltip.directive';
 import { KAWAI_PROGRESS_BAR_DEFAULTS } from './progress-bar.constant';
 import {
+  ProgressBarAnnounceLabels,
   ProgressBarAnnounceOptions,
   ProgressBarCheckpoint,
   ProgressBarCheckpointLabels,
@@ -37,6 +39,7 @@ import {
   ProgressBarCheckpointTemplateContext,
   ProgressBarDefaultsConfig,
   ProgressBarDisplayOptions,
+  ProgressBarDisplayPosition,
   ProgressBarFormat,
   ProgressBarStatus,
   ProgressBarStatusLabels,
@@ -46,12 +49,10 @@ import {
   ProgressBarSegment,
   clampToScale,
   crossesMilestone,
+  fillTemplate,
   scaleFraction,
   trackSegments,
 } from './progress-bar.util';
-
-/** Stands for the checkpoint's text in `checkpointLabels`. */
-const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the progress bar takes as inputs and hands to its track. */
 const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
@@ -62,9 +63,15 @@ const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
  */
 const MESSAGE_LIFETIME = 5000;
 
+/**
+ * Milliseconds the status region stays empty after the bar appears. Screen readers only announce
+ * text that changes in a region they already know.
+ */
+const REGION_DELAY = 100;
+
 let nextId = 0;
 
-/** Two places along the track (0 to 1) this close are the same one. */
+/** Two places along the track (0 to 1) this close are the same one: floating point error. */
 const SAME_PLACE = 1e-9;
 
 /** A segment as drawn. */
@@ -83,6 +90,8 @@ interface CheckpointView {
   name: string;
   /** Where it sits along the track, 0 to 1. */
   at: number;
+  /** The track opens around it (`checkpointStyle.onSegments: 'gap'`, where segments meet). */
+  inGap: boolean;
   context: ProgressBarCheckpointTemplateContext;
 }
 
@@ -104,7 +113,8 @@ interface CheckpointView {
  *
  * Screen readers don't announce a progress bar that changes, so the bar says it in a polite status
  * region: the label at the start, the value every 25 %, reached checkpoints and the end
- * (`announce`). `format` writes the value, "58 %" by default, everywhere it is shown or heard.
+ * (`announce`), each with the label, so several bars can be told apart (`announceLabels`). A
+ * `value` that goes down starts a new task, announced from the start again. `format` writes the value, "58 %" by default, everywhere it is shown or heard.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it names the bar, so keep it the same
  * during a task. Configuration left out comes from `provideKawaiDefaults()` levels, then
@@ -128,12 +138,14 @@ export class ProgressBarComponent {
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * How far the task is, on the `min`..`max` scale. Left out: `min`. A value outside the scale is
-   * drawn as empty or full, with a dev-mode warning.
+   * drawn as empty or full, with a dev-mode warning. Once it has gone up, going down starts a new
+   * task: the fill jumps back, and the task is announced from the start again.
    */
   readonly value = input<number | undefined>();
   /**
    * The amount done isn't known: a moving stripe instead of the fill. `value` is kept, but neither
-   * shown nor heard. Ignored once `status` is `success` or `error`.
+   * shown nor heard. With `status` `error` the bar is empty and only the status text is heard, as
+   * nobody knows how far the task got. Ignored once `status` is `success`.
    */
   readonly indeterminate = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Where the bar is empty. Default `0`; not a `provideKawaiDefaults()` setting. */
@@ -141,8 +153,8 @@ export class ProgressBarComponent {
   /** Where the bar is full. Default `100`; not a `provideKawaiDefaults()` setting. */
   readonly max = input<number>(100);
   /**
-   * `active` while the task runs, then `success` (full) or `error` (stays where it stopped). Back
-   * to `active` starts a new task, announced from the start again.
+   * `active` while the task runs, then `success` (full) or `error` (stays where it stopped; empty
+   * while `indeterminate`). Back to `active` starts a new task, announced from the start again.
    */
   readonly status = input<ProgressBarStatus>('active');
   /**
@@ -159,6 +171,7 @@ export class ProgressBarComponent {
   /**
    * Points on the bar with a text, shown in a tooltip on hover and keyboard focus. Each is a tab
    * stop and needs about 24px of the bar for itself; closer ones overlap, with a dev-mode warning.
+   * One at `min` or `max` makes the track shorter at that end, so it stays inside the component.
    */
   readonly checkpoints = input<readonly ProgressBarCheckpoint[]>([]);
   /**
@@ -176,11 +189,13 @@ export class ProgressBarComponent {
   /** Writes the value wherever it is shown or heard. Default a rounded percentage, `58 %`. */
   readonly format = input<ProgressBarFormat>();
   /**
-   * Where the value text sits ({@link ProgressBarDisplayOptions}), or `null` for none; the status
-   * text at the end of a task then still shows, beside the bar. Default
+   * Where the value text sits: the position, or {@link ProgressBarDisplayOptions}; `null` for
+   * none, and the status text at the end of a task then still shows, beside the bar. Default
    * `{ position: 'end', align: 'end' }`.
    */
-  readonly display = input<KawaiDeepPartial<ProgressBarDisplayOptions> | null>();
+  readonly display = input<
+    ProgressBarDisplayPosition | KawaiDeepPartial<ProgressBarDisplayOptions> | null
+  >();
   /** The text shown and announced at the end, for translation. Default `Done` and `Failed`. */
   readonly statusLabels = input<KawaiDeepPartial<ProgressBarStatusLabels>>();
   /**
@@ -189,6 +204,11 @@ export class ProgressBarComponent {
    * Default `{ start: true, every: 25, end: true, checkpoints: true }`.
    */
   readonly announce = input<number | KawaiDeepPartial<ProgressBarAnnounceOptions> | null>();
+  /**
+   * How announcements are worded, for translation or to leave the label out
+   * ({@link ProgressBarAnnounceLabels}). Default `{label}: {value}` and `{label}: {status}`.
+   */
+  readonly announceLabels = input<KawaiDeepPartial<ProgressBarAnnounceLabels>>();
   /** A dot at the track's end, showing where "full" is. Default `false`. */
   readonly endMark = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
@@ -254,6 +274,13 @@ export class ProgressBarComponent {
       'every',
     ),
   );
+  private readonly announceLabelsValue = computed<ProgressBarAnnounceLabels>(() =>
+    resolveOptionsChain(
+      [...this.defaults().map((level) => level?.announceLabels), this.announceLabels()],
+      KAWAI_PROGRESS_BAR_DEFAULTS.announceLabels,
+      'progress',
+    ),
+  );
   protected readonly endMarkValue = computed<boolean>(() =>
     resolveValueChain(
       [...this.defaults().map((level) => level?.endMark), this.endMark()],
@@ -266,6 +293,10 @@ export class ProgressBarComponent {
   protected readonly unknown = computed<boolean>(
     () => this.indeterminate() && this.status() === 'active',
   );
+  /** How far the task is can be said: always on success, else unless `indeterminate`. */
+  protected readonly known = computed<boolean>(
+    () => this.status() === 'success' || !this.indeterminate(),
+  );
   /** `value` within the scale. */
   private readonly clamped = computed<number>(() =>
     clampToScale(this.value() ?? this.min(), this.scale()),
@@ -274,9 +305,9 @@ export class ProgressBarComponent {
   protected readonly shown = computed<number>(() =>
     this.status() === 'success' ? this.max() : this.clamped(),
   );
-  /** How much of the track is filled, 0 to 1; nothing while unknown. */
+  /** How much of the track is filled, 0 to 1; nothing while not known. */
   protected readonly fraction = computed<number>(() => {
-    if (this.unknown()) return 0;
+    if (!this.known()) return 0;
     return this.status() === 'success' ? 1 : scaleFraction(this.clamped(), this.scale());
   });
   /** The fill just went down (a new task): it jumps there instead of running backwards. */
@@ -290,19 +321,23 @@ export class ProgressBarComponent {
     if (buffer === undefined || this.unknown() || this.status() !== 'active') return null;
     return Math.max(this.fraction(), scaleFraction(buffer, this.scale()));
   });
+  /** The same as `falling`, for the buffer. */
+  protected readonly bufferFalling = linkedSignal<number | null, boolean>({
+    source: this.bufferFraction,
+    computation: (fraction, previous) => (fraction ?? 0) < (previous?.source ?? 0),
+  });
 
+  private readonly trackParts = computed<ProgressBarSegment[]>(() =>
+    trackSegments(this.segments(), this.scale()),
+  );
   protected readonly segmentViews = computed<SegmentView[]>(() => {
-    const segments = trackSegments(this.segments(), this.scale());
-    const split = segments.length > 1;
+    const segments = this.trackParts();
     const filled = this.fraction();
-    const cuts =
-      split && this.checkpointStyleValue().onSegments === 'gap'
-        ? this.checkpointViews().map(({ at }) => at)
-        : [];
-    const cutAt = (place: number): boolean => cuts.some((at) => Math.abs(at - place) < SAME_PLACE);
+    const cuts = this.checkpointViews().filter(({ inGap }) => inGap);
+    const cutAt = (place: number): boolean => cuts.some(({ at }) => samePlace(at, place));
     return segments.map((segment) => ({
       ...segment,
-      complete: split && filled >= segment.end,
+      complete: segments.length > 1 && gotTo(filled, segment.end),
       cutStart: cutAt(segment.start),
       cutEnd: cutAt(segment.end),
     }));
@@ -311,19 +346,31 @@ export class ProgressBarComponent {
   protected readonly checkpointViews = computed<CheckpointView[]>(() => {
     const { min, max } = this.scale();
     const labels = this.checkpointLabelsValue();
+    const parts = this.trackParts();
+    const gaps = parts.length > 1 && this.checkpointStyleValue().onSegments === 'gap';
     return this.checkpoints()
       .filter(({ value }) => value >= min && value <= max)
       .sort((a, b) => a.value - b.value)
       .map(({ value, label }, index) => {
-        const reached = !this.unknown() && this.shown() >= value;
+        const at = scaleFraction(value, this.scale());
+        const reached = this.known() && gotTo(this.fraction(), at);
         return {
           text: label,
-          name: withLabel(reached ? labels.reached : labels.pending, label),
-          at: scaleFraction(value, this.scale()),
+          name: fillTemplate(reached ? labels.reached : labels.pending, { label }),
+          at,
+          inGap: gaps && parts.some(({ start, end }) => samePlace(at, start) || samePlace(at, end)),
           context: { $implicit: reached, reached, label, value, index, status: this.status() },
         };
       });
   });
+
+  /** A checkpoint sits at the track's start, or at its end: the track leaves room for it there. */
+  protected readonly startTaken = computed<boolean>(() =>
+    this.checkpointViews().some(({ at }) => samePlace(at, 0)),
+  );
+  protected readonly endTaken = computed<boolean>(() =>
+    this.checkpointViews().some(({ at }) => samePlace(at, 1)),
+  );
 
   /** With `display` `null` only the status text shows, at the default place. */
   protected readonly displayLayout = computed<ProgressBarDisplayOptions>(
@@ -358,18 +405,23 @@ export class ProgressBarComponent {
       case 'success':
         return success;
       case 'error':
-        return `${this.valueText()}, ${error}`;
+        return this.known() ? `${this.valueText()}, ${error}` : error;
     }
   });
 
   /** The text of the status region: announced when it changes. */
   protected readonly message = signal<string>('');
+  private readonly zone = inject(NgZone);
   private messageTimer?: ReturnType<typeof setTimeout>;
+  /** Screen readers know the status region by now, see {@link REGION_DELAY}. */
+  private regionReady = false;
+  /** What to say once they do. */
+  private waitingMessage = '';
   /** `status` as of the last announcement check; `undefined` before the first. */
   private lastStatus: ProgressBarStatus | undefined;
   /** The furthest this task got, as a value and as a percentage: only beyond it is news. */
   private furthest = { value: 0, percent: 0 };
-  /** The current task hasn't moved up yet, see {@link progressMessage}. */
+  /** The current task hasn't moved up yet, see {@link announceChange}. */
   private fresh = true;
 
   private readonly rail = viewChild.required<ElementRef<HTMLElement>>('rail');
@@ -384,7 +436,7 @@ export class ProgressBarComponent {
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
       effect(() => {
         const status = this.status();
-        const known = !this.unknown();
+        const known = this.known();
         const value = this.clamped();
         const percent = scaleFraction(value, this.scale()) * 100;
         // Only a change of the task is news, not new options or a translated label.
@@ -403,7 +455,11 @@ export class ProgressBarComponent {
     }
   }
 
-  /** Says what changed in the task, if `announce` wants it said. */
+  /**
+   * Says what changed in the task, if `announce` wants it said. A value that goes down starts a new
+   * task, unless the current one hasn't moved up yet: an app may set `status` back to `active`
+   * first and reset `value` a moment later.
+   */
   private announceChange(now: {
     status: ProgressBarStatus;
     known: boolean;
@@ -411,50 +467,38 @@ export class ProgressBarComponent {
     percent: number;
   }): void {
     const { status, known, value, percent } = now;
-    const options = this.announceOptions();
     const previous = this.lastStatus;
     this.lastStatus = status;
+    if (!previous) {
+      this.startTimer(REGION_DELAY, () => {
+        this.regionReady = true;
+        this.say(this.waitingMessage);
+      });
+    }
 
-    if (status !== previous) {
-      if (status === 'active') {
-        this.furthest = known ? { value, percent } : { value: this.min(), percent: 0 };
-        this.fresh = true;
-        const text = options?.start ? this.labelOptions().text : '';
-        // A region that appears with its text isn't announced, so the first one waits until the
-        // bar is in the page.
-        if (previous) this.say(text);
-        else if (text) {
-          this.messageTimer = setTimeout(() => {
-            this.say(text);
-          });
-        }
-      } else if (previous) {
-        this.say(options?.end ? this.statusLabelsValue()[status] : '');
-      }
+    const changed = status !== previous;
+    if (status !== 'active') {
+      if (changed && previous) this.sayEnd(status);
       return;
     }
-    if (status !== 'active' || !known) return;
+    if (changed || value < this.furthest.value - this.tolerance()) {
+      this.furthest = known ? { value, percent } : { value: this.min(), percent: 0 };
+      if (!changed && this.fresh) return;
+      this.fresh = true;
+      this.say(this.announceOptions()?.start ? this.labelOptions().text : '');
+      return;
+    }
+    if (!known) return;
 
-    const text = this.progressMessage({ value, percent, options });
+    const text = this.progressMessage({ value, percent });
     if (text) this.say(text);
   }
 
-  /**
-   * The milestone and checkpoints passed since the furthest point of this task, which moves on.
-   * Until a new task first moves up, that point follows the value down: an app may set `status`
-   * back to `active` first and reset `value` a moment later.
-   */
-  private progressMessage(now: {
-    value: number;
-    percent: number;
-    options: ProgressBarAnnounceOptions | null;
-  }): string {
-    const { value, percent, options } = now;
+  /** The milestone and checkpoints passed since the furthest point of this task, which moves on. */
+  private progressMessage(now: { value: number; percent: number }): string {
+    const { value, percent } = now;
+    const options = this.announceOptions();
     const from = this.furthest;
-    if (this.fresh && value < from.value) {
-      this.furthest = { value, percent };
-      return '';
-    }
     if (value > from.value) this.fresh = false;
     this.furthest = {
       value: Math.max(value, from.value),
@@ -468,31 +512,71 @@ export class ProgressBarComponent {
     }
     if (options.checkpoints) {
       const { reached } = this.checkpointLabelsValue();
+      const tolerance = this.tolerance();
       for (const { text, context } of this.checkpointViews()) {
-        if (context.value > from.value && context.value <= value) {
-          parts.push(withLabel(reached, text));
+        const point = context.value - tolerance;
+        if (point > from.value && point <= value) {
+          parts.push(fillTemplate(reached, { label: text }));
         }
       }
     }
-    return parts.join('. ');
+    if (!parts.length) return '';
+    return fillTemplate(this.announceLabelsValue().progress, {
+      label: this.labelOptions().text,
+      value: parts.join('. '),
+    });
+  }
+
+  /** Says how the task ended, or clears what was being said about it. */
+  private sayEnd(status: Exclude<ProgressBarStatus, 'active'>): void {
+    const text = fillTemplate(this.announceLabelsValue().end, {
+      label: this.labelOptions().text,
+      status: this.statusLabelsValue()[status],
+    });
+    this.say(this.announceOptions()?.end ? text : '');
   }
 
   /** Puts `text` in the status region, and takes it out again once it has been heard. */
   private say(text: string): void {
+    if (!this.regionReady) {
+      this.waitingMessage = text;
+      return;
+    }
     clearTimeout(this.messageTimer);
     this.message.set(text);
     if (!text) return;
-    this.messageTimer = setTimeout(() => {
+    this.startTimer(MESSAGE_LIFETIME, () => {
       this.message.set('');
-    }, MESSAGE_LIFETIME);
+    });
   }
 
-  /** Dev mode: an empty name, values that can't be drawn, and checkpoints on top of each other. */
+  /** Outside the Angular zone: in apps with zone.js a pending timer keeps the app unstable. */
+  private startTimer(delay: number, run: () => void): void {
+    this.messageTimer = this.zone.runOutsideAngular(() => setTimeout(run, delay));
+  }
+
+  /** {@link SAME_PLACE} on the `min`..`max` scale. */
+  private tolerance(): number {
+    const { min, max } = this.scale();
+    return Math.max(0, max - min) * SAME_PLACE;
+  }
+
+  /** Dev mode: empty names, values that can't be drawn, and checkpoints on top of each other. */
   private warnAboutInputs(): void {
     if (isDevMode()) {
       effect(() => {
         if (this.labelOptions().text) return;
         console.warn('kawai-progress-bar: `label` has no text, so the bar has no accessible name.');
+      });
+
+      const namelessCheckpoint = computed<boolean>(() =>
+        this.checkpoints().some(({ label }) => !label),
+      );
+      effect(() => {
+        if (!namelessCheckpoint()) return;
+        console.warn(
+          'kawai-progress-bar: a checkpoint has no `label`, so it has no accessible name.',
+        );
       });
 
       // Computed, so a bar that stays outside warns once, not on every new value.
@@ -545,7 +629,12 @@ export class ProgressBarComponent {
   }
 }
 
-/** A `checkpointLabels` template with the checkpoint's text in it. */
-function withLabel(template: string, label: string): string {
-  return template.replaceAll(LABEL_PLACEHOLDER, () => label);
+/** Whether two places along the track (0 to 1) are the same one. */
+function samePlace(a: number, b: number): boolean {
+  return Math.abs(a - b) < SAME_PLACE;
+}
+
+/** Whether a fill (0 to 1) got to a place along the track. */
+function gotTo(filled: number, place: number): boolean {
+  return filled > place - SAME_PLACE;
 }

@@ -6,7 +6,8 @@ import type { KawaiDeepPartial } from '../../../utils/options';
 
 /**
  * `active`: the task is running. `success`: the bar is full, with a check mark and the `success`
- * label. `error`: the fill stays where it stopped, with an exclamation mark and the `error` label.
+ * label. `error`: the fill stays where it stopped (empty while `indeterminate`), with an exclamation
+ * mark and the `error` label.
  */
 export type ProgressBarStatus = 'active' | 'success' | 'error';
 
@@ -65,7 +66,7 @@ export type ProgressBarDisplayPosition = 'end' | 'top' | 'bottom';
 /** Where the value text sits within its area. */
 export type ProgressBarDisplayAlign = 'start' | 'center' | 'end';
 
-/** The value text. `null` turns it off. */
+/** The value text. Shorthand: `position`. `null` turns it off. */
 export interface ProgressBarDisplayOptions {
   /** `end`: beside the bar, after it; `top` / `bottom`: above or below it. */
   position: ProgressBarDisplayPosition;
@@ -92,7 +93,10 @@ export interface ProgressBarCheckpointLabels {
 
 /** What screen readers hear without going to the bar. Shorthand: `every`. `null`: nothing. */
 export interface ProgressBarAnnounceOptions {
-  /** The label, when the bar appears or returns to `active`. */
+  /**
+   * The label, when a task starts: the bar appears, returns to `active`, or its `value` goes down
+   * after having gone up.
+   */
   start: boolean;
   /**
    * The value, as `format` writes it, each time the progress crosses a multiple of this many
@@ -104,6 +108,17 @@ export interface ProgressBarAnnounceOptions {
   end: boolean;
   /** `checkpointLabels.reached`, once, when `value` first gets to a checkpoint. */
   checkpoints: boolean;
+}
+
+/**
+ * How announcements are worded; `{label}` is the bar's label. Without it, the announcements of
+ * several bars on a page can't be told apart.
+ */
+export interface ProgressBarAnnounceLabels {
+  /** A milestone, reached checkpoints, or both: `{value}` is their text. */
+  progress: string;
+  /** The end of the task: `{status}` is the `statusLabels` text. */
+  end: string;
 }
 
 /**
@@ -125,6 +140,7 @@ export interface ProgressBarDefaults {
   checkpointStyle: ProgressBarCheckpointStyle;
   /** What is announced. `null` at a level silences the bar. */
   announce: ProgressBarAnnounceOptions;
+  announceLabels: ProgressBarAnnounceLabels;
   /** A dot at the track's end, showing where "full" is. */
   endMark: boolean;
 }
@@ -136,10 +152,11 @@ export interface ProgressBarDefaults {
 export interface ProgressBarDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
   format?: ProgressBarFormat;
-  display?: KawaiDeepPartial<ProgressBarDisplayOptions> | null;
+  display?: ProgressBarDisplayPosition | KawaiDeepPartial<ProgressBarDisplayOptions> | null;
   statusLabels?: KawaiDeepPartial<ProgressBarStatusLabels>;
   checkpointLabels?: KawaiDeepPartial<ProgressBarCheckpointLabels>;
   checkpointStyle?: ProgressBarCheckpointShape | KawaiDeepPartial<ProgressBarCheckpointStyle>;
   announce?: number | KawaiDeepPartial<ProgressBarAnnounceOptions> | null;
+  announceLabels?: KawaiDeepPartial<ProgressBarAnnounceLabels>;
   endMark?: boolean;
 }
