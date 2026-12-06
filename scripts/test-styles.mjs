@@ -215,6 +215,80 @@ const CHECKS = [
       `options ${list.width}px, ${grid.width}px, ${map.width}px`,
   },
   {
+    story: 'components-segmented-control--vertical',
+    // Options after the first carry the divider on top instead of at the start.
+    name: 'Segmented control: vertical stacks the options, each as wide as the control and 24px tall',
+    elements: {
+      box: '.options',
+      first: '.options button:nth-child(1)',
+      second: '.options button:nth-child(2)',
+      last: '.options button:nth-child(4)',
+    },
+    verify: ({ box, first, second, last }) =>
+      (first.height >= 24 &&
+        last.height >= 24 &&
+        near(first.width, box.clientWidth) &&
+        near(last.width, box.clientWidth) &&
+        second.top >= first.bottom - 0.5 &&
+        second.borderBlockStartWidth > 0 &&
+        second.borderInlineStartWidth === 0) ||
+      `box ${box.clientWidth}px, options ${first.width}x${first.height}px and ` +
+        `${last.width}x${last.height}px; second at ` +
+        `${second.top}px under ${first.bottom}px; second borders: top ` +
+        `${second.borderBlockStartWidth}px, start ${second.borderInlineStartWidth}px`,
+  },
+  {
+    story: 'components-segmented-control--vertical-label-at-start',
+    // The label spans the group's border and the first option, its text centred in the option's part.
+    name: 'Segmented control: beside a column, the label is level with the first option',
+    elements: { box: '.options', label: '.label', first: '.options button:nth-child(1)' },
+    verify: ({ box, label, first }) =>
+      (near(label.top, box.top) && near(label.bottom, first.bottom)) ||
+      `label ${label.top}–${label.bottom}px, group top ${box.top}px, first option ends ` +
+        `${first.bottom}px`,
+  },
+  {
+    story: 'components-segmented-control--vertical-label-at-start-padded',
+    // Taller options (padding-y 0.5rem) must not leave the label's text above the first option's.
+    name: 'Segmented control: beside a column of padded options, the label text is level with the first',
+    elements: { label: '.label', first: '.options button:nth-child(1) span' },
+    verify: ({ label, first }) =>
+      (first.height > 30 && near(label.textMiddle, first.textMiddle)) ||
+      `first option ${first.height}px tall; text middles: label ${label.textMiddle}px, ` +
+        `first option ${first.textMiddle}px`,
+  },
+  {
+    story: 'components-segmented-control--vertical-long-labels',
+    name: 'Segmented control: a long option label truncates in a column, the option as wide as it',
+    elements: {
+      box: '.options',
+      long: '.options button:nth-child(2)',
+      text: '.options button:nth-child(2) span',
+    },
+    verify: ({ box, long, text }) =>
+      (near(long.width, box.clientWidth) && text.scrollWidth > text.clientWidth) ||
+      `box ${box.clientWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
+        `${text.clientWidth}px`,
+  },
+  {
+    story: 'components-segmented-control--option-min-size',
+    // The span is what is seen, so it must fill the taller option in both orientations.
+    name: 'Segmented control: the option min-size token sets the height in a row and a column (44px)',
+    elements: {
+      row: '#min-size-row button',
+      rowText: '#min-size-row button span',
+      column: '#min-size-column button',
+      columnText: '#min-size-column button span',
+    },
+    verify: ({ row, rowText, column, columnText }) =>
+      (near(row.height, 44) &&
+        near(rowText.height, row.height) &&
+        near(column.height, 44) &&
+        near(columnText.height, column.height)) ||
+      `row option ${row.height}px (text box ${rowText.height}px), column option ` +
+        `${column.height}px (text box ${columnText.height}px)`,
+  },
+  {
     story: 'components-segmented-control--long-labels',
     name: 'Segmented control: a long option label truncates inside its equal share',
     elements: {
@@ -375,13 +449,21 @@ function measure(elements) {
       if (!element) return [name, null];
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+      const box = element.getBoundingClientRect();
+      // Where the element's text is drawn, apart from its padding and border.
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
       return [
         name,
         {
-          width: element.getBoundingClientRect().width,
-          height: element.getBoundingClientRect().height,
-          left: element.getBoundingClientRect().left,
-          right: element.getBoundingClientRect().right,
+          width: box.width,
+          height: box.height,
+          top: box.top,
+          bottom: box.bottom,
+          left: box.left,
+          right: box.right,
+          textMiddle: (text.top + text.bottom) / 2,
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,
@@ -392,6 +474,8 @@ function measure(elements) {
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
+          borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
+          borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
         },
       ];
     }),

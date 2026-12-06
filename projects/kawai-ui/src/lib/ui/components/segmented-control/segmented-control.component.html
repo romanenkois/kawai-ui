@@ -3,6 +3,7 @@
   class="options"
   [attr.role]="radio() ? 'radiogroup' : 'group'"
   [attr.aria-labelledby]="labelId"
+  [attr.aria-orientation]="radio() ? orientation() : null"
   [attr.aria-describedby]="ariaDescribedby() ?? null"
   [attr.aria-required]="(radio() && required()) || null"
   [attr.aria-invalid]="invalidHeard() || null"
@@ -19,9 +20,11 @@
       (click)="choose(option)"
       (keydown)="moveFocus($event, $index)"
     >
-      <span [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }">{{
-        option.label
-      }}</span>
+      <span
+        [style.text-align]="optionAlignValue()"
+        [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }"
+        >{{ option.label }}</span
+      >
     </button>
   }
 </div>

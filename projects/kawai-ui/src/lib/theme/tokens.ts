@@ -200,6 +200,7 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-segmented-control-option-padding',
   '--kawai-comp-segmented-control-option-padding-y',
   '--kawai-comp-segmented-control-option-padding-x',
+  '--kawai-comp-segmented-control-option-min-size',
   '--kawai-comp-segmented-control-option-color',
   '--kawai-comp-segmented-control-option-color-hover',
   '--kawai-comp-segmented-control-option-color-disabled',
