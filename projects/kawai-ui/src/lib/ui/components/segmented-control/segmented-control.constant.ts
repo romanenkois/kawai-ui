@@ -10,4 +10,6 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<SegmentedControlDefaults
   /** `toggle` instead on a `deselectable` control, unless a level sets it. */
   semantics: 'radio',
   arrowKeys: 'select',
+  /** `start` instead in a `vertical` control, unless a level sets it. */
+  optionAlign: 'center',
 };

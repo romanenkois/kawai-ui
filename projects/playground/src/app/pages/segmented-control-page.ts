@@ -3,12 +3,14 @@ import { SegmentedControlComponent, SegmentedOption } from 'kawai-ui';
 
 type Range = 'day' | 'week' | 'month';
 type Size = 'small' | 'medium' | 'large';
+type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
 
 /**
  * A range switch and a size filter. The page owns both values. The range is a radio group, one
  * Tab stop, whose arrow keys select the neighbouring option. The filter is `deselectable`:
  * pressing the selected size again clears it, so its options are toggle buttons, each a Tab stop,
- * which Enter or Space selects.
+ * which Enter or Space selects. The map layer is a vertical column, which Up and Down move
+ * through.
  */
 @Component({
   selector: 'app-segmented-control-page',
@@ -34,6 +36,14 @@ type Size = 'small' | 'medium' | 'large';
       <p class="note" aria-live="polite">
         {{ size() ? 'Only ' + size() + ' items.' : 'All sizes.' }}
       </p>
+
+      <kawai-segmented-control
+        label="Map layer"
+        orientation="vertical"
+        [options]="layers"
+        [(value)]="layer"
+      />
+      <p class="note" aria-live="polite">Showing the {{ layer() }} layer.</p>
     </section>
   `,
 })
@@ -51,4 +61,12 @@ export class SegmentedControlPage {
     { value: 'large', label: 'Large' },
   ];
   protected readonly size = signal<Size | null>(null);
+
+  protected readonly layers: SegmentedOption<Layer>[] = [
+    { value: 'terrain', label: 'Terrain' },
+    { value: 'latitude', label: 'Latitude' },
+    { value: 'biome', label: 'Biome' },
+    { value: 'temperature', label: 'Temperature' },
+  ];
+  protected readonly layer = signal<Layer | null>('terrain');
 }
