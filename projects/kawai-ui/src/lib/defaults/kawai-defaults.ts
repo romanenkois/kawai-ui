@@ -12,7 +12,9 @@ import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordi
 import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
+import type { RangeSliderDefaultsConfig } from '../ui/components/range-slider/range-slider.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
+import type { SliderDefaultsConfig } from '../ui/components/slider/slider.model';
 import type { SpinnerDefaultsConfig } from '../ui/components/spinner/spinner.model';
 import type { KawaiLabelDefaultsConfig } from '../ui/directives/label/label.model';
 import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.model';
@@ -32,7 +34,9 @@ export interface KawaiDefaultsConfig {
    */
   label?: KawaiLabelDefaultsConfig;
   numberStepper?: NumberStepperDefaultsConfig;
+  rangeSlider?: RangeSliderDefaultsConfig;
   segmentedControl?: SegmentedControlDefaultsConfig;
+  slider?: SliderDefaultsConfig;
   /** Every `kawai-spinner`, the one in a loading `kawai-button` included. */
   spinner?: SpinnerDefaultsConfig;
   tooltip?: TooltipDefaultsConfig;

@@ -1,0 +1,234 @@
+<span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
+<div class="body" role="group" [attr.aria-labelledby]="labelId">
+  <div class="control">
+    @if (endLabelsValue()) {
+      <span class="end-label end-label-min" aria-hidden="true">{{ floorText() }}</span>
+    }
+    <!--
+      The pointer area: the track and a strip around it at least as tall as a pointer target.
+      Pointer capture keeps the drag going (and its release counted) outside it.
+    -->
+    <div
+      class="zone"
+      (pointerdown)="pressed($event, rail)"
+      (pointermove)="moved($event, rail)"
+      (pointerup)="released($event, rail)"
+      (pointercancel)="cancelled($event)"
+      (lostpointercapture)="cancelled($event)"
+    >
+      <div
+        #rail
+        class="rail"
+        [style.--_kawai-range-slider-start]="startAt()"
+        [style.--_kawai-range-slider-end]="endAt()"
+      >
+        <span class="track"><span class="fill"></span></span>
+        @if (ticksShown().length) {
+          <span class="ticks" aria-hidden="true">
+            @for (tick of ticksShown(); track tick.value) {
+              <span
+                class="tick"
+                [class.tick-reached]="tick.reached"
+                [style.--_kawai-range-slider-tick-at]="tick.at"
+              ></span>
+            }
+          </span>
+        }
+        <!--
+          Each handle is invisible over the drawn one, so screen readers find it there and touch
+          screen readers adjust it natively. Keys are handled in code, so browsers agree.
+        -->
+        <span
+          class="handle handle-start"
+          data-handle="start"
+          [class.handle-dragged]="dragging() === 'start'"
+        >
+          <input
+            #startInput
+            class="input"
+            type="range"
+            [id]="startId"
+            [min]="limits().start.min"
+            [max]="limits().start.max"
+            [step]="scale().step"
+            [value]="shown().start"
+            [attr.value]="shown().start"
+            [attr.aria-label]="startName()"
+            [attr.aria-valuetext]="startText()"
+            [attr.aria-orientation]="orientationValue() === 'vertical' ? 'vertical' : null"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-readonly]="readonly() || null"
+            [attr.aria-invalid]="invalidHeard() || null"
+            [attr.aria-describedby]="ariaDescribedby() ?? null"
+            (keydown)="keyed($event, 'start', startInput)"
+            (input)="assisted('start', startInput)"
+            (change)="assistedEnd()"
+          />
+          @if (handleTemplate(); as custom) {
+            <span class="knob knob-custom" aria-hidden="true">
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="handleContexts().start"
+              />
+            </span>
+          } @else {
+            @switch (pointingShape()) {
+              @case ('triangle') {
+                <svg class="knob knob-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M1 1h14L8 15z" />
+                </svg>
+              }
+              @case ('pin') {
+                <svg class="knob knob-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path
+                    d="M5 1h6a3 3 0 0 1 3 3v3.5a3 3 0 0 1-.9 2.1L8 15 2.9 9.6A3 3 0 0 1 2 7.5V4a3 3 0 0 1 3-3z"
+                  />
+                </svg>
+              }
+              @default {
+                <span class="knob"></span>
+              }
+            }
+          }
+          @if (tooltipValue()) {
+            <span class="bubble-anchor" aria-hidden="true">
+              <span class="bubble">{{ startText() }}</span>
+            </span>
+          }
+        </span>
+        <span
+          class="handle handle-end"
+          data-handle="end"
+          [class.handle-dragged]="dragging() === 'end'"
+        >
+          <input
+            #endInput
+            class="input"
+            type="range"
+            [id]="endId"
+            [min]="limits().end.min"
+            [max]="limits().end.max"
+            [step]="scale().step"
+            [value]="shown().end"
+            [attr.value]="shown().end"
+            [attr.aria-label]="endName()"
+            [attr.aria-valuetext]="endText()"
+            [attr.aria-orientation]="orientationValue() === 'vertical' ? 'vertical' : null"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-readonly]="readonly() || null"
+            [attr.aria-invalid]="invalidHeard() || null"
+            [attr.aria-describedby]="ariaDescribedby() ?? null"
+            (keydown)="keyed($event, 'end', endInput)"
+            (input)="assisted('end', endInput)"
+            (change)="assistedEnd()"
+          />
+          @if (handleTemplate(); as custom) {
+            <span class="knob knob-custom" aria-hidden="true">
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="handleContexts().end"
+              />
+            </span>
+          } @else {
+            @switch (pointingShape()) {
+              @case ('triangle') {
+                <svg class="knob knob-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path d="M1 1h14L8 15z" />
+                </svg>
+              }
+              @case ('pin') {
+                <svg class="knob knob-svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                  <path
+                    d="M5 1h6a3 3 0 0 1 3 3v3.5a3 3 0 0 1-.9 2.1L8 15 2.9 9.6A3 3 0 0 1 2 7.5V4a3 3 0 0 1 3-3z"
+                  />
+                </svg>
+              }
+              @default {
+                <span class="knob"></span>
+              }
+            }
+          }
+          @if (tooltipValue()) {
+            <span class="bubble-anchor" aria-hidden="true">
+              <span class="bubble">{{ endText() }}</span>
+            </span>
+          }
+        </span>
+      </div>
+      @if (tickLabels() && ticksShown().length) {
+        <span class="tick-labels" aria-hidden="true">
+          @for (tick of ticksShown(); track tick.value) {
+            <span class="tick-label" [style.--_kawai-range-slider-tick-at]="tick.at">
+              <span>{{ tick.text }}</span>
+            </span>
+          }
+        </span>
+      }
+    </div>
+    @if (endLabelsValue()) {
+      <span class="end-label end-label-max" aria-hidden="true">{{ ceilingText() }}</span>
+    }
+  </div>
+  @if (displayOptions(); as display) {
+    <div class="display" [style.--_kawai-range-slider-display-align]="display.align">
+      @if (display.kind === 'field') {
+        <!-- The raw numbers; each changes the value only once left or on Enter. -->
+        <span class="fields">
+          <input
+            #startField
+            class="field"
+            type="number"
+            [step]="scale().step"
+            [min]="limits().start.min"
+            [max]="limits().start.max"
+            [value]="shown().start"
+            [readOnly]="disabled() || readonly()"
+            [style.--_kawai-range-slider-field-chars]="fieldChars()"
+            [attr.aria-label]="startName()"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-invalid]="invalidHeard() || null"
+            [attr.aria-describedby]="ariaDescribedby() ?? null"
+            (blur)="typed('start', startField)"
+            (keydown.enter)="typed('start', startField)"
+          />
+          <span class="dash" aria-hidden="true">–</span>
+          <input
+            #endField
+            class="field"
+            type="number"
+            [step]="scale().step"
+            [min]="limits().end.min"
+            [max]="limits().end.max"
+            [value]="shown().end"
+            [readOnly]="disabled() || readonly()"
+            [style.--_kawai-range-slider-field-chars]="fieldChars()"
+            [attr.aria-label]="endName()"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-invalid]="invalidHeard() || null"
+            [attr.aria-describedby]="ariaDescribedby() ?? null"
+            (blur)="typed('end', endField)"
+            (keydown.enter)="typed('end', endField)"
+          />
+        </span>
+      } @else {
+        <!--
+          Not announced as it changes: the handles say their values. Each end keeps the wider of the
+          bounds' space, so nothing moves while dragging.
+        -->
+        <output class="readout" [attr.for]="startId + ' ' + endId" aria-live="off">
+          <span class="readout-part">
+            <span class="readout-text">{{ startText() }}</span>
+            <span class="readout-space" aria-hidden="true">{{ floorText() }}</span>
+            <span class="readout-space" aria-hidden="true">{{ ceilingText() }}</span>
+          </span>
+          <span class="dash">–</span>
+          <span class="readout-part">
+            <span class="readout-text">{{ endText() }}</span>
+            <span class="readout-space" aria-hidden="true">{{ floorText() }}</span>
+            <span class="readout-space" aria-hidden="true">{{ ceilingText() }}</span>
+          </span>
+        </output>
+      }
+    </div>
+  }
+</div>

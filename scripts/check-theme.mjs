@@ -106,6 +106,7 @@ const PROPERTIES = [
   'size',
   'min-size',
   'width',
+  'length',
   'font-size',
   'font-weight',
   'shadow',
@@ -113,7 +114,7 @@ const PROPERTIES = [
   'motion-duration',
   'motion-easing',
 ];
-const STATES = ['hover', 'checked', 'disabled', 'success', 'error'];
+const STATES = ['hover', 'checked', 'readonly', 'disabled', 'success', 'error'];
 const tokenName = new RegExp(
   `^--kawai-comp-[a-z0-9]+(-[a-z0-9]+)*?-(${PROPERTIES.join('|')})(-(${STATES.join('|')}))?$`,
 );
