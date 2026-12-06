@@ -1,0 +1,50 @@
+import { Component, signal } from '@angular/core';
+import { FormField, form } from '@angular/forms/signals';
+import { RangeSliderComponent, type SliderRange } from 'kawai-ui';
+
+/** A rank filter bound two-way, a price range in a Signal Forms field, and a vertical one. */
+@Component({
+  selector: 'app-range-slider-page',
+  imports: [RangeSliderComponent, FormField],
+  template: `
+    <section class="page">
+      <h1>Range slider</h1>
+      <kawai-range-slider
+        label="Shown ranks"
+        [ceiling]="8"
+        [ticks]="{ at: 'steps', labels: true }"
+        [(value)]="ranks"
+        (valueCommit)="committed.set($event)"
+      />
+      <p class="note" aria-live="polite">
+        Ranks {{ ranks().start }} to {{ ranks().end }}; last commit {{ committed().start }}–{{
+          committed().end
+        }}
+      </p>
+
+      <h2>In a form</h2>
+      <kawai-range-slider
+        label="Price"
+        [step]="5"
+        [minGap]="10"
+        collision="push"
+        display="field"
+        [formField]="search.price"
+      />
+      <p class="note" aria-live="polite">
+        Price: {{ search.price.start().value() }} to {{ search.price.end().value() }}
+      </p>
+
+      <h2>Vertical</h2>
+      <kawai-range-slider label="Altitude" orientation="vertical" tooltip [(value)]="altitude" />
+    </section>
+  `,
+})
+export class RangeSliderPage {
+  protected readonly ranks = signal<SliderRange>({ start: 3, end: 6 });
+  protected readonly committed = signal<SliderRange>({ start: 3, end: 6 });
+  protected readonly altitude = signal<SliderRange>({ start: 20, end: 70 });
+
+  private readonly searchModel = signal<{ price: SliderRange }>({ price: { start: 20, end: 60 } });
+  protected readonly search = form(this.searchModel);
+}

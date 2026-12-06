@@ -118,6 +118,7 @@ const PROPERTIES = [
   'size',
   'min-size',
   'width',
+  'length',
   'font-size',
   'font-weight',
   'shadow',

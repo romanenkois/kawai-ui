@@ -17,7 +17,8 @@ export type KawaiDeepPartial<T> = { [K in keyof T]?: DeepPartialValue<T[K]> };
  * its defaults:
  * - `undefined` (not passed): the defaults
  * - `null`: `null`, meaning "off". Only inputs where off makes sense accept it.
- * - a shorthand value: the defaults with `shorthandKey` set to it. Shorthands are primitives.
+ * - a shorthand value: the defaults with `shorthandKey` set to it. Shorthands are primitives or
+ *   arrays.
  * - an options object: deep-merged into the defaults, see {@link KawaiDeepPartial}
  *
  * Always returns a new object; `defaults` is never mutated.
