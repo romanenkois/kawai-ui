@@ -15,6 +15,23 @@
   align-items: center;
 }
 
+/*
+ * Beside a column of options, the label sits level with the first one: as tall as that option
+ * (below the group's border), its text centred the same way.
+ */
+:host(.label-start.vertical) {
+  align-items: start;
+}
+
+:host(.label-start.vertical) .label {
+  min-block-size: var(
+    --kawai-comp-segmented-control-option-min-size,
+    var(--kawai-sys-size-target-min)
+  );
+  padding-block-start: var(--kawai-sys-border-width);
+  align-content: center;
+}
+
 .label {
   min-inline-size: 0;
   color: var(--kawai-comp-segmented-control-label-color, var(--kawai-sys-color-text-muted));
@@ -54,6 +71,34 @@ button + button {
     var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
 }
 
+/*
+ * `orientation: 'vertical'`: one option under the other, each as wide as the control. Stacked
+ * options leave no space between them, so each is a full pointer target (WCAG 2.5.8), with its
+ * text centred in it. A row needs no minimum: nothing sits above or below its options.
+ */
+:host(.vertical) .options {
+  flex-direction: column;
+}
+
+:host(.vertical) button {
+  display: grid;
+  flex: none;
+  min-block-size: var(
+    --kawai-comp-segmented-control-option-min-size,
+    var(--kawai-sys-size-target-min)
+  );
+}
+
+:host(.vertical) .options span {
+  align-content: center;
+}
+
+:host(.vertical) button + button {
+  border-inline-start: 0;
+  border-block-start: var(--kawai-sys-border-width) solid
+    var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
+}
+
 .options span {
   display: block;
   padding: var(
@@ -62,7 +107,6 @@ button + button {
       var(--kawai-comp-segmented-control-option-padding-x, var(--kawai-sys-space-md))
   );
   overflow: hidden;
-  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--kawai-comp-segmented-control-option-color, var(--kawai-sys-color-primary));

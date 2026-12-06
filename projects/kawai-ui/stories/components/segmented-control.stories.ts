@@ -12,6 +12,8 @@ import {
   provideKawaiDefaults,
   SegmentedControlComponent,
   type SegmentedControlArrowKeys,
+  type SegmentedControlOptionAlign,
+  type SegmentedControlOrientation,
   type SegmentedControlSemantics,
   type SegmentedOption,
 } from '../../src/public-api';
@@ -29,6 +31,8 @@ interface Args extends LabelArgs {
   /** Left out (`undefined`): from the defaults chain. */
   semantics: SegmentedControlSemantics | undefined;
   arrowKeys: SegmentedControlArrowKeys | undefined;
+  orientation: SegmentedControlOrientation;
+  optionAlign: SegmentedControlOptionAlign | undefined;
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
@@ -53,6 +57,8 @@ const meta: Meta<Args> = {
     deselectable: false,
     semantics: undefined,
     arrowKeys: undefined,
+    orientation: 'horizontal',
+    optionAlign: undefined,
     disabled: false,
     labelWidth: '',
     valueChange: fn(),
@@ -75,6 +81,18 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['select', 'focus'],
     },
+    orientation: {
+      description:
+        '`orientation`: `horizontal` (the default: a row) or `vertical` (a column; Up/Down move between options). Set on the instance only.',
+      control: 'inline-radio',
+      options: ['horizontal', 'vertical'],
+    },
+    optionAlign: {
+      description:
+        "`optionAlign`: where each option's text sits, `start`, `center` or `end`. Left out: `center` in a row, `start` in a column.",
+      control: 'inline-radio',
+      options: ['start', 'center', 'end'],
+    },
     disabled: {
       description:
         '`disabled`: every option stays focusable (`aria-disabled`) but none can be pressed. One option: its own `disabled`.',
@@ -96,6 +114,8 @@ const meta: Meta<Args> = {
         [deselectable]="deselectable"
         [semantics]="semantics"
         [arrowKeys]="arrowKeys"
+        [orientation]="orientation"
+        [optionAlign]="optionAlign"
         [disabled]="disabled"
         (valueChange)="value = $event; valueChange($event)"
       />
@@ -133,6 +153,58 @@ export const AppDefaults: Story = {
   decorators: [
     applicationConfig({
       providers: [provideKawaiDefaults({ segmentedControl: { arrowKeys: 'focus' } })],
+    }),
+  ],
+};
+
+/**
+ * `orientation: 'vertical'`: one option under the other, each as wide as the control, with the
+ * text at the start. Up/Down (and, as a radio group, Left/Right) move between options.
+ */
+export const Vertical: Story = {
+  args: {
+    orientation: 'vertical',
+    labelText: 'Map mode',
+    options: [
+      { value: 'terrain', label: 'Terrain' },
+      { value: 'latitude', label: 'Latitude' },
+      { value: 'biome', label: 'Biome' },
+      { value: 'temperature', label: 'Temperature' },
+    ],
+    value: 'latitude',
+  },
+};
+
+/** A vertical group of toggle buttons: only Up/Down move between options, as Left/Right in a row. */
+export const VerticalToggle: Story = {
+  args: { ...Vertical.args, semantics: 'toggle' },
+};
+
+/** Beside a column of options, the label sits level with the first one. */
+export const VerticalLabelAtStart: Story = {
+  args: { ...Vertical.args, labelPosition: 'start' },
+};
+
+/** `optionAlign` places each option's text; `end` here, in a row. */
+export const OptionAlign: Story = {
+  args: {
+    optionAlign: 'end',
+    options: [
+      { value: 'list', label: 'List' },
+      { value: 'grid', label: 'Grid view' },
+    ],
+  },
+};
+
+/**
+ * Option text at the start in every segmented control of an app, set once with
+ * `provideKawaiDefaults()`; `orientation` is set on each control.
+ */
+export const AppOptionAlign: Story = {
+  args: { optionAlign: undefined },
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ segmentedControl: { optionAlign: 'start' } })],
     }),
   ],
 };

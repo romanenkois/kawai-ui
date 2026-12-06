@@ -23,6 +23,8 @@ import { resolveLabelChain } from '../../directives/label/label.util';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
 import {
   SegmentedControlArrowKeys,
+  SegmentedControlOptionAlign,
+  SegmentedControlOrientation,
   SegmentedControlSemantics,
   SegmentedOption,
 } from './segmented-control.model';
@@ -33,7 +35,8 @@ const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
 let nextId = 0;
 
 /**
- * A labelled row of mutually exclusive options, one button per option. A form control: bind
+ * A labelled row (or, with `orientation: 'vertical'`, column) of mutually exclusive options,
+ * one button per option. A form control: bind
  * `[(value)]`, or use it with Signal Forms (`[formField]`), reactive forms (`formControlName`)
  * or `ngModel`, which all drive it through Angular's signal form-control contract (`value`,
  * `disabled`, `required`, `invalid`, `touched`, `touch`), with no `ControlValueAccessor`.
@@ -47,16 +50,19 @@ let nextId = 0;
  * `deselectable`, since only a toggle button promises that pressing it again unpresses it).
  * `required` and `invalid` (which forms set too) reach the group; `invalid` only once
  * `touched`, and `required` only as a radio group. Enter or Space selects an option.
- * `arrowKeys` says whether Left and Right (swapped in right-to-left layouts)
- * select the neighbouring option (default) or only move focus there; Home and End go to the
- * first and last; they stop at the ends. Selecting the selected option again does nothing, or
+ * `arrowKeys` says whether Left and Right (swapped in right-to-left layouts), or Up and Down in
+ * a vertical control, select the neighbouring option (default) or only move focus there; Home
+ * and End go to the first and last; they stop at the ends. Selecting the selected option again does nothing, or
  * clears the value (`null`) with `deselectable`. `disabled` (which forms set too), on the whole
  * control or on one option, keeps the options focusable (`aria-disabled`) but stops them
  * changing the value.
  *
  * `label` takes the text or {@link KawaiLabelOptions} and sits above the options, or beside
- * them with `position: 'start'`. `aria-describedby` (e.g. the id of the app's error message)
- * reaches the group. Configuration left out (`label` options, `semantics`, `arrowKeys`) comes
+ * them with `position: 'start'` (level with the first option in a vertical control).
+ * `optionAlign` places each option's text: centred in a row, at the start in a column, unless
+ * set. `aria-describedby` (e.g. the id of the app's error message)
+ * reaches the group. Configuration left out (`label` options, `semantics`, `arrowKeys`,
+ * `optionAlign`) comes
  * from `provideKawaiDefaults()` levels, then `KAWAI_SEGMENTED_CONTROL_DEFAULTS`. Option labels
  * stay on one line, with a tooltip on hover and keyboard focus when truncated.
  */
@@ -64,6 +70,7 @@ let nextId = 0;
   selector: 'kawai-segmented-control',
   host: {
     '[class.label-start]': "labelOptions().position === 'start'",
+    '[class.vertical]': "orientation() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },
@@ -99,6 +106,18 @@ export class SegmentedControlComponent<T extends string> {
    * See {@link SegmentedControlArrowKeys}.
    */
   readonly arrowKeys = input<SegmentedControlArrowKeys>();
+  /**
+   * `horizontal` (default): the options in a row; `vertical`: in a column. Set on the instance
+   * only, not through `provideKawaiDefaults()`: it follows the layout around one control. See
+   * {@link SegmentedControlOrientation}.
+   */
+  readonly orientation = input<SegmentedControlOrientation>('horizontal');
+  /**
+   * Where each option's text sits: `start`, `center` or `end`. Default `center`, or `start` in
+   * a `vertical` control; a level of `provideKawaiDefaults()` that sets it wins over that. See
+   * {@link SegmentedControlOptionAlign}.
+   */
+  readonly optionAlign = input<SegmentedControlOptionAlign>();
   /**
    * No option can be selected; they stay focusable (`aria-disabled`) and the selected one stays
    * selected. One option alone is disabled through its own `disabled`. Forms set it from the
@@ -161,6 +180,16 @@ export class SegmentedControlComponent<T extends string> {
       KAWAI_SEGMENTED_CONTROL_DEFAULTS.arrowKeys,
     ),
   );
+  protected readonly optionAlignValue = computed<SegmentedControlOptionAlign>(() =>
+    resolveValueChain(
+      [
+        ...this.defaultLevels().map((level) => level.segmentedControl?.optionAlign),
+        this.optionAlign(),
+      ],
+      // Depends on the instance: a column reads like a list.
+      this.orientation() === 'vertical' ? 'start' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.optionAlign,
+    ),
+  );
   /** The option that is the group's one Tab stop with radio semantics: the selected, else the first. */
   protected readonly tabStop = computed<number>(() =>
     Math.max(
@@ -213,8 +242,9 @@ export class SegmentedControlComponent<T extends string> {
   }
 
   /**
-   * Left/Right go to the neighbouring option, in the direction they point on screen (Up/Down
-   * too, with radio semantics); Home/End to the first/last. With `arrowKeys: 'select'` they
+   * Left/Right go to the neighbouring option, in the direction they point on screen, and Up/Down
+   * to the previous/next one: both pairs with radio semantics, otherwise only the pair along the
+   * orientation (Left/Right in a row, Up/Down in a column). Home/End go to the first/last. With `arrowKeys: 'select'` they
    * select it too, skipping disabled options. Keys with a modifier (Alt+Left is the browser's
    * Back) are left to the browser.
    */
@@ -224,21 +254,24 @@ export class SegmentedControlComponent<T extends string> {
     const current = buttons.at(index);
     if (!current) return;
     const forward = getComputedStyle(current).direction === 'rtl' ? -1 : 1;
+    const vertical = this.orientation() === 'vertical';
     let step: number;
     let from = index;
     switch (event.key) {
       case 'ArrowRight':
+        if (vertical && !this.radio()) return;
         step = forward;
         break;
       case 'ArrowLeft':
+        if (vertical && !this.radio()) return;
         step = -forward;
         break;
       case 'ArrowDown':
-        if (!this.radio()) return;
+        if (!vertical && !this.radio()) return;
         step = 1;
         break;
       case 'ArrowUp':
-        if (!this.radio()) return;
+        if (!vertical && !this.radio()) return;
         step = -1;
         break;
       case 'Home':

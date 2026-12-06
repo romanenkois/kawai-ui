@@ -215,6 +215,39 @@ const CHECKS = [
       `options ${list.width}px, ${grid.width}px, ${map.width}px`,
   },
   {
+    story: 'components-segmented-control--vertical',
+    // Options after the first carry the divider on top instead of at the start.
+    name: 'Segmented control: vertical stacks the options, each as wide as the control and 24px tall',
+    elements: {
+      box: '.options',
+      first: '.options button:nth-child(1)',
+      second: '.options button:nth-child(2)',
+      last: '.options button:nth-child(4)',
+    },
+    verify: ({ box, first, second, last }) =>
+      (first.height >= 24 &&
+        last.height >= 24 &&
+        near(first.width, box.clientWidth) &&
+        near(last.width, box.clientWidth) &&
+        second.top >= first.bottom - 0.5 &&
+        second.borderBlockStartWidth > 0 &&
+        second.borderInlineStartWidth === 0) ||
+      `box ${box.clientWidth}px, options ${first.width}x${first.height}px and ` +
+        `${last.width}x${last.height}px; second at ` +
+        `${second.top}px under ${first.bottom}px; second borders: top ` +
+        `${second.borderBlockStartWidth}px, start ${second.borderInlineStartWidth}px`,
+  },
+  {
+    story: 'components-segmented-control--vertical-label-at-start',
+    // The label spans the group's border and the first option, its text centred in the option's part.
+    name: 'Segmented control: beside a column, the label is level with the first option',
+    elements: { box: '.options', label: '.label', first: '.options button:nth-child(1)' },
+    verify: ({ box, label, first }) =>
+      (near(label.top, box.top) && near(label.bottom, first.bottom)) ||
+      `label ${label.top}–${label.bottom}px, group top ${box.top}px, first option ends ` +
+        `${first.bottom}px`,
+  },
+  {
     story: 'components-segmented-control--long-labels',
     name: 'Segmented control: a long option label truncates inside its equal share',
     elements: {
@@ -299,10 +332,14 @@ function measure(elements) {
       if (!element) return [name, null];
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+      const box = element.getBoundingClientRect();
       return [
         name,
         {
-          width: element.getBoundingClientRect().width,
+          width: box.width,
+          height: box.height,
+          top: box.top,
+          bottom: box.bottom,
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,
@@ -313,6 +350,8 @@ function measure(elements) {
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
+          borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
+          borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
         },
       ];
     }),
