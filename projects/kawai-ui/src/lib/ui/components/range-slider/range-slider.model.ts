@@ -24,6 +24,7 @@ export interface SliderRange {
 /**
  * What a handle dragged (or keyed) into the other does: `block` stops it there (`minGap` away);
  * `push` moves the other handle along, keeping `minGap` between them, until it reaches its end.
+ * A number typed into a field always pushes, so a new range can be typed in any order.
  */
 export type RangeSliderCollision = 'block' | 'push';
 
@@ -40,9 +41,9 @@ export interface RangeSliderDefaults {
    * Accessible name of the start handle and its field. `{label}` is replaced with the label text,
    * so a translation can put it anywhere: `'{label} von'`.
    */
-  startLabel: string;
+  startHandleLabel: string;
   /** Accessible name of the end handle and its field. `{label}` is replaced with the label text. */
-  endLabel: string;
+  endHandleLabel: string;
   /** The value display. `null` at a level turns it off. */
   display: SliderDisplayOptions;
   /** Each value above its handle (beside it when vertical) while dragging or keyboard-focused. */
@@ -71,8 +72,8 @@ export interface RangeSliderDefaults {
  */
 export interface RangeSliderDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
-  startLabel?: string;
-  endLabel?: string;
+  startHandleLabel?: string;
+  endHandleLabel?: string;
   display?: SliderDisplayKind | KawaiDeepPartial<SliderDisplayOptions> | null;
   tooltip?: boolean;
   ticks?: 'steps' | number[] | KawaiDeepPartial<SliderTickOptions> | null;

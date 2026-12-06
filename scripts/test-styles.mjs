@@ -712,6 +712,32 @@ const CHECKS = [
       (near(knob.x, track.x + track.width) && knob.x + knob.width <= zone.x + zone.width + 0.5) ||
       `line ends ${track.x + track.width}px, handle ${knob.x}–${knob.x + knob.width}px, area ends ${zone.x + zone.width}px`,
   },
+  {
+    story: 'components-slider--vertical-with-css-reset',
+    name: "Slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-slider--read-only-ticks',
+    name: 'Slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(1).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
+  {
+    story: 'components-range-slider--vertical-with-css-reset',
+    name: "Range slider: the vertical track is 12rem under an app's border-box reset too",
+    elements: { rail: '.rail' },
+    verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
+  },
+  {
+    story: 'components-range-slider--read-only-ticks',
+    name: 'Range slider: read-only, a mark over the outlined fill stands out from it',
+    elements: { fill: '.fill', tick: '.tick:nth-child(5).tick-reached' },
+    verify: ({ fill, tick }) =>
+      tick.background !== fill.background || `mark and fill are both ${fill.background}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */

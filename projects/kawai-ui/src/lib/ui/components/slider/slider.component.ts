@@ -57,12 +57,29 @@ const DEFAULT_MIN = 0;
 const DEFAULT_MAX = 100;
 const DEFAULT_STEP = 1;
 
+/** A press this close to a handle's centre, in px, is on it: half a 24px pointer target. */
+const HANDLE_REACH = 12;
+/** A touch drags once it has moved this far along the track, in px, and further than across it. */
+const DRAG_SLOP = 4;
+/** A touch that ends at most this far across the track, in px, without having dragged is a tap. */
+const TAP_SLOP = 10;
+
 /** A drag or press in progress. */
 interface Gesture {
   pointerId: number;
-  /** The value when it started, so `valueCommit` fires only if it changed. */
+  /** `value` when it started: `valueCommit` fires only if it changed, and a cancel restores it. */
   start: number;
-  /** A touch on the track waits for its end, so a swipe that scrolls the page changes nothing. */
+  /** It began on a handle, so it never jumps. */
+  onHandle: boolean;
+  /**
+   * From the handle's centre to where it was grabbed, as a share of the track, so the handle
+   * doesn't jump to the pointer; 0 for a press on the track.
+   */
+  offset: number;
+  /** Where it began, to tell a drag from a tap or a swipe that scrolls the page. */
+  x: number;
+  y: number;
+  /** A touch moves nothing until it drags along the track or ends as a tap. */
   waiting: boolean;
 }
 
@@ -380,11 +397,11 @@ export class SliderComponent {
    * handle focused from code during a press as keyboard focus (`:focus-visible`).
    */
   protected readonly pointerFocus = signal<boolean>(false);
-  /** Escape hid the tooltip, until the next key or press. */
+  /** Escape hid the tooltip, until the next key or press, or focus leaves the handle. */
   protected readonly tooltipDismissed = signal<boolean>(false);
   private gesture: Gesture | null = null;
-  /** The value before a change a screen reader made through the native input, until `change`. */
-  private assistStart: number | null = null;
+  /** `value` before a change a screen reader made through the native input, until `change`. */
+  private assistStart: { value: number } | null = null;
 
   private readonly id = nextId++;
   protected readonly inputId = `kawai-slider-${this.id}`;
@@ -412,9 +429,11 @@ export class SliderComponent {
   /** A press on the track or handle: focus the handle, and move it there unless on it already. */
   protected pressed(event: PointerEvent, rail: HTMLElement): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // One pointer at a time: a second finger never takes over a drag.
+    if (this.gesture && this.gesture.pointerId !== event.pointerId) return;
     const handle = this.handleInput()?.nativeElement;
-    // Inside a `<fieldset disabled>` the native input is disabled: nothing at all.
-    if (!handle || handle.disabled) return;
+    // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
+    if (!handle || handle.matches(':disabled')) return;
     // No text selection, and focus stays on the handle.
     event.preventDefault();
     handle.focus({ preventScroll: true });
@@ -423,52 +442,76 @@ export class SliderComponent {
     if (this.blocked()) return;
 
     const target = event.target;
-    const onHandle = target instanceof Element && target.closest('.handle') !== null;
-    const waiting = event.pointerType === 'touch' && !onHandle;
+    const place = this.placeOf(event, rail);
+    const offset = place ? place.at - this.fraction() : 0;
+    const onHandle =
+      (target instanceof Element && target.closest('.handle') !== null) ||
+      (place !== null && Math.abs(offset) * place.length <= HANDLE_REACH);
+    const waiting = event.pointerType === 'touch';
     const zone = event.currentTarget;
     if (zone instanceof Element) zone.setPointerCapture(event.pointerId);
-    this.gesture = { pointerId: event.pointerId, start: this.shown(), waiting };
-    if (waiting) return;
+    this.gesture = {
+      pointerId: event.pointerId,
+      start: this.value(),
+      onHandle,
+      offset: onHandle ? offset : 0,
+      x: event.clientX,
+      y: event.clientY,
+      waiting,
+    };
+    if (waiting && !onHandle) return;
     this.dragging.set(true);
     if (!onHandle) {
       this.jumping.set(true);
-      this.moveTo(event, rail);
+      this.moveTo(event, rail, this.gesture);
     }
   }
 
   protected moved(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
     if (!gesture) return;
-    // A touch that moves along the track without scrolling the page drags.
-    gesture.waiting = false;
+    if (gesture.waiting) {
+      const { along, across } = this.travelOf(event, gesture);
+      if (along <= DRAG_SLOP || along <= across) return;
+      gesture.waiting = false;
+    }
     this.dragging.set(true);
     this.jumping.set(false);
-    this.moveTo(event, rail);
+    this.moveTo(event, rail, gesture);
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
   protected released(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
     if (!gesture) return;
-    if (gesture.waiting) {
+    const tapped = this.travelOf(event, gesture).across <= TAP_SLOP;
+    if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the handle goes there.
       this.jumping.set(true);
-      this.moveTo(event, rail);
+      this.moveTo(event, rail, gesture);
     }
-    this.endGesture(true);
+    this.endGesture();
   }
 
-  /** The browser took the pointer (a scroll) or capture was lost. */
+  /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
   protected cancelled(event: PointerEvent): void {
     const gesture = this.gestureOf(event);
     if (!gesture) return;
-    this.endGesture(!gesture.waiting);
+    this.change(gesture.start);
+    this.endGesture();
+  }
+
+  /** Capture was lost some other way: what was dragged so far counts. */
+  protected captureLost(event: PointerEvent): void {
+    if (this.gestureOf(event)) this.endGesture();
   }
 
   protected keyed(event: KeyboardEvent, handle: HTMLInputElement): void {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape') {
-      if (this.tooltipValue() && !this.tooltipDismissed()) {
+      // Only while it shows, so Escape still closes a dialog around the slider.
+      const shows = this.dragging() || !this.pointerFocus();
+      if (this.tooltipValue() && shows && !this.tooltipDismissed()) {
         event.preventDefault();
         this.tooltipDismissed.set(true);
       }
@@ -528,7 +571,7 @@ export class SliderComponent {
       handle.value = `${this.shown()}`;
       return;
     }
-    this.assistStart ??= this.shown();
+    this.assistStart ??= { value: this.value() };
     this.change(snapToScale(handle.valueAsNumber, this.scale()));
   }
 
@@ -536,16 +579,18 @@ export class SliderComponent {
   protected assistedEnd(): void {
     const start = this.assistStart;
     this.assistStart = null;
-    if (start !== null && start !== this.shown()) this.valueCommit.emit(this.shown());
+    if (start && start.value !== this.value()) this.valueCommit.emit(this.shown());
   }
 
   /**
    * The typed field is left or Enter is pressed: a number goes to the nearest step within the
-   * bounds; an empty or bad entry, and any while blocked, shows the value again.
+   * bounds; an empty or bad entry, and any while blocked, shows the value again. The number
+   * already shown isn't an edit: a `value` off the scale stays as it is when the field is only
+   * tabbed through.
    */
   protected typed(field: HTMLInputElement): void {
     const typedValue = field.valueAsNumber;
-    if (!this.blocked() && field.value.trim() !== '' && Number.isFinite(typedValue)) {
+    if (Number.isFinite(typedValue) && typedValue !== this.shown()) {
       const next = snapToScale(typedValue, this.scale());
       if (this.change(next)) this.valueCommit.emit(next);
     }
@@ -555,24 +600,38 @@ export class SliderComponent {
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     this.pointerFocus.set(false);
+    this.tooltipDismissed.set(false);
     const next = event.relatedTarget;
     if (next instanceof Node && this.host.nativeElement.contains(next)) return;
     this.touch.emit();
   }
 
-  /** Moves the handle to the pointer's place along the rail. */
-  private moveTo(event: PointerEvent, rail: HTMLElement): void {
+  /** Moves the handle to the pointer's place along the rail, less where it was grabbed. */
+  private moveTo(event: PointerEvent, rail: HTMLElement, gesture: Gesture): void {
+    const place = this.placeOf(event, rail);
+    if (place) this.change(valueAt(place.at - gesture.offset, this.scale()));
+  }
+
+  /** Where the pointer is along the rail (0 at its start) and the rail's length; `null` without one. */
+  private placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
     const box = rail.getBoundingClientRect();
-    let fraction: number;
     if (this.orientationValue() === 'vertical') {
-      if (box.height <= 0) return;
-      fraction = (box.bottom - event.clientY) / box.height;
-    } else {
-      if (box.width <= 0) return;
-      fraction = (event.clientX - box.left) / box.width;
-      if (getComputedStyle(rail).direction === 'rtl') fraction = 1 - fraction;
+      if (box.height <= 0) return null;
+      return { at: (box.bottom - event.clientY) / box.height, length: box.height };
     }
-    this.change(valueAt(fraction, this.scale()));
+    if (box.width <= 0) return null;
+    const at = (event.clientX - box.left) / box.width;
+    const rtl = getComputedStyle(rail).direction === 'rtl';
+    return { at: rtl ? 1 - at : at, length: box.width };
+  }
+
+  /** How far a gesture has moved from where it began, along the track and across it, in px. */
+  private travelOf(event: PointerEvent, gesture: Gesture): { along: number; across: number } {
+    const x = Math.abs(event.clientX - gesture.x);
+    const y = Math.abs(event.clientY - gesture.y);
+    return this.orientationValue() === 'vertical'
+      ? { along: y, across: x }
+      : { along: x, across: y };
   }
 
   /** The drag or press this pointer event belongs to, if any. */
@@ -580,11 +639,11 @@ export class SliderComponent {
     return this.gesture?.pointerId === event.pointerId ? this.gesture : null;
   }
 
-  private endGesture(commit: boolean): void {
+  private endGesture(): void {
     const gesture = this.gesture;
     this.gesture = null;
     this.dragging.set(false);
-    if (commit && gesture && gesture.start !== this.shown()) this.valueCommit.emit(this.shown());
+    if (gesture && gesture.start !== this.value()) this.valueCommit.emit(this.shown());
   }
 
   /** Sets the value; whether it changed. */

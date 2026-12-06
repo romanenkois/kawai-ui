@@ -321,6 +321,11 @@ export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'n
 /** `readonlyStyle: 'track'`: the fill without a handle. */
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
+/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+export const ReadOnlyTicks: Story = {
+  args: { labelText: 'Rank', value: 3, max: 8, readonly: true, ticksAt: 'steps' },
+};
+
 export const Disabled: Story = { args: { disabled: true } };
 
 /** Inside a `<fieldset disabled>` it looks like a `disabled` slider (below it). */
@@ -342,6 +347,14 @@ export const Invalid: Story = { args: { invalid: true } };
 /** `orientation: 'vertical'`: a column, `min` at the bottom, the display beside it. */
 export const Vertical: Story = {
   args: { orientation: 'vertical', tooltip: true, ticksAt: 'ends and middle', ticksLabelled: true },
+};
+
+/** Under an app's `box-sizing: border-box` reset the track keeps its length (`test:styles` measures it). */
+export const VerticalWithCssReset: Story = {
+  render: () => ({
+    styles: ['::ng-deep * { box-sizing: border-box }'],
+    template: `<kawai-slider label="Volume" orientation="vertical" [value]="40" />`,
+  }),
 };
 
 /** Vertical with the end labels beside its ends and the field below. */

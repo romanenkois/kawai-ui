@@ -8,6 +8,7 @@ import { expectNoAxeViolations } from '../../../testing/axe';
 import { SliderHandleDirective } from './slider-templates.directive';
 import { SliderComponent } from './slider.component';
 import { SliderFormat } from './slider.model';
+import { ticksOf } from './slider.util';
 
 // jsdom has no pointer capture; browsers do.
 beforeAll(() => {
@@ -375,6 +376,79 @@ describe('SliderComponent pointer', () => {
     expect(fixture.componentInstance.commits).toEqual([80]);
   });
 
+  it('puts the value back when a scroll takes the touch after it moved, and commits nothing', () => {
+    const { zone, knob } = slider;
+    const touch = 'touch';
+    // Down the page, from the track: moves come before the cancel.
+    pointer(zone, 'pointerdown', { x: 150, y: 0, pointerType: touch });
+    pointer(zone, 'pointermove', { x: 153, y: 20, pointerType: touch });
+    expect(fixture.componentInstance.value()).toBe(20);
+    pointer(zone, 'pointercancel', { x: 153, y: 20, pointerType: touch });
+    // From the handle, and sideways enough to drag before the browser scrolls.
+    pointer(knob, 'pointerdown', { x: 40, pointerType: touch });
+    pointer(zone, 'pointermove', { x: 80, pointerType: touch });
+    expect(fixture.componentInstance.value()).toBe(40);
+    pointer(zone, 'pointercancel', { x: 80, pointerType: touch });
+    pointer(zone, 'lostpointercapture', { x: 80, pointerType: touch });
+    expect(fixture.componentInstance.value()).toBe(20);
+    expect(fixture.componentInstance.commits).toEqual([]);
+  });
+
+  it('drags with a touch along the track, and ignores one that ends across it', () => {
+    const { zone } = slider;
+    const touch = 'touch';
+    pointer(zone, 'pointerdown', { x: 150, pointerType: touch });
+    pointer(zone, 'pointermove', { x: 160, y: 3, pointerType: touch });
+    pointer(zone, 'pointerup', { x: 160, y: 3, pointerType: touch });
+    expect(fixture.componentInstance.commits).toEqual([80]);
+    pointer(zone, 'pointerdown', { x: 60, pointerType: touch });
+    pointer(zone, 'pointermove', { x: 60, y: 40, pointerType: touch });
+    pointer(zone, 'pointerup', { x: 60, y: 40, pointerType: touch });
+    expect(fixture.componentInstance.commits).toEqual([80]);
+  });
+
+  it('commits what was dragged when capture is lost', () => {
+    pointer(slider.knob, 'pointerdown', { x: 40 });
+    pointer(slider.zone, 'pointermove', { x: 80 });
+    pointer(slider.zone, 'lostpointercapture', { x: 80 });
+    expect(fixture.componentInstance.commits).toEqual([40]);
+  });
+
+  it('keeps the handle where it was grabbed, and takes a near miss for the handle', () => {
+    const { zone, knob } = slider;
+    pointer(knob, 'pointerdown', { x: 47 }); // 7px right of its centre
+    pointer(zone, 'pointermove', { x: 56 }); // 9px on: 24.5 → 20; the pointer itself is at 28
+    expect(fixture.componentInstance.value()).toBe(20);
+    pointer(zone, 'pointermove', { x: 67 }); // 20px on
+    expect(fixture.componentInstance.value()).toBe(30);
+    pointer(zone, 'pointerup', { x: 67 });
+    pointer(zone, 'pointerdown', { x: 71 }); // 11px from its centre, at 60
+    pointer(zone, 'pointerup', { x: 71 });
+    expect(fixture.componentInstance.value()).toBe(30);
+    expect(fixture.componentInstance.commits).toEqual([30]);
+  });
+
+  it('ignores a second finger during a drag', () => {
+    const { zone, knob } = slider;
+    pointer(knob, 'pointerdown', { x: 40 });
+    pointer(zone, 'pointermove', { x: 80 });
+    pointer(zone, 'pointerdown', { x: 180, pointerId: 2 });
+    pointer(zone, 'pointerup', { x: 180, pointerId: 2 });
+    expect(fixture.componentInstance.value()).toBe(40);
+    pointer(zone, 'pointerup', { x: 80 });
+    expect(fixture.componentInstance.commits).toEqual([40]);
+  });
+
+  it('commits a press that puts a value off the scale on it', async () => {
+    fixture.componentInstance.value.set(97); // shown at 100
+    await fixture.whenStable();
+    pointer(slider.knob, 'pointerdown', { x: 200 });
+    pointer(slider.zone, 'pointermove', { x: 201 });
+    pointer(slider.zone, 'pointerup', { x: 201 });
+    expect(fixture.componentInstance.value()).toBe(100);
+    expect(fixture.componentInstance.commits).toEqual([100]);
+  });
+
   it('mirrors the track in right-to-left text', async () => {
     fixture.componentInstance.dir.set('rtl');
     await fixture.whenStable();
@@ -490,6 +564,11 @@ describe('SliderComponent display', () => {
     expect(host.querySelector('.tick-reached')).not.toBeNull();
   });
 
+  it('leaves out a thinned mark that would crowd the last one', () => {
+    const marks = ticksOf({ at: 'steps', labels: true, max: 25 }, { min: 0, max: 255, step: 1 });
+    expect(marks.slice(-2).map((mark) => mark.value)).toEqual([242, 255]); // not 253
+  });
+
   it('changes nothing while typing; a number snaps and commits on blur or Enter', async () => {
     fixture.componentInstance.display.set('field');
     await fixture.whenStable();
@@ -515,6 +594,45 @@ describe('SliderComponent display', () => {
     await type('70', 'blur'); // snaps back to 64
     expect(field().value).toBe('64');
     expect(fixture.componentInstance.commits).toEqual([]);
+  });
+
+  it('keeps a value off the scale when the field is only tabbed through', async () => {
+    fixture.componentInstance.display.set('field');
+    fixture.componentInstance.value.set(70); // shown at 64
+    await fixture.whenStable();
+    field().dispatchEvent(new Event('blur'));
+    expect(fixture.componentInstance.value()).toBe(70);
+    expect(fixture.componentInstance.commits).toEqual([]);
+  });
+
+  it('shows the value again in the field after a native form reset', async () => {
+    fixture.componentInstance.display.set('field');
+    await fixture.whenStable();
+    const form = document.createElement('form');
+    host.parentElement?.append(form);
+    form.append(host);
+    await type('96', 'blur');
+    form.reset();
+    expect(field().value).toBe('96');
+  });
+
+  it('leaves Escape alone while no tooltip shows, and shows it again once focus left', async () => {
+    const { handle, zone, rail } = parts(fixture.nativeElement as HTMLElement);
+    layOut(rail);
+    pointer(zone, 'pointerdown', { x: 150 });
+    expect(key(handle, 'Escape').defaultPrevented).toBe(true); // dragging
+    pointer(zone, 'pointerup', { x: 150 });
+    pointer(zone, 'pointerdown', { x: 150 });
+    pointer(zone, 'pointerup', { x: 150 });
+    expect(key(handle, 'Escape').defaultPrevented).toBe(false); // focused by a press
+    handle.blur();
+    handle.focus();
+    key(handle, 'Escape');
+    await fixture.whenStable();
+    expect(host.classList).toContain('tooltip-dismissed');
+    handle.blur();
+    await fixture.whenStable();
+    expect(host.classList).not.toContain('tooltip-dismissed');
   });
 
   it('hides the tooltip on Escape until the next key', async () => {
@@ -648,6 +766,24 @@ describe('SliderComponent states', () => {
 });
 
 describe('SliderComponent value and scale', () => {
+  it('ignores the pointer inside a disabled fieldset', async () => {
+    @Component({
+      imports: [SliderComponent],
+      template: ` <fieldset disabled><kawai-slider label="Volume" [(value)]="value" /></fieldset> `,
+    })
+    class FieldsetComponent {
+      readonly value = signal<number>(40);
+    }
+    const fixture = TestBed.createComponent(FieldsetComponent);
+    await fixture.whenStable();
+    const { zone, rail } = parts(fixture.nativeElement as HTMLElement);
+    layOut(rail);
+    pointer(zone, 'pointerdown', { x: 180 });
+    pointer(zone, 'pointermove', { x: 190 });
+    pointer(zone, 'pointerup', { x: 190 });
+    expect(fixture.componentInstance.value()).toBe(40);
+  });
+
   it('shows a value off the scale at the nearest step, without changing it', async () => {
     @Component({
       imports: [SliderComponent],

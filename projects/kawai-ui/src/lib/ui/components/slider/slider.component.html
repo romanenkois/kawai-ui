@@ -14,7 +14,7 @@
       (pointermove)="moved($event, rail)"
       (pointerup)="released($event, rail)"
       (pointercancel)="cancelled($event)"
-      (lostpointercapture)="cancelled($event)"
+      (lostpointercapture)="captureLost($event)"
     >
       <div #rail class="rail" [style.--_kawai-slider-at]="fraction()">
         <span class="track"><span class="fill"></span></span>
@@ -114,6 +114,7 @@
           [min]="scale().min"
           [max]="scale().max"
           [value]="shown()"
+          [attr.value]="shown()"
           [readOnly]="disabled() || readonly()"
           [style.--_kawai-slider-field-chars]="fieldChars()"
           [attr.aria-labelledby]="labelId"

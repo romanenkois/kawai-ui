@@ -53,8 +53,9 @@ interface Args extends LabelArgs {
   displayPosition: SliderDisplayPosition;
   displayAlign: SliderDisplayAlign;
   tooltip: boolean;
-  ticksAt: 'none' | 'steps';
+  ticksAt: 'none' | 'steps' | 'ends and middle';
   ticksLabelled: boolean;
+  tickMax: number;
   endLabels: SliderEndLabels | 'none';
   orientation: SliderOrientation;
   /** Story only: `--kawai-comp-range-slider-label-width`. */
@@ -69,7 +70,10 @@ function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | nu
 }
 
 function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
-  return args.ticksAt === 'none' ? null : { at: 'steps', labels: args.ticksLabelled };
+  if (args.ticksAt === 'none') return null;
+  const { floor, ceiling } = args;
+  const at = args.ticksAt === 'steps' ? 'steps' : [floor, (floor + ceiling) / 2, ceiling];
+  return { at, labels: args.ticksLabelled, max: args.tickMax };
 }
 
 const meta: Meta<Args> = {
@@ -98,6 +102,7 @@ const meta: Meta<Args> = {
     tooltip: false,
     ticksAt: 'none',
     ticksLabelled: false,
+    tickMax: 25,
     endLabels: 'none',
     orientation: 'horizontal',
     labelWidth: '',
@@ -156,11 +161,12 @@ const meta: Meta<Args> = {
     },
     tooltip: { description: '`tooltip`: each value on its handle while dragged or focused.' },
     ticksAt: {
-      description: '`ticks`: `steps`, or `none` for `null`.',
+      description: '`ticks.at`: `steps` or a list of values; `none` is `ticks: null`.',
       control: 'inline-radio',
-      options: ['none', 'steps'],
+      options: ['none', 'steps', 'ends and middle'],
     },
     ticksLabelled: { description: '`ticks.labels`' },
+    tickMax: { description: '`ticks.max`: at most this many marks for `steps`. Default `25`.' },
     endLabels: {
       description: '`endLabels`: `floor` and `ceiling` below or beside the ends.',
       control: 'inline-radio',
@@ -254,7 +260,25 @@ export const DecimalsWithFormat: Story = {
   }),
 };
 
-/** `display: 'field'`: two boxes to type each end into. */
+/** The display above the track, at its start. */
+export const DisplayOnTop: Story = { args: { displayPosition: 'top', displayAlign: 'start' } };
+
+/** The display below the track, centred. */
+export const DisplayBelow: Story = { args: { displayPosition: 'bottom', displayAlign: 'center' } };
+
+/** `display: null`: no values next to the track. */
+export const NoDisplay: Story = { args: { displayKind: 'none' } };
+
+/** `ticks: 'steps'` with a small step: thinned evenly to `ticks.max` marks. */
+export const TicksThinned: Story = { args: { ticksAt: 'steps', tickMax: 11 } };
+
+/** `ticks: [0, 50, 100]` with labels. */
+export const TickValues: Story = { args: { ticksAt: 'ends and middle', ticksLabelled: true } };
+
+/**
+ * `display: 'field'`: two boxes to type each end into. A typed number pushes the other end along,
+ * also with `collision: 'block'`.
+ */
 export const TypedFields: Story = {
   args: { displayKind: 'field', displayPosition: 'bottom', displayAlign: 'start' },
 };
@@ -279,9 +303,36 @@ export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
 export const ReadOnly: Story = { args: { readonly: true } };
 
+/** `readonlyStyle: 'normal'`: read-only, with the usual look. */
+export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'normal' } };
+
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
+/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+export const ReadOnlyTicks: Story = {
+  args: {
+    labelText: 'Ranks',
+    value: { start: 3, end: 6 },
+    ceiling: 8,
+    readonly: true,
+    ticksAt: 'steps',
+  },
+};
+
 export const Disabled: Story = { args: { disabled: true } };
+
+/** Inside a `<fieldset disabled>` it looks like a `disabled` range slider (below it). */
+export const InDisabledFieldset: Story = {
+  render: () => ({
+    template: `
+      <fieldset disabled style="margin: 0; padding: 0; border: 0">
+        <legend style="padding: 0">Filter</legend>
+        <kawai-range-slider label="Price" [value]="{ start: 20, end: 60 }" />
+      </fieldset>
+      <kawai-range-slider label="Price" [value]="{ start: 20, end: 60 }" disabled />
+    `,
+  }),
+};
 
 export const Invalid: Story = { args: { invalid: true } };
 
@@ -290,10 +341,23 @@ export const Vertical: Story = {
   args: { orientation: 'vertical', ticksAt: 'steps', endLabels: 'beside', step: 10 },
 };
 
+/** Under an app's `box-sizing: border-box` reset the track keeps its length (`test:styles` measures it). */
+export const VerticalWithCssReset: Story = {
+  render: () => ({
+    styles: ['::ng-deep * { box-sizing: border-box }'],
+    template: `<kawai-range-slider label="Price" orientation="vertical" [value]="{ start: 20, end: 60 }" />`,
+  }),
+};
+
 /** In right-to-left text the track runs from the right. */
 export const RightToLeft: Story = {
   args: { endLabels: 'below' },
   decorators: [componentWrapperDecorator((story) => `<div dir="rtl">${story}</div>`)],
+};
+
+/** A label wider than the component is truncated; the full text shows in a tooltip. */
+export const LongLabel: Story = {
+  args: { labelText: 'Price per night for the whole apartment, cleaning included' },
 };
 
 export const LabelAtStart: Story = { args: { labelPosition: 'start', labelWidth: '5rem' } };
@@ -305,7 +369,7 @@ export const TranslatedHandleNames: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          rangeSlider: { startLabel: '{label} ab', endLabel: '{label} bis' },
+          rangeSlider: { startHandleLabel: '{label} ab', endHandleLabel: '{label} bis' },
         }),
       ],
     }),

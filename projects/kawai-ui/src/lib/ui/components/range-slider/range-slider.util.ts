@@ -89,7 +89,8 @@ export function decimalFormat(scale: RangeSliderScale): SliderFormat {
 
 /**
  * The tick marks of `options` on the scale. `at: 'steps'` marks every step, thinned to every
- * n-th step so there are at most `max` marks, the ends always kept; a list marks its values
+ * n-th step so there are at most `max` marks, the ends always kept (and none close to the top
+ * one); a list marks its values
  * within `floor`..`ceiling`.
  */
 export function ticksOf(options: SliderTickOptions, scale: RangeSliderScale): RangeSliderTick[] {
@@ -101,6 +102,9 @@ export function ticksOf(options: SliderTickOptions, scale: RangeSliderScale): Ra
     const every = Math.max(1, Math.ceil(steps / Math.max(1, options.max - 1)));
     values = [];
     for (let index = 0; index < steps; index += every) values.push(floor + index * step);
+    // Thinned marks rarely end at the top: one that would crowd it makes way.
+    const rest = steps % every;
+    if (rest > 0 && rest < every / 2) values.pop();
     values.push(top);
     values = values.map((value) => round(value, scaleDecimals(scale)));
   } else {

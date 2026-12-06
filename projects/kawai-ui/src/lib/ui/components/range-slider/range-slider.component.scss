@@ -38,6 +38,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --kawai-comp-range-slider-handle-border-color,
     var(--kawai-sys-color-surface)
   );
+  --_kawai-range-slider-tick-color-checked: var(
+    --kawai-comp-range-slider-tick-color-checked,
+    var(--kawai-sys-color-on-primary)
+  );
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -83,6 +87,8 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --kawai-comp-range-slider-handle-background,
     var(--kawai-sys-color-primary)
   );
+  /* The fill is the surface here, so its marks take the outline's color. */
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
 }
 
 /* Disabled, or inside a `<fieldset disabled>`: muted. Exempt from contrast minimums (1.4.3). */
@@ -105,6 +111,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   --_kawai-range-slider-handle-border-color: var(
     --kawai-comp-range-slider-handle-border-color,
     var(--kawai-sys-color-surface)
+  );
+  --_kawai-range-slider-tick-color-checked: var(
+    --kawai-comp-range-slider-tick-color-checked,
+    var(--kawai-sys-color-on-primary)
   );
 }
 
@@ -187,6 +197,8 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
  * moves the handle; a vertical one still scrolls the page.
  */
 .zone {
+  /* Also under an app's border-box reset: the padding is outside the track's length. */
+  box-sizing: content-box;
   display: grid;
   align-content: center;
   min-inline-size: 0;
@@ -254,7 +266,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 /* Over the fill, between the handles. */
 .tick-reached {
-  background: var(--kawai-comp-range-slider-tick-color-checked, var(--kawai-sys-color-on-primary));
+  background: var(--_kawai-range-slider-tick-color-checked);
 }
 
 /*

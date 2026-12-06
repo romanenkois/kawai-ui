@@ -8,8 +8,8 @@ import type { RangeSliderDefaults } from './range-slider.model';
  */
 export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<RangeSliderDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
-  startLabel: 'Minimum {label}',
-  endLabel: 'Maximum {label}',
+  startHandleLabel: 'Minimum {label}',
+  endHandleLabel: 'Maximum {label}',
   display: { kind: 'text', position: 'end', align: 'end' },
   tooltip: false,
   ticks: null,
