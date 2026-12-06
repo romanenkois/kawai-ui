@@ -28,6 +28,7 @@ export class App {
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
     { path: 'number-stepper', label: 'Number stepper' },
+    { path: 'progress-bar', label: 'Progress bar' },
     { path: 'segmented-control', label: 'Segmented control' },
     { path: 'spinner', label: 'Spinner' },
     { path: 'switch', label: 'Switch' },

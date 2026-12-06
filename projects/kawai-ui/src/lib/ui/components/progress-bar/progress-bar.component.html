@@ -1,0 +1,109 @@
+<ng-template #statusMark let-status>
+  <svg class="mark" viewBox="0 0 16 16" focusable="false">
+    @if (status === 'success') {
+      <path d="M3 8.5l3.5 3.5 6.5-7.5" />
+    } @else {
+      <path d="M8 2.5v7" />
+      <circle class="dot" cx="8" cy="13" r="1.25" />
+    }
+  </svg>
+</ng-template>
+
+<span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
+<div class="body" [attr.data-display]="displayLayout().position">
+  <div #rail class="rail" [class.with-checkpoints]="checkpointViews().length > 0">
+    <div
+      class="track"
+      role="progressbar"
+      [attr.aria-labelledby]="labelId"
+      [attr.aria-describedby]="ariaDescribedby() ?? null"
+      [attr.aria-valuemin]="min()"
+      [attr.aria-valuemax]="max()"
+      [attr.aria-valuenow]="unknown() ? null : shown()"
+      [attr.aria-valuetext]="ariaValueText()"
+      [style.--_kawai-progress-bar-at]="fraction()"
+      [style.--_kawai-progress-bar-buffer-at]="bufferFraction()"
+    >
+      <!--
+        Each segment is a window onto a lane as long as the whole track, so the fill, buffer and
+        stripe run through all of them as one. Without `segments` there is one window.
+      -->
+      @for (segment of segmentViews(); track $index) {
+        <span
+          class="segment"
+          [class.first]="$first"
+          [class.last]="$last"
+          [class.complete]="segment.complete"
+          [style.--_kawai-progress-bar-start]="segment.start"
+          [style.--_kawai-progress-bar-end]="segment.end"
+        >
+          <span class="lane">
+            @if (bufferFraction() !== null) {
+              <span class="buffer"></span>
+            }
+            @if (endMarkValue()) {
+              <span class="end-mark"></span>
+            }
+            @if (unknown()) {
+              <span class="stripe"></span>
+            } @else {
+              <span class="fill"></span>
+            }
+          </span>
+        </span>
+      }
+    </div>
+    <!-- Beside the progressbar, not in it: what is inside one doesn't exist for screen readers. -->
+    @for (checkpoint of checkpointViews(); track $index) {
+      <span
+        class="checkpoint"
+        role="img"
+        tabindex="0"
+        [class.reached]="checkpoint.reached"
+        [attr.aria-label]="checkpoint.name"
+        [kawaiProgressBarTooltip]="checkpoint.text"
+        [style.--_kawai-progress-bar-checkpoint-at]="checkpoint.at"
+      ></span>
+    }
+  </div>
+  <!-- Only seen: screen readers get it from the bar. The hidden texts keep the widest one's space. -->
+  <span
+    class="display"
+    aria-hidden="true"
+    [style.--_kawai-progress-bar-display-align]="displayLayout().align"
+  >
+    <span class="display-value">
+      @if (status() !== 'active') {
+        <ng-container
+          [ngTemplateOutlet]="statusMark"
+          [ngTemplateOutletContext]="{ $implicit: status() }"
+        />
+      }
+      <span
+        class="display-text"
+        [kawaiProgressBarTooltip]="displayText()"
+        kawaiProgressBarTooltipOnlyWhenTruncated
+        >{{ displayText() }}</span
+      >
+    </span>
+    @for (text of valueSpaces(); track $index) {
+      <span class="display-space">{{ text }}</span>
+    }
+    <span class="display-space">
+      <ng-container
+        [ngTemplateOutlet]="statusMark"
+        [ngTemplateOutletContext]="{ $implicit: 'success' }"
+      />
+      <span class="display-text">{{ statusLabelsValue().success }}</span>
+    </span>
+    <span class="display-space">
+      <ng-container
+        [ngTemplateOutlet]="statusMark"
+        [ngTemplateOutletContext]="{ $implicit: 'error' }"
+      />
+      <span class="display-text">{{ statusLabelsValue().error }}</span>
+    </span>
+  </span>
+</div>
+<!-- Present from the start, so each message is announced once it fills. -->
+<span class="status-message" role="status">{{ message() }}</span>

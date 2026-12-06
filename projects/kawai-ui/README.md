@@ -85,6 +85,7 @@ protected save(next: boolean): void {
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
+| Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]  |
 | Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented] |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
 | Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]       |
@@ -95,6 +96,7 @@ protected save(next: boolean): void {
 [button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
+[progress]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
 [spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [switch]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs
@@ -250,7 +252,7 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control, switch, button) put it on top
+Components that pair a label with a control (number stepper, segmented control, switch, button, progress bar) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position` has no effect on a bare
@@ -318,6 +320,12 @@ change a component whose own key is set at the app level.
   });
   ```
 
+- **Progress bars**: screen readers don't announce a progress bar that changes, so
+  `kawai-progress-bar` says it itself, politely: its label at the start, the value every 25 %,
+  reached checkpoints, and `Done` or `Failed`. `announce` changes that (`[announce]="10"`, or
+  `null` when your app announces it). Translate its text with `statusLabels`,
+  `checkpointLabels` and `format` in `provideKawaiDefaults({ progressBar })`. Each checkpoint is
+  a tab stop, so keep them few.
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its
   `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
   switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,

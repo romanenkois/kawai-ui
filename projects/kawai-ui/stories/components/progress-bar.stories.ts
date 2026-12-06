@@ -1,0 +1,361 @@
+import { signal } from '@angular/core';
+import {
+  applicationConfig,
+  componentWrapperDecorator,
+  type Meta,
+  type StoryObj,
+} from '@storybook/angular';
+
+import {
+  ProgressBarComponent,
+  provideKawaiDefaults,
+  type ProgressBarCheckpoint,
+  type ProgressBarDisplayAlign,
+  type ProgressBarDisplayPosition,
+  type ProgressBarStatus,
+} from '../../src/public-api';
+import {
+  LABEL_ARGS,
+  LABEL_ARG_TYPES,
+  labelOptions,
+  type LabelArgs,
+} from '../shared/label-controls';
+
+interface Args extends LabelArgs {
+  value: number;
+  indeterminate: boolean;
+  min: number;
+  max: number;
+  status: ProgressBarStatus;
+  buffer: number | undefined;
+  segments: number | number[] | undefined;
+  checkpoints: ProgressBarCheckpoint[];
+  /** `display.position`; `none` is `display: null`. */
+  displayPosition: ProgressBarDisplayPosition | 'none';
+  displayAlign: ProgressBarDisplayAlign;
+  /** `statusLabels.success`. */
+  statusSuccess: string;
+  /** `statusLabels.error`. */
+  statusError: string;
+  announceStart: boolean;
+  /** `announce.every`; 0 is `null`. */
+  announceEvery: number;
+  announceEnd: boolean;
+  announceCheckpoints: boolean;
+  endMark: boolean;
+  /** Story only: `--kawai-comp-progress-bar-label-width`. */
+  labelWidth: string;
+}
+
+const STAGES: ProgressBarCheckpoint[] = [
+  { value: 10, label: 'Faces' },
+  { value: 40, label: 'Subdivide' },
+  { value: 70, label: 'Meshing' },
+];
+
+const meta: Meta<Args> = {
+  title: 'Components/Progress bar',
+  component: ProgressBarComponent,
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
+  ],
+  args: {
+    ...LABEL_ARGS,
+    labelText: 'Generating planet',
+    value: 58,
+    indeterminate: false,
+    min: 0,
+    max: 100,
+    status: 'active',
+    buffer: undefined,
+    segments: undefined,
+    checkpoints: [],
+    displayPosition: 'end',
+    displayAlign: 'end',
+    statusSuccess: '',
+    statusError: '',
+    announceStart: true,
+    announceEvery: 25,
+    announceEnd: true,
+    announceCheckpoints: true,
+    endMark: false,
+    labelWidth: '',
+  },
+  argTypes: {
+    ...LABEL_ARG_TYPES,
+    value: {
+      description: '`value`: how far the task is. Owned by the parent.',
+      control: { type: 'range', min: 0, max: 100 },
+    },
+    indeterminate: {
+      description: '`indeterminate`: a moving stripe while the amount done is not known.',
+    },
+    min: { description: '`min`: where the bar is empty.' },
+    max: { description: '`max`: where the bar is full.' },
+    status: {
+      description:
+        '`status`: `success` fills the bar, `error` leaves it where it stopped. Owned by the parent.',
+      control: 'inline-radio',
+      options: ['active', 'success', 'error'],
+    },
+    buffer: {
+      description: '`buffer`: a second, lighter fill ahead of the main one.',
+      control: 'number',
+    },
+    segments: {
+      description: '`segments`: a count of equal parts, or the values where parts end.',
+      control: 'object',
+    },
+    checkpoints: { description: '`checkpoints`: points with a text in a tooltip.' },
+    displayPosition: {
+      description:
+        '`display.position`: where the value text sits. `none` is `display: null`; the status text still shows.',
+      control: 'inline-radio',
+      options: ['end', 'top', 'bottom', 'none'],
+    },
+    displayAlign: {
+      description: '`display.align`: where the value text sits in its area.',
+      control: 'inline-radio',
+      options: ['start', 'center', 'end'],
+    },
+    statusSuccess: { description: '`statusLabels.success`. Empty keeps the default (`Done`).' },
+    statusError: { description: '`statusLabels.error`. Empty keeps the default (`Failed`).' },
+    announceStart: { description: '`announce.start`: say the label when the task starts.' },
+    announceEvery: {
+      description: '`announce.every`: percent between announced values. 0 is `null`: none.',
+    },
+    announceEnd: { description: '`announce.end`: say the status text when the task ends.' },
+    announceCheckpoints: { description: '`announce.checkpoints`: say each reached checkpoint.' },
+    endMark: { description: '`endMark`: a dot where "full" is.' },
+    labelWidth: {
+      description:
+        'Story only: `--kawai-comp-progress-bar-label-width`, e.g. `8rem`, for `label.position: start`. Empty keeps the default (fits the text).',
+    },
+  },
+  render: (args) => ({
+    props: {
+      ...args,
+      label: labelOptions(args),
+      displayOption:
+        args.displayPosition === 'none'
+          ? null
+          : { position: args.displayPosition, align: args.displayAlign },
+      statusLabelsOption: {
+        ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
+        ...(args.statusError ? { error: args.statusError } : {}),
+      },
+      announceOption: {
+        start: args.announceStart,
+        every: args.announceEvery || null,
+        end: args.announceEnd,
+        checkpoints: args.announceCheckpoints,
+      },
+    },
+    template: `
+      <kawai-progress-bar
+        [style.--kawai-comp-progress-bar-label-width]="labelWidth || null"
+        [label]="label"
+        [value]="value"
+        [indeterminate]="indeterminate"
+        [min]="min"
+        [max]="max"
+        [status]="status"
+        [buffer]="buffer"
+        [segments]="segments"
+        [checkpoints]="checkpoints"
+        [display]="displayOption"
+        [statusLabels]="statusLabelsOption"
+        [announce]="announceOption"
+        [endMark]="endMark"
+      />
+    `,
+  }),
+};
+export default meta;
+type Story = StoryObj<Args>;
+
+export const Default: Story = {};
+
+/**
+ * `indeterminate`: a moving stripe while the amount done isn't known. With reduced motion it
+ * fills the track and pulses instead.
+ */
+export const Indeterminate: Story = { args: { indeterminate: true } };
+
+/** The same bar in each mode and status keeps its length: the space of every text is kept. */
+export const States: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="state-empty" label="Waiting" [value]="0" />
+        <kawai-progress-bar id="state-unknown" label="Preparing" indeterminate />
+        <kawai-progress-bar id="state-active" label="Generating" [value]="58" />
+        <kawai-progress-bar id="state-success" label="Generated" [value]="100" status="success" />
+        <kawai-progress-bar
+          id="state-error"
+          label="Generating"
+          [value]="58"
+          status="error"
+          aria-describedby="state-error-text"
+        />
+        <p id="state-error-text" style="margin: 0">The worker ran out of memory.</p>
+      </div>
+    `,
+  }),
+};
+
+/** A task as an app runs it: unknown while it prepares, then known, then done. */
+export const UnknownThenKnown: Story = {
+  render: () => {
+    // Signals: the timers below then update the view.
+    const progress = signal<number>(0);
+    const preparing = signal<boolean>(false);
+    const result = signal<ProgressBarStatus>('active');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = (): void => {
+      preparing.set(false);
+      if (progress() === 100) {
+        result.set('success');
+        return;
+      }
+      progress.update((value) => value + 2);
+      timer = setTimeout(tick, 100);
+    };
+    const run = (): void => {
+      clearTimeout(timer);
+      progress.set(0);
+      result.set('active');
+      preparing.set(true);
+      timer = setTimeout(tick, 2000);
+    };
+    return {
+      props: { progress, preparing, result, run },
+      template: `
+        <kawai-progress-bar
+          label="Generating planet"
+          [value]="progress()"
+          [indeterminate]="preparing()"
+          [status]="result()"
+        />
+        <p><button type="button" (click)="run()">Generate</button></p>
+      `,
+    };
+  },
+};
+
+/** `display`: the value text beside, above or below the bar, or off. */
+export const DisplayPositions: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="display-end" label="End" [value]="58" />
+        <kawai-progress-bar id="display-top" label="Top" [value]="58" [display]="{ position: 'top' }" />
+        <kawai-progress-bar
+          id="display-bottom"
+          label="Bottom, centred"
+          [value]="58"
+          [display]="{ position: 'bottom', align: 'center' }"
+        />
+        <kawai-progress-bar id="display-none" label="None" [value]="58" [display]="null" />
+        <kawai-progress-bar
+          id="display-none-error"
+          label="None, failed"
+          [value]="58"
+          [display]="null"
+          status="error"
+        />
+      </div>
+    `,
+  }),
+};
+
+/** `format` writes the value, here on a scale of 8 split into as many segments. */
+export const CustomFormat: Story = {
+  render: () => ({
+    props: { rank: (value: number, _min: number, max: number) => `rank ${value} of ${max}` },
+    template: `
+      <kawai-progress-bar
+        label="Subdividing"
+        [value]="5"
+        [max]="8"
+        [segments]="8"
+        [format]="rank"
+      />
+    `,
+  }),
+};
+
+/** `buffer`: a lighter fill ahead of the main one, e.g. loaded but not processed yet. */
+export const Buffer: Story = { args: { labelText: 'Processing tiles', value: 40, buffer: 75 } };
+
+export const EqualSegments: Story = { args: { segments: 5 } };
+
+/**
+ * `segments` as the values where parts end, for stages of different length. Full ones can have
+ * their own color: `--kawai-comp-progress-bar-segment-background-complete`.
+ */
+export const UnequalSegments: Story = { args: { segments: [10, 40, 70, 100] } };
+
+/** The stripe runs through all segments as one. */
+export const IndeterminateSegments: Story = { args: { segments: 5, indeterminate: true } };
+
+/**
+ * `checkpoints`: points with a text in a tooltip, on hover and keyboard focus. Passed ones fill,
+ * and are announced once.
+ */
+export const Checkpoints: Story = { args: { checkpoints: STAGES, segments: [10, 40, 70, 100] } };
+
+/** `endMark`: a dot where "full" is. The fill covers it at the end. */
+export const EndMark: Story = { args: { endMark: true } };
+
+/** A label wider than the component is truncated; the full text shows in a tooltip. */
+export const LongLabel: Story = {
+  args: { labelText: 'Generating the planet, its moons and every tile of their surfaces' },
+};
+
+/** `label.position: 'start'` puts the label beside the bar, in the same line. */
+export const LabelAtStart: Story = { args: { labelPosition: 'start' } };
+
+/** A fixed label width lines up several bars; `label.align` aligns the text within it. */
+export const LabelAtStartAligned: Story = {
+  args: { labelPosition: 'start', labelWidth: '10rem', labelAlign: 'end' },
+};
+
+/** In right-to-left text the bar fills from the right. */
+export const RightToLeft: Story = {
+  render: () => ({
+    props: { stages: STAGES },
+    template: `
+      <div dir="rtl" style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="rtl-known" label="טוען" [value]="40" [checkpoints]="stages" [segments]="2" />
+        <kawai-progress-bar label="מכין" indeterminate />
+      </div>
+    `,
+  }),
+};
+
+/** App defaults: translated, the value above the bar, an end mark on every bar. */
+export const AppDefaults: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-progress-bar label="Planet wird erzeugt" [value]="58" />
+        <kawai-progress-bar label="Monde werden erzeugt" [value]="100" status="success" />
+      </div>
+    `,
+  }),
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          progressBar: {
+            display: { position: 'top' },
+            endMark: true,
+            statusLabels: { success: 'Fertig', error: 'Fehlgeschlagen' },
+            checkpointLabels: { reached: '{label} erreicht' },
+          },
+        }),
+      ],
+    }),
+  ],
+};

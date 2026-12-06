@@ -12,6 +12,7 @@ import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordi
 import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
+import type { ProgressBarDefaultsConfig } from '../ui/components/progress-bar/progress-bar.model';
 import type { SegmentedControlDefaultsConfig } from '../ui/components/segmented-control/segmented-control.model';
 import type { SpinnerDefaultsConfig } from '../ui/components/spinner/spinner.model';
 import type { SwitchDefaultsConfig } from '../ui/components/switch/switch.model';
@@ -33,6 +34,7 @@ export interface KawaiDefaultsConfig {
    */
   label?: KawaiLabelDefaultsConfig;
   numberStepper?: NumberStepperDefaultsConfig;
+  progressBar?: ProgressBarDefaultsConfig;
   segmentedControl?: SegmentedControlDefaultsConfig;
   /** Every `kawai-spinner`, the ones in a loading `kawai-button` and `kawai-switch` included. */
   spinner?: SpinnerDefaultsConfig;

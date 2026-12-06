@@ -194,6 +194,45 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-number-stepper-button-background-hover',
   '--kawai-comp-number-stepper-focus-ring-color',
 
+  '--kawai-comp-progress-bar-gap',
+  '--kawai-comp-progress-bar-label-color',
+  '--kawai-comp-progress-bar-label-width',
+  /** Between the bar and its value text. */
+  '--kawai-comp-progress-bar-display-gap',
+  /** The track's thickness. */
+  '--kawai-comp-progress-bar-track-size',
+  '--kawai-comp-progress-bar-track-radius',
+  '--kawai-comp-progress-bar-track-border-width',
+  '--kawai-comp-progress-bar-track-border-color',
+  '--kawai-comp-progress-bar-track-background',
+  /** The fill, and the moving stripe while `indeterminate`. */
+  '--kawai-comp-progress-bar-fill-background',
+  '--kawai-comp-progress-bar-fill-background-success',
+  '--kawai-comp-progress-bar-fill-background-error',
+  '--kawai-comp-progress-bar-fill-motion-duration',
+  '--kawai-comp-progress-bar-fill-motion-easing',
+  /** One pass of the stripe (one pulse under reduced motion). */
+  '--kawai-comp-progress-bar-stripe-motion-duration',
+  '--kawai-comp-progress-bar-stripe-motion-easing',
+  '--kawai-comp-progress-bar-buffer-background',
+  '--kawai-comp-progress-bar-segment-gap',
+  /** The fill of a full segment. */
+  '--kawai-comp-progress-bar-segment-background-complete',
+  /** The dot; its pointer target is at least 24px. */
+  '--kawai-comp-progress-bar-checkpoint-size',
+  '--kawai-comp-progress-bar-checkpoint-border-width',
+  '--kawai-comp-progress-bar-checkpoint-border-color',
+  '--kawai-comp-progress-bar-checkpoint-background',
+  '--kawai-comp-progress-bar-checkpoint-background-reached',
+  '--kawai-comp-progress-bar-checkpoint-focus-ring-color',
+  '--kawai-comp-progress-bar-end-mark-size',
+  '--kawai-comp-progress-bar-end-mark-background',
+  /** The value text's width; default the widest of the formatted `min`, `max` and status labels. */
+  '--kawai-comp-progress-bar-value-width',
+  '--kawai-comp-progress-bar-value-color',
+  '--kawai-comp-progress-bar-value-color-success',
+  '--kawai-comp-progress-bar-value-color-error',
+
   '--kawai-comp-segmented-control-gap',
   '--kawai-comp-segmented-control-label-color',
   '--kawai-comp-segmented-control-label-color-disabled',

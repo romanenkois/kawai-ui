@@ -29,6 +29,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/number-stepper-page').then((m) => m.NumberStepperPage),
   },
   {
+    path: 'progress-bar',
+    title: 'Progress bar',
+    loadComponent: () => import('./pages/progress-bar-page').then((m) => m.ProgressBarPage),
+  },
+  {
     path: 'segmented-control',
     title: 'Segmented control',
     loadComponent: () =>

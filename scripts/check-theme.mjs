@@ -91,6 +91,10 @@ const pairs = [
   ['primary', 'on-primary', 3],
   // The switch's off thumb on its hovered filled track (`readonlyStyle: 'filled'`).
   ['text-muted', 'surface-active', 3],
+  // The progress bar's fill on its track, in each status.
+  ['primary', 'surface-active', 3],
+  ['success', 'surface-active', 3],
+  ['danger', 'surface-active', 3],
 ];
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {
@@ -121,7 +125,16 @@ const PROPERTIES = [
   'motion-duration',
   'motion-easing',
 ];
-const STATES = ['hover', 'checked', 'readonly', 'disabled', 'success', 'error'];
+const STATES = [
+  'hover',
+  'checked',
+  'complete',
+  'reached',
+  'readonly',
+  'disabled',
+  'success',
+  'error',
+];
 const tokenName = new RegExp(
   `^--kawai-comp-[a-z0-9]+(-[a-z0-9]+)*?-(${PROPERTIES.join('|')})(-(${STATES.join('|')}))?$`,
 );
