@@ -1,4 +1,9 @@
-<span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
+<span
+  class="label"
+  [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+  [id]="labelId"
+  [kawaiLabel]="labelOptions()"
+></span>
 <div class="body" role="group" [attr.aria-labelledby]="labelId">
   <div class="control">
     @if (endLabelsValue()) {

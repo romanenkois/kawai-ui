@@ -46,8 +46,8 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
 their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
 
-The number stepper, the segmented control and the switch are form controls too, and the
-exception: they set their own `value` when the user changes it. They work with Signal Forms
+The number stepper, the segmented control, the switch and the text field are form controls too, and
+the exception: they set their own `value` when the user changes it. They work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
 disabled and touched, through Angular's signal form-control contract (no `ControlValueAccessor`).
 A value the form writes doesn't emit `valueChange`; only the user's changes do. The forms also pass
@@ -58,6 +58,32 @@ its default), and with Signal Forms the stepper's `min`, `max` and `readonly` an
 `[formField]`. On the switch, `required` means "must be on" only with Signal Forms' `required()`;
 reactive forms check that with `Validators.requiredTrue`, which doesn't set it. Link your error
 text with `[aria-describedby]` on any of them.
+
+The text field shows its own hint and error. The error text is the `message` of a Signal Forms rule
+(`required(path.name, { message: 'Give it a name' })`), or the `error` input, which wins and works
+without a form too; reactive forms and `ngModel` have no messages, so bind `error` there. Put
+`novalidate` on a plain `<form>` with `required` fields, or the browser stops the submit with its own
+message first (Angular's form directives, `[formRoot]` included, add it themselves). The error shows
+once the field is touched:
+
+```html
+<form (submit)="goToTile($event)">
+  <kawai-text-field
+    label="Go to tile"
+    hint="For example 07-mb"
+    [error]="tileError()"
+    [(value)]="tile"
+  >
+    <ng-template kawaiTextFieldPrefix><my-icon name="search" aria-hidden="true" /></ng-template>
+  </kawai-text-field>
+</form>
+```
+
+Hint and error sit in the box's bottom border, or below it (`hintPosition`, `errorPosition`). Long
+text scrolls sideways, faded at a side where it goes on, except near the caret (the
+`--kawai-comp-text-field-fade-size` token; `0px` turns it off); `overflow="grow"` wraps it while Enter still submits the form, and
+`lineBreaks` makes it a text area. `maxLength` adds a character counter, and `type="password"` a
+show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 
 The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
 nothing toggles it, and screen readers hear `statusLabels.loading` once it has lasted
@@ -91,6 +117,7 @@ protected save(next: boolean): void {
 | Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]   |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
 | Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]       |
+| Text field        | `kawai-text-field`                | [Labelled text box: one line, growing, password or text area][text-field] |
 | Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
 | Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
 
@@ -104,6 +131,7 @@ protected save(next: boolean): void {
 [slider]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-slider--docs
 [spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [switch]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs
+[text-field]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-text-field--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
 
@@ -177,8 +205,8 @@ The full list is exported as `KAWAI_TOKENS` with the `KawaiToken` type.
 
 The tokens sit in `@layer kawai`, so any normal rule in your app wins, whatever its selector
 or order. The only style rules in the stylesheet, `.kawai-tooltip`, the focus ring of
-truncated text (`[data-kawai-truncated]:focus-visible`) and `.kawai-label-truncate`, are unlayered so global resets don't
-strip them; override them with a rule at least as specific, loaded after the theme.
+truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate` and
+`.kawai-label-hidden`, are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
 
 ```css
 /* Restyle a mode. Applies to `light`/`dark` and to `auto` in that mode. Set ref tokens on :root. */
@@ -271,10 +299,12 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control, switch, button, progress bar) put it on top
+Components that pair a label with a control (number stepper, segmented control, switch, text field, button, progress bar) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
-is the `--kawai-comp-<component>-label-width` token. `position` has no effect on a bare
+is the `--kawai-comp-<component>-label-width` token. `position: 'hidden'` leaves it to screen readers
+only, with no space kept, and `position: 'border'` puts it in the text field's top border; the other
+controls treat `border` as `top`, so you can set it for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.
 
 The `label` key of `provideKawaiDefaults()` sets these options for every label and heading at
@@ -324,7 +354,8 @@ change a component whose own key is set at the app level.
   `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text. The button and
   the switch announce their status in the words of `statusLabels`; the switch's `loading` is a
   template with `{label}` too. The switch shows its state as `stateLabels` text when `indicator`
-  is `text` or `both`:
+  is `text` or `both`. The text field names its buttons with `clearLabel` and `passwordLabels`
+  (`{label}` again) and announces the counter in the words of `counterLabels`:
 
   ```ts
   provideKawaiDefaults({
@@ -335,6 +366,10 @@ change a component whose own key is set at the app level.
     switch: {
       stateLabels: { on: 'An', off: 'Aus' },
       statusLabels: { loading: '{label} wird angewendet' },
+    },
+    textField: {
+      clearLabel: '{label} leeren',
+      counterLabels: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
     },
   });
   ```

@@ -20,7 +20,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
  * - the colors of the current status, set by the status rules on the host and read by the parts.
  */
 
-/* `position` anchors the hidden status region. */
+/* `position` anchors the hidden status region and a hidden label (`.kawai-label-hidden`). */
 :host {
   --_kawai-progress-bar-track-size: var(
     --kawai-comp-progress-bar-track-size,

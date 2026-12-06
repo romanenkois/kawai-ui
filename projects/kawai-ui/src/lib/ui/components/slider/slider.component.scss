@@ -11,6 +11,7 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
  *   over specificity with hover, and their order in this file says which wins (disabled last).
  */
 
+/* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
   --_kawai-slider-handle-size: var(
     --kawai-comp-slider-handle-size,
@@ -39,6 +40,7 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     var(--kawai-sys-color-on-primary)
   );
 
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--kawai-comp-slider-gap, var(--kawai-sys-space-xs));

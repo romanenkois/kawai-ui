@@ -1,0 +1,596 @@
+$label-font-size: var(--kawai-comp-text-field-label-font-size, var(--kawai-sys-font-size-sm));
+$hint-font-size: var(--kawai-comp-text-field-hint-font-size, var(--kawai-sys-font-size-sm));
+$error-font-size: var(--kawai-comp-text-field-error-font-size, var(--kawai-sys-font-size-sm));
+$counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-sys-font-size-sm));
+
+/*
+ * Private custom properties (`--_kawai-text-field-*`, not tokens):
+ * - `min-lines` and `max-lines`, set inline on the host while the field grows;
+ * - the colors of the current state, set by the state rules on the host and read by the border
+ *   pieces and the box, so their order in this file says which state wins;
+ * - `radius`, the token capped at a line's height, so a pill radius still leaves room between the
+ *   corners for the texts in the border;
+ * - `row`, the height of the first line: the text, or a button where that is taller;
+ * - `ring`, how far the focus ring reaches out of the box;
+ * - `hidden-left`, `caret-left` and their right twins, set inline on an `<input>` whose text
+ *   scrolls: see `.native.fade`.
+ */
+:host {
+  --_kawai-text-field-border-color: var(
+    --kawai-comp-text-field-border-color,
+    var(--kawai-sys-color-border)
+  );
+  --_kawai-text-field-border-color-hover: var(
+    --kawai-comp-text-field-border-color-hover,
+    var(--kawai-sys-color-text-muted)
+  );
+  --_kawai-text-field-background: var(--kawai-comp-text-field-background, transparent);
+  --_kawai-text-field-color: var(--kawai-comp-text-field-color, var(--kawai-sys-color-text));
+  --_kawai-text-field-radius: min(
+    var(--kawai-comp-text-field-radius, var(--kawai-sys-radius-sm)),
+    1lh
+  );
+  --_kawai-text-field-row: max(1lh, var(--kawai-sys-size-target-min));
+  --_kawai-text-field-ring: calc(
+    var(--kawai-sys-focus-ring-width) + var(--kawai-sys-focus-ring-offset)
+  );
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kawai-comp-text-field-gap, var(--kawai-sys-space-xs));
+  font-family: var(--kawai-sys-font-family);
+}
+
+/*
+ * `label.position: 'start'`: the label in its own column, level with the first line of text, also
+ * when the field grows or has messages below.
+ */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-text-field-label-width, fit-content(50%)) minmax(0, 1fr);
+  gap: 0 var(--kawai-comp-text-field-gap, var(--kawai-sys-space-lg));
+  align-items: baseline;
+}
+
+/* Read-only: filled, with the text as usual. Nothing happens on a click, so no hover. */
+:host(.readonly) {
+  --_kawai-text-field-background: var(
+    --kawai-comp-text-field-background-readonly,
+    var(--kawai-sys-color-surface-hover)
+  );
+  --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
+}
+
+:host(.invalid) {
+  --_kawai-text-field-border-color: var(
+    --kawai-comp-text-field-border-color-error,
+    var(--kawai-sys-color-danger)
+  );
+  --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
+}
+
+/*
+ * Disabled, or inside a `<fieldset disabled>`: muted text, no hover. After read-only, whose fill
+ * it drops. Exempt from contrast minimums (WCAG 1.4.3).
+ */
+:host(.disabled),
+:host(:has(.native:disabled)) {
+  --_kawai-text-field-background: var(--kawai-comp-text-field-background, transparent);
+  --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
+  --_kawai-text-field-color: var(
+    --kawai-comp-text-field-color-disabled,
+    var(--kawai-sys-color-text-muted)
+  );
+}
+
+.label {
+  min-inline-size: 0;
+  color: var(--kawai-comp-text-field-label-color, var(--kawai-sys-color-text-muted));
+}
+
+:host(.disabled) .label,
+:host(:has(.native:disabled)) .label {
+  color: var(--kawai-comp-text-field-label-color-disabled, var(--kawai-sys-color-text-muted));
+}
+
+.field {
+  min-inline-size: 0;
+}
+
+/* The box and its border. The padding is the room the border pieces are drawn in. */
+.frame {
+  position: relative;
+  padding: var(--kawai-sys-border-width);
+  line-height: var(--kawai-sys-line-height-normal);
+}
+
+/* Texts in the border hang half a line out of the box. */
+.frame.label-space {
+  margin-block-start: calc(#{$label-font-size} * var(--kawai-sys-line-height-tight) / 2);
+}
+
+.frame.message-space {
+  margin-block-end: calc(
+    max(#{$hint-font-size}, #{$error-font-size}, #{$counter-font-size}) *
+      var(--kawai-sys-line-height-tight) / 2
+  );
+}
+
+/* Half of the border: a row of corner, lines and texts, and corner. Presses go through to the box. */
+.edge {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  block-size: 50%;
+  pointer-events: none;
+}
+
+.edge.top {
+  inset-block-start: 0;
+}
+
+.edge.bottom {
+  inset-block-end: 0;
+}
+
+.corner,
+.line {
+  position: relative;
+  box-sizing: border-box;
+  border: 0 solid var(--_kawai-text-field-border-color);
+}
+
+.frame:hover :is(.corner, .line) {
+  border-color: var(--_kawai-text-field-border-color-hover);
+}
+
+.corner {
+  flex: none;
+  inline-size: max(var(--kawai-sys-space-sm), var(--_kawai-text-field-radius));
+}
+
+.line {
+  flex: 1 1 0;
+  min-inline-size: var(--kawai-sys-space-xs);
+}
+
+/* Beside a label aligned to that end of the border. */
+.line.none {
+  flex-grow: 0;
+  min-inline-size: 0;
+}
+
+.top > :is(.corner, .line) {
+  border-block-start-width: var(--kawai-sys-border-width);
+}
+
+.bottom > :is(.corner, .line) {
+  border-block-end-width: var(--kawai-sys-border-width);
+}
+
+.corner.start {
+  border-inline-start-width: var(--kawai-sys-border-width);
+}
+
+.corner.end {
+  border-inline-end-width: var(--kawai-sys-border-width);
+}
+
+.top > .corner.start {
+  border-start-start-radius: var(--_kawai-text-field-radius);
+}
+
+.top > .corner.end {
+  border-start-end-radius: var(--_kawai-text-field-radius);
+}
+
+.bottom > .corner.start {
+  border-end-start-radius: var(--_kawai-text-field-radius);
+}
+
+.bottom > .corner.end {
+  border-end-end-radius: var(--_kawai-text-field-radius);
+}
+
+/*
+ * The focus ring: drawn in pieces too, around the border's, as an outline would run through the
+ * texts in it.
+ */
+.frame:has(.native:focus-visible) :is(.corner, .line)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--kawai-comp-text-field-focus-ring-color, var(--kawai-sys-color-primary));
+}
+
+.top > :is(.corner, .line)::before {
+  /* From the border's outer edge, since `inset` counts from its inner one. */
+  margin-block-start: calc(-1 * (var(--_kawai-text-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.bottom > :is(.corner, .line)::before {
+  margin-block-end: calc(-1 * (var(--_kawai-text-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.corner.start::before {
+  margin-inline-start: calc(-1 * (var(--_kawai-text-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.corner.end::before {
+  margin-inline-end: calc(-1 * (var(--_kawai-text-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.frame:has(.native:focus-visible) .top > :is(.corner, .line)::before {
+  border-block-start-width: var(--kawai-sys-focus-ring-width);
+}
+
+.frame:has(.native:focus-visible) .bottom > :is(.corner, .line)::before {
+  border-block-end-width: var(--kawai-sys-focus-ring-width);
+}
+
+.frame:has(.native:focus-visible) .corner.start::before {
+  border-inline-start-width: var(--kawai-sys-focus-ring-width);
+}
+
+.frame:has(.native:focus-visible) .corner.end::before {
+  border-inline-end-width: var(--kawai-sys-focus-ring-width);
+}
+
+.top > .corner.start::before {
+  border-start-start-radius: calc(var(--_kawai-text-field-radius) + var(--_kawai-text-field-ring));
+}
+
+.top > .corner.end::before {
+  border-start-end-radius: calc(var(--_kawai-text-field-radius) + var(--_kawai-text-field-ring));
+}
+
+.bottom > .corner.start::before {
+  border-end-start-radius: calc(var(--_kawai-text-field-radius) + var(--_kawai-text-field-ring));
+}
+
+.bottom > .corner.end::before {
+  border-end-end-radius: calc(var(--_kawai-text-field-radius) + var(--_kawai-text-field-ring));
+}
+
+/* The texts in the border, centred on its line. */
+.edge > :is(.label, .message, .counter) {
+  box-sizing: border-box;
+  padding-inline: var(--kawai-sys-space-xs);
+  line-height: var(--kawai-sys-line-height-tight);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.edge > .label {
+  align-self: flex-start;
+  flex: 0 1 auto;
+  font-size: $label-font-size;
+  translate: 0 calc(-50% + var(--kawai-sys-border-width) / 2);
+}
+
+.edge > :is(.message, .counter) {
+  align-self: flex-end;
+  translate: 0 calc(50% - var(--kawai-sys-border-width) / 2);
+}
+
+.message {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--kawai-sys-space-xs);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.message-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hint {
+  color: var(--kawai-comp-text-field-hint-color, var(--kawai-sys-color-text-muted));
+  font-size: $hint-font-size;
+}
+
+.error {
+  color: var(--kawai-comp-text-field-error-color, var(--kawai-sys-color-danger));
+  font-size: $error-font-size;
+}
+
+.error-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.counter {
+  flex: none;
+  color: var(--kawai-comp-text-field-counter-color, var(--kawai-sys-color-text-muted));
+  font-size: $counter-font-size;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter.too-long {
+  color: var(--kawai-comp-text-field-counter-color-error, var(--kawai-sys-color-danger));
+}
+
+/* Below the box: wrapping, the error before the hint. */
+.below {
+  margin-block-start: var(--kawai-sys-space-xs);
+  line-height: var(--kawai-sys-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.below.error {
+  display: flex;
+  gap: var(--kawai-sys-space-xs);
+}
+
+/* Centred on the first line. */
+.below .error-icon {
+  block-size: 1lh;
+}
+
+/*
+ * Prefix, text, then suffix and buttons, all level with the first line. A minimum size larger than
+ * the content centres it.
+ */
+.box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: start;
+  box-sizing: border-box;
+  min-block-size: var(--kawai-comp-text-field-min-size, var(--kawai-sys-size-target-min));
+  padding: var(
+    --kawai-comp-text-field-padding,
+    var(--kawai-comp-text-field-padding-y, var(--kawai-sys-space-sm))
+      var(--kawai-comp-text-field-padding-x, var(--kawai-sys-space-md))
+  );
+  border-radius: var(--_kawai-text-field-radius);
+  background: var(--_kawai-text-field-background);
+  color: var(--_kawai-text-field-color);
+  cursor: text;
+}
+
+:host(.disabled) .box,
+:host(:has(.native:disabled)) .box {
+  cursor: default;
+}
+
+.prefix,
+.suffix,
+.after {
+  display: flex;
+  gap: var(--kawai-sys-space-xs);
+  align-items: center;
+  min-block-size: var(--_kawai-text-field-row);
+}
+
+.prefix {
+  grid-column: 1;
+  margin-inline-end: var(--kawai-sys-space-sm);
+  color: var(--kawai-comp-text-field-prefix-color, var(--kawai-sys-color-text-muted));
+}
+
+.after {
+  grid-column: 3;
+  margin-inline-start: var(--kawai-sys-space-sm);
+}
+
+.suffix {
+  color: var(--kawai-comp-text-field-suffix-color, var(--kawai-sys-color-text-muted));
+}
+
+/* The native element, over the copy that gives a growing one its height. */
+.text {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: baseline;
+  padding-block: calc((var(--_kawai-text-field-row) - 1lh) / 2);
+}
+
+/*
+ * Browsers reset some inherited text properties on a native field. The copy resets them too, or it
+ * would wrap differently.
+ */
+.native,
+.copy {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: normal;
+  text-indent: 0;
+  text-rendering: auto;
+  text-transform: none;
+  hyphens: manual;
+}
+
+.native {
+  inline-size: 100%;
+  block-size: 1lh;
+  outline: none;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+  appearance: none;
+  cursor: inherit;
+}
+
+/*
+ * Scrolling text fades out at a side where it goes on: at most by the fade size, by no more than
+ * is hidden there, and not within a fade size of the caret. So it grows and shrinks with
+ * scrolling and the caret, and what is being typed is never faded. `CanvasText` is only the mask's
+ * opaque end, never seen: `currentColor` would count a see-through text color twice.
+ */
+.native.fade {
+  --_kawai-text-field-fade: var(
+    --kawai-comp-text-field-fade-size,
+    calc(2 * var(--kawai-sys-space-lg))
+  );
+  --_kawai-text-field-fade-left: min(
+    var(--_kawai-text-field-fade),
+    var(--_kawai-text-field-hidden-left),
+    max(0px, var(--_kawai-text-field-caret-left, 100vw) - var(--_kawai-text-field-fade))
+  );
+  --_kawai-text-field-fade-right: min(
+    var(--_kawai-text-field-fade),
+    var(--_kawai-text-field-hidden-right),
+    max(0px, var(--_kawai-text-field-caret-right, 100vw) - var(--_kawai-text-field-fade))
+  );
+
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    CanvasText var(--_kawai-text-field-fade-left),
+    CanvasText calc(100% - var(--_kawai-text-field-fade-right)),
+    transparent
+  );
+}
+
+/* A shown password in a `<fieldset disabled>`, whose hide button is disabled too. */
+.password:disabled {
+  -webkit-text-security: disc;
+}
+
+textarea.native {
+  block-size: 100%;
+  overflow: hidden;
+  resize: none;
+}
+
+.native,
+.copy {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.copy {
+  align-self: baseline;
+  min-block-size: calc(var(--_kawai-text-field-min-lines, 1) * 1lh);
+  /* Without `max-lines` this isn't valid, so there is no limit. */
+  max-block-size: calc(var(--_kawai-text-field-max-lines) * 1lh);
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/*
+ * Only a field with `maxLines` ever scrolls. The space of its scrollbar is always kept, in the copy
+ * too: a scrollbar that took space from the text would wrap it onto more lines than the copy has,
+ * and so keep itself needed.
+ */
+.limited > :is(textarea, .copy) {
+  scrollbar-gutter: stable;
+}
+
+.limited > textarea {
+  overflow-y: auto;
+}
+
+.native::placeholder {
+  color: var(--kawai-comp-text-field-placeholder-color, var(--kawai-sys-color-text-muted));
+  opacity: 1;
+}
+
+/*
+ * The browsers' own clear and show-password buttons. Two rules: a browser that doesn't know one
+ * selector drops its whole rule.
+ */
+.native::-webkit-search-cancel-button,
+.native::-webkit-search-decoration {
+  display: none;
+}
+
+.native::-ms-reveal {
+  display: none;
+}
+
+.button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: var(--kawai-sys-size-target-min);
+  min-block-size: var(--kawai-sys-size-target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kawai-sys-radius-sm);
+  background: none;
+  color: var(--kawai-comp-text-field-button-color, var(--kawai-sys-color-text-muted));
+  font: inherit;
+  cursor: pointer;
+}
+
+.button.hidden,
+.button.clear:disabled {
+  visibility: hidden;
+}
+
+.button:hover:not([aria-disabled='true'], :disabled) {
+  background: var(
+    --kawai-comp-text-field-button-background-hover,
+    var(--kawai-sys-color-surface-hover)
+  );
+  color: var(--kawai-comp-text-field-button-color-hover, var(--kawai-sys-color-text));
+}
+
+.button[aria-disabled='true'],
+.button:disabled {
+  cursor: default;
+}
+
+.button:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-text-field-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+.icon {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Read by screen readers, never shown. */
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Forced colors replace every color: disabled parts and the ring use the system's own, and no
+ * text is faded.
+ */
+@media (forced-colors: active) {
+  .native.fade {
+    mask-image: none;
+  }
+
+  .frame:has(.native:focus-visible) :is(.corner, .line)::before {
+    border-color: Highlight;
+  }
+
+  :host(.disabled) :is(.label, .box, .button),
+  :host(:has(.native:disabled)) :is(.label, .box, .button) {
+    color: GrayText;
+  }
+}

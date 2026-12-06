@@ -347,6 +347,11 @@ export const LabelAtStart: Story = {
   args: { labelPosition: 'start' },
 };
 
+/** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
+export const HiddenLabel: Story = {
+  args: { labelPosition: 'hidden' },
+};
+
 /**
  * At the start, the label gets its own column. A fixed width (the label width token) lines up
  * several controls, and `label.align` aligns the text within it.

@@ -3,7 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { KAWAI_LABEL_DEFAULTS } from './label.constant';
 import { LabelDirective } from './label.directive';
+import { resolveHeadingChain, resolveLabelChain } from './label.util';
 
 /**
  * A local level under the app level. jsdom has no layout, so `data-scroll-width` stands in for
@@ -116,5 +118,14 @@ describe('LabelDirective', () => {
 
   it('has no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+describe('resolveLabelChain', () => {
+  it('turns the tooltip off for a hidden label, but not for a heading', () => {
+    const levels = [{ label: { position: 'hidden' as const } }];
+    const none = (): undefined => undefined;
+    expect(resolveLabelChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toBeNull();
+    expect(resolveHeadingChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toEqual({});
   });
 });

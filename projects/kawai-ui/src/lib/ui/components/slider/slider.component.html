@@ -1,4 +1,10 @@
-<label class="label" [id]="labelId" [for]="inputId" [kawaiLabel]="labelOptions()"></label>
+<label
+  class="label"
+  [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+  [id]="labelId"
+  [for]="inputId"
+  [kawaiLabel]="labelOptions()"
+></label>
 <div class="body">
   <div class="control">
     @if (endLabelsValue()) {

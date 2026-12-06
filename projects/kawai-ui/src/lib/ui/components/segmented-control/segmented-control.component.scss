@@ -1,4 +1,6 @@
+/* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--kawai-comp-segmented-control-gap, var(--kawai-sys-space-xs));

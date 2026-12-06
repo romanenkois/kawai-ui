@@ -765,6 +765,29 @@ describe('ButtonComponent', () => {
       }
     });
   });
+
+  it('hides the label but keeps its name, and treats border as top', async () => {
+    @Component({
+      imports: [ButtonComponent],
+      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
+      template: `<kawai-button id="hidden" label="Hidden">Go</kawai-button
+        ><kawai-button id="border" [label]="{ text: 'Border', position: 'border' }"
+          >Go</kawai-button
+        >`,
+    })
+    class PositionComponent {}
+    const positions = TestBed.createComponent(PositionComponent);
+    await positions.whenStable();
+    const root = positions.nativeElement as HTMLElement;
+    const hidden = root.querySelector('#hidden .label');
+    expect(hidden?.classList).toContain('kawai-label-hidden');
+    expect(hidden?.textContent).toBe('Hidden');
+    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
+    for (const id of ['hidden', 'border']) {
+      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
+    }
+    await expectNoAxeViolations(root);
+  });
 });
 
 @Component({ template: '' })

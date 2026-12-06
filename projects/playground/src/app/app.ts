@@ -34,6 +34,7 @@ export class App {
     { path: 'slider', label: 'Slider' },
     { path: 'spinner', label: 'Spinner' },
     { path: 'switch', label: 'Switch' },
+    { path: 'text-field', label: 'Text field' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
   protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [

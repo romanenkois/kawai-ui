@@ -1,0 +1,208 @@
+<ng-template #labelTemplate>
+  <!-- Made anew with the native element, so its tooltip follows the focus of the new one. -->
+  @for (kind of [multiline()]; track kind) {
+    <label
+      class="label"
+      [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+      [for]="inputId"
+      [kawaiLabel]="labelOptions()"
+    ></label>
+  }
+</ng-template>
+
+<ng-template #errorIcon>
+  <svg class="error-icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.5" />
+    <path d="M8 4.5v4" />
+    <path d="M8 11.25v.01" />
+  </svg>
+</ng-template>
+
+@if (labelOptions().position !== 'border') {
+  <ng-container [ngTemplateOutlet]="labelTemplate" />
+}
+
+<div class="field">
+  <!--
+    The border is drawn in pieces, in two halves over the box: corners and lines, with the texts
+    between them, so the line has a real gap at each text.
+  -->
+  <div
+    class="frame"
+    [class.label-space]="labelOptions().position === 'border'"
+    [class.message-space]="borderSpace()"
+  >
+    <div class="edge top">
+      <span class="corner start"></span>
+      @if (labelOptions().position === 'border') {
+        <span class="line" [class.none]="labelOptions().align === 'start'"></span>
+        <ng-container [ngTemplateOutlet]="labelTemplate" />
+      }
+      <span
+        class="line"
+        [class.none]="labelOptions().position === 'border' && labelOptions().align === 'end'"
+      ></span>
+      <span class="corner end"></span>
+    </div>
+
+    <div #box class="box" (mousedown)="press($event, box)">
+      @if (prefix(); as custom) {
+        <div class="prefix">
+          <ng-container
+            [ngTemplateOutlet]="custom.template"
+            [ngTemplateOutletContext]="context()"
+          />
+        </div>
+      }
+      <div class="text" [class.limited]="overflowOptions().maxLines !== null">
+        @if (multiline()) {
+          <!-- The same text in the same place, so the field is always as tall as its text. -->
+          <div class="copy" aria-hidden="true">{{ copyText() }}</div>
+          <textarea
+            #field
+            class="native"
+            rows="1"
+            [id]="inputId"
+            [value]="shownText()"
+            [readOnly]="blocked()"
+            [required]="required()"
+            [attr.name]="disabled() ? null : name() || null"
+            [attr.maxlength]="nativeMaxLength()"
+            [attr.placeholder]="placeholder() ?? null"
+            [attr.autocomplete]="autocomplete() ?? null"
+            [attr.inputmode]="inputmode() ?? null"
+            [attr.enterkeyhint]="enterkeyhint() ?? null"
+            [attr.autocapitalize]="autocapitalizeValue()"
+            [attr.spellcheck]="spellcheckValue()"
+            [attr.aria-invalid]="invalidShown() || null"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-describedby]="describedBy()"
+            (beforeinput)="beforeInput($event, field)"
+            (keydown.enter)="enterWhileBlocked($event, field)"
+            (input)="typed(field)"
+          ></textarea>
+        } @else {
+          <input
+            #field
+            class="native"
+            [class.password]="type() === 'password'"
+            [type]="nativeType()"
+            [kawaiTextFieldFade]="shownText()"
+            [kawaiTextFieldFadeType]="nativeType()"
+            [id]="inputId"
+            [value]="shownText()"
+            [readOnly]="blocked()"
+            [required]="required()"
+            [attr.name]="disabled() ? null : name() || null"
+            [attr.maxlength]="nativeMaxLength()"
+            [attr.placeholder]="placeholder() ?? null"
+            [attr.autocomplete]="autocomplete() ?? null"
+            [attr.inputmode]="inputmode() ?? null"
+            [attr.enterkeyhint]="enterkeyhint() ?? null"
+            [attr.autocapitalize]="autocapitalizeValue()"
+            [attr.spellcheck]="spellcheckValue()"
+            [attr.aria-invalid]="invalidShown() || null"
+            [attr.aria-disabled]="disabled() || null"
+            [attr.aria-describedby]="describedBy()"
+            (input)="typed(field)"
+          />
+        }
+      </div>
+      @if (suffix() || hasClearButton() || hasPasswordButton()) {
+        <div class="after">
+          @if (suffix(); as custom) {
+            <div class="suffix">
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="context()"
+              />
+            </div>
+          }
+          @if (hasClearButton()) {
+            <!-- Keeps its space while hidden, so the text's width doesn't change. -->
+            <button
+              type="button"
+              class="button clear"
+              data-kawai-text-field-button
+              [class.hidden]="!canClear()"
+              [attr.aria-label]="clearName()"
+              (click)="clear()"
+            >
+              <svg class="icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
+          }
+          @if (hasPasswordButton()) {
+            <button
+              type="button"
+              class="button"
+              data-kawai-text-field-button
+              [attr.aria-label]="passwordButtonName()"
+              [attr.aria-disabled]="disabled() || null"
+              (click)="togglePassword($event)"
+            >
+              <svg class="icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+                <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" />
+                <circle cx="8" cy="8" r="2" />
+                @if (passwordVisible()) {
+                  <path d="M2.5 13.5l11-11" />
+                }
+              </svg>
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="edge bottom">
+      <span class="corner start"></span>
+      @if (errorInBorder() && errorText()) {
+        <span class="message error">
+          <ng-container [ngTemplateOutlet]="errorIcon" />
+          <span
+            class="message-text"
+            [id]="errorId"
+            [kawaiTextFieldMessage]="errorText()"
+            [kawaiTextFieldMessageBox]="box"
+          ></span>
+        </span>
+      }
+      @if (hintInBorder() && hint(); as text) {
+        @if (hintReplaced()) {
+          <!-- The error has its place; screen readers still get it. -->
+          <span class="unseen" [id]="hintId">{{ text }}</span>
+        } @else {
+          <span class="message hint">
+            <span
+              class="message-text"
+              [id]="hintId"
+              [kawaiTextFieldMessage]="text"
+              [kawaiTextFieldMessageBox]="box"
+            ></span>
+          </span>
+        }
+      }
+      <span class="line"></span>
+      @if (counterShown()) {
+        <span class="counter" [class.too-long]="tooLong()" aria-hidden="true"
+          >{{ length() }}/{{ maxLength() }}</span
+        >
+        <span class="unseen" [id]="counterId">{{ counterDescription() }}</span>
+      }
+      <span class="corner end"></span>
+    </div>
+  </div>
+
+  @if (!errorInBorder() && errorText()) {
+    <div class="below error">
+      <ng-container [ngTemplateOutlet]="errorIcon" />
+      <span [id]="errorId">{{ errorText() }}</span>
+    </div>
+  }
+  @if (!hintInBorder() && hint(); as text) {
+    <div class="below hint" [id]="hintId">{{ text }}</div>
+  }
+</div>
+<!-- Present from the start, so a message is announced once it fills. -->
+<span class="unseen" role="status">{{ announcement() }}</span>

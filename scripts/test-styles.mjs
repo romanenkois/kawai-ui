@@ -939,6 +939,139 @@ const CHECKS = [
       );
     },
   },
+  {
+    story: 'components-text-field--error-moves-nothing',
+    name: 'Text field: an error in the border moves nothing',
+    elements: { without: '#without-error', withError: '#with-error' },
+    verify: ({ without, withError }) =>
+      near(without.height, withError.height) ||
+      `without an error ${without.height}px, with one ${withError.height}px`,
+  },
+  {
+    story: 'components-text-field--long-error',
+    name: 'Text field: a long error in the border is cut off before the counter and the corner',
+    elements: { error: '.message-text', counter: '.counter', box: '.frame' },
+    verify: ({ error, counter, box }) =>
+      (error.scrollWidth > error.clientWidth &&
+        error.right < counter.left &&
+        counter.right < box.right) ||
+      `error ${error.scrollWidth}px in ${error.clientWidth}px ends at ${error.right}; ` +
+        `counter ${counter.left}–${counter.right}; box ends at ${box.right}`,
+  },
+  {
+    story: 'components-text-field--long-label-in-border',
+    name: 'Text field: a long label in the border is cut off before the corner, on its line',
+    elements: { label: '.label', box: '.frame' },
+    verify: ({ label, box }) =>
+      (label.scrollWidth > label.clientWidth &&
+        label.right < box.right &&
+        Math.abs((label.top + label.bottom) / 2 - box.top) <= 1) ||
+      `label ${label.scrollWidth}px in ${label.clientWidth}px, ${label.top}–${label.bottom}; ` +
+        `box starts at ${box.top}`,
+  },
+  {
+    story: 'components-text-field--growing-heights',
+    name: 'Text field: one line is as tall growing as scrolling',
+    elements: { scroll: '#one-scroll .frame', grow: '#one-grow .frame' },
+    verify: ({ scroll, grow }) =>
+      near(scroll.height, grow.height) || `scrolls ${scroll.height}px, grows ${grow.height}px`,
+  },
+  {
+    story: 'components-text-field--growing-heights',
+    name: 'Text field: grows with the text, or to maxLines (3) and then scrolls',
+    elements: {
+      max: '#max-lines .native',
+      below: '#below-max .native',
+      free: '#no-limit .native',
+    },
+    verify: ({ max, below, free }) =>
+      (near(max.height, 3 * max.lineHeight) &&
+        max.scrollHeight > max.clientHeight &&
+        below.height > max.height &&
+        below.scrollHeight <= below.clientHeight &&
+        free.height > max.height &&
+        free.scrollHeight <= free.clientHeight) ||
+      `maxLines ${max.height}px (text ${max.scrollHeight}px, line ${max.lineHeight}px); ` +
+        `below maxLines ${below.height}px (text ${below.scrollHeight}px); ` +
+        `no limit ${free.height}px (text ${free.scrollHeight}px)`,
+  },
+  {
+    story: 'components-text-field--growing-in-styled-text',
+    name: "Text field: the page's text styles don't change the height of a growing field",
+    elements: { plain: '#plain-text .native', styled: '#styled-text .native' },
+    verify: ({ plain, styled }) =>
+      (plain.height > plain.lineHeight &&
+        near(plain.height, styled.height) &&
+        styled.scrollHeight <= styled.clientHeight) ||
+      `plain ${plain.height}px, styled ${styled.height}px (text ${styled.scrollHeight}px)`,
+  },
+  {
+    story: 'components-text-field--long-text-grows',
+    name: 'Text field: the prefix and the clear button are level with the first line',
+    elements: { prefix: '#grow-prefix', clear: '.clear', native: '.native' },
+    verify: ({ prefix, clear, native }) => {
+      const line = native.top + native.lineHeight / 2;
+      const middle = (each) => (each.top + each.bottom) / 2;
+      return (
+        (native.height > 2 * native.lineHeight &&
+          Math.abs(middle(prefix) - line) <= 1 &&
+          Math.abs(middle(clear) - line) <= 1) ||
+        `first line at ${line}, prefix at ${middle(prefix)}, clear at ${middle(clear)}`
+      );
+    },
+  },
+  {
+    story: 'components-text-field--long-text-scrolls',
+    name: 'Text field: text that goes on out of view fades at that side only',
+    elements: { native: '.native' },
+    verify: ({ native }) =>
+      (native.scrollWidth > native.clientWidth &&
+        / 0px,/.test(native.maskImage) &&
+        /calc\(100% - [1-9][\d.]*px\)/.test(native.maskImage)) ||
+      `text ${native.scrollWidth}px in ${native.clientWidth}px, mask ${native.maskImage}`,
+  },
+  {
+    story: 'components-text-field--counter',
+    name: 'Text field: text that fits has no fade',
+    elements: { native: '.native' },
+    verify: ({ native }) => native.maskImage === 'none' || `mask ${native.maskImage}`,
+  },
+  {
+    story: 'components-text-field--label-at-start',
+    name: 'Text field: a start label is level with the first line, messages in the box column',
+    elements: { label: '.label', native: '.native', hint: '.below', box: '.frame' },
+    verify: ({ label, native, hint, box }) =>
+      (near(label.width, 96) &&
+        Math.abs(label.textMiddle - (native.top + native.lineHeight / 2)) <= 1.5 &&
+        near(hint.left, box.left)) ||
+      `label ${label.width}px at ${label.textMiddle}, first line at ` +
+        `${native.top + native.lineHeight / 2}; hint at ${hint.left}, box at ${box.left}`,
+  },
+  {
+    story: 'components-text-field--in-disabled-fieldset',
+    name: 'Text field: in a disabled fieldset it looks disabled',
+    elements: { fieldset: '#fieldset-field .native', disabled: '#disabled-field .native' },
+    verify: ({ fieldset, disabled }) =>
+      fieldset.color === disabled.color || `${fieldset.color}, disabled: ${disabled.color}`,
+  },
+  ...[
+    ['text-field', 'Text field', 'kawai-text-field', '.field'],
+    ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
+    ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
+    ['switch', 'Switch', 'kawai-switch', '.control'],
+    ['button', 'Button', 'kawai-button', 'button'],
+    ['slider', 'Slider', 'kawai-slider', '.body'],
+    ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
+    ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
+  ].map(([story, title, host, control]) => ({
+    story: `components-${story}--hidden-label`,
+    name: `${title}: a hidden label leaves no gap`,
+    elements: { host, control, label: '.label' },
+    verify: ({ host, control, label }) =>
+      (near(host.height, control.height) && near(host.top, control.top) && label.width <= 1) ||
+      `host ${host.height}px at ${host.top}, control ${control.height}px at ${control.top}, ` +
+        `label ${label.width}px wide`,
+  })),
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -975,6 +1108,7 @@ function measure(elements) {
           scrollHeight: element.scrollHeight,
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
+          maskImage: style.maskImage,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
@@ -989,7 +1123,8 @@ function measure(elements) {
 const known = new Set(readStories().map((story) => story.id));
 const server = await serveStorybook();
 const failures = [];
-const browser = await chromium.launch();
+// With scrollbars, which headless Chromium hides: they take space from the text beside them.
+const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   const page = await browser.newPage();
   for (const check of CHECKS) {

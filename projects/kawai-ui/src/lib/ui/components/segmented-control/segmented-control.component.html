@@ -1,4 +1,9 @@
-<span class="label" [id]="labelId" [kawaiLabel]="labelOptions()"></span>
+<span
+  class="label"
+  [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+  [id]="labelId"
+  [kawaiLabel]="labelOptions()"
+></span>
 <div
   class="options"
   [attr.role]="radio() ? 'radiogroup' : 'group'"

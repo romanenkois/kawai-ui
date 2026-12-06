@@ -371,9 +371,27 @@ describe('TooltipDirective', () => {
     expect(openTooltip().style.top).toBe('126px');
     element('radio-a').blur();
 
+    // Also where the tooltip is wider than a label at the viewport's edge: it moves into view.
+    rects['group-label'] = [0, 100, 60, 20];
+    keyboardFocus(element('radio-a'));
+    expect(openTooltip().style.top).toBe('126px');
+    expect(openTooltip().style.left).toBe('6px');
+    element('radio-a').blur();
+
     // With no control to avoid, the preferred side stays.
     keyboardFocus(element('clipped'));
     expect(openTooltip().style.top).toBe('274px');
+  });
+
+  it('closes on scroll, but not when a text box scrolls its own text', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    keyboardFocus(element('clipped'));
+    input.dispatchEvent(new Event('scroll'));
+    expect(openTooltip().textContent).toBe('Full text');
+    document.dispatchEvent(new Event('scroll'));
+    expect(document.querySelector('.kawai-tooltip')).toBeNull();
+    input.remove();
   });
 
   it('makes static text a tab stop only while it is clipped', () => {
