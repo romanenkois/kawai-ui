@@ -3,9 +3,13 @@
  * default derives from the longest one.
  */
 $duration: var(--kawai-comp-spinner-motion-duration, calc(var(--kawai-sys-motion-duration-lg) * 3));
+/* One grow-and-shrink of the breathing arc: longer than a turn, so the two never line up. */
+$breath: calc(#{$duration} * 1.6);
+$easing: var(--kawai-comp-spinner-motion-easing, var(--kawai-sys-motion-easing-standard));
 
+/* The track, the arc and an app's own drawing all fill the one grid cell. */
 :host {
-  display: inline-block;
+  display: inline-grid;
   flex: none;
   inline-size: var(--kawai-comp-spinner-size, 1em);
   block-size: var(--kawai-comp-spinner-size, 1em);
@@ -13,31 +17,98 @@ $duration: var(--kawai-comp-spinner-motion-duration, calc(var(--kawai-sys-motion
   vertical-align: middle;
 }
 
-svg {
-  display: block;
+svg,
+.custom {
+  grid-area: 1 / 1;
   inline-size: 100%;
   block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+svg {
+  display: block;
+}
+
+/* Grid, so an app component's host stretches to the spinner's box. */
+.custom {
+  display: grid;
+}
+
+circle {
+  fill: none;
+  stroke-width: 2;
+}
+
+.arc {
   animation: kawai-spinner-turn $duration linear infinite;
 }
 
-/* Three quarters of the ring, with round ends. */
-circle {
-  fill: none;
+/* `arc`: three quarters of the ring, with round ends. */
+.arc circle {
   stroke: currentColor;
-  stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 70 100;
 }
 
+/* Faint by design: decoration behind the arc, which carries the meaning. */
+.track circle {
+  stroke: var(--kawai-comp-spinner-track-color, color-mix(in srgb, currentColor 20%, transparent));
+}
+
+/* `breathing`: the head runs ahead and the tail catches up, while the whole arc turns. */
+:host(.breathing) .arc circle {
+  animation: kawai-spinner-breathe $breath $easing infinite;
+}
+
+/*
+ * `comet`: the arc (path 5 to 80) fades in from its tail. The mask turns with the arc; it stays
+ * opaque past the head (80%) so the round cap shows, and clear before the tail (10%) so its cap
+ * doesn't.
+ */
+:host(.comet) .arc {
+  mask-image: conic-gradient(from 90deg, transparent 10%, currentColor 80%);
+}
+
+:host(.comet) .arc circle {
+  stroke-dasharray: 75 100;
+  stroke-dashoffset: -5;
+}
+
 /* Slower, not stopped: a still arc would no longer say "busy". */
 @media (prefers-reduced-motion: reduce) {
-  svg {
+  .arc {
     animation-duration: calc(#{$duration} * 3);
+  }
+
+  :host(.breathing) .arc circle {
+    animation: none;
   }
 }
 
 @keyframes kawai-spinner-turn {
   to {
     rotate: 1turn;
+  }
+}
+
+/*
+ * The dash grows from a dot to 70% of the ring, then its start runs past the end of the path
+ * (offset -99), so only a dot is left again, one step ahead of where it began.
+ */
+@keyframes kawai-spinner-breathe {
+  0% {
+    stroke-dasharray: 1 100;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 70 100;
+    stroke-dashoffset: -15;
+  }
+
+  100% {
+    stroke-dasharray: 70 100;
+    stroke-dashoffset: -99;
   }
 }

@@ -288,6 +288,31 @@ const CHECKS = [
         `${linkText.clientWidth}px); button ${button.width}px (text ${buttonText.scrollWidth}/` +
         `${buttonText.clientWidth}px)`,
   },
+  {
+    story: 'components-spinner--variants',
+    name: 'Spinner: the track covers the spinner box, under the arc (2.5rem)',
+    elements: { host: '#track-comet', track: '#track-comet svg.track' },
+    verify: ({ host, track }) =>
+      (near(host.width, 40) &&
+        near(host.height, 40) &&
+        near(track.x, host.x) &&
+        near(track.y, host.y) &&
+        near(track.width, host.width) &&
+        near(track.height, host.height)) ||
+      `spinner ${host.width}×${host.height}px at ${host.x},${host.y}; ` +
+        `track ${track.width}×${track.height}px at ${track.x},${track.y}`,
+  },
+  {
+    story: 'components-spinner--custom-component',
+    name: "Spinner: an app component fills the spinner's box (2.5rem)",
+    elements: { host: 'kawai-spinner', custom: 'kawai-sb-dots-spinner' },
+    verify: ({ host, custom }) =>
+      (near(host.width, 40) &&
+        near(host.height, 40) &&
+        near(custom.width, host.width) &&
+        near(custom.height, host.height)) ||
+      `spinner ${host.width}×${host.height}px, component ${custom.width}×${custom.height}px`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -299,10 +324,14 @@ function measure(elements) {
       if (!element) return [name, null];
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+      const rect = element.getBoundingClientRect();
       return [
         name,
         {
-          width: element.getBoundingClientRect().width,
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
           scrollWidth: element.scrollWidth,

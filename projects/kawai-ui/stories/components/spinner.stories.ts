@@ -1,13 +1,69 @@
-import type { Meta, StoryObj } from '@storybook/angular';
+import { Component } from '@angular/core';
+import { applicationConfig, type Meta, type StoryObj } from '@storybook/angular';
 
-import { SpinnerComponent } from '../../src/public-api';
+import {
+  SpinnerComponent,
+  type SpinnerBuiltInVariant,
+  provideKawaiDefaults,
+} from '../../src/public-api';
+
+/**
+ * An app's own spinner drawing, for the custom stories: three dots that bounce in turn. It fills
+ * the spinner's box, draws in `currentColor` and slows down under reduced motion, as an app
+ * component should.
+ */
+@Component({
+  selector: 'kawai-sb-dots-spinner',
+  template: `<span></span><span></span><span></span>`,
+  styles: `
+    :host {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    span {
+      inline-size: 26%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: currentColor;
+      animation: kawai-sb-dots-bounce 0.9s ease-in-out infinite;
+    }
+    span:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+    span:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      span {
+        animation-duration: 2.7s;
+      }
+    }
+    @keyframes kawai-sb-dots-bounce {
+      0%,
+      80%,
+      100% {
+        scale: 0.5;
+        opacity: 0.5;
+      }
+      40% {
+        scale: 1;
+        opacity: 1;
+      }
+    }
+  `,
+})
+class DotsSpinnerComponent {}
 
 /**
  * No arg may share a name with a member of the component: Storybook copies story props onto the
- * component instance. So the `aria-label` input is `accessibleName` here, not `ariaLabel`.
+ * component instance. So the `aria-label` input is `accessibleName` here, not `ariaLabel`, and
+ * `variant` and `track` are `spinnerVariant` and `spinnerTrack`.
  */
 interface Args {
   accessibleName: string;
+  spinnerVariant: SpinnerBuiltInVariant;
+  spinnerTrack: boolean;
   /** Story only: `--kawai-comp-spinner-size`. */
   spinnerSize: string;
   /** Story only: `--kawai-comp-spinner-color`. */
@@ -17,12 +73,25 @@ interface Args {
 const meta: Meta<Args> = {
   title: 'Components/Spinner',
   component: SpinnerComponent,
-  args: { accessibleName: 'Loading results', spinnerSize: '', spinnerColor: '' },
+  args: {
+    accessibleName: 'Loading results',
+    spinnerVariant: 'arc',
+    spinnerTrack: false,
+    spinnerSize: '',
+    spinnerColor: '',
+  },
   argTypes: {
     accessibleName: {
       description:
         '`aria-label`: the accessible name when the spinner stands on its own, never shown. Empty: decorative, hidden from screen readers.',
     },
+    spinnerVariant: {
+      description:
+        '`variant`: the built-in style. An app component class also works, see the Custom component story.',
+      control: 'inline-radio',
+      options: ['arc', 'breathing', 'comet'] satisfies SpinnerBuiltInVariant[],
+    },
+    spinnerTrack: { description: '`track`: a faint full ring behind the arc.' },
     spinnerSize: {
       description: 'Story only: `--kawai-comp-spinner-size`, e.g. `2rem`. Empty: `1em`.',
     },
@@ -37,6 +106,8 @@ const meta: Meta<Args> = {
     template: `
       <kawai-spinner
         [aria-label]="accessibleName"
+        [variant]="spinnerVariant"
+        [track]="spinnerTrack"
         [style.--kawai-comp-spinner-size]="spinnerSize || null"
         [style.--kawai-comp-spinner-color]="spinnerColor || null"
       />
@@ -48,6 +119,30 @@ type Story = StoryObj<Args>;
 
 /** On its own, with an `aria-label`: a `progressbar` named "Loading results". */
 export const Default: Story = {};
+
+/** Every built-in style, without and with `track`. */
+export const Variants: Story = {
+  render: () => ({
+    template: `
+      <div
+        style="display: grid; grid-template-columns: repeat(3, auto); gap: 1.5rem 3rem;
+          justify-items: center; font-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+      >
+        <kawai-spinner id="variant-arc" variant="arc" aria-label="Arc" />
+        <kawai-spinner id="variant-breathing" variant="breathing" aria-label="Breathing" />
+        <kawai-spinner id="variant-comet" variant="comet" aria-label="Comet" />
+        <kawai-spinner id="track-arc" variant="arc" track aria-label="Arc with track" />
+        <kawai-spinner
+          id="track-breathing"
+          variant="breathing"
+          track
+          aria-label="Breathing with track"
+        />
+        <kawai-spinner id="track-comet" variant="comet" track aria-label="Comet with track" />
+      </div>
+    `,
+  }),
+};
 
 /**
  * Sized from the surrounding font (`1em`) and drawn in `currentColor`, so it fits into text.
@@ -65,5 +160,62 @@ export const InText: Story = {
 
 /** Size and color come from tokens, set on the spinner or any ancestor. */
 export const Tokens: Story = {
-  args: { spinnerSize: '2.5rem', spinnerColor: 'var(--kawai-sys-color-primary)' },
+  args: {
+    spinnerSize: '2.5rem',
+    spinnerColor: 'var(--kawai-sys-color-primary)',
+    spinnerTrack: true,
+  },
+};
+
+/**
+ * An app's own component as `variant`: `kawai-spinner` keeps the size, color, `aria-label` and
+ * `progressbar` role, and draws the component inside. This one is three bouncing dots.
+ */
+export const CustomComponent: Story = {
+  render: () => ({
+    props: { dots: DotsSpinnerComponent },
+    template: `
+      <kawai-spinner
+        [variant]="dots"
+        aria-label="Loading results"
+        style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+      />
+    `,
+  }),
+};
+
+/**
+ * `provideKawaiDefaults({ spinner: { variant: 'comet', track: true } })` at the app level: every
+ * spinner without its own inputs follows, the one in a loading `kawai-button` included.
+ */
+export const AppDefaults: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ spinner: { variant: 'comet', track: true } })],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <kawai-spinner
+        aria-label="Loading results"
+        style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+      />
+    `,
+  }),
+};
+
+/** An app component set once in `provideKawaiDefaults()` replaces every spinner's drawing. */
+export const AppCustomComponent: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ spinner: { variant: DotsSpinnerComponent } })],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <p style="font-size: 1.25rem; color: var(--kawai-sys-color-primary)">
+        <kawai-spinner /> Fetching the latest numbers…
+      </p>
+    `,
+  }),
 };
