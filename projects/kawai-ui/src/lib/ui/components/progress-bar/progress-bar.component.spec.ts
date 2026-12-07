@@ -608,8 +608,9 @@ describe('ProgressBarComponent', () => {
     await fixture.whenStable();
     document.body.appendChild(root);
     const [point] = checkpoints();
+    // Focus that follows a Tab press matches `:focus-visible`.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     point.focus();
-    point.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(document.querySelector('.kawai-tooltip')?.textContent).toBe('Subdivide');
     expect(point.hasAttribute('aria-describedby')).toBe(false);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
