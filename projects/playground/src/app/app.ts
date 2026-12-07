@@ -24,6 +24,7 @@ export class App {
   protected readonly mode = KAWAI_UI_MODE;
   protected readonly links: NavLink[] = [
     { path: 'accordion', label: 'Accordion' },
+    { path: 'breadcrumbs', label: 'Breadcrumbs' },
     { path: 'button', label: 'Button' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },

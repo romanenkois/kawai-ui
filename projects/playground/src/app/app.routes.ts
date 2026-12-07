@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/accordion-page').then((m) => m.AccordionPage),
   },
   {
+    path: 'breadcrumbs',
+    title: 'Breadcrumbs',
+    loadComponent: () => import('./pages/breadcrumbs-page').then((m) => m.BreadcrumbsPage),
+  },
+  {
     path: 'button',
     title: 'Button',
     loadComponent: () => import('./pages/button-page').then((m) => m.ButtonPage),

@@ -10,6 +10,34 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Breadcrumbs**: `kawai-breadcrumbs`, a path from `items`, root first, that ends at the current
+  item. The crumbs before it are links (`{ text, link }`) or buttons that act in place
+  (`{ text, value }`).
+  - A button emits `itemClicked` with its item, and your app passes the shorter path. A link emits
+    `linkClicked` (`{ item, event }`): call `event.preventDefault()` and navigate with the router,
+    or the browser follows the link and reloads the page. Clicks that open a new tab or window
+    aren't emitted. Type the items as `BreadcrumbItem<T>[]` to type their values.
+  - `overflow`, for a path too long for its row: `scroll` (default) keeps one line that scrolls
+    sideways, starting at the current crumb and faded where it goes on
+    (`--kawai-comp-breadcrumbs-fade-size: 0px` turns the fade off); `wrap` takes more lines;
+    `expand` hides crumbs after the first behind a `…` button that shows them all, until the path
+    changes. A crumb that is cut off has its full text in a tooltip.
+  - `icon` on an item names an `<ng-template kawaiBreadcrumbsIcon="home">`, shown before the text,
+    or instead of it with `iconOnly` (never on the current crumb), where the text becomes the
+    tooltip. `separator` is the text between crumbs (default `›`);
+    `<ng-template kawaiBreadcrumbsSeparator>` draws your own.
+  - With any `link` in it, the path is a navigation landmark and its last crumb the "current page";
+    without one it is a group, and its last crumb the "current location". So give the current item
+    of a page path its `link` too; it isn't drawn as a link. Name each path with `aria-label` when
+    a page has several.
+  - When the crumb that has focus goes away, focus moves to what took its place, unless your app
+    moved it elsewhere.
+  - `overflow`, `separator` and `labels` (the texts to translate, default `Breadcrumbs` and
+    `Show {count} more`) also through `provideKawaiDefaults({ breadcrumbs: { … } })`.
+  - Styled by the `--kawai-comp-breadcrumbs-*` tokens. Exported types: `BreadcrumbItem` (with
+    `BreadcrumbLinkItem`, `BreadcrumbButtonItem` and `BreadcrumbBase`), `BreadcrumbLinkClick`,
+    `BreadcrumbsOverflow`, `BreadcrumbsLabels`, `BreadcrumbsIconTemplateContext`,
+    `BreadcrumbsDefaults` and `BreadcrumbsDefaultsConfig`, with `KAWAI_BREADCRUMBS_DEFAULTS`.
 - **Label**: two more values of `position`, per control or for the whole app. `hidden` leaves a
   control's label to screen readers, with no space kept for it and no tooltip. `border` puts it in
   the top border of the new text field (below); every other control treats it as `top`.

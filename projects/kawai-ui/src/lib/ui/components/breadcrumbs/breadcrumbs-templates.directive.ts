@@ -1,0 +1,31 @@
+import { Directive, TemplateRef, inject, input } from '@angular/core';
+
+import { BreadcrumbsIconTemplateContext } from './breadcrumbs.model';
+
+/**
+ * The icon of every crumb that names it: `<ng-template kawaiBreadcrumbsIcon="home">…</ng-template>`,
+ * projected into `<kawai-breadcrumbs>`, used by an item `{ text: 'Home', icon: 'home', … }`. Hidden
+ * from screen readers, since the crumb's `text` is its name.
+ */
+@Directive({ selector: 'ng-template[kawaiBreadcrumbsIcon]' })
+export class BreadcrumbsIconDirective {
+  /** The name items refer to with `icon`. */
+  readonly name = input.required<string>({ alias: 'kawaiBreadcrumbsIcon' });
+  readonly template = inject<TemplateRef<BreadcrumbsIconTemplateContext>>(TemplateRef);
+
+  static ngTemplateContextGuard(
+    _directive: BreadcrumbsIconDirective,
+    _context: unknown,
+  ): _context is BreadcrumbsIconTemplateContext {
+    return true;
+  }
+}
+
+/**
+ * Replaces the separator text between crumbs, for an icon. Hidden from screen readers, and without
+ * a context. Mirroring it in right-to-left layouts is up to the app.
+ */
+@Directive({ selector: 'ng-template[kawaiBreadcrumbsSeparator]' })
+export class BreadcrumbsSeparatorDirective {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}

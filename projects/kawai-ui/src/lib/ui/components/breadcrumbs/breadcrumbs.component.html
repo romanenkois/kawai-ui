@@ -1,0 +1,97 @@
+@if (crumbs().length) {
+  @if (navigation()) {
+    <nav class="path" [class.collapsed]="hiddenCount() > 0" [attr.aria-label]="name()">
+      <ng-container [ngTemplateOutlet]="path" />
+    </nav>
+  } @else {
+    <div class="path" role="group" [class.collapsed]="hiddenCount() > 0" [attr.aria-label]="name()">
+      <ng-container [ngTemplateOutlet]="path" />
+    </div>
+  }
+}
+
+<ng-template #path>
+  <!-- Without the role, Safari doesn't announce an unmarked list outside <nav> as a list. -->
+  <ol #list role="list" [class]="layout()">
+    @for (crumb of crumbs(); track $index) {
+      @if ($index === 1 && layout() === 'expand' && crumbs().length > 2) {
+        <!-- Rendered before it is needed, so its width is known. -->
+        <li #more [class.hidden]="hiddenCount() === 0">
+          <button
+            type="button"
+            class="control more"
+            [attr.aria-label]="moreName()"
+            (click)="expanded.set(true)"
+          >
+            …
+          </button>
+          <ng-container [ngTemplateOutlet]="separator" />
+        </li>
+      }
+      <li #listItem class="crumb" [class.hidden]="$index > 0 && $index <= hiddenCount()">
+        @let item = crumb.item;
+        @if ($last) {
+          <!-- Focusable from code: focus moves here when the crumb that had it goes away. -->
+          <span
+            class="current"
+            tabindex="-1"
+            [attr.aria-current]="navigation() ? 'page' : 'location'"
+          >
+            <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+          </span>
+        } @else {
+          @if (item.link !== undefined) {
+            <a
+              class="control"
+              [href]="item.link"
+              [attr.aria-label]="crumb.iconOnly ? item.text : null"
+              (click)="clickLink(item, $event)"
+            >
+              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="control"
+              [attr.aria-label]="crumb.iconOnly ? item.text : null"
+              (click)="itemClicked.emit(item)"
+            >
+              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+            </button>
+          }
+          <ng-container [ngTemplateOutlet]="separator" />
+        }
+      </li>
+    }
+  </ol>
+</ng-template>
+
+<ng-template #content let-crumb="crumb">
+  @if (crumb.iconOnly) {
+    <span
+      class="icon alone"
+      aria-hidden="true"
+      [kawaiBreadcrumbsTooltip]="crumb.item.text"
+      kawaiBreadcrumbsTooltipAlways
+    >
+      <ng-container [ngTemplateOutlet]="crumb.icon" [ngTemplateOutletContext]="crumb.context" />
+    </span>
+  } @else {
+    @if (crumb.icon) {
+      <span class="icon" aria-hidden="true">
+        <ng-container [ngTemplateOutlet]="crumb.icon" [ngTemplateOutletContext]="crumb.context" />
+      </span>
+    }
+    <span class="text" [kawaiBreadcrumbsTooltip]="crumb.item.text">{{ crumb.item.text }}</span>
+  }
+</ng-template>
+
+<ng-template #separator>
+  <span class="separator" aria-hidden="true">
+    @if (separatorTemplate(); as custom) {
+      <ng-container [ngTemplateOutlet]="custom.template" />
+    } @else {
+      {{ separatorValue() }}
+    }
+  </span>
+</ng-template>

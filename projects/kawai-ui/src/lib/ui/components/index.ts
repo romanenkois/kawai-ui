@@ -1,4 +1,5 @@
 export * from './accordion';
+export * from './breadcrumbs';
 export * from './button';
 export * from './info-panel';
 export * from './number-stepper';
