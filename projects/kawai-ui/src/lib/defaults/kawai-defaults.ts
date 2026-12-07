@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 
 import type { AccordionDefaultsConfig } from '../ui/components/accordion/accordion.model';
+import type { BreadcrumbsDefaultsConfig } from '../ui/components/breadcrumbs/breadcrumbs.model';
 import type { ButtonDefaultsConfig } from '../ui/components/button/button.model';
 import type { InfoPanelDefaultsConfig } from '../ui/components/info-panel/info-panel.model';
 import type { NumberStepperDefaultsConfig } from '../ui/components/number-stepper/number-stepper.model';
@@ -28,6 +29,7 @@ import type { TooltipDefaultsConfig } from '../ui/directives/tooltip/tooltip.mod
  */
 export interface KawaiDefaultsConfig {
   accordion?: AccordionDefaultsConfig;
+  breadcrumbs?: BreadcrumbsDefaultsConfig;
   button?: ButtonDefaultsConfig;
   infoPanel?: InfoPanelDefaultsConfig;
   /**

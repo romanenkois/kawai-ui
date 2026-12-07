@@ -108,6 +108,7 @@ protected save(next: boolean): void {
 | Name              | Selector                          | What it is                                                                |
 | ----------------- | --------------------------------- | ------------------------------------------------------------------------- |
 | Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                     |
+| Breadcrumbs       | `kawai-breadcrumbs`               | [Path of links or buttons that ends at the current item][breadcrumbs]     |
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
@@ -122,6 +123,7 @@ protected save(next: boolean): void {
 | Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
 
 [accordion]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs
+[breadcrumbs]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-breadcrumbs--docs
 [button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
@@ -148,6 +150,16 @@ work. The slider's bounds are `min` and `max`, which Signal Forms can fill; the 
     <span class="tag">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span>
   </ng-template>
 </kawai-range-slider>
+```
+
+Breadcrumbs with a `link` are plain links. To open them with the router instead of reloading the
+page, handle `linkClicked` (clicks that open a new tab never reach it):
+
+```ts
+protected open({ item, event }: BreadcrumbLinkClick): void {
+  event.preventDefault();
+  void this.router.navigateByUrl(item.link);
+}
 ```
 
 The attribute form of the button is only for links (`<a kawai-button routerLink="…">`):
@@ -343,6 +355,11 @@ change a component whose own key is set at the app level.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
   `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
+- **Breadcrumbs**: a path with any `link` is a navigation landmark and its last crumb the "current
+  page"; a path of buttons only is a group. So give the current item of a page path its `link` too.
+  Name each path with `aria-label` when a page has several. When the crumb that has focus goes
+  away, focus moves to what took its place, unless your app moved it elsewhere. Translate
+  `labels` in `provideKawaiDefaults({ breadcrumbs })`.
 - **Buttons**: `<kawai-button>` renders its own `<button>`, so ARIA for it goes through the
   button's inputs: `aria-label` (for content that isn't words, such as `×` or an icon),
   `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby`. Bind them as

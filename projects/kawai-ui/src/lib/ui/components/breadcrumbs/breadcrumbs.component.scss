@@ -1,0 +1,221 @@
+/*
+ * The `<ol>` has one class, its layout: `wrap`, `scroll` or `expand` (an expanded path is `wrap`).
+ * Crumbs have no gap between them: each one holds its own separator and the space around it, so
+ * their widths add up to the width of the path.
+ *
+ * Private properties:
+ * - `min-size`, the smallest width and height of a crumb that can be clicked;
+ * - `ring`, how far the focus ring reaches out of a crumb;
+ * - `fade`, how long the faded edge of a scrolling row is at most;
+ * - `length` and `separator`, set inline on the host for `expand`: the width of the whole path, and
+ *   of one separator with the space around it;
+ * - `hidden-left`, `hidden-right` and `scrollbar`, set inline on a scrolling row: how much is out of
+ *   view at each side, and the height its scrollbar takes.
+ */
+:host {
+  --_kawai-breadcrumbs-min-size: var(
+    --kawai-comp-breadcrumbs-min-size,
+    var(--kawai-sys-size-target-min)
+  );
+  --_kawai-breadcrumbs-ring: calc(
+    var(--kawai-sys-focus-ring-width) + var(--kawai-sys-focus-ring-offset)
+  );
+  --_kawai-breadcrumbs-fade: var(
+    --kawai-comp-breadcrumbs-fade-length,
+    calc(2 * var(--kawai-sys-space-lg))
+  );
+
+  display: block;
+  min-inline-size: 0;
+  font-family: var(--kawai-sys-font-family);
+  font-size: var(--kawai-comp-breadcrumbs-font-size, var(--kawai-sys-font-size-md));
+  line-height: var(--kawai-sys-line-height-tight);
+}
+
+/* Keeps the scrolling row's negative margins inside. */
+.path {
+  display: flow-root;
+}
+
+/*
+ * A collapsed path still asks for the width of the whole path, without taking any height: where
+ * the content decides the width, it can grow back once there is room.
+ */
+.path.collapsed::after {
+  content: '';
+  display: block;
+  inline-size: var(--_kawai-breadcrumbs-length);
+  max-inline-size: 100%;
+}
+
+ol {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol.wrap {
+  flex-wrap: wrap;
+}
+
+li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* When the first crumb, the `…` and the current one are still too wide, the two crumbs shrink. */
+.expand:not(.measuring) > .crumb:is(:first-child, :last-child) {
+  flex-shrink: 1;
+}
+
+.expand > .crumb:first-child:not(:last-child) {
+  min-inline-size: calc(
+    var(--_kawai-breadcrumbs-min-size) + var(--_kawai-breadcrumbs-separator, 0px)
+  );
+}
+
+/* Out of the flow, but still with its own width, so it can be measured. */
+li.hidden {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  visibility: hidden;
+}
+
+/*
+ * A scroller clips, so it gets room for the focus ring on every side, taken back with a negative
+ * margin so the crumbs stay where they were. Crumbs scrolled to by focus stop clear of the fade.
+ */
+ol.scroll {
+  margin: calc(-1 * var(--_kawai-breadcrumbs-ring));
+  padding: var(--_kawai-breadcrumbs-ring);
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scroll-padding-inline: var(--_kawai-breadcrumbs-fade);
+}
+
+/* A crumb is short enough to be read between the faded edges: one at either end, else two. */
+.scroll > .crumb {
+  max-inline-size: calc(100% - 2 * var(--_kawai-breadcrumbs-fade));
+}
+
+.scroll > .crumb:is(:first-child, :last-child) {
+  max-inline-size: calc(100% - var(--_kawai-breadcrumbs-fade));
+}
+
+.scroll > .crumb:only-child {
+  max-inline-size: 100%;
+}
+
+/*
+ * While it scrolls, each side with more fades out, by no more than is hidden there. The second
+ * mask layer keeps the scrollbar below the crumbs whole. `CanvasText` is only the mask's opaque
+ * end, never seen. The bottom margin goes, so the scrollbar doesn't lie over what comes next.
+ */
+ol.scroll.overflowing {
+  margin-block-end: 0;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      CanvasText min(var(--_kawai-breadcrumbs-fade), var(--_kawai-breadcrumbs-hidden-left)),
+      CanvasText
+        calc(100% - min(var(--_kawai-breadcrumbs-fade), var(--_kawai-breadcrumbs-hidden-right))),
+      transparent
+    ),
+    linear-gradient(CanvasText, CanvasText);
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+  mask-size:
+    100% calc(100% - var(--_kawai-breadcrumbs-scrollbar)),
+    100% var(--_kawai-breadcrumbs-scrollbar);
+}
+
+/* Forced colors: no text is faded. */
+@media (forced-colors: active) {
+  ol.scroll.overflowing {
+    mask-image: none;
+  }
+}
+
+.control,
+.current {
+  display: flex;
+  align-items: center;
+  gap: var(--kawai-sys-space-xs);
+  min-inline-size: 0;
+  min-block-size: var(--_kawai-breadcrumbs-min-size);
+  border-radius: var(--kawai-sys-radius-sm);
+}
+
+.control {
+  justify-content: center;
+  min-inline-size: var(--_kawai-breadcrumbs-min-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kawai-comp-breadcrumbs-color, var(--kawai-sys-color-text-muted));
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control:hover {
+  color: var(
+    --kawai-comp-breadcrumbs-color-hover,
+    var(--kawai-comp-breadcrumbs-color, var(--kawai-sys-color-text-muted))
+  );
+}
+
+.control.more:hover,
+.control:hover .text {
+  text-decoration: underline;
+}
+
+.current {
+  color: var(--kawai-comp-breadcrumbs-current-color, var(--kawai-sys-color-text));
+  font-weight: var(--kawai-comp-breadcrumbs-current-font-weight, var(--kawai-sys-font-weight-bold));
+}
+
+.control:focus-visible,
+.current:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid
+    var(--kawai-comp-breadcrumbs-focus-ring-color, var(--kawai-sys-color-primary));
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+.text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fills its control, so its tooltip opens anywhere on it. */
+.icon.alone {
+  min-inline-size: var(--_kawai-breadcrumbs-min-size);
+  min-block-size: var(--_kawai-breadcrumbs-min-size);
+}
+
+.separator {
+  flex: none;
+  margin-inline: var(--kawai-comp-breadcrumbs-gap, var(--kawai-sys-space-xs));
+  color: var(--kawai-comp-breadcrumbs-separator-color, var(--kawai-sys-color-text-muted));
+  white-space: nowrap;
+}

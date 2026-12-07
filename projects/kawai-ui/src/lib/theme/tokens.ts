@@ -127,6 +127,17 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-accordion-motion-duration',
   '--kawai-comp-accordion-motion-easing',
 
+  '--kawai-comp-breadcrumbs-gap',
+  '--kawai-comp-breadcrumbs-font-size',
+  '--kawai-comp-breadcrumbs-color',
+  '--kawai-comp-breadcrumbs-color-hover',
+  '--kawai-comp-breadcrumbs-current-color',
+  '--kawai-comp-breadcrumbs-current-font-weight',
+  '--kawai-comp-breadcrumbs-separator-color',
+  '--kawai-comp-breadcrumbs-min-size',
+  '--kawai-comp-breadcrumbs-focus-ring-color',
+  '--kawai-comp-breadcrumbs-fade-length',
+
   '--kawai-comp-button-gap',
   '--kawai-comp-button-label-color',
   '--kawai-comp-button-label-width',

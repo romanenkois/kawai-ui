@@ -1054,6 +1054,115 @@ const CHECKS = [
     verify: ({ fieldset, disabled }) =>
       fieldset.color === disabled.color || `${fieldset.color}, disabled: ${disabled.color}`,
   },
+  {
+    story: 'components-breadcrumbs--default',
+    name: 'Breadcrumbs: a scrolling path starts at its current crumb and fades only the start',
+    elements: { row: '#row', list: 'ol', first: '.crumb', current: '.current' },
+    verify: ({ row, list, first, current }) =>
+      (near(current.right, row.right) &&
+        first.right < row.left &&
+        /\) 24px, rgb\(0, 0, 0\) 100%,/.test(list.maskImage)) ||
+      `row ${row.left}-${row.right}, first ends at ${first.right}, current at ${current.right}, ` +
+        `mask ${list.maskImage}`,
+  },
+  {
+    story: 'components-breadcrumbs--short',
+    name: 'Breadcrumbs: a path that fits has no fade, and short crumbs are 24px targets',
+    elements: { row: '#row', host: 'kawai-breadcrumbs', list: 'ol', first: '.control' },
+    verify: ({ row, host, list, first }) =>
+      (list.maskImage === 'none' &&
+        first.width >= 24 &&
+        near(first.height, 24) &&
+        near(row.height, 24) &&
+        near(host.left, first.left)) ||
+      `mask ${list.maskImage}, first ${first.width}x${first.height} at ${first.left}, row ` +
+        `${row.height}px high at ${host.left}`,
+  },
+  {
+    story: 'components-breadcrumbs--expand',
+    name: 'Breadcrumbs: expand keeps the first, the `…` and the nearest parents on one line',
+    elements: {
+      row: '#row',
+      first: '.crumb:first-child',
+      more: '.more',
+      shown: '.crumb:not(.hidden, :first-child)',
+      current: '.current',
+      text: '.current .text',
+    },
+    verify: ({ row, first, more, shown, current, text }) =>
+      (more.left >= first.right &&
+        shown.left > more.right &&
+        shown.left < current.left &&
+        current.right <= row.right + 0.5 &&
+        text.scrollWidth <= text.clientWidth &&
+        near(row.height, 24)) ||
+      `row ${row.left}-${row.right}, ${row.height}px high; first ends at ${first.right}, … at ` +
+        `${more.left}, next ${shown.left}, current ${current.left}-${current.right}`,
+  },
+  {
+    story: 'components-breadcrumbs--expand-at-the-edge',
+    name: 'Breadcrumbs: expand collapses a pixel short of fitting, not before',
+    elements: {
+      fits: '#edge-fits li:not(.crumb).hidden',
+      narrow: '#edge-narrow .crumb.hidden',
+      flexHost: '#edge-flex',
+      flexMore: '#edge-flex li:not(.crumb):not(.hidden)',
+    },
+    verify: ({ flexHost }) =>
+      near(flexHost.width, 160) || `in a 160px toolbar it is ${flexHost.width}px wide`,
+  },
+  {
+    story: 'components-breadcrumbs--expand-long-crumbs',
+    name: 'Breadcrumbs: expand cuts off crumbs too long even when collapsed',
+    elements: {
+      row: '#row',
+      list: 'ol',
+      separator: '.separator',
+      more: '.more',
+      current: '.current',
+      text: '.current .text',
+    },
+    verify: ({ row, list, separator, more, current, text }) =>
+      (separator.right <= more.left &&
+        list.scrollWidth <= list.clientWidth &&
+        current.right <= row.right + 0.5 &&
+        text.scrollWidth > text.clientWidth) ||
+      `separator ends at ${separator.right}, … at ${more.left}; row ends at ${row.right}, ` +
+        `current at ${current.right}, text ${text.scrollWidth}px in ${text.clientWidth}px`,
+  },
+  ...[
+    ['long-crumb', 'scroll'],
+    ['long-crumb-wrap', 'wrap'],
+    ['long-current-alone', 'alone'],
+  ].map(([story, name]) => ({
+    story: `components-breadcrumbs--${story}`,
+    name: `Breadcrumbs: a long crumb is cut off within its row (${name})`,
+    elements: { row: '#row', crumb: '.crumb:last-child', text: '.current .text' },
+    verify: ({ row, crumb, text }) =>
+      (crumb.left >= row.left - 0.5 &&
+        crumb.right <= row.right + 0.5 &&
+        text.scrollWidth > text.clientWidth) ||
+      `row ${row.left}-${row.right}, crumb ${crumb.left}-${crumb.right}, text ` +
+        `${text.scrollWidth}px in ${text.clientWidth}px`,
+  })),
+  {
+    story: 'components-breadcrumbs--right-to-left',
+    name: 'Breadcrumbs: right to left, a path runs to the left and stops at its current crumb',
+    elements: {
+      row: '#row',
+      scrolled: '#rtl-scroll .current',
+      first: '#rtl-expand .crumb',
+      more: '#rtl-expand .more',
+      current: '#rtl-expand .current',
+    },
+    verify: ({ row, scrolled, first, more, current }) =>
+      (near(scrolled.left, row.left) &&
+        near(first.right, row.right) &&
+        more.right <= first.left &&
+        current.right < more.left) ||
+      `row ${row.left}-${row.right}, scrolled current at ${scrolled.left}; first ${first.right}, ` +
+        `… ${more.right}, current ${current.right}`,
+  },
   ...[
     ['text-field', 'Text field', 'kawai-text-field', '.field'],
     ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
