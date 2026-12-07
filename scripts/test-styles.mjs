@@ -1079,6 +1079,24 @@ const CHECKS = [
         `${row.height}px high at ${host.left}`,
   },
   {
+    story: 'components-breadcrumbs--short-in-toolbar',
+    name: 'Breadcrumbs: a scrolling path that fits cuts nothing off, however short its current crumb',
+    elements: {
+      chapter: '#toolbar-chapter .text',
+      chapterSeparator: '#toolbar-chapter .separator',
+      chapterCurrent: '#toolbar-chapter .current',
+      tileSeparator: '#toolbar-tile .separator',
+      tileCurrent: '#toolbar-tile .current',
+    },
+    verify: ({ chapter, chapterSeparator, chapterCurrent, tileSeparator, tileCurrent }) =>
+      (chapter.scrollWidth <= chapter.clientWidth &&
+        chapterSeparator.right <= chapterCurrent.left &&
+        tileSeparator.right <= tileCurrent.left) ||
+      `text ${chapter.scrollWidth}px in ${chapter.clientWidth}px; separators end at ` +
+        `${chapterSeparator.right} and ${tileSeparator.right}, current crumbs start at ` +
+        `${chapterCurrent.left} and ${tileCurrent.left}`,
+  },
+  {
     story: 'components-breadcrumbs--expand',
     name: 'Breadcrumbs: expand keeps the first, the `…` and the nearest parents on one line',
     elements: {
@@ -1129,6 +1147,33 @@ const CHECKS = [
         text.scrollWidth > text.clientWidth) ||
       `separator ends at ${separator.right}, … at ${more.left}; row ends at ${row.right}, ` +
         `current at ${current.right}, text ${text.scrollWidth}px in ${text.clientWidth}px`,
+  },
+  {
+    story: 'components-breadcrumbs--expand-one-long-crumb',
+    name: 'Breadcrumbs: expand cuts off the long crumb, not the short one beside it',
+    elements: {
+      row: '#row',
+      first: '#long-first .crumb:first-child .text',
+      firstShort: '#long-first .current .text',
+      firstCurrent: '#long-first .current',
+      current: '#long-current .current .text',
+      currentShort: '#long-current .crumb:first-child .text',
+      two: '#long-two .crumb:first-child .text',
+      twoShort: '#long-two .current .text',
+      twoCurrent: '#long-two .current',
+    },
+    verify: ({ row, firstCurrent, twoCurrent, ...texts }) => {
+      const cut = Object.keys(texts).filter(
+        (name) => texts[name].scrollWidth > texts[name].clientWidth,
+      );
+      return (
+        (cut.join() === 'first,current,two' &&
+          near(firstCurrent.right, row.right) &&
+          near(twoCurrent.right, row.right)) ||
+        `cut off: ${cut.join(', ')}; row ends at ${row.right}, current crumbs at ` +
+          `${firstCurrent.right} and ${twoCurrent.right}`
+      );
+    },
   },
   ...[
     ['long-crumb', 'scroll'],

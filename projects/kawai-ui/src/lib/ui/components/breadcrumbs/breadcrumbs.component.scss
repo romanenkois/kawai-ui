@@ -21,7 +21,7 @@
     var(--kawai-sys-focus-ring-width) + var(--kawai-sys-focus-ring-offset)
   );
   --_kawai-breadcrumbs-fade: var(
-    --kawai-comp-breadcrumbs-fade-length,
+    --kawai-comp-breadcrumbs-fade-size,
     calc(2 * var(--kawai-sys-space-lg))
   );
 
@@ -71,9 +71,16 @@ li {
   padding: 0;
 }
 
-/* When the first crumb, the `…` and the current one are still too wide, the two crumbs shrink. */
+/*
+ * When the first crumb, the `…` and the current one are still too wide, the two crumbs shrink. The
+ * ones longer than half of the room (`cut`) share what the rest leaves, so a short one stays whole.
+ */
 .expand:not(.measuring) > .crumb:is(:first-child, :last-child) {
   flex-shrink: 1;
+}
+
+.expand:not(.measuring) > .crumb.cut {
+  flex: 1 1 0%;
 }
 
 .expand > .crumb:first-child:not(:last-child) {
@@ -102,17 +109,16 @@ ol.scroll {
   scroll-padding-inline: var(--_kawai-breadcrumbs-fade);
 }
 
-/* A crumb is short enough to be read between the faded edges: one at either end, else two. */
-.scroll > .crumb {
+/*
+ * In a path too long for its row (`limited`), a crumb is short enough to be read between the faded
+ * edges: one at either end, else two.
+ */
+.scroll.limited > .crumb {
   max-inline-size: calc(100% - 2 * var(--_kawai-breadcrumbs-fade));
 }
 
-.scroll > .crumb:is(:first-child, :last-child) {
+.scroll.limited > .crumb:is(:first-child, :last-child) {
   max-inline-size: calc(100% - var(--_kawai-breadcrumbs-fade));
-}
-
-.scroll > .crumb:only-child {
-  max-inline-size: 100%;
 }
 
 /*
@@ -174,6 +180,11 @@ ol.scroll.overflowing {
     --kawai-comp-breadcrumbs-color-hover,
     var(--kawai-comp-breadcrumbs-color, var(--kawai-sys-color-text-muted))
   );
+}
+
+/* An icon alone has no text to underline. */
+.control:hover .icon.alone {
+  color: var(--kawai-comp-breadcrumbs-color-hover, var(--kawai-sys-color-text));
 }
 
 .control.more:hover,

@@ -136,7 +136,7 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-breadcrumbs-separator-color',
   '--kawai-comp-breadcrumbs-min-size',
   '--kawai-comp-breadcrumbs-focus-ring-color',
-  '--kawai-comp-breadcrumbs-fade-length',
+  '--kawai-comp-breadcrumbs-fade-size',
 
   '--kawai-comp-button-gap',
   '--kawai-comp-button-label-color',

@@ -40,7 +40,7 @@ import {
   BreadcrumbsLabels,
   BreadcrumbsOverflow,
 } from './breadcrumbs.model';
-import { crumbsToHide, samePath } from './breadcrumbs.util';
+import { crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
 /** The native attributes the breadcrumbs take as inputs and hand to their `<nav>` or group. */
 const NATIVE_ATTRIBUTES = ['aria-label'] as const;
@@ -71,10 +71,13 @@ interface Crumb<T> {
  * `aria-label` when a page has several.
  *
  * `overflow` says what a path too long for its row does: `scroll` (default), `wrap`, or `expand`
- * from a `…`. A crumb is never wider than its row; cut off, its full text is in a tooltip.
+ * from a `…`. A crumb is never wider than its row; cut off, its full text is in a tooltip. A
+ * scrolling row fades out where it goes on (`--kawai-comp-breadcrumbs-fade-size: 0px` turns that
+ * off).
  *
  * When the crumb that has focus goes away, because it became the current one or was hidden, focus
  * moves to what took its place: the current crumb, the `…`, or the first crumb the `…` had hidden.
+ * While `items` is empty (the next path is loading) it waits, and goes to the new current crumb.
  *
  * Templates: `kawaiBreadcrumbsIcon="name"` for an item's `icon`, `kawaiBreadcrumbsSeparator` for
  * the separator. Configuration left out comes from `provideKawaiDefaults()` levels, then
@@ -90,8 +93,8 @@ export class BreadcrumbsComponent<T = string | null> {
   /**
    * The path, root first and the current item last. Type it as `BreadcrumbItem<T>[]` to type the
    * values the outputs emit. Empty: nothing is rendered. A path counts as changed, and scrolls to
-   * its current crumb or collapses again, when a text or a `value` in it differs; objects as values
-   * are compared by reference.
+   * its current crumb or collapses again, when a text, `link` or `value` in it differs; objects as
+   * values are compared by reference.
    */
   readonly items = input.required<readonly BreadcrumbItem<T>[]>();
   /** What a path too long for its row does. Default `scroll`. */
@@ -106,7 +109,7 @@ export class BreadcrumbsComponent<T = string | null> {
    * `{ path: 'Breadcrumbs', more: 'Show {count} more' }`.
    */
   readonly labels = input<KawaiDeepPartial<BreadcrumbsLabels>>();
-  /** Accessible name of this path. Left out: `labels.path`. */
+  /** Accessible name of this path. Left out or empty: `labels.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
   /** A button crumb was activated. Never for links. */
@@ -167,7 +170,11 @@ export class BreadcrumbsComponent<T = string | null> {
   protected readonly navigation = computed<boolean>(() =>
     this.items().some(({ link }) => link !== undefined),
   );
-  protected readonly name = computed<string>(() => this.ariaLabel() ?? this.labelsValue().path);
+  protected readonly name = computed<string>(() => {
+    const own = this.ariaLabel()?.trim();
+    if (own) return own;
+    return this.labelsValue().path.trim();
+  });
   protected readonly moreName = computed<string>(() =>
     this.labelsValue().more.replaceAll('{count}', String(this.hiddenCount())),
   );
@@ -205,8 +212,10 @@ export class BreadcrumbsComponent<T = string | null> {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private readonly changeDetector = inject(ChangeDetectorRef);
-  /** What had focus inside the breadcrumbs just before they rendered a change. */
+  /** What had focus inside the breadcrumbs just before they rendered a change, or went empty. */
   private focusedBefore: HTMLElement | null = null;
+  /** What had focus in the row when the window lost it: the browser focuses it again later. */
+  private focusedInWindow: EventTarget | null = null;
   /** `scroll`: the row stays at its end, the current crumb, until the user scrolls away. */
   private atEnd = true;
   /** Focus moved within this frame, so a scroll event now comes from that. */
@@ -273,22 +282,35 @@ export class BreadcrumbsComponent<T = string | null> {
           if (this.focusMoved) this.reopenTooltip();
         };
         const onFocus = ({ target }: FocusEvent): void => {
+          const returned = target === this.focusedInWindow;
+          this.focusedInWindow = null;
+          // The user came back to the window: what they had scrolled to stays.
+          if (returned) return;
           this.focusMoved = true;
-          // Clear of the fade too, which browsers ignore for a crumb that is already in view. Not
-          // for the mouse: the crumb would move away from under the click.
-          if (target instanceof Element && target.matches(':focus-visible')) {
-            target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          // Not for the mouse: the crumb would move away from under the click.
+          if (
+            this.layout() === 'scroll' &&
+            target instanceof Element &&
+            target.matches(':focus-visible')
+          ) {
+            scrollClearOfFade(list, target);
           }
           // Scroll events come before animation frame callbacks.
           requestAnimationFrame(() => {
             this.focusMoved = false;
           });
         };
+        const onBlur = ({ target }: FocusEvent): void => {
+          // Only when the window loses focus is the element still the active one here.
+          this.focusedInWindow = this.focusedInside() === target ? target : null;
+        };
         list.addEventListener('scroll', onScroll, { passive: true });
         list.addEventListener('focusin', onFocus);
+        list.addEventListener('focusout', onBlur);
         onCleanup(() => {
           list.removeEventListener('scroll', onScroll);
           list.removeEventListener('focusin', onFocus);
+          list.removeEventListener('focusout', onBlur);
         });
       },
     });
@@ -324,26 +346,49 @@ export class BreadcrumbsComponent<T = string | null> {
     const layout = this.layout();
     if (layout === 'expand') this.collapse(list);
     if (layout === 'scroll') {
+      this.limitCrumbs(list);
       if (this.atEnd) list.scrollLeft = list.scrollWidth * (isRightToLeft(list) ? -1 : 1);
       this.updateFade(list);
     }
   }
 
   /**
-   * Decides how many crumbs to hide. `measuring` keeps the first and the current crumb from
-   * shrinking, so every crumb has the same width whether the path is collapsed or not, and the
-   * answer can't flip back and forth.
+   * Shortens crumbs to fit between the faded edges, only in a path too long for its row. Measured
+   * without the limits, so the answer can't flip back and forth.
+   */
+  private limitCrumbs(list: HTMLElement): void {
+    list.classList.remove('limited');
+    const tooLong = list.scrollWidth - list.clientWidth > SCROLL_ROUNDING_PX;
+    list.classList.toggle('limited', tooLong);
+  }
+
+  /**
+   * Decides how many crumbs to hide, and which of the two that always stay to cut off. `measuring`
+   * keeps those two from shrinking, so every crumb has the same width whether the path is collapsed
+   * or not, and the answer can't flip back and forth.
    */
   private collapse(list: HTMLElement): void {
     const width = (element: HTMLElement): number => element.getBoundingClientRect().width;
     list.classList.add('measuring');
     const crumbs = this.listItems().map(({ nativeElement }) => width(nativeElement));
-    const more = this.more()?.nativeElement;
+    const moreItem = this.more()?.nativeElement;
+    const more = moreItem ? width(moreItem) : 0;
     const row = width(list);
     const first = this.listItems().at(0)?.nativeElement.querySelector<HTMLElement>('.control');
     const separator = first ? crumbs[0] - width(first) : 0;
-    this.measuredHidden.set(crumbsToHide({ crumbs, more: more ? width(more) : 0, row }));
+    this.measuredHidden.set(crumbsToHide({ crumbs, more, row }));
     list.classList.remove('measuring');
+
+    const last = crumbs.length - 1;
+    const hidden = this.hiddenCount();
+    const cut =
+      last > 0 && hidden === last - 1
+        ? crumbsToCut({ first: crumbs[0], current: crumbs[last], room: row - (hidden && more) })
+        : { first: false, current: false };
+    this.listItems().forEach(({ nativeElement }, index) => {
+      const isCut = (index === 0 && cut.first) || (index === last && cut.current);
+      nativeElement.classList.toggle('cut', isCut);
+    });
 
     // The whole path's width, which a collapsed path keeps asking for: where the content decides
     // the width (a toolbar), it could otherwise never grow back. Rounded up, so it is enough. And
@@ -385,13 +430,14 @@ export class BreadcrumbsComponent<T = string | null> {
     return focused instanceof HTMLElement && this.host.contains(focused) ? focused : null;
   }
 
+  /** An empty path has nothing to focus: what had focus before it went empty stays remembered. */
   private rememberFocus(): void {
-    this.focusedBefore = this.focusedInside();
+    if (untracked(this.list)) this.focusedBefore = this.focusedInside();
   }
 
   /**
    * Moves focus on when the element that had it was removed or hidden by the last render. Focus the
-   * app moved elsewhere stays there.
+   * app moved elsewhere stays there. The page doesn't scroll: the user may have moved on.
    */
   private restoreFocus(): void {
     const before = this.focusedBefore;
@@ -399,20 +445,33 @@ export class BreadcrumbsComponent<T = string | null> {
     if (!before || (before.isConnected && !before.closest('li.hidden'))) return;
     const { activeElement, body } = this.document;
     if (activeElement && activeElement !== body && this.focusedInside() !== before) return;
+    if (!this.list()) {
+      this.focusedBefore = before;
+      return;
+    }
 
     const crumbs = this.listItems().map(({ nativeElement }) => nativeElement);
     const control = (element?: HTMLElement): HTMLElement | null =>
       element?.querySelector<HTMLElement>('.control') ?? null;
     let target: HTMLElement | null = null;
-    if (before.classList.contains('more')) target = control(crumbs.at(1));
-    else if (before.isConnected) target = control(this.more()?.nativeElement);
+    if (before.classList.contains('more')) {
+      // Used, or no longer needed. Not when it went away with its whole path.
+      if (before.isConnected || this.expanded()) target = control(crumbs.at(1));
+    } else if (before.isConnected) target = control(this.more()?.nativeElement);
     target ??= crumbs.at(-1)?.querySelector<HTMLElement>('.current') ?? null;
-    target?.focus();
+    target?.focus({ preventScroll: true });
   }
 
-  /** Dev mode: crumbs without a name, and icons that can't be shown. */
+  /** Dev mode: a path or crumbs without a name, and icons that can't be shown. */
   private warnAboutItems(): void {
     if (isDevMode()) {
+      effect(() => {
+        if (!this.items().length || this.name()) return;
+        console.warn(
+          'kawai-breadcrumbs: `aria-label` and `labels.path` are empty, so the path has no ' +
+            'accessible name.',
+        );
+      });
       effect(() => {
         if (this.items().every(({ text }) => text)) return;
         console.warn('kawai-breadcrumbs: an item has no `text`, so it has no accessible name.');
@@ -443,4 +502,20 @@ function isRightToLeft(element: HTMLElement): boolean {
 function hiddenAfter(list: HTMLElement): number {
   // `scrollLeft` counts from the start, and is negative in right-to-left rows.
   return list.scrollWidth - list.clientWidth - Math.abs(list.scrollLeft);
+}
+
+/**
+ * Scrolls the row, and never the page, until `element` is clear of the faded edges. Browsers ignore
+ * the fade (`scroll-padding`) when they focus something already in view.
+ */
+function scrollClearOfFade(list: HTMLElement, element: Element): void {
+  const row = list.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  // Undoes a CSS `scale()` around the component.
+  const ratio = list.offsetWidth / row.width;
+  const fade = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
+  const before = (box.left - row.left) * ratio - fade;
+  const after = (row.right - box.right) * ratio - fade;
+  if (before < 0) list.scrollLeft += before;
+  else if (after < 0) list.scrollLeft -= after;
 }

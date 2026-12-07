@@ -121,6 +121,33 @@ export const Links: Story = { args: { items: PAGES } };
 /** A path that fits its row. */
 export const Short: Story = { args: { items: TILE.slice(0, 3) } };
 
+/**
+ * In a flex toolbar the row is exactly as wide as the path, and no crumb is cut off, however short
+ * the current one is.
+ */
+export const ShortInToolbar: Story = {
+  render: () => ({
+    props: {
+      chapter: [
+        { text: 'Chapter', value: 'chapter' },
+        { text: '12', value: '12' },
+      ],
+      tile: [
+        { text: '07', value: '07' },
+        { text: '1', value: '1' },
+      ],
+    },
+    template: `
+      <div style="display: flex">
+        <kawai-breadcrumbs id="toolbar-chapter" aria-label="Chapter" [items]="chapter" />
+      </div>
+      <div style="display: flex">
+        <kawai-breadcrumbs id="toolbar-tile" aria-label="Tile" [items]="tile" />
+      </div>
+    `,
+  }),
+};
+
 /** `overflow: 'wrap'`: a long path goes on over more lines. */
 export const Wrap: Story = { args: { overflow: 'wrap' } };
 
@@ -154,6 +181,26 @@ export const ExpandAtTheEdge: Story = {
 
 /** When the first crumb, the `…` and the current one are still too wide, the crumbs are cut off. */
 export const ExpandLongCrumbs: Story = { args: { overflow: 'expand', items: LONG } };
+
+/** Only the crumbs that need more than half of the room are cut off: a short one stays whole. */
+export const ExpandOneLongCrumb: Story = {
+  render: () => ({
+    props: {
+      longFirst: [LONG[1], LONG[0], { text: 'Io', value: 'io' }],
+      longCurrent: LONG,
+      two: [LONG[1], { text: 'Io', value: 'io' }],
+    },
+    template: `
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem">
+        <kawai-breadcrumbs id="long-first" overflow="expand" aria-label="Long first" [items]="longFirst" />
+        <kawai-breadcrumbs id="long-current" overflow="expand" aria-label="Long current" [items]="longCurrent" />
+        <div style="display: flex">
+          <kawai-breadcrumbs id="long-two" overflow="expand" aria-label="Two crumbs" [items]="two" />
+        </div>
+      </div>
+    `,
+  }),
+};
 
 /** A crumb is never wider than its row; hover or focus it to read it in full. */
 export const LongCrumb: Story = { args: { items: LONG } };

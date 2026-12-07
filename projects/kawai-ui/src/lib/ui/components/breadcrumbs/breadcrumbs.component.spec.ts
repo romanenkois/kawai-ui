@@ -14,7 +14,7 @@ import {
   BreadcrumbLinkClick,
   BreadcrumbsOverflow,
 } from './breadcrumbs.model';
-import { crumbsToHide } from './breadcrumbs.util';
+import { crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
 /** Widths of the mocked layout: every crumb and the `…`, separators included. */
 const CRUMB_WIDTH = 50;
@@ -30,7 +30,7 @@ function tiles(count: number): BreadcrumbItem<number>[] {
   template: `
     <kawai-breadcrumbs
       id="path"
-      aria-label="Tile"
+      [aria-label]="name()"
       [items]="items()"
       [overflow]="overflow()"
       (itemClicked)="stepTo($event)"
@@ -46,6 +46,7 @@ function tiles(count: number): BreadcrumbItem<number>[] {
 class HostComponent {
   readonly items = signal<BreadcrumbItem<number>[]>(tiles(5));
   readonly overflow = signal<BreadcrumbsOverflow | undefined>(undefined);
+  readonly name = signal<string>('Tile');
   readonly clicked: number[] = [];
   readonly followed: string[] = [];
   /** Runs when a crumb is clicked, after the path changed. */
@@ -153,8 +154,6 @@ describe('BreadcrumbsComponent', () => {
       if (this.localName !== 'li') return new DOMRect();
       return new DOMRect(0, 0, this.classList.contains('crumb') ? CRUMB_WIDTH : MORE_WIDTH, 24);
     });
-    // Missing in jsdom.
-    Object.assign(Element.prototype, { scrollIntoView: vi.fn() });
     appDefaults.set({});
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
@@ -226,6 +225,17 @@ describe('BreadcrumbsComponent', () => {
 
     await show([{ text: 'Home', link: '/' }]);
     expect(find('.path').localName).toBe('nav');
+  });
+
+  it('falls back to `labels.path` for an empty `aria-label`, and warns without either', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    fixture.componentInstance.name.set(' ');
+    await fixture.whenStable();
+    expect(find('.path').getAttribute('aria-label')).toBe('Breadcrumbs');
+    expect(warn).not.toHaveBeenCalled();
+    appDefaults.set({ breadcrumbs: { labels: { path: '' } } });
+    await fixture.whenStable();
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`labels.path`'));
   });
 
   it('renders nothing without items', async () => {
@@ -310,9 +320,167 @@ describe('BreadcrumbsComponent', () => {
       expect(document.activeElement).toBe(find('#outside'));
     });
 
+    it('waits while the path is empty, then moves to the current crumb', async () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      control('Tile 2').focus();
+      await show([]);
+      expect(document.activeElement).toBe(document.body);
+      await show(tiles(3));
+      expect(document.activeElement).toBe(find('.current'));
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    });
+
+    it('moves to the current crumb, not a hidden one, when the … went away with its path', async () => {
+      rowWidth = 3 * CRUMB_WIDTH;
+      await show(tiles(5), 'expand');
+      find('.more').focus();
+      await show([], 'expand');
+      await show(tiles(6), 'expand');
+      expect(document.activeElement).toBe(find('.current'));
+    });
+
+    it('stays where the user moved it while the path was empty', async () => {
+      control('Tile 2').focus();
+      await show([]);
+      find('#outside').focus();
+      await show(tiles(3));
+      expect(document.activeElement).toBe(find('#outside'));
+    });
+
     it('is left alone when it was not in the path', async () => {
       await show(tiles(2));
       expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  describe("overflow 'scroll'", () => {
+    /** The row shows two of its five crumbs, so it scrolls by up to three. */
+    const END = 3 * CRUMB_WIDTH;
+    const FADE = 10;
+    let scrollLeft: number;
+
+    /** The user scrolls the row. */
+    function scrollTo(left: number): void {
+      scrollLeft = left;
+      find('ol').dispatchEvent(new Event('scroll'));
+    }
+
+    function pressTab(): void {
+      // Focus that follows a Tab press matches `:focus-visible`.
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    }
+
+    function nextFrame(): Promise<unknown> {
+      return new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+
+    beforeEach(async () => {
+      scrollLeft = 0;
+      rowWidth = 2 * CRUMB_WIDTH;
+      const pathWidth = (list: Element): number =>
+        list.querySelectorAll('.crumb').length * CRUMB_WIDTH;
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.localName === 'ol' ? rowWidth : 0;
+      });
+      // Every text is cut off.
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: Element,
+      ): number {
+        return this.localName === 'ol' ? Math.max(rowWidth, pathWidth(this)) : CRUMB_WIDTH;
+      });
+      vi.spyOn(Element.prototype, 'scrollLeft', 'get').mockImplementation(() => scrollLeft);
+      vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (
+        this: Element,
+        left: number,
+      ): void {
+        scrollLeft = Math.max(0, Math.min(left, pathWidth(this) - rowWidth));
+      });
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ): DOMRect {
+        if (this.localName === 'ol') return new DOMRect(0, 0, rowWidth, 24);
+        const crumb = this.closest('.crumb');
+        const index = crumb ? Array.from(crumb.parentElement?.children ?? []).indexOf(crumb) : 0;
+        return new DOMRect(index * CRUMB_WIDTH - scrollLeft, 0, CRUMB_WIDTH, 24);
+      });
+      mockResizeObserver();
+      // Through `expand`, so the mocked observer is used.
+      await show(tiles(5), 'expand');
+      await show(tiles(5), 'scroll');
+      find('ol').style.scrollPaddingLeft = `${FADE}px`;
+    });
+
+    it('limits its crumbs only while the path is too long', () => {
+      expect(find('ol').classList).toContain('limited');
+      resizeTo(5 * CRUMB_WIDTH);
+      expect(find('ol').classList).not.toContain('limited');
+      resizeTo(5 * CRUMB_WIDTH - 2);
+      expect(find('ol').classList).toContain('limited');
+    });
+
+    it('stays at the current crumb on resize, until the user scrolls away', () => {
+      expect(scrollLeft).toBe(END);
+      resizeTo(CRUMB_WIDTH);
+      expect(scrollLeft).toBe(END + CRUMB_WIDTH);
+      scrollTo(20);
+      resizeTo(2 * CRUMB_WIDTH);
+      expect(scrollLeft).toBe(20);
+    });
+
+    it('goes to the current crumb of a changed path, not of the same one in a new array', async () => {
+      scrollTo(20);
+      await show(tiles(5), 'scroll');
+      expect(scrollLeft).toBe(20);
+      await show(
+        tiles(5).map((item, index) => ({ ...item, value: index + 10 })),
+        'scroll',
+      );
+      expect(scrollLeft).toBe(END);
+    });
+
+    it('scrolls a crumb with keyboard focus clear of the fade, on both sides', () => {
+      pressTab();
+      control('Tile 3').focus(); // at the start of the row, under the fade
+      expect(scrollLeft).toBe(END - FADE);
+      scrollTo(2 * CRUMB_WIDTH);
+      control('Tile 2').focus();
+      expect(scrollLeft).toBe(2 * CRUMB_WIDTH - FADE);
+      scrollTo(2 * CRUMB_WIDTH);
+      control('Tile 3').focus(); // at its end
+      expect(scrollLeft).toBe(2 * CRUMB_WIDTH + FADE);
+    });
+
+    it('does not scroll for focus from the mouse', () => {
+      vi.spyOn(Element.prototype, 'matches').mockReturnValue(false); // `:focus-visible`
+      control('Tile 3').focus();
+      expect(scrollLeft).toBe(END);
+    });
+
+    it('stays put when the window gets its focus back', () => {
+      pressTab();
+      const crumb = control('Tile 3');
+      crumb.focus();
+      scrollTo(0);
+      // The browser blurs and focuses the crumb, which stays the active element.
+      crumb.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      crumb.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      expect(scrollLeft).toBe(0);
+
+      find('#outside').focus();
+      crumb.focus();
+      expect(scrollLeft).toBe(2 * CRUMB_WIDTH + FADE);
+    });
+
+    it('keeps the tooltip open when focus scrolled the row, and closes it on later scrolling', async () => {
+      pressTab();
+      control('Tile 3').focus();
+      scrollTo(scrollLeft);
+      expect(document.querySelector('.kawai-tooltip')?.textContent).toBe('Tile 3');
+      await nextFrame();
+      scrollTo(0);
+      expect(document.querySelector('.kawai-tooltip')).toBeNull();
     });
   });
 
@@ -360,6 +528,34 @@ describe('BreadcrumbsComponent', () => {
       expect(document.activeElement).toBe(find('.more'));
       resizeTo(1000);
       expect(document.activeElement).toBe(control('Tile 1'));
+    });
+  });
+
+  it('samePath compares texts, links and values', () => {
+    const path = (id: number): BreadcrumbItem<number>[] => [{ text: 'Alex', link: `/users/${id}` }];
+    expect(samePath(path(1), path(1))).toBe(true);
+    expect(samePath(path(1), path(2))).toBe(false);
+    expect(samePath(tiles(2), tiles(2))).toBe(true);
+    expect(samePath(tiles(2), tiles(3))).toBe(false);
+    expect(samePath([{ text: 'A', value: 1 }], [{ text: 'A', value: 2 }])).toBe(false);
+  });
+
+  it('crumbsToCut cuts off only crumbs that need more than half of the room', () => {
+    expect(crumbsToCut({ first: 50, current: 50, room: 100 })).toEqual({
+      first: false,
+      current: false,
+    });
+    expect(crumbsToCut({ first: 400, current: 14, room: 200 })).toEqual({
+      first: true,
+      current: false,
+    });
+    expect(crumbsToCut({ first: 50, current: 400, room: 200 })).toEqual({
+      first: false,
+      current: true,
+    });
+    expect(crumbsToCut({ first: 400, current: 300, room: 200 })).toEqual({
+      first: true,
+      current: true,
     });
   });
 
