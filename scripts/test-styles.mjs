@@ -1119,15 +1119,19 @@ const CHECKS = [
   },
   {
     story: 'components-breadcrumbs--expand-at-the-edge',
-    name: 'Breadcrumbs: expand collapses a pixel short of fitting, not before',
+    name: 'Breadcrumbs: expand collapses a pixel short of fitting, not before, and asks for no more',
     elements: {
       fits: '#edge-fits li:not(.crumb).hidden',
       narrow: '#edge-narrow .crumb.hidden',
+      fitsRow: '#edge-fits ol',
+      narrowRow: '#edge-narrow ol',
       flexHost: '#edge-flex',
       flexMore: '#edge-flex li:not(.crumb):not(.hidden)',
     },
-    verify: ({ flexHost }) =>
-      near(flexHost.width, 160) || `in a 160px toolbar it is ${flexHost.width}px wide`,
+    verify: ({ fitsRow, narrowRow, flexHost }) =>
+      (near(flexHost.width, 160) && Math.abs(fitsRow.width - 1 - narrowRow.width) < 0.1) ||
+      `in a 160px toolbar it is ${flexHost.width}px wide; the path is ${fitsRow.width}px, and ` +
+        `${narrowRow.width}px in a row 1px narrower`,
   },
   {
     story: 'components-breadcrumbs--expand-long-crumbs',

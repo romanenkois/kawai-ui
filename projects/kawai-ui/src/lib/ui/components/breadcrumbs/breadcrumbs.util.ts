@@ -1,7 +1,7 @@
 import type { BreadcrumbItem } from './breadcrumbs.model';
 
 /** Less than a browser's smallest layout unit (1/64 px), more than a floating point error. */
-const ROUNDING_PX = 0.01;
+export const ROUNDING_PX = 0.01;
 
 /**
  * Whether two `items` are the same path: the same texts, links and values in the same order. Apps

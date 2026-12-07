@@ -40,7 +40,7 @@ import {
   BreadcrumbsLabels,
   BreadcrumbsOverflow,
 } from './breadcrumbs.model';
-import { crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
+import { ROUNDING_PX, crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
 /** The native attributes the breadcrumbs take as inputs and hand to their `<nav>` or group. */
 const NATIVE_ATTRIBUTES = ['aria-label'] as const;
@@ -391,13 +391,15 @@ export class BreadcrumbsComponent<T = string | null> {
     });
 
     // The whole path's width, which a collapsed path keeps asking for: where the content decides
-    // the width (a toolbar), it could otherwise never grow back. Rounded up, so it is enough. And
-    // the separator's width, which the first crumb keeps when it shrinks. The ratio undoes a CSS
-    // `scale()` around the component.
-    const ratio = list.offsetWidth / row;
+    // the width (a toolbar), it could otherwise never grow back. No more than that: the row would
+    // then fit the path only while it is collapsed, and flip back and forth. And the separator's
+    // width, which the first crumb keeps when it shrinks. The ratio undoes a CSS `scale()` or `zoom`
+    // around the component; `offsetWidth`, a whole number, isn't exact enough for it.
+    const unscaled = parseFloat(getComputedStyle(list).width);
+    const ratio = Math.abs(unscaled - row) < ROUNDING_PX ? 1 : unscaled / row;
     const total = crumbs.reduce((sum, crumb) => sum + crumb, 0) * ratio;
     const { style } = this.host;
-    style.setProperty('--_kawai-breadcrumbs-length', `${Math.ceil(total) + 1}px`);
+    style.setProperty('--_kawai-breadcrumbs-length', `${total + ROUNDING_PX}px`);
     style.setProperty('--_kawai-breadcrumbs-separator', `${Math.floor(separator * ratio)}px`);
   }
 
