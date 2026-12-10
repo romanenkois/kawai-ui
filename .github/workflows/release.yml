@@ -15,7 +15,7 @@
 #
 # GitHub runs this file from the tagged commit, so the master check alone can't stop a tag on a
 # branch whose copy of this file was changed. The `v*` tag ruleset and the approval on the `npm`
-# environment do: see "Releasing" in the root README for the one-time setup.
+# environment do: see RELEASING.md for the one-time setup.
 name: Release
 
 on:
