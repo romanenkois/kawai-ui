@@ -66,14 +66,14 @@ export interface KawaiAccordionVariants {
   tertiary: true;
 }
 
-/** A accordion variant name: a built-in one or one an app registered in {@link KawaiAccordionVariants}. */
+/** An accordion variant name: a built-in one or one an app registered in {@link KawaiAccordionVariants}. */
 export type AccordionVariant = Extract<keyof KawaiAccordionVariants, string>;
 
 /** The variants the library defines. */
 export type AccordionBuiltInVariant = 'tertiary';
 
 /**
- * Every color of a accordion variant, by part and state. Values are CSS values, normally
+ * Every color of an accordion variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
 export interface AccordionVariantValues {
@@ -92,7 +92,7 @@ export interface AccordionVariantValues {
 }
 
 /**
- * A accordion variant as `provideKawaiDefaults({ accordion: { variants } })` takes it: any values,
+ * An accordion variant as `provideKawaiDefaults({ accordion: { variants } })` takes it: any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
@@ -107,14 +107,14 @@ export interface KawaiAccordionSizes {
   lg: true;
 }
 
-/** A accordion size name: a built-in one or one an app registered in {@link KawaiAccordionSizes}. */
+/** An accordion size name: a built-in one or one an app registered in {@link KawaiAccordionSizes}. */
 export type AccordionSize = Extract<keyof KawaiAccordionSizes, string>;
 
 /** The sizes the library defines. */
 export type AccordionBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
- * What a accordion size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * What an accordion size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-accordion-*` still wins.
  */
 export interface AccordionSizeOptions {

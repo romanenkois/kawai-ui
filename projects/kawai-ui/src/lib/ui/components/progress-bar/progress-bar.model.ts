@@ -147,24 +147,37 @@ export type ProgressBarBuiltInVariant = 'primary';
 /**
  * Every color of a progress bar variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
+ *
+ * The optional fields follow the fill when left out, the success and error fill included, so a
+ * variant that only changes `fill` colors the whole bar. The built-ins leave them out.
  */
 export interface ProgressBarVariantValues {
   track: {
     background: string;
     borderColor: string;
   };
+  /** The filled part, and the text on it (a reached `number` checkpoint's digits). */
   fill: {
     background: string;
+    /** Text drawn on the fill. */
+    color: string;
     success: {
       background: string;
+      color: string;
     };
     error: {
       background: string;
+      color: string;
     };
   };
-  segment: {
-    complete: {
-      background: string;
+  /** Segmented bars. */
+  segment?: {
+    /**
+     * A full segment while the bar has no status. Left out: the fill. With `success` or `error`,
+     * full segments always take the fill's color.
+     */
+    complete?: {
+      background?: string;
     };
   };
   value: {
@@ -179,8 +192,9 @@ export interface ProgressBarVariantValues {
   label: {
     color: string;
   };
-  buffer: {
-    background: string;
+  /** The buffered part. Left out: the fill mixed into the track (35% fill). */
+  buffer?: {
+    background?: string;
   };
   endMark: {
     background: string;
@@ -191,9 +205,12 @@ export interface ProgressBarVariantValues {
     color: string;
     focusRingColor: string;
     reached: {
+      /** The ring that sets a reached checkpoint on the fill apart from it. */
       borderColor: string;
-      background: string;
-      color: string;
+      /** Left out: the fill. */
+      background?: string;
+      /** Left out: `fill.color`. */
+      color?: string;
     };
   };
 }

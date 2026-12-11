@@ -16,16 +16,14 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<ProgressBarDefaults> = {
       },
       fill: {
         background: 'var(--kawai-sys-color-primary)',
+        color: 'var(--kawai-sys-color-on-primary)',
         success: {
           background: 'var(--kawai-sys-color-success)',
+          color: 'var(--kawai-sys-color-on-success)',
         },
         error: {
           background: 'var(--kawai-sys-color-danger)',
-        },
-      },
-      segment: {
-        complete: {
-          background: 'var(--_kawai-progress-bar-fill-background)',
+          color: 'var(--kawai-sys-color-on-danger)',
         },
       },
       value: {
@@ -40,10 +38,6 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<ProgressBarDefaults> = {
       label: {
         color: 'var(--kawai-sys-color-text-muted)',
       },
-      buffer: {
-        background:
-          'color-mix(in srgb, var(--_kawai-progress-bar-fill-background) 35%, var(--_kawai-progress-bar-track-background))',
-      },
       endMark: {
         background: 'var(--kawai-sys-color-primary)',
       },
@@ -54,8 +48,6 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<ProgressBarDefaults> = {
         focusRingColor: 'var(--kawai-sys-color-primary)',
         reached: {
           borderColor: 'var(--kawai-sys-color-surface)',
-          background: 'var(--_kawai-progress-bar-fill-background)',
-          color: 'var(--_kawai-progress-bar-on-fill-color)',
         },
       },
     },

@@ -21,9 +21,11 @@ export interface KawaiVariantBase<Name extends string> {
  * `var(--kawai-sys-…)` references, so a variant follows light and dark mode; a literal color stays
  * the same in both.
  *
- * A value left out comes from the variant named in `extends` (and on up its chain); a state left
- * out after that takes the same value without the state (a missing `hover.background` is the
- * `background`); anything still missing comes from the component's default variant.
+ * A value left out comes from the variant named in `extends` (and on up its chain). A state left
+ * out after that takes the same value with one state fewer, innermost first (a missing
+ * `checked.hover.background` is the `checked.background`, then the `background`), except
+ * `disabled`, `readonly` and `error`: those must not look idle, so they come from the component's
+ * default variant instead. Anything still missing comes from the default variant too.
  */
 export type KawaiVariantConfig<Values, Name extends string> = KawaiDeepPartial<Values> &
   KawaiVariantBase<Name>;

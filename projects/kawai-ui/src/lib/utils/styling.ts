@@ -19,6 +19,12 @@ const STATES: ReadonlySet<string> = new Set<string>([
   'error',
 ]);
 
+/**
+ * States a variant's idle look must not stand in for: a disabled, read-only or failed control has
+ * to look different from an idle one. Left out, they take the default variant's value instead.
+ */
+const DISTINCT_STATES: ReadonlySet<string> = new Set<string>(['readonly', 'disabled', 'error']);
+
 /** Fields of a variant entry that aren't values. */
 const ENTRY_KEYS: ReadonlySet<string> = new Set<string>(['extends', 'class']);
 
@@ -32,9 +38,9 @@ export interface KawaiStylingLevel {
 
 /** What {@link injectKawaiStyling} gives a component: the resolved looks, ready for the host. */
 export interface KawaiStyling {
-  /** The variant in use: the resolved name, or the default when no level defines it. */
+  /** The variant in use: the nearest name asked for that some level defines. */
   readonly variantName: Signal<string>;
-  /** The size in use: the resolved name, or the default when no level defines it. */
+  /** The size in use: the nearest name asked for that some level defines. */
   readonly sizeName: Signal<string>;
   /**
    * Every value of the variant and the size as private properties, for `[style]` on the host:
@@ -56,7 +62,8 @@ export interface KawaiStyling {
  *   `defaults.size`.
  * - An entry merges the library's built-in one (if any) with every level's, nearest last; a
  *   variant then follows `extends`. A name no level defines warns in dev mode and falls back to
- *   the default; so does an `extends` that loops or names nothing (the chain stops there).
+ *   the next name in the order above (a farther level's, then the default). An `extends` that
+ *   loops or names nothing warns too, and the chain stops there.
  */
 export function injectKawaiStyling<V extends object, S extends object>(params: {
   /** The component's kebab-case name: the private properties' prefix and the warnings' tag. */
@@ -76,28 +83,39 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   const levels = injectKawaiDefaults();
   const own = computed<readonly (KawaiStylingLevel | undefined)[]>(() => levels().map(key));
 
-  const requestedVariant = computed<string>(() => {
-    const input = params.variant();
-    if (input !== undefined) return input;
-    const nearest = [...own()].reverse().find((level) => level?.variant !== undefined);
-    return nearest?.variant ?? defaults.variant;
-  });
-  const requestedSize = computed<string>(() => {
-    const input = params.size();
-    if (input !== undefined) return input;
-    const nearestOwn = [...own()].reverse().find((level) => level?.size !== undefined);
-    if (nearestOwn?.size !== undefined) return nearestOwn.size;
-    const nearestShared = [...levels()].reverse().find((level) => level.size !== undefined);
-    return nearestShared?.size ?? defaults.size;
-  });
-
-  const resolvedVariant = computed<ResolvedEntry>(() =>
-    resolveVariantEntry({
-      name: requestedVariant(),
-      builtIns: defaults.variants,
-      levels: own().map((level) => level?.variants),
-    }),
+  /** Every variant name asked for, nearest first: the input, each level's, the default. */
+  const variantNames = computed<readonly string[]>(() =>
+    [
+      params.variant(),
+      ...[...own()].reverse().map((level) => level?.variant),
+      defaults.variant,
+    ].filter((name): name is string => name !== undefined),
   );
+  /**
+   * Every size name asked for, nearest first: the input, each level's own, each level's shared
+   * one, the default. A component's own key beats the shared one at any level.
+   */
+  const sizeNames = computed<readonly string[]>(() =>
+    [
+      params.size(),
+      ...[...own()].reverse().map((level) => level?.size),
+      ...[...levels()].reverse().map((level) => level.size),
+      defaults.size,
+    ].filter((name): name is string => name !== undefined),
+  );
+
+  /** The nearest variant name some level defines, with its values. */
+  const variant = computed<PickedVariant>(() => {
+    const variants = own().map((level) => level?.variants);
+    const names = variantNames();
+    const problems: string[] = [];
+    for (const name of names) {
+      const entry = resolveVariantEntry({ name, builtIns: defaults.variants, levels: variants });
+      problems.push(...entry.problems);
+      if (entry.values) return { name, values: entry.values, missing: names[0], problems };
+    }
+    return { name: defaults.variant, values: null, missing: names[0], problems };
+  });
   const defaultVariant = computed<Record<string, unknown>>(
     () =>
       resolveVariantEntry({
@@ -106,13 +124,15 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
         levels: own().map((level) => level?.variants),
       }).values ?? {},
   );
-  const knownSize = computed<Record<string, unknown> | null>(() =>
-    registryEntry({
-      name: requestedSize(),
-      builtIns: defaults.sizes,
-      levels: own().map((level) => level?.sizes),
-    }),
-  );
+  /** The nearest size name some level defines, with its values. */
+  const size = computed<{ name: string; values: Record<string, unknown> | null }>(() => {
+    const sizes = own().map((level) => level?.sizes);
+    for (const name of sizeNames()) {
+      const values = registryEntry({ name, builtIns: defaults.sizes, levels: sizes });
+      if (values) return { name, values };
+    }
+    return { name: defaults.size, values: null };
+  });
   const defaultSize = computed<Record<string, unknown>>(
     () =>
       registryEntry({
@@ -123,47 +143,56 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   );
 
   const variantValues = computed<Record<string, unknown>>(() =>
-    fillVariant(resolvedVariant().values ?? defaultVariant(), defaultVariant()),
+    fillVariant(variant().values ?? defaultVariant(), defaultVariant()),
   );
   const sizeValues = computed<Record<string, unknown>>(() =>
-    merge(defaultSize(), knownSize() ?? {}),
+    merge(defaultSize(), size().values ?? {}),
   );
 
   if (isDevMode()) {
     effect(() => {
-      const name = requestedVariant();
-      const { values, problems } = resolvedVariant();
+      const { name, missing, problems } = variant();
       for (const problem of problems) console.warn(`kawai-${component}: ${problem}`);
-      if (values) return;
+      if (name === missing) return;
       console.warn(
-        `kawai-${component}: variant \`${name}\` has no values at any level; using ` +
-          `\`${defaults.variant}\`. Define it in \`provideKawaiDefaults()\`, under \`variants\`.`,
+        `kawai-${component}: variant \`${missing}\` has no values at any level; using ` +
+          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`variants\`.`,
       );
     });
     effect(() => {
-      const name = requestedSize();
-      if (knownSize()) return;
+      const [missing] = sizeNames();
+      const { name } = size();
+      if (name === missing) return;
       console.warn(
-        `kawai-${component}: size \`${name}\` has no values at any level; using ` +
-          `\`${defaults.size}\`. Define it in \`provideKawaiDefaults()\`, under \`sizes\`.`,
+        `kawai-${component}: size \`${missing}\` has no values at any level; using ` +
+          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`sizes\`.`,
       );
     });
   }
 
   return {
-    variantName: computed<string>(() =>
-      resolvedVariant().values ? requestedVariant() : defaults.variant,
-    ),
-    sizeName: computed<string>(() => (knownSize() ? requestedSize() : defaults.size)),
+    variantName: computed<string>(() => variant().name),
+    sizeName: computed<string>(() => size().name),
     style: computed<Readonly<Record<string, string>>>(() => ({
       ...styleProperties(`--_kawai-${component}-variant`, variantValues()),
       ...styleProperties(`--_kawai-${component}-size`, sizeValues()),
     })),
     variantClass: computed<string | null>(() => {
-      const value = resolvedVariant().values?.['class'];
+      const value = variant().values?.['class'];
       return typeof value === 'string' && value.trim() ? value.trim() : null;
     }),
   };
+}
+
+/** The variant a component uses: the nearest name asked for that some level defines. */
+interface PickedVariant {
+  name: string;
+  /** Its values, `extends` followed; `null` only if not even the default has any. */
+  values: Record<string, unknown> | null;
+  /** The name asked for first; differs from `name` when no level defines it. */
+  missing: string;
+  /** Dev-mode warnings from following `extends`. */
+  problems: readonly string[];
 }
 
 /** A variant entry with `extends` followed, or `null` when no level defines the name. */
@@ -235,9 +264,15 @@ export function resolveVariantEntry(params: {
 }
 
 /**
- * Fills every value the component's default variant has and `values` lacks: a state takes the
- * same value without the state (a missing `hover.background` is the `background`), anything else
- * the default variant's value.
+ * Fills every value the component's default variant (`schema`) has and `values` lacks. A missing
+ * state drops its states one at a time, innermost first, and takes the first value found
+ * (`track.checked.hover.background` → `track.checked.background` → `track.background`). It stops
+ * before dropping `disabled`, `readonly` or `error`, which must not look idle. Anything still
+ * missing is the default variant's value.
+ *
+ * Values the schema doesn't have are kept as they are: optional fields the built-ins leave out,
+ * whose stylesheet falls back to another part (the progress bar's `checkpoint.reached.background`
+ * follows the fill).
  */
 export function fillVariant(
   values: Record<string, unknown>,
@@ -252,20 +287,36 @@ export function fillVariant(
         fill(at, fallback);
         continue;
       }
-      const value =
-        stringAt(values, at) ??
-        stringAt(
-          values,
-          at.filter((segment) => !STATES.has(segment)),
-        ) ??
-        (typeof fallback === 'string' ? fallback : undefined);
+      const value = ownValue(values, at) ?? (typeof fallback === 'string' ? fallback : undefined);
       if (value !== undefined) setAt(filled, at, value);
     }
   };
   fill([], schema);
+  const keep = (path: readonly string[], node: Record<string, unknown>): void => {
+    for (const [field, value] of Object.entries(node)) {
+      if (ENTRY_KEYS.has(field)) continue;
+      const at = [...path, field];
+      if (isPlainObject(value)) keep(at, value);
+      else if (typeof value === 'string' && isFree(filled, at)) setAt(filled, at, value);
+    }
+  };
+  keep([], values);
   const kept = values['class'];
   if (typeof kept === 'string') filled['class'] = kept;
   return filled;
+}
+
+/** The value at `path` in `values`, or the nearest one with fewer states (see `fillVariant`). */
+function ownValue(values: Record<string, unknown>, path: readonly string[]): string | undefined {
+  let candidate = path;
+  for (;;) {
+    const value = stringAt(values, candidate);
+    if (value !== undefined) return value;
+    let innermost = candidate.length - 1;
+    while (innermost >= 0 && !STATES.has(candidate[innermost])) innermost--;
+    if (innermost < 0 || DISTINCT_STATES.has(candidate[innermost])) return undefined;
+    candidate = candidate.filter((_segment, index) => index !== innermost);
+  }
 }
 
 /**
@@ -307,6 +358,17 @@ function stringAt(node: Record<string, unknown>, path: readonly string[]): strin
     current = current[segment];
   }
   return typeof current === 'string' ? current : undefined;
+}
+
+/** Whether nothing is at `path` yet, and nothing on the way there is a value. */
+function isFree(node: Record<string, unknown>, path: readonly string[]): boolean {
+  let current: unknown = node;
+  for (const segment of path) {
+    if (!isPlainObject(current)) return false;
+    if (!Object.hasOwn(current, segment)) return true;
+    current = current[segment];
+  }
+  return false;
 }
 
 function setAt(node: Record<string, unknown>, path: readonly string[], value: string): void {

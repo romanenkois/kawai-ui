@@ -259,7 +259,10 @@ both names from a registry in `provideKawaiDefaults()`:
   button that looks like the text it sits in. Each component ships its own: the button all eight,
   the text field and stepper `primary-hollow`, the spinner `current` (the text color) and
   `primary`, the tooltip `tertiary` and `danger`. A variant holds every state (hover, checked,
-  disabled, error, …), so statuses work in any of them.
+  disabled, error, …), so statuses work in any of them. Variants hold colors; font weight is in a
+  variant only where a state changes it (the breadcrumbs' `current.fontWeight`, the segmented
+  control's `option.checked.fontWeight`), and a comp token elsewhere
+  (`--kawai-comp-button-font-weight`, `--kawai-comp-accordion-header-font-weight`).
 - **Sizes.** `sm`, `md` (the default) and `lg`. Controls share one scale, 24, 32 and 40px tall
   (`--kawai-sys-size-control-sm/md/lg`), so a button and a text field of one size line up. A
   size's values are fallbacks of the comp tokens, so a token still wins. `sm` may be smaller than
@@ -272,7 +275,10 @@ provideKawaiDefaults({ size: 'sm' }); // a dense panel
 ```
 
 Add your own, or change a built-in one value by value. `extends` starts from another variant and
-gives every value you leave out, states included; `class` adds a class to the host:
+gives every value you leave out, states included; `class` adds a class to the host. Without
+`extends`, a state you leave out takes your own value without that state (no `hover.background`:
+the `background`), except disabled, read-only and error, which must not look idle: those take the
+component's default variant's colors.
 
 ```ts
 provideKawaiDefaults({
@@ -300,7 +306,8 @@ declare module 'kawai-ui' {
 ```
 
 A name that is registered but given no values at any level warns in dev mode and falls back to
-the component's default. The shared `size` key takes only names every component has.
+the name a farther level chose, then to the component's default. The shared `size` key takes only
+names every component has.
 
 ### Custom themes
 

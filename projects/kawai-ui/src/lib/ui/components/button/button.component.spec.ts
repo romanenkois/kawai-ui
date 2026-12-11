@@ -540,6 +540,18 @@ describe('ButtonComponent', () => {
       expect(spinner?.querySelector('svg.ghost')).not.toBeNull();
     });
 
+    it("keeps the loading spinner's color and size, whatever the spinner defaults say", async () => {
+      appDefaults.set({ size: 'lg', spinner: { variant: 'primary', size: 'lg' } });
+      await set(() => {
+        fixture.componentInstance.status.set('loading');
+      });
+      const spinner = overlay('sized')?.querySelector<HTMLElement>('kawai-spinner');
+      expect(spinner?.style.getPropertyValue('--_kawai-spinner-variant-color')).toBe(
+        'currentColor',
+      );
+      expect(spinner?.style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
+    });
+
     it('shows a built-in mark for success and error, or the error template', async () => {
       await set(() => {
         fixture.componentInstance.status.set('success');

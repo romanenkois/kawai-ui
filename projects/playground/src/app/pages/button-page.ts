@@ -1,16 +1,41 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonComponent, ButtonStatus } from 'kawai-ui';
+import { ButtonComponent, ButtonStatus, provideKawaiDefaults } from 'kawai-ui';
+
+// Written exactly as the library README tells apps to: this compiles only if declaration merging
+// reaches the registries through the package, in every build mode (source, built, packed).
+declare module 'kawai-ui' {
+  interface KawaiButtonVariants {
+    brand: true;
+  }
+  interface KawaiButtonSizes {
+    xl: true;
+  }
+}
 
 /**
- * The main variants, the danger ones, the bare one, a labelled button, a full-width one, a link, the
- * sizes, and a save button the page
+ * The main variants, the danger ones, the bare one, a custom variant and size registered by the
+ * app, a labelled button, a full-width one, a link, the sizes, and a save button the page
  * drives through a full cycle: loading for two seconds, then success or (every other time) an
  * error.
  */
 @Component({
   selector: 'app-button-page',
   imports: [ButtonComponent, RouterLink],
+  providers: [
+    provideKawaiDefaults({
+      button: {
+        variants: {
+          brand: {
+            extends: 'primary',
+            background: 'var(--brand)',
+            hover: { background: 'var(--brand-dark)' },
+          },
+        },
+        sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
+      },
+    }),
+  ],
   template: `
     <section class="page">
       <h1>Button</h1>
@@ -43,6 +68,12 @@ import { ButtonComponent, ButtonStatus } from 'kawai-ui';
       </p>
 
       <div class="row">
+        <kawai-button variant="brand" size="xl" (clicked)="count.set(count() + 1)"
+          >Brand, extra large</kawai-button
+        >
+      </div>
+
+      <div class="row">
         <kawai-button size="sm" (clicked)="count.set(count() + 1)">Small</kawai-button>
         <kawai-button size="md" (clicked)="count.set(count() + 1)">Medium</kawai-button>
         <kawai-button size="lg" (clicked)="count.set(count() + 1)">Large</kawai-button>
@@ -65,6 +96,11 @@ import { ButtonComponent, ButtonStatus } from 'kawai-ui';
     </section>
   `,
   styles: `
+    :host {
+      --brand: #6d28d9;
+      --brand-dark: #5b21b6;
+    }
+
     .row {
       display: flex;
       flex-wrap: wrap;

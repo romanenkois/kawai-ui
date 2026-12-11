@@ -84,6 +84,47 @@ describe('fillVariant', () => {
       checked: { background: 'black' },
     });
   });
+
+  it('drops nested states one at a time, innermost first', () => {
+    const nested = {
+      track: { background: 'grey', checked: { background: 'blue', hover: { background: 'navy' } } },
+    };
+    const values = { track: { background: 'white', checked: { background: 'green' } } };
+    expect(fillVariant(values, nested)).toEqual({
+      track: {
+        background: 'white',
+        checked: { background: 'green', hover: { background: 'green' } },
+      },
+    });
+  });
+
+  it("keeps values the schema doesn't have", () => {
+    expect(
+      fillVariant({ color: 'green', reached: { background: 'teal' } }, { color: 'red' }),
+    ).toEqual({ color: 'green', reached: { background: 'teal' } });
+  });
+
+  it('takes disabled, read-only and error from the schema, never from the idle value', () => {
+    const states = {
+      color: 'red',
+      disabled: { color: 'grey' },
+      readonly: { color: 'silver' },
+      error: { color: 'crimson' },
+      hover: { color: 'darkred' },
+      checked: { color: 'blue', disabled: { color: 'lightblue' }, hover: { color: 'navy' } },
+    };
+    expect(fillVariant({ color: 'green', checked: { color: 'teal' } }, states)).toEqual({
+      color: 'green',
+      disabled: { color: 'grey' },
+      readonly: { color: 'silver' },
+      error: { color: 'crimson' },
+      hover: { color: 'green' },
+      checked: { color: 'teal', disabled: { color: 'lightblue' }, hover: { color: 'teal' } },
+    });
+    expect(
+      fillVariant({ color: 'green', disabled: { color: 'black' } }, states)['disabled'],
+    ).toEqual({ color: 'black' });
+  });
 });
 
 describe('styleProperties', () => {
@@ -221,8 +262,56 @@ describe('every component', () => {
   });
 });
 
+@Component({
+  imports: [SwitchComponent],
+  providers: [provideKawaiDefaults({ switch: { variant: 'unset', size: 'unset' } })],
+  template: `<kawai-switch label="Wireframe" [value]="false" />`,
+})
+class UnsetSwitchComponent {}
+
+describe('a name no level defines', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('falls back to the name a farther level chose, and warns', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({
+          switch: {
+            variant: 'quiet',
+            variants: { quiet: { extends: 'primary', class: 'quiet' } },
+            size: 'lg',
+          },
+        }),
+      ],
+    });
+    const fixture = TestBed.createComponent(UnsetSwitchComponent);
+    await fixture.whenStable();
+    const host = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('kawai-switch');
+    if (!host) throw new Error('kawai-switch not rendered');
+    expect(host.classList).toContain('quiet');
+    expect(host.style.getPropertyValue('--_kawai-switch-size-track-size')).toBe(
+      'var(--kawai-sys-size-control-md)',
+    ); // lg
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `unset`'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('using `quiet`'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('using `lg`'));
+  });
+});
+
 declare module '../ui/components/switch/switch.model' {
   interface KawaiSwitchVariants {
     quiet: true;
+    unset: true;
+  }
+  interface KawaiSwitchSizes {
+    unset: true;
   }
 }

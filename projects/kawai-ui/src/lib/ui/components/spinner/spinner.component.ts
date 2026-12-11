@@ -25,16 +25,19 @@ import {
 const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
 
 /**
- * An indeterminate loading indicator, sized from the surrounding font (`1em`) and drawn in
- * `currentColor`, so it fits next to or inside text without configuration. Size, color, speed,
- * the breathing arc's easing and the ghost's color come from the `--kawai-comp-spinner-*` tokens.
- * Under reduced motion every look moves slower instead of stopping, so it still reads as "busy";
- * a breathing arc then stops growing and shrinking.
+ * An indeterminate loading indicator. With the default `current` variant and `md` size it is
+ * sized from the surrounding font (`1em`) and drawn in `currentColor`, so it fits next to or
+ * inside text without configuration. Its colors (the ghost's included) come from `variant`, its
+ * size from `size`; the `--kawai-comp-spinner-size`, `-motion-duration` and `-motion-easing`
+ * tokens override the size, the speed and the breathing arc's easing. Under reduced motion every
+ * look moves slower instead of stopping, so it still reads as "busy"; a breathing arc then stops
+ * growing and shrinking.
  *
- * Its look is `shape` (a built-in style, or an app's own component) and `ghost` (a faint copy
- * of the shape behind it). Left out, both come from `provideKawaiDefaults()` levels, then
- * `KAWAI_SPINNER_DEFAULTS`, so an app sets its spinner once, the one in a loading `kawai-button`
- * included.
+ * Its drawing is `shape` (a built-in style, or an app's own component) and `ghost` (a faint copy
+ * of the shape behind it). Left out, these and `variant` and `size` come from
+ * `provideKawaiDefaults()` levels, then `KAWAI_SPINNER_DEFAULTS`, so an app sets its spinner once.
+ * The spinner in a loading `kawai-button` or `kawai-switch` follows `shape` and `ghost` too, but
+ * always uses `current` and `md`, so it matches its host.
  *
  * Decorative by default: hidden from screen readers, for places that announce the busy state
  * themselves (a loading `kawai-button` announces its own status). Give it an `aria-label` when it

@@ -122,14 +122,14 @@ export interface KawaiInfoPanelVariants {
   tertiary: true;
 }
 
-/** A info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariants}. */
+/** An info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariants}. */
 export type InfoPanelVariant = Extract<keyof KawaiInfoPanelVariants, string>;
 
 /** The variants the library defines. */
 export type InfoPanelBuiltInVariant = 'tertiary';
 
 /**
- * Every color of a info panel variant, by part and state. Values are CSS values, normally
+ * Every color of an info panel variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
 export interface InfoPanelVariantValues {
@@ -148,7 +148,7 @@ export interface InfoPanelVariantValues {
 }
 
 /**
- * A info panel variant as `provideKawaiDefaults({ infoPanel: { variants } })` takes it: any values,
+ * An info panel variant as `provideKawaiDefaults({ infoPanel: { variants } })` takes it: any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
@@ -163,14 +163,14 @@ export interface KawaiInfoPanelSizes {
   lg: true;
 }
 
-/** A info panel size name: a built-in one or one an app registered in {@link KawaiInfoPanelSizes}. */
+/** An info panel size name: a built-in one or one an app registered in {@link KawaiInfoPanelSizes}. */
 export type InfoPanelSize = Extract<keyof KawaiInfoPanelSizes, string>;
 
 /** The sizes the library defines. */
 export type InfoPanelBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
- * What a info panel size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * What an info panel size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-info-panel-*` still wins.
  */
 export interface InfoPanelSizeOptions {

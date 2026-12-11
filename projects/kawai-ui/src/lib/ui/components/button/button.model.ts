@@ -134,7 +134,7 @@ export type ButtonOverflow = 'wrap' | 'truncate' | ButtonOverflowLines;
 
 /**
  * The button sizes, for declaration merging (see {@link KawaiButtonVariants}). Built in: `sm`,
- * `md` (the default) and `lg`, 24, 32 and 40px tall; and `none`, with no padding and no minimum
+ * `md` (the default) and `lg`, 24, 32 and 40px tall; and `none`, with no padding, border or minimum
  * size, in the font of what it sits in (for the `bare` variant). `sm` and `none` may be smaller
  * than the 24px pointer target WCAG 2.5.8 asks for: using them is the app's choice.
  */

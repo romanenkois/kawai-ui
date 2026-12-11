@@ -61,7 +61,10 @@ export type NumberStepperVariantConfig = KawaiVariantConfig<
 >;
 
 /**
- * The number stepper sizes, for declaration merging (see {@link KawaiNumberStepperVariants}). Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the text field and the button. `sm` is at the 24px pointer-target minimum WCAG 2.5.8 asks for.
+ * The number stepper sizes, for declaration merging (see {@link KawaiNumberStepperVariants}).
+ * Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the text field and the
+ * button. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for (its − and +
+ * buttons are narrower): using it is the app's choice.
  */
 export interface KawaiNumberStepperSizes {
   sm: true;

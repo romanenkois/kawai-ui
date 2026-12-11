@@ -107,9 +107,10 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
 }
 
-/* Size `none` (for the `bare` variant): the text of what the button sits in. */
+/* Size `none` (for the `bare` variant): the text of what the button sits in, with no border. */
 :host(.kawai-button-size-none) .button,
 :host(a.kawai-button-size-none) {
+  border-width: 0;
   font-weight: inherit;
   line-height: inherit;
 }

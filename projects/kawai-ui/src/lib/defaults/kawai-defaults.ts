@@ -93,7 +93,11 @@ export interface KawaiDefaultsConfig {
    */
   size?: KawaiSharedSize;
   slider?: SliderDefaultsConfig;
-  /** Every `kawai-spinner`, the ones in a loading `kawai-button` and `kawai-switch` included. */
+  /**
+   * Every `kawai-spinner`. The ones in a loading `kawai-button` and `kawai-switch` follow `shape`
+   * and `ghost` too, but always use the `current` variant and the `md` size, so they take their
+   * host's text color and font size.
+   */
   spinner?: SpinnerDefaultsConfig;
   switch?: SwitchDefaultsConfig;
   textField?: TextFieldDefaultsConfig;

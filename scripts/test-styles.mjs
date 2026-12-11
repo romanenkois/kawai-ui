@@ -141,15 +141,18 @@ const CHECKS = [
   },
   {
     story: 'components-button--bare',
-    name: 'Button: bare with size none takes the color and font of the text around it',
+    name: 'Button: bare with size none takes the color and font of the text around it, unbordered',
     elements: { text: 'p', word: '#bare-word button' },
     verify: ({ text, word }) =>
       (word.color === text.color &&
         word.fontSize === text.fontSize &&
         word.fontWeight === text.fontWeight &&
-        word.paddingLeft === '0px') ||
+        word.paddingLeft === '0px' &&
+        word.borderBlockStartWidth === 0 &&
+        word.borderInlineStartWidth === 0) ||
       `text ${text.color} ${text.fontSize} ${text.fontWeight}; button ${word.color} ` +
-        `${word.fontSize} ${word.fontWeight}, padding ${word.paddingLeft}`,
+        `${word.fontSize} ${word.fontWeight}, padding ${word.paddingLeft}, border ` +
+        `${word.borderBlockStartWidth} / ${word.borderInlineStartWidth}px`,
   },
   {
     story: 'components-button--overflow',

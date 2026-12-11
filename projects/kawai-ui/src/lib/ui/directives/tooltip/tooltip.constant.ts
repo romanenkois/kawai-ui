@@ -1,20 +1,6 @@
 import type { TooltipOptions, TooltipStyleDefaults } from './tooltip.model';
 
 /**
- * Library defaults for `kawaiTooltip`: the bottom of the chain
- * input → `provideKawaiDefaults()` levels (nearest first) → these.
- */
-export const KAWAI_TOOLTIP_DEFAULTS: Readonly<TooltipOptions> = {
-  text: '',
-  position: 'bottom',
-  onlyWhenTruncated: false,
-  showDelay: 300,
-  hideDelay: 100,
-  variant: 'tertiary',
-  size: 'md',
-};
-
-/**
  * Library defaults for the tooltip's looks: the built-in variants and sizes, the bottom of the
  * `tooltip.variants` and `tooltip.sizes` registries.
  */
@@ -55,4 +41,18 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<TooltipStyleDefaults> = {
       radius: 'var(--kawai-sys-radius-sm)',
     },
   },
+};
+
+/**
+ * Library defaults for `kawaiTooltip`: the bottom of the chain
+ * input → `provideKawaiDefaults()` levels (nearest first) → these.
+ */
+export const KAWAI_TOOLTIP_DEFAULTS: Readonly<TooltipOptions> = {
+  text: '',
+  position: 'bottom',
+  onlyWhenTruncated: false,
+  showDelay: 300,
+  hideDelay: 100,
+  variant: KAWAI_TOOLTIP_STYLE_DEFAULTS.variant,
+  size: KAWAI_TOOLTIP_STYLE_DEFAULTS.size,
 };
