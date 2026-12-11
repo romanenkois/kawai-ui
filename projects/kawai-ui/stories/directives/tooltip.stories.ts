@@ -70,3 +70,21 @@ export const OnlyWhenTruncated: Story = {
     `,
   }),
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `tooltip.sizes`. Hover or focus each button to see its tooltip.
+ */
+export const Sizes: Story = {
+  render: () => ({
+    props: {},
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
+        <button id="size-sm" type="button" [kawaiTooltip]="{ text: 'A sm tooltip', size: 'sm' }">Small</button>
+        <button id="size-md" type="button" [kawaiTooltip]="{ text: 'A md tooltip', size: 'md' }">Medium</button>
+        <button id="size-lg" type="button" [kawaiTooltip]="{ text: 'A lg tooltip', size: 'lg' }">Large</button>
+      </div>
+    `,
+  }),
+};

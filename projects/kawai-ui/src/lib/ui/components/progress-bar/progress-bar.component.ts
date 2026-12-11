@@ -23,6 +23,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -41,8 +42,12 @@ import {
   ProgressBarDisplayOptions,
   ProgressBarDisplayPosition,
   ProgressBarFormat,
+  ProgressBarSize,
+  ProgressBarSizeOptions,
   ProgressBarStatus,
   ProgressBarStatusLabels,
+  ProgressBarVariant,
+  ProgressBarVariantValues,
 } from './progress-bar.model';
 import {
   ProgressBarScale,
@@ -123,6 +128,8 @@ interface CheckpointView {
 @Component({
   selector: 'kawai-progress-bar',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.indeterminate]': 'unknown()',
     '[class.success]': "status() === 'success'",
@@ -216,6 +223,26 @@ export class ProgressBarComponent {
   /** Native `aria-describedby` of the bar, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
 
+  /**
+   * The look: a name from `progressBar.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * {@link KawaiProgressBarVariants}.
+   */
+  readonly variant = input<ProgressBarVariant>();
+  /**
+   * A name from `progressBar.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiProgressBarSizes}.
+   */
+  readonly size = input<ProgressBarSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<ProgressBarVariantValues, ProgressBarSizeOptions>(
+    {
+      component: 'progress-bar',
+      key: (level) => level.progressBar,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS,
+    },
+  );
   protected readonly checkpointTemplate = contentChild<ProgressBarCheckpointDirective>(
     ProgressBarCheckpointDirective,
   );

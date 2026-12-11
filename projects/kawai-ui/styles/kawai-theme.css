@@ -32,6 +32,8 @@
     --kawai-ref-light-primary-hover: #be0e2e;
     --kawai-ref-light-on-primary: #ffffff;
     --kawai-ref-light-secondary: #545a64;
+    --kawai-ref-light-secondary-hover: #3f434b;
+    --kawai-ref-light-on-secondary: #ffffff;
     --kawai-ref-light-border: #7f8798;
     --kawai-ref-light-shadow: rgb(0 0 0 / 0.16);
     --kawai-ref-light-success: #1f7a3a;
@@ -51,6 +53,8 @@
     --kawai-ref-dark-primary-hover: #f88fa3;
     --kawai-ref-dark-on-primary: #0c0e14;
     --kawai-ref-dark-secondary: #8c94a5;
+    --kawai-ref-dark-secondary-hover: #aab1bf;
+    --kawai-ref-dark-on-secondary: #0c0e14;
     --kawai-ref-dark-border: #6b7280;
     --kawai-ref-dark-shadow: rgb(0 0 0 / 0.5);
     --kawai-ref-dark-success: #4ac26b;
@@ -86,6 +90,13 @@
     --kawai-sys-focus-ring-offset: 1px;
     /* Smallest height of a pointer target: 24px, WCAG 2.2 AA (2.5.8). */
     --kawai-sys-size-target-min: 1.5rem;
+    /*
+     * The shared size scale: a control's outer height at each built-in size (`size: 'sm'`, `md`,
+     * `lg`). `sm` is the target minimum; components that follow the scale line up at each size.
+     */
+    --kawai-sys-size-control-sm: 1.5rem;
+    --kawai-sys-size-control-md: 2rem;
+    --kawai-sys-size-control-lg: 2.5rem;
 
     /* sys: motion. Components switch transitions off under prefers-reduced-motion. */
     --kawai-sys-motion-duration-sm: 120ms;
@@ -108,6 +119,8 @@
     --kawai-sys-color-primary-hover: var(--kawai-ref-light-primary-hover);
     --kawai-sys-color-on-primary: var(--kawai-ref-light-on-primary);
     --kawai-sys-color-secondary: var(--kawai-ref-light-secondary);
+    --kawai-sys-color-secondary-hover: var(--kawai-ref-light-secondary-hover);
+    --kawai-sys-color-on-secondary: var(--kawai-ref-light-on-secondary);
     --kawai-sys-color-border: var(--kawai-ref-light-border);
     --kawai-sys-color-shadow: var(--kawai-ref-light-shadow);
     --kawai-sys-color-success: var(--kawai-ref-light-success);
@@ -139,6 +152,8 @@
     --kawai-sys-color-primary-hover: var(--kawai-ref-dark-primary-hover);
     --kawai-sys-color-on-primary: var(--kawai-ref-dark-on-primary);
     --kawai-sys-color-secondary: var(--kawai-ref-dark-secondary);
+    --kawai-sys-color-secondary-hover: var(--kawai-ref-dark-secondary-hover);
+    --kawai-sys-color-on-secondary: var(--kawai-ref-dark-on-secondary);
     --kawai-sys-color-border: var(--kawai-ref-dark-border);
     --kawai-sys-color-shadow: var(--kawai-ref-dark-shadow);
     --kawai-sys-color-success: var(--kawai-ref-dark-success);
@@ -161,6 +176,8 @@
       --kawai-sys-color-primary-hover: var(--kawai-ref-dark-primary-hover);
       --kawai-sys-color-on-primary: var(--kawai-ref-dark-on-primary);
       --kawai-sys-color-secondary: var(--kawai-ref-dark-secondary);
+      --kawai-sys-color-secondary-hover: var(--kawai-ref-dark-secondary-hover);
+      --kawai-sys-color-on-secondary: var(--kawai-ref-dark-on-secondary);
       --kawai-sys-color-border: var(--kawai-ref-dark-border);
       --kawai-sys-color-shadow: var(--kawai-ref-dark-shadow);
       --kawai-sys-color-success: var(--kawai-ref-dark-success);
@@ -177,7 +194,9 @@
  * Tooltip created by the `kawaiTooltip` directive in <body>, outside any component, so it can't
  * use component styles. It is opened as a popover, so it sits in the top layer and needs no
  * z-index; `inset`, `margin`, `border` and `overflow` undo the browser's popover defaults. The
- * directive sets only its `left`/`top`. It takes pointer events so it stays open while hovered.
+ * directive sets its `left`/`top`, and its variant's colors and size's lengths as private properties
+ * (`--_kawai-tooltip-variant-*`, `--_kawai-tooltip-size-*`) that this rule reads. It takes pointer
+ * events so it stays open while hovered.
  */
 .kawai-tooltip {
   position: fixed;
@@ -188,17 +207,17 @@
   max-inline-size: min(24rem, calc(100vw - 1rem));
   padding: var(
     --kawai-comp-tooltip-padding,
-    var(--kawai-comp-tooltip-padding-y, var(--kawai-sys-space-xs))
-      var(--kawai-comp-tooltip-padding-x, var(--kawai-sys-space-md))
+    var(--kawai-comp-tooltip-padding-y, var(--_kawai-tooltip-size-padding-y))
+      var(--kawai-comp-tooltip-padding-x, var(--_kawai-tooltip-size-padding-x))
   );
-  border-radius: var(--kawai-comp-tooltip-radius, var(--kawai-sys-radius-sm));
-  background: var(--kawai-comp-tooltip-background, var(--kawai-sys-color-surface-raised));
-  color: var(--kawai-comp-tooltip-color, var(--kawai-sys-color-text));
+  border-radius: var(--kawai-comp-tooltip-radius, var(--_kawai-tooltip-size-radius));
+  background: var(--_kawai-tooltip-variant-background);
+  color: var(--_kawai-tooltip-variant-color);
   font-family: var(--kawai-sys-font-family);
-  font-size: var(--kawai-comp-tooltip-font-size, var(--kawai-sys-font-size-sm));
+  font-size: var(--kawai-comp-tooltip-font-size, var(--_kawai-tooltip-size-font-size));
   line-height: var(--kawai-sys-line-height-tight);
   overflow-wrap: anywhere;
-  box-shadow: var(--kawai-comp-tooltip-shadow, var(--kawai-sys-shadow-raised));
+  box-shadow: var(--_kawai-tooltip-variant-shadow);
 }
 
 /* Forced colors drop the shadow, so the tooltip needs an edge of its own. */
@@ -214,7 +233,7 @@
  */
 [data-kawai-truncated]:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-tooltip-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-tooltip-variant-focus-ring-color, var(--kawai-sys-color-primary));
   outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
 }
 

@@ -25,6 +25,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -45,8 +46,12 @@ import {
   TextFieldOverflowMode,
   TextFieldOverflowOptions,
   TextFieldPasswordLabels,
+  TextFieldSize,
+  TextFieldSizeOptions,
   TextFieldTemplateContext,
   TextFieldType,
+  TextFieldVariant,
+  TextFieldVariantValues,
 } from './text-field.model';
 import {
   counterThreshold,
@@ -123,6 +128,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-text-field',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
@@ -265,6 +272,24 @@ export class TextFieldComponent {
   readonly name = input<string>('');
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+  /**
+   * The look: a name from `textField.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * {@link KawaiTextFieldVariants}.
+   */
+  readonly variant = input<TextFieldVariant>();
+  /**
+   * A name from `textField.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiTextFieldSizes}.
+   */
+  readonly size = input<TextFieldSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<TextFieldVariantValues, TextFieldSizeOptions>({
+    component: 'text-field',
+    key: (level) => level.textField,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_TEXT_FIELD_DEFAULTS,
+  });
   /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.

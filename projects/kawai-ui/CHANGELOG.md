@@ -6,6 +6,117 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
+## [0.4.0] - Unreleased
+
+### Added
+
+- **Variants and sizes**: every component and `kawaiTooltip` takes `variant` (its colors) and
+  `size` (its lengths), names from registries in `provideKawaiDefaults()`: `<component>.variants`
+  and `<component>.sizes` (`button.variants`, `switch.sizes`, …).
+  - Built-in variants, each the look so far: the button `primary`, `primary-hollow` (default),
+    `secondary`, `secondary-hollow`, `danger`, `danger-hollow`, `tertiary` and `bare` (below); the
+    number stepper and text field `primary-hollow`; the switch, slider, range slider and progress
+    bar `primary`; the accordion, breadcrumbs, info panel and segmented control `tertiary`; the
+    spinner and tooltip, below. A variant holds every state (hover, checked, disabled, error, …).
+  - Built-in sizes `sm`, `md` (default, the look so far, except the changes below) and `lg`.
+    Controls share one height scale, 24, 32 and 40px, so a button and a text field of one size
+    line up. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+  - The shared `size` key sizes every component and tooltip below its level
+    (`provideKawaiDefaults({ size: 'sm' })` for a dense panel); a component's own `size` beats it
+    at any level. It takes the names every component has (`KawaiSharedSize`).
+  - Add your own, or change a built-in one value by value at any level. `extends` starts a variant
+    from another, and `class` adds a class to the host. Without `extends`, a state you leave out
+    takes your own value without that state, except disabled, read-only and error, which take the
+    component's default variant's colors so they never look idle. Register new names for type
+    checking: `declare module 'kawai-ui' { interface KawaiButtonVariants { brand: true } }`. A
+    name no level defines warns in dev mode and falls back to the name a farther level chose, then
+    to the default.
+  - A size's values are fallbacks of the `--kawai-comp-*` length tokens, so a token still wins.
+    New ones: `--kawai-comp-info-panel-font-size`, `--kawai-comp-number-stepper-font-size`,
+    `--kawai-comp-number-stepper-min-size`, `--kawai-comp-progress-bar-font-size`,
+    `--kawai-comp-segmented-control-font-size` and `--kawai-comp-text-field-font-size`.
+  - Exported types, per component: `<Component>Variant`, `<Component>BuiltInVariant`,
+    `<Component>VariantValues` (every field a variant has), `<Component>VariantConfig`,
+    `Kawai<Component>Variants`, `<Component>Size`, `<Component>BuiltInSize`,
+    `<Component>SizeOptions` and `Kawai<Component>Sizes` (`ButtonVariantValues`,
+    `KawaiSwitchSizes`, …), with `ButtonColors`, `KawaiVariantBase`, `KawaiVariantConfig` and
+    `KawaiSharedSize`.
+- **Button**: variants `secondary` (filled with the secondary color, see Changed),
+  `secondary-hollow`, `danger` and `danger-hollow`, which replace `tone` (see Removed), and `bare`:
+  no fill, border or padding, in the color of the text around it, for a clickable word or icon.
+  Pair it with the new size `none` (no padding, border or minimum height, in the font of the text
+  around it). Both keep the focus ring, keyboard, `disabled` and the statuses.
+- **Progress bar**: the variant's `fill.color` (with `success` and `error`) is the text on the
+  fill, a reached `number` checkpoint's digits. `segment.complete.background`,
+  `buffer.background` and `checkpoint.reached.background` and `.color` follow the fill (its
+  status included) unless a variant sets them, so a variant that only changes `fill` colors the
+  whole bar.
+- **Spinner**: `variant`, its color: `current` (default, the text color, as so far) or `primary`,
+  for a spinner on its own. `size`: `sm`, `md` (default) and `lg`, 0.75, 1 and 1.5 times the
+  text's size. The spinner in a loading button or switch keeps `current` and `md` whatever the
+  spinner defaults say, and follows their `shape` and `ghost`.
+- **Tooltip**: `variant` (`tertiary`, the default, or `danger`) and `size` as options:
+  `[kawaiTooltip]="{ text: 'Not saved', variant: 'danger' }"`. Also through
+  `provideKawaiDefaults({ tooltip: { variant, size, variants, sizes } })`. Its built-ins are
+  exported as `KAWAI_TOOLTIP_STYLE_DEFAULTS` (`TooltipStyleDefaults`).
+- **Theme**: `--kawai-sys-size-control-sm`, `-md` and `-lg` (24, 32 and 40px), the shared height
+  scale. `--kawai-sys-color-secondary-hover` and `--kawai-sys-color-on-secondary` (light
+  `#3f434b` and white, dark `#aab1bf` and `#0c0e14`), for the filled `secondary` button. A palette
+  of your own sets `--kawai-ref-<light|dark>-secondary-hover` and `-on-secondary` too.
+
+### Changed
+
+- **Breaking** **Button**: `secondary` is now a button filled with the secondary color. The
+  outlined look it had is `primary-hollow`, the new default: replace `variant="secondary"` with
+  `variant="primary-hollow"`, or leave it out. `primary` and `tertiary` look as before. The host
+  classes `kawai-button-primary`, `-secondary`, `-tertiary` and `-danger` are gone: give your
+  variant a `class` to target it from CSS.
+- **Breaking** **Button**: `size` takes only registered names (`ButtonSize`). A size of your own
+  in `button.sizes` needs
+  `declare module 'kawai-ui' { interface KawaiButtonSizes { xl: true } }`, or `size="xl"` no
+  longer compiles.
+- **Breaking** **Spinner**: its shape is now `shape`; `variant` is its color (see Added). Replace
+  `variant="comet"` with `shape="comet"`, and `provideKawaiDefaults({ spinner: { variant } })`
+  with `{ spinner: { shape } }`. The types are now `SpinnerShape` and `SpinnerBuiltInShape`;
+  `SpinnerVariant` and `SpinnerBuiltInVariant` name the colors.
+- **Breaking** **Number stepper**: at least 32px tall (`--kawai-sys-size-control-md`), like the
+  button, where it was about 24px, with 6px at the sides of its field (was 4px). For the old look,
+  set `--kawai-comp-number-stepper-min-size: 1.5rem` and
+  `--kawai-comp-number-stepper-input-padding-x: 0.25rem`, or use `size="sm"` (smaller text too).
+- **Breaking** **Text field**: 32px tall, like the button (it was about 33px), with 4px by 12px of
+  padding (was 6px by 8px). For the old padding, set
+  `--kawai-comp-text-field-padding: 0.375rem 0.5rem`.
+- **Breaking** **Info panel**, **Number stepper**, **Progress bar**, **Segmented control**,
+  **Text field**: they set their own font size, 14px at `md` (`--kawai-sys-font-size-md`), where
+  they took the size of the text around them. In an app whose text isn't 14px they change size.
+  To keep taking it, set `--kawai-comp-<component>-font-size: 1em`
+  (`--kawai-comp-info-panel-font-size: 1em`).
+
+### Removed
+
+- **Breaking** **Theme**: every color comp token: the `color`, `background`, `border-color`,
+  `shadow` and `focus-ring-color` ones of every component and the tooltip, with
+  `--kawai-comp-breadcrumbs-current-font-weight` and
+  `--kawai-comp-segmented-control-option-font-weight-checked` (171 tokens). Colors come from the
+  variant now. Set what a token set in the component's default variant, or in a variant of your
+  own; the name maps on its fields, states nested
+  (`--kawai-comp-switch-track-background-checked` is `track.checked.background`,
+  `--kawai-comp-text-field-error-color` is `errorText.color`):
+
+  ```ts
+  provideKawaiDefaults({
+    switch: { variants: { primary: { track: { checked: { background: 'var(--brand)' } } } } },
+  });
+  ```
+
+  A level in a component's `providers` replaces a token set on a subtree; for one instance, pass
+  a variant of your own. `<Component>VariantValues` lists every field.
+
+- **Breaking** **Button**: `tone` and `ButtonTone`. `tone="danger"` on a `primary` button is
+  `variant="danger"`, on a `secondary` one `variant="danger-hollow"`. For a text-only one, add a
+  variant:
+  `{ extends: 'tertiary', color: 'var(--kawai-sys-color-danger)', hover: { color: 'var(--kawai-sys-color-danger-hover)' } }`.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

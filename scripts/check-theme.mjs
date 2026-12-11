@@ -78,6 +78,8 @@ const pairs = [
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
+  ['on-secondary', 'secondary', 4.5],
+  ['on-secondary', 'secondary-hover', 4.5],
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
   ['on-danger', 'danger-hover', 4.5],
@@ -104,11 +106,9 @@ for (const mode of ['light', 'dark']) {
   }
 }
 
-// 3. Comp token names: `--kawai-comp-<component>[-<part>]-<property>[-<state>]`.
+// 3. Comp token names: `--kawai-comp-<component>[-<part>]-<property>[-<state>]`. Lengths, font
+// weights and motion only: colors come from a component's variant, never a comp token.
 const PROPERTIES = [
-  'color',
-  'background',
-  'border-color',
   'border-width',
   'radius',
   'padding',
@@ -121,8 +121,6 @@ const PROPERTIES = [
   'length',
   'font-size',
   'font-weight',
-  'shadow',
-  'focus-ring-color',
   'motion-duration',
   'motion-easing',
 ];
@@ -133,6 +131,7 @@ const STATES = [
   'reached',
   'readonly',
   'disabled',
+  'loading',
   'success',
   'error',
 ];

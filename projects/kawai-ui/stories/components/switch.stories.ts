@@ -425,3 +425,21 @@ export const AppDefaults: Story = {
     }),
   ],
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `switch.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, values: { sm: true, md: true, lg: true } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-switch id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-switch id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-switch id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};

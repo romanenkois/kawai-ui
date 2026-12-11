@@ -42,17 +42,26 @@ try {
       }
       await page.addScriptTag({ path: axeSource });
       // The a11y addon runs axe on the story too, and axe allows one run at a time: wait our turn.
-      const violations = await page.evaluate(async (tags) => {
-        for (;;) {
-          try {
-            const options = { runOnly: { type: 'tag', values: tags } };
-            return (await window.axe.run('#storybook-root', options)).violations;
-          } catch (error) {
-            if (!String(error).includes('already running')) throw error;
-            await new Promise((resolve) => setTimeout(resolve, 50));
+      // A story tagged `small-targets` shows a size that may be under the 24px pointer target
+      // on purpose (`sm`), so axe's `target-size` rule is off for it alone.
+      const smallTargets = (story.tags ?? []).includes('small-targets');
+      const violations = await page.evaluate(
+        async ({ tags, smallTargets }) => {
+          for (;;) {
+            try {
+              const options = {
+                runOnly: { type: 'tag', values: tags },
+                ...(smallTargets && { rules: { 'target-size': { enabled: false } } }),
+              };
+              return (await window.axe.run('#storybook-root', options)).violations;
+            } catch (error) {
+              if (!String(error).includes('already running')) throw error;
+              await new Promise((resolve) => setTimeout(resolve, 50));
+            }
           }
-        }
-      }, WCAG_TAGS);
+        },
+        { tags: WCAG_TAGS, smallTargets },
+      );
       for (const violation of violations) {
         const targets = violation.nodes.map((node) => node.target.join(' ')).join(', ');
         failures.push(`${name}: ${violation.id}: ${violation.help} (${targets})`);

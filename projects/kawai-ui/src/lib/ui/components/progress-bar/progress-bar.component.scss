@@ -24,7 +24,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 :host {
   --_kawai-progress-bar-track-size: var(
     --kawai-comp-progress-bar-track-size,
-    var(--kawai-sys-space-md)
+    var(--_kawai-progress-bar-size-track-size)
   );
   --_kawai-progress-bar-segment-gap: var(
     --kawai-comp-progress-bar-segment-gap,
@@ -32,28 +32,21 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   );
   --_kawai-progress-bar-end-mark-size: var(
     --kawai-comp-progress-bar-end-mark-size,
-    var(--kawai-sys-space-xs)
+    var(--_kawai-progress-bar-size-end-mark-size)
   );
-  --_kawai-progress-bar-track-background: var(
-    --kawai-comp-progress-bar-track-background,
-    var(--kawai-sys-color-surface-active)
-  );
-  --_kawai-progress-bar-fill-background: var(
-    --kawai-comp-progress-bar-fill-background,
-    var(--kawai-sys-color-primary)
-  );
-  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-primary);
+  --_kawai-progress-bar-track-background: var(--_kawai-progress-bar-variant-track-background);
+  --_kawai-progress-bar-fill-background: var(--_kawai-progress-bar-variant-fill-background);
+  --_kawai-progress-bar-on-fill-color: var(--_kawai-progress-bar-variant-fill-color);
+  /* Variant fields left out (the built-ins leave them out) follow the fill. */
   --_kawai-progress-bar-complete-background: var(
-    --kawai-comp-progress-bar-segment-background-complete,
+    --_kawai-progress-bar-variant-segment-background-complete,
     var(--_kawai-progress-bar-fill-background)
   );
-  --_kawai-progress-bar-value-color: var(
-    --kawai-comp-progress-bar-value-color,
-    var(--kawai-sys-color-text)
-  );
+  --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color);
 
   position: relative;
   display: grid;
+  font-size: var(--kawai-comp-progress-bar-font-size, var(--_kawai-progress-bar-size-font-size));
   grid-template-columns: minmax(0, 1fr);
   gap: var(--kawai-comp-progress-bar-gap, var(--kawai-sys-space-xs));
   font-family: var(--kawai-sys-font-family);
@@ -70,34 +63,22 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 
 /* The end of a task: its color for the whole fill, full segments included, and for the text. */
 :host(.success) {
-  --_kawai-progress-bar-fill-background: var(
-    --kawai-comp-progress-bar-fill-background-success,
-    var(--kawai-sys-color-success)
-  );
-  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-success);
+  --_kawai-progress-bar-fill-background: var(--_kawai-progress-bar-variant-fill-background-success);
+  --_kawai-progress-bar-on-fill-color: var(--_kawai-progress-bar-variant-fill-color-success);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
-  --_kawai-progress-bar-value-color: var(
-    --kawai-comp-progress-bar-value-color-success,
-    var(--kawai-sys-color-success)
-  );
+  --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color-success);
 }
 
 :host(.error) {
-  --_kawai-progress-bar-fill-background: var(
-    --kawai-comp-progress-bar-fill-background-error,
-    var(--kawai-sys-color-danger)
-  );
-  --_kawai-progress-bar-on-fill-color: var(--kawai-sys-color-on-danger);
+  --_kawai-progress-bar-fill-background: var(--_kawai-progress-bar-variant-fill-background-error);
+  --_kawai-progress-bar-on-fill-color: var(--_kawai-progress-bar-variant-fill-color-error);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
-  --_kawai-progress-bar-value-color: var(
-    --kawai-comp-progress-bar-value-color-error,
-    var(--kawai-sys-color-danger)
-  );
+  --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color-error);
 }
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-progress-bar-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-progress-bar-variant-label-color);
 }
 
 /* The bar and its value text: beside it, or above or below it. */
@@ -128,7 +109,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 .rail {
   --_kawai-progress-bar-checkpoint-size: var(
     --kawai-comp-progress-bar-checkpoint-size,
-    var(--kawai-sys-space-lg)
+    var(--_kawai-progress-bar-size-checkpoint-size)
   );
   --_kawai-progress-bar-checkpoint-width: var(--_kawai-progress-bar-checkpoint-size);
   --_kawai-progress-bar-target-size: max(
@@ -150,14 +131,14 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 .rail:is([data-shape='bar'], [data-shape='check']) {
   --_kawai-progress-bar-checkpoint-size: var(
     --kawai-comp-progress-bar-checkpoint-size,
-    var(--kawai-sys-space-xl)
+    var(--_kawai-progress-bar-size-checkpoint-mark-size)
   );
 }
 
 .rail[data-shape='number'] {
   --_kawai-progress-bar-checkpoint-size: var(
     --kawai-comp-progress-bar-checkpoint-size,
-    calc(5 * var(--kawai-sys-space-xs))
+    var(--_kawai-progress-bar-size-checkpoint-number-size)
   );
 }
 
@@ -246,7 +227,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   position: absolute;
   inset: 0;
   border: var(--kawai-comp-progress-bar-track-border-width, var(--kawai-sys-border-width)) solid
-    var(--kawai-comp-progress-bar-track-border-color, var(--kawai-sys-color-border));
+    var(--_kawai-progress-bar-variant-track-border-color);
   border-radius: inherit;
   content: '';
 }
@@ -271,7 +252,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 .buffer {
   inline-size: calc(var(--_kawai-progress-bar-buffer-at) * 100%);
   background: var(
-    --kawai-comp-progress-bar-buffer-background,
+    --_kawai-progress-bar-variant-buffer-background,
     color-mix(
       in srgb,
       var(--_kawai-progress-bar-fill-background) 35%,
@@ -309,7 +290,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   inline-size: var(--_kawai-progress-bar-end-mark-size);
   block-size: var(--_kawai-progress-bar-end-mark-size);
   border-radius: 50%;
-  background: var(--kawai-comp-progress-bar-end-mark-background, var(--kawai-sys-color-primary));
+  background: var(--_kawai-progress-bar-variant-end-mark-background);
 }
 
 /*
@@ -375,37 +356,35 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
       --kawai-comp-progress-bar-checkpoint-border-width,
       calc(var(--kawai-sys-border-width) * 2)
     )
-    solid var(--kawai-comp-progress-bar-checkpoint-border-color, var(--kawai-sys-color-border));
+    solid var(--_kawai-progress-bar-variant-checkpoint-border-color);
   border-radius: 50%;
-  background: var(--kawai-comp-progress-bar-checkpoint-background, var(--kawai-sys-color-surface));
-  color: var(--kawai-comp-progress-bar-checkpoint-color, var(--kawai-sys-color-text-muted));
+  background: var(--_kawai-progress-bar-variant-checkpoint-background);
+  color: var(--_kawai-progress-bar-variant-checkpoint-color);
   line-height: var(--kawai-sys-line-height-tight);
   transition: background-color $fill-duration $fill-easing;
 }
 
 /* On the fill, a ring in the page's color sets a reached one apart; in a gap the gap does. */
 .reached .point {
-  --_kawai-progress-bar-reached-border-color: var(--kawai-sys-color-surface);
-
-  border-color: var(
-    --kawai-comp-progress-bar-checkpoint-border-color-reached,
-    var(
-      --kawai-comp-progress-bar-checkpoint-border-color,
-      var(--_kawai-progress-bar-reached-border-color)
-    )
+  --_kawai-progress-bar-reached-border-color: var(
+    --_kawai-progress-bar-variant-checkpoint-border-color-reached
   );
+
+  border-color: var(--_kawai-progress-bar-reached-border-color);
   background: var(
-    --kawai-comp-progress-bar-checkpoint-background-reached,
+    --_kawai-progress-bar-variant-checkpoint-background-reached,
     var(--_kawai-progress-bar-fill-background)
   );
   color: var(
-    --kawai-comp-progress-bar-checkpoint-color-reached,
+    --_kawai-progress-bar-variant-checkpoint-color-reached,
     var(--_kawai-progress-bar-on-fill-color)
   );
 }
 
 .reached.in-gap .point {
-  --_kawai-progress-bar-reached-border-color: var(--kawai-sys-color-border);
+  --_kawai-progress-bar-reached-border-color: var(
+    --_kawai-progress-bar-variant-checkpoint-border-color
+  );
 }
 
 [data-shape='square'] .point {
@@ -449,7 +428,7 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 
 .checkpoint:focus-visible > :is(.point, .custom) {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-progress-bar-checkpoint-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-progress-bar-variant-checkpoint-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-width);
 }
 

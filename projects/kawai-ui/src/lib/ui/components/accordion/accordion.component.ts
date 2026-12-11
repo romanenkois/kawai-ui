@@ -16,6 +16,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import { resolveHeadingChain } from '../../directives/label/label.util';
@@ -25,14 +26,18 @@ import {
   AccordionIndicatorDirective,
 } from './accordion-templates.directive';
 import {
+  AccordionBodyLayout,
+  AccordionDefaultsConfig,
   AccordionHeadingOptions,
   AccordionIndicatorOptions,
   AccordionIndicatorPosition,
-  AccordionBodyLayout,
-  AccordionDefaultsConfig,
   AccordionLayoutOptions,
   AccordionOverflow,
+  AccordionSize,
+  AccordionSizeOptions,
   AccordionTemplateContext,
+  AccordionVariant,
+  AccordionVariantValues,
 } from './accordion.model';
 import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
 
@@ -56,6 +61,8 @@ let nextId = 0;
   selector: 'kawai-accordion',
   imports: [NgTemplateOutlet, LabelDirective],
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.expanded]': 'expanded()',
     '[class.disabled]': 'disabled()',
     '[class.bordered]': 'layoutOptions().border',
@@ -96,6 +103,24 @@ export class AccordionComponent {
    * current state. State, not configuration: no `provideKawaiDefaults()` key.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The look: a name from `accordion.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiAccordionVariants}.
+   */
+  readonly variant = input<AccordionVariant>();
+  /**
+   * A name from `accordion.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiAccordionSizes}.
+   */
+  readonly size = input<AccordionSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<AccordionVariantValues, AccordionSizeOptions>({
+    component: 'accordion',
+    key: (level) => level.accordion,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_ACCORDION_DEFAULTS,
+  });
   /** The value `expanded` should take after a press of the header button. */
   readonly expandedChange = output<boolean>();
 

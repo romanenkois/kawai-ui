@@ -33,7 +33,7 @@
     <span class="track" aria-hidden="true">
       <span class="thumb">
         @if (loading()) {
-          <kawai-spinner />
+          <kawai-spinner variant="current" size="md" />
         } @else if (showIcons()) {
           <svg class="icon" viewBox="0 0 16 16" focusable="false">
             @if (value()) {

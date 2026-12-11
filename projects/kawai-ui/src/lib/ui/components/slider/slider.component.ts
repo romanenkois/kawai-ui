@@ -19,6 +19,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -34,7 +35,11 @@ import {
   SliderHandleShape,
   SliderOrientation,
   SliderReadonlyStyle,
+  SliderSize,
+  SliderSizeOptions,
   SliderTickOptions,
+  SliderVariant,
+  SliderVariantValues,
 } from './slider.model';
 import {
   SliderScale,
@@ -118,6 +123,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-slider',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
@@ -248,6 +255,24 @@ export class SliderComponent {
    * set from outside.
    */
   readonly valueCommit = output<number>();
+  /**
+   * The look: a name from `slider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * {@link KawaiSliderVariants}.
+   */
+  readonly variant = input<SliderVariant>();
+  /**
+   * A name from `slider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiSliderSizes}.
+   */
+  readonly size = input<SliderSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<SliderVariantValues, SliderSizeOptions>({
+    component: 'slider',
+    key: (level) => level.slider,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_SLIDER_DEFAULTS,
+  });
   /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.

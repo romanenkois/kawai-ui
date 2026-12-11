@@ -278,3 +278,28 @@ export const AppDefaults: Story = {
     }),
   ],
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `breadcrumbs.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: {
+      ...args,
+      path: [
+        { text: 'Home', link: '#home' },
+        { text: 'Planets', link: '#planets' },
+        { text: 'Jupiter', link: '#jupiter' },
+      ],
+    },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-breadcrumbs id="size-sm" size="sm" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-md" size="md" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-lg" size="lg" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+      </div>
+    `,
+  }),
+};

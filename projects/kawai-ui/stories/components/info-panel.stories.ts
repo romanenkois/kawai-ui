@@ -218,3 +218,32 @@ export const TableColumns: Story = {
     `,
   }),
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `infoPanel.sizes`.
+ */
+export const Sizes: Story = {
+  render: () => ({
+    props: {
+      items: [
+        { type: 'title', text: 'Tile 07-mb' },
+        {
+          type: 'fields',
+          fields: [
+            { label: 'Rank', value: '8' },
+            { label: 'Biome', value: 'Tundra' },
+          ],
+        },
+      ],
+    },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-info-panel id="size-sm" size="sm" [items]="items" />
+        <kawai-info-panel id="size-md" size="md" [items]="items" />
+        <kawai-info-panel id="size-lg" size="lg" [items]="items" />
+      </div>
+    `,
+  }),
+};

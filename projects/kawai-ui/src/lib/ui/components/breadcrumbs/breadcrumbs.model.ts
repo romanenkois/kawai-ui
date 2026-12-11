@@ -1,4 +1,5 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * What a path too long for its row does:
@@ -66,8 +67,89 @@ export interface BreadcrumbsIconTemplateContext {
   item: BreadcrumbItem<unknown>;
 }
 
+/**
+ * The breadcrumbs variants, for declaration merging: an app that adds its own in
+ * `provideKawaiDefaults({ breadcrumbs: { variants } })` registers the names here, so templates and the
+ * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), text only: muted links, the current item in the text color and bold.
+ */
+export interface KawaiBreadcrumbsVariants {
+  tertiary: true;
+}
+
+/** A breadcrumbs variant name: a built-in one or one an app registered in {@link KawaiBreadcrumbsVariants}. */
+export type BreadcrumbsVariant = Extract<keyof KawaiBreadcrumbsVariants, string>;
+
+/** The variants the library defines. */
+export type BreadcrumbsBuiltInVariant = 'tertiary';
+
+/**
+ * Every color of a breadcrumbs variant, by part and state. Values are CSS values, normally
+ * `var(--kawai-sys-…)` references.
+ */
+export interface BreadcrumbsVariantValues {
+  color: string;
+  focusRingColor: string;
+  hover: {
+    color: string;
+  };
+  icon: {
+    hover: {
+      color: string;
+    };
+  };
+  current: {
+    color: string;
+    fontWeight: string;
+  };
+  separator: {
+    color: string;
+  };
+}
+
+/**
+ * A breadcrumbs variant as `provideKawaiDefaults({ breadcrumbs: { variants } })` takes it: any values,
+ * `extends` to start from another variant, `class` for a host class. See
+ * {@link KawaiVariantConfig}.
+ */
+export type BreadcrumbsVariantConfig = KawaiVariantConfig<
+  BreadcrumbsVariantValues,
+  BreadcrumbsVariant
+>;
+
+/**
+ * The breadcrumbs sizes, for declaration merging (see {@link KawaiBreadcrumbsVariants}). Built in: `sm`, `md` (the default, today's look) and `lg`.
+ */
+export interface KawaiBreadcrumbsSizes {
+  sm: true;
+  md: true;
+  lg: true;
+}
+
+/** A breadcrumbs size name: a built-in one or one an app registered in {@link KawaiBreadcrumbsSizes}. */
+export type BreadcrumbsSize = Extract<keyof KawaiBreadcrumbsSizes, string>;
+
+/** The sizes the library defines. */
+export type BreadcrumbsBuiltInSize = 'sm' | 'md' | 'lg';
+
+/**
+ * What a breadcrumbs size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * fallbacks of the comp tokens, so an app's `--kawai-comp-breadcrumbs-*` still wins.
+ */
+export interface BreadcrumbsSizeOptions {
+  /** The font size of every crumb. */
+  fontSize: string;
+  /** The smallest width and height of a crumb that can be clicked. */
+  minSize: string;
+  /** The space on each side of a separator. */
+  gap: string;
+}
+
 /** The breadcrumbs' configuration with every value filled in: the shape of their library defaults. */
 export interface BreadcrumbsDefaults {
+  variant: BreadcrumbsVariant;
+  variants: Record<BreadcrumbsBuiltInVariant, BreadcrumbsVariantValues>;
+  size: BreadcrumbsSize;
+  sizes: Record<BreadcrumbsBuiltInSize, BreadcrumbsSizeOptions>;
   overflow: BreadcrumbsOverflow;
   separator: string;
   labels: BreadcrumbsLabels;
@@ -78,6 +160,17 @@ export interface BreadcrumbsDefaults {
  * (`items`). Anything left out comes from the level above.
  */
 export interface BreadcrumbsDefaultsConfig {
+  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
+  variant?: BreadcrumbsVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link BreadcrumbsVariantConfig}. */
+  variants?: Partial<Record<BreadcrumbsVariant, BreadcrumbsVariantConfig>>;
+  /**
+   * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
+   * mode and falls back to `md`.
+   */
+  size?: BreadcrumbsSize;
+  /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
+  sizes?: Partial<Record<BreadcrumbsSize, Partial<BreadcrumbsSizeOptions>>>;
   overflow?: BreadcrumbsOverflow;
   separator?: string;
   labels?: KawaiDeepPartial<BreadcrumbsLabels>;

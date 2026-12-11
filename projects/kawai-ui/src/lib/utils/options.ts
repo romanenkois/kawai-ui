@@ -89,7 +89,11 @@ export function resolveValueChain<T>(levels: readonly (T | undefined)[], fallbac
   return fallback;
 }
 
-function merge<T extends object>(base: T, override: object): T {
+/**
+ * Deep-merges `override` into a copy of `base`: nested plain objects merge field by field, anything
+ * else (arrays, templates, functions) replaces; `undefined` fields are skipped. Library internal.
+ */
+export function merge<T extends object>(base: T, override: object): T {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(base)) {
     result[key] = isPlainObject(value) ? merge(value, {}) : value;
@@ -102,7 +106,8 @@ function merge<T extends object>(base: T, override: object): T {
   return result as T;
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+/** A plain object literal (not an array, template, class instance or `null`). Library internal. */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;

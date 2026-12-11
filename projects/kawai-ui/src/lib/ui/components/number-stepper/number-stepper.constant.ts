@@ -6,6 +6,59 @@ import type { NumberStepperDefaults } from './number-stepper.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<NumberStepperDefaults> = {
+  variant: 'primary-hollow',
+  variants: {
+    'primary-hollow': {
+      borderColor: 'var(--kawai-sys-color-border)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      input: {
+        color: 'var(--kawai-sys-color-text)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      button: {
+        color: 'var(--kawai-sys-color-primary)',
+        hover: {
+          background: 'var(--kawai-sys-color-surface-hover)',
+          color: 'var(--kawai-sys-color-primary-hover)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+    },
+  },
+  size: 'md',
+  sizes: {
+    sm: {
+      minSize: 'var(--kawai-sys-size-control-sm)',
+      fontSize: 'var(--kawai-sys-font-size-sm)',
+      radius: 'var(--kawai-sys-radius-sm)',
+      inputPaddingX: 'var(--kawai-sys-space-xs)',
+      buttonPaddingX: 'var(--kawai-sys-space-sm)',
+    },
+    md: {
+      minSize: 'var(--kawai-sys-size-control-md)',
+      fontSize: 'var(--kawai-sys-font-size-md)',
+      radius: 'var(--kawai-sys-radius-sm)',
+      inputPaddingX: 'var(--kawai-sys-space-sm)',
+      buttonPaddingX: 'var(--kawai-sys-space-md)',
+    },
+    lg: {
+      minSize: 'var(--kawai-sys-size-control-lg)',
+      fontSize: 'var(--kawai-sys-font-size-lg)',
+      radius: 'var(--kawai-sys-radius-sm)',
+      inputPaddingX: 'var(--kawai-sys-space-md)',
+      buttonPaddingX: 'var(--kawai-sys-space-lg)',
+    },
+  },
   label: KAWAI_LABEL_DEFAULTS,
   decreaseLabel: 'Decrease {label}',
   increaseLabel: 'Increase {label}',

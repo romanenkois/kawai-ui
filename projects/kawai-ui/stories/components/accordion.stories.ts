@@ -319,3 +319,21 @@ export const ManyWithoutRegions: Story = {
     `,
   }),
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `accordion.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, open: { sm: true, md: true, lg: true } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-accordion id="size-sm" heading="Small" size="sm" [expanded]="open.sm" (expandedChange)="open.sm = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a sm accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-md" heading="Medium" size="md" [expanded]="open.md" (expandedChange)="open.md = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a md accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-lg" heading="Large" size="lg" [expanded]="open.lg" (expandedChange)="open.lg = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a lg accordion.</p></ng-template></kawai-accordion>
+      </div>
+    `,
+  }),
+};

@@ -3,6 +3,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** What shows the value next to the track: the formatted number, or a box to type one into. */
 export type SliderDisplayKind = 'text' | 'field';
@@ -95,8 +96,127 @@ export type SliderOrientation = 'horizontal' | 'vertical';
  */
 export type SliderFormat = (value: number) => string;
 
+/**
+ * The slider variants, for declaration merging: an app that adds its own in
+ * `provideKawaiDefaults({ slider: { variants } })` registers the names here, so templates and the
+ * registry type-check them (see `KawaiButtonVariants`). Built in: `primary` (the default), a primary fill and handle on a neutral track.
+ */
+export interface KawaiSliderVariants {
+  primary: true;
+}
+
+/** A slider variant name: a built-in one or one an app registered in {@link KawaiSliderVariants}. */
+export type SliderVariant = Extract<keyof KawaiSliderVariants, string>;
+
+/** The variants the library defines. */
+export type SliderBuiltInVariant = 'primary';
+
+/**
+ * Every color of a slider variant, by part and state. Values are CSS values, normally
+ * `var(--kawai-sys-…)` references.
+ */
+export interface SliderVariantValues {
+  focusRingColor: string;
+  fill: {
+    background: string;
+    readonly: {
+      background: string;
+    };
+    disabled: {
+      background: string;
+    };
+  };
+  handle: {
+    background: string;
+    borderColor: string;
+    hover: {
+      background: string;
+    };
+    readonly: {
+      background: string;
+    };
+    disabled: {
+      background: string;
+    };
+  };
+  tick: {
+    color: string;
+    checked: {
+      color: string;
+    };
+  };
+  label: {
+    color: string;
+    disabled: {
+      color: string;
+    };
+  };
+  scaleLabel: {
+    color: string;
+  };
+  track: {
+    background: string;
+  };
+  tooltip: {
+    background: string;
+    color: string;
+    shadow: string;
+  };
+  value: {
+    color: string;
+  };
+  field: {
+    borderColor: string;
+    color: string;
+    disabled: {
+      color: string;
+    };
+  };
+}
+
+/**
+ * A slider variant as `provideKawaiDefaults({ slider: { variants } })` takes it: any values,
+ * `extends` to start from another variant, `class` for a host class. See
+ * {@link KawaiVariantConfig}.
+ */
+export type SliderVariantConfig = KawaiVariantConfig<SliderVariantValues, SliderVariant>;
+
+/**
+ * The slider sizes, for declaration merging (see {@link KawaiSliderVariants}). Built in: `sm`, `md` (the default, today's look) and `lg`. The pointer target is the 24px-tall track row at every size.
+ */
+export interface KawaiSliderSizes {
+  sm: true;
+  md: true;
+  lg: true;
+}
+
+/** A slider size name: a built-in one or one an app registered in {@link KawaiSliderSizes}. */
+export type SliderSize = Extract<keyof KawaiSliderSizes, string>;
+
+/** The sizes the library defines. */
+export type SliderBuiltInSize = 'sm' | 'md' | 'lg';
+
+/**
+ * What a slider size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * fallbacks of the comp tokens, so an app's `--kawai-comp-slider-*` still wins.
+ */
+export interface SliderSizeOptions {
+  /** The handle's size. */
+  handleSize: string;
+  /** The track's thickness. */
+  trackSize: string;
+  /** The font size of the scale's labels. */
+  scaleLabelFontSize: string;
+  /** The font size of the value tooltip. */
+  tooltipFontSize: string;
+}
+
 /** The slider's configuration with every value filled in: the shape of its library defaults. */
 export interface SliderDefaults {
+  variant: SliderVariant;
+  variants: Record<SliderBuiltInVariant, SliderVariantValues>;
+  size: SliderSize;
+  sizes: Record<SliderBuiltInSize, SliderSizeOptions>;
   label: KawaiLabelOptions;
   /** The value display. `null` at a level turns it off. */
   display: SliderDisplayOptions;
@@ -123,6 +243,17 @@ export interface SliderDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface SliderDefaultsConfig {
+  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
+  variant?: SliderVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link SliderVariantConfig}. */
+  variants?: Partial<Record<SliderVariant, SliderVariantConfig>>;
+  /**
+   * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
+   * mode and falls back to `md`.
+   */
+  size?: SliderSize;
+  /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
+  sizes?: Partial<Record<SliderSize, Partial<SliderSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
   display?: SliderDisplayKind | KawaiDeepPartial<SliderDisplayOptions> | null;
   tooltip?: boolean;

@@ -1,4 +1,5 @@
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** How a list of links too wide for its field behaves: wrap onto more lines, or scroll on one. */
 export type InfoPanelLinksOverflow = 'wrap' | 'scroll';
@@ -112,8 +113,81 @@ export interface InfoPanelCellTemplateContext {
   rowIndex: number;
 }
 
+/**
+ * The info panel variants, for declaration merging: an app that adds its own in
+ * `provideKawaiDefaults({ infoPanel: { variants } })` registers the names here, so templates and the
+ * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), text only: the title in the secondary color, labels and notes muted.
+ */
+export interface KawaiInfoPanelVariants {
+  tertiary: true;
+}
+
+/** An info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariants}. */
+export type InfoPanelVariant = Extract<keyof KawaiInfoPanelVariants, string>;
+
+/** The variants the library defines. */
+export type InfoPanelBuiltInVariant = 'tertiary';
+
+/**
+ * Every color of an info panel variant, by part and state. Values are CSS values, normally
+ * `var(--kawai-sys-…)` references.
+ */
+export interface InfoPanelVariantValues {
+  title: {
+    color: string;
+  };
+  note: {
+    color: string;
+  };
+  label: {
+    color: string;
+  };
+  divider: {
+    color: string;
+  };
+}
+
+/**
+ * An info panel variant as `provideKawaiDefaults({ infoPanel: { variants } })` takes it: any values,
+ * `extends` to start from another variant, `class` for a host class. See
+ * {@link KawaiVariantConfig}.
+ */
+export type InfoPanelVariantConfig = KawaiVariantConfig<InfoPanelVariantValues, InfoPanelVariant>;
+
+/**
+ * The info panel sizes, for declaration merging (see {@link KawaiInfoPanelVariants}). Built in: `sm`, `md` (the default) and `lg`.
+ */
+export interface KawaiInfoPanelSizes {
+  sm: true;
+  md: true;
+  lg: true;
+}
+
+/** An info panel size name: a built-in one or one an app registered in {@link KawaiInfoPanelSizes}. */
+export type InfoPanelSize = Extract<keyof KawaiInfoPanelSizes, string>;
+
+/** The sizes the library defines. */
+export type InfoPanelBuiltInSize = 'sm' | 'md' | 'lg';
+
+/**
+ * What an info panel size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * fallbacks of the comp tokens, so an app's `--kawai-comp-info-panel-*` still wins.
+ */
+export interface InfoPanelSizeOptions {
+  /** The panel's font size. */
+  fontSize: string;
+  /** The space between a field's label and its value. */
+  fieldGap: string;
+  /** The padding at a table cell's start and end. */
+  cellPaddingX: string;
+}
+
 /** The info panel's configuration with every value filled in: the shape of its library defaults. */
 export interface InfoPanelDefaults {
+  variant: InfoPanelVariant;
+  variants: Record<InfoPanelBuiltInVariant, InfoPanelVariantValues>;
+  size: InfoPanelSize;
+  sizes: Record<InfoPanelBuiltInSize, InfoPanelSizeOptions>;
   linksOverflow: InfoPanelLinksOverflow;
   titleLevel: KawaiHeadingLevel;
   truncatedTabStops: boolean;
@@ -124,6 +198,17 @@ export interface InfoPanelDefaults {
  * above.
  */
 export interface InfoPanelDefaultsConfig {
+  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
+  variant?: InfoPanelVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link InfoPanelVariantConfig}. */
+  variants?: Partial<Record<InfoPanelVariant, InfoPanelVariantConfig>>;
+  /**
+   * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
+   * mode and falls back to `md`.
+   */
+  size?: InfoPanelSize;
+  /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
+  sizes?: Partial<Record<InfoPanelSize, Partial<InfoPanelSizeOptions>>>;
   linksOverflow?: InfoPanelLinksOverflow;
   titleLevel?: KawaiHeadingLevel;
   /**

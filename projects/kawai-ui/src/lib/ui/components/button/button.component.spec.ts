@@ -12,7 +12,23 @@ import {
   ButtonSuccessDirective,
 } from './button-templates.directive';
 import { ButtonComponent } from './button.component';
-import { ButtonStatus, ButtonWidth } from './button.model';
+import { ButtonSize, ButtonStatus, ButtonWidth } from './button.model';
+
+// The names the tests register, as an app does. `giant` is registered but given values nowhere.
+declare module './button.model' {
+  interface KawaiButtonSizes {
+    xl: true;
+    huge: true;
+    giant: true;
+  }
+  interface KawaiButtonVariants {
+    cta: true;
+    plain: true;
+    loop: true;
+    other: true;
+    ghost: true;
+  }
+}
 
 /**
  * A local level under the app level. It sets the shared `label` key (which `button.label`
@@ -78,7 +94,7 @@ import { ButtonStatus, ButtonWidth } from './button.model';
     </form>
     <span id="menu">Menu</span>
     <span id="error-message">Saving failed.</span>
-    <kawai-button id="danger" tone="danger">Delete</kawai-button>
+    <kawai-button id="danger" variant="danger">Delete</kawai-button>
     <kawai-button id="full" width="full">Wide</kawai-button>
     <kawai-button id="fixed" [width]="width()">Fixed</kawai-button>
     <kawai-button id="icon" aria-label="Close dialog">×</kawai-button>
@@ -93,7 +109,7 @@ class HostComponent {
   submits = 0;
   readonly status = signal<ButtonStatus>('default');
   readonly disabled = signal<boolean>(false);
-  readonly size = signal<string>('sm');
+  readonly size = signal<ButtonSize>('sm');
   readonly width = signal<ButtonWidth>('12rem');
   readonly describedBy = signal<string | undefined>(undefined);
 }
@@ -152,24 +168,34 @@ describe('ButtonComponent', () => {
     vi.unstubAllGlobals();
   });
 
+  /** A value of the variant in use, as the host carries it. */
+  function variant(id: string, value: string): string {
+    return host(id).style.getPropertyValue(`--_kawai-button-variant-${value}`);
+  }
+
   describe('defaults', () => {
     it('takes the variant from the app level, and lets the instance win', () => {
-      expect(host('plain').classList).toContain('kawai-button-primary'); // app level
-      expect(host('own').classList).toContain('kawai-button-tertiary'); // instance
+      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)'); // app level
+      expect(variant('own', 'background')).toBe('transparent'); // instance: tertiary
+      expect(variant('own', 'border-color')).toBe('transparent');
+      expect(variant('danger', 'background')).toBe('var(--kawai-sys-color-danger)');
     });
 
-    it('adds the danger tone on top of the variant, neutral by default', () => {
-      expect(host('danger').classList).toContain('kawai-button-danger');
-      expect(host('danger').classList).toContain('kawai-button-primary'); // app-level variant
-      expect(host('plain').classList).not.toContain('kawai-button-danger');
-    });
-
-    it('uses secondary once no level sets a variant, live', async () => {
+    it('uses primary-hollow once no level sets a variant, live', async () => {
       await set(() => {
         appDefaults.set({});
       });
-      expect(host('plain').classList).toContain('kawai-button-secondary');
-      expect(host('plain').classList).not.toContain('kawai-button-primary');
+      expect(variant('plain', 'background')).toBe('transparent');
+      expect(variant('plain', 'border-color')).toBe('var(--kawai-sys-color-border)');
+      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-primary)');
+    });
+
+    it('sets every state of the variant on the host', () => {
+      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
+      expect(variant('plain', 'background-error')).toBe('var(--kawai-sys-color-danger)');
+      expect(variant('plain', 'background-disabled')).toBe('var(--kawai-sys-color-surface-hover)');
+      expect(variant('plain', 'label-color')).toBe('var(--kawai-sys-color-text-muted)');
+      expect(variant('plain', 'focus-ring-color')).toBe('var(--kawai-sys-color-primary)');
     });
 
     it('resolves the label through app and local levels, the instance winning', () => {
@@ -187,6 +213,60 @@ describe('ButtonComponent', () => {
         appDefaults.set({});
       });
       expect(label('labelled').style.textAlign).toBe('center'); // shared key, once nothing beats it
+    });
+  });
+
+  describe('variants', () => {
+    it('builds a variant on another with extends, and adds its class', async () => {
+      await set(() => {
+        appDefaults.set({
+          button: {
+            variant: 'cta',
+            variants: { cta: { extends: 'primary', background: 'var(--brand)', class: 'shiny' } },
+          },
+        });
+      });
+      expect(variant('plain', 'background')).toBe('var(--brand)');
+      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
+      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-on-primary)');
+      expect(host('plain').classList).toContain('shiny');
+    });
+
+    it("fills a state a variant leaves out from the variant's own value", async () => {
+      await set(() => {
+        appDefaults.set({ button: { variant: 'plain', variants: { plain: { color: 'red' } } } });
+      });
+      expect(variant('plain', 'color')).toBe('red');
+      expect(variant('plain', 'color-hover')).toBe('red');
+      expect(variant('plain', 'background')).toBe('transparent'); // the default variant's
+    });
+
+    it('lets a nearer level change one value of a built-in variant', async () => {
+      await set(() => {
+        appDefaults.set({
+          button: { variant: 'primary', variants: { primary: { hover: { background: 'navy' } } } },
+        });
+      });
+      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)');
+      expect(variant('plain', 'background-hover')).toBe('navy');
+    });
+
+    it('warns about an extends loop and an unknown variant', async () => {
+      await set(() => {
+        appDefaults.set({
+          button: {
+            variant: 'loop',
+            variants: { loop: { extends: 'other' }, other: { extends: 'loop', color: 'teal' } },
+          },
+        });
+      });
+      expect(variant('plain', 'color')).toBe('teal');
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('loops back'));
+      await set(() => {
+        appDefaults.set({ button: { variant: 'ghost' } });
+      });
+      expect(variant('plain', 'background')).toBe('transparent'); // primary-hollow
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `ghost`'));
     });
 
     it('renders no label without a label input', () => {
@@ -236,14 +316,18 @@ describe('ButtonComponent', () => {
         button: { variant: 'secondary', width: '12rem', statusLabels: { success: 'App done' } },
       });
       const element = local('local');
-      expect(element.classList).toContain('kawai-button-tertiary'); // local beats app
+      expect(element.style.getPropertyValue('--_kawai-button-variant-border-color')).toBe(
+        'transparent',
+      ); // local tertiary beats app secondary
       expect(element.classList).toContain('kawai-button-full');
       expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe('Lädt');
     });
 
     it('lets the instance beat the local level', () => {
       const element = local('local-own');
-      expect(element.classList).toContain('kawai-button-primary');
+      expect(element.style.getPropertyValue('--_kawai-button-variant-background')).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
       expect(element.classList).not.toContain('kawai-button-full');
       expect(element.querySelector('[role="status"]')?.textContent.trim()).toBe('Bitte warten');
     });
@@ -251,18 +335,53 @@ describe('ButtonComponent', () => {
 
   describe('sizes', () => {
     function size(id: string, field: string): string {
-      return host(id).style.getPropertyValue(`--_kawai-button-${field}`);
+      return host(id).style.getPropertyValue(`--_kawai-button-size-${field}`);
     }
 
     it('uses md by default and the built-in values of another size', () => {
-      expect(size('plain', 'min-size')).toBe('2rem');
-      expect(size('own', 'min-size')).toBe('2.5rem'); // lg
+      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
+      expect(size('own', 'min-size')).toBe('var(--kawai-sys-size-control-lg)'); // lg
       expect(size('own', 'font-size')).toBe('var(--kawai-sys-font-size-lg)');
     });
 
     it('merges a level that changes one field of a built-in size', () => {
       expect(size('sized', 'font-size')).toBe('11px'); // local level
-      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-target-min)'); // library sm
+      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-sm)'); // library sm
+    });
+
+    it('takes the shared size key, which its own key beats', async () => {
+      await set(() => {
+        appDefaults.set({ size: 'lg' });
+      });
+      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-lg)');
+      await set(() => {
+        appDefaults.set({ size: 'lg', button: { size: 'sm' } });
+      });
+      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-sm)');
+    });
+
+    it('lets its own key beat the shared one from a farther level', () => {
+      @Component({
+        imports: [ButtonComponent],
+        providers: [provideKawaiDefaults({ size: 'lg' })],
+        template: `<kawai-button id="near">Near</kawai-button>`,
+      })
+      class NearComponent {}
+      appDefaults.set({ button: { size: 'sm' } });
+      const near = TestBed.createComponent(NearComponent);
+      near.detectChanges();
+      const element = (near.nativeElement as HTMLElement).querySelector<HTMLElement>('#near');
+      expect(element?.style.getPropertyValue('--_kawai-button-size-min-size')).toBe(
+        'var(--kawai-sys-size-control-sm)',
+      );
+    });
+
+    it('frees the button of its frame with size none', async () => {
+      await set(() => {
+        fixture.componentInstance.size.set('none');
+      });
+      expect(size('sized', 'padding-x')).toBe('0');
+      expect(host('sized').classList).toContain('kawai-button-size-none');
     });
 
     it('uses a custom size, missing fields from md', async () => {
@@ -284,7 +403,7 @@ describe('ButtonComponent', () => {
       await set(() => {
         fixture.componentInstance.size.set('giant');
       });
-      expect(size('sized', 'min-size')).toBe('2rem');
+      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('size `giant`'));
     });
   });
@@ -412,13 +531,25 @@ describe('ButtonComponent', () => {
     });
 
     it('draws the loading spinner from the spinner defaults', async () => {
-      appDefaults.set({ spinner: { variant: 'comet', ghost: true } });
+      appDefaults.set({ spinner: { shape: 'comet', ghost: true } });
       await set(() => {
         fixture.componentInstance.status.set('loading');
       });
       const spinner = overlay('sized')?.querySelector('kawai-spinner');
       expect(spinner?.classList).toContain('comet');
       expect(spinner?.querySelector('svg.ghost')).not.toBeNull();
+    });
+
+    it("keeps the loading spinner's color and size, whatever the spinner defaults say", async () => {
+      appDefaults.set({ size: 'lg', spinner: { variant: 'primary', size: 'lg' } });
+      await set(() => {
+        fixture.componentInstance.status.set('loading');
+      });
+      const spinner = overlay('sized')?.querySelector<HTMLElement>('kawai-spinner');
+      expect(spinner?.style.getPropertyValue('--_kawai-spinner-variant-color')).toBe(
+        'currentColor',
+      );
+      expect(spinner?.style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
     });
 
     it('shows a built-in mark for success and error, or the error template', async () => {
@@ -876,8 +1007,12 @@ describe('ButtonComponent on a link', () => {
   });
 
   it('styles the link itself, with the content straight inside', () => {
-    expect(link().classList).toContain('kawai-button-primary');
-    expect(link().style.getPropertyValue('--_kawai-button-min-size')).toBe('2.5rem');
+    expect(link().style.getPropertyValue('--_kawai-button-variant-background')).toBe(
+      'var(--kawai-sys-color-primary)',
+    );
+    expect(link().style.getPropertyValue('--_kawai-button-size-min-size')).toBe(
+      'var(--kawai-sys-size-control-lg)',
+    );
     expect(link().style.getPropertyValue('--_kawai-button-width')).toBe('100%');
     expect(link().querySelector('button')).toBeNull();
     expect(link().textContent.trim()).toBe('Get started');

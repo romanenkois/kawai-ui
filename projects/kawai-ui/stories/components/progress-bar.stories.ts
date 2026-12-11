@@ -337,7 +337,7 @@ export const ManySegments: Story = { args: { segments: 100 } };
 
 /**
  * `segments` as the values where parts end, for stages of different length. Full ones can have
- * their own color: `--kawai-comp-progress-bar-segment-background-complete`.
+ * their own color: the variant's `segment.complete.background`.
  */
 export const UnequalSegments: Story = { args: { segments: [10, 40, 70, 100] } };
 
@@ -551,4 +551,22 @@ export const AppDefaults: Story = {
       ],
     }),
   ],
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `progressBar.sizes`.
+ */
+export const Sizes: Story = {
+  render: () => ({
+    props: {},
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="size-sm" size="sm" label="Small" [value]="40" style="inline-size: 16rem" />
+        <kawai-progress-bar id="size-md" size="md" label="Medium" [value]="40" style="inline-size: 16rem" />
+        <kawai-progress-bar id="size-lg" size="lg" label="Large" [value]="40" style="inline-size: 16rem" />
+      </div>
+    `,
+  }),
 };

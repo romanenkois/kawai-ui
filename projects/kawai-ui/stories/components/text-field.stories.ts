@@ -462,3 +462,21 @@ export const InForm: Story = {
     `,
   }),
 };
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `textField.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, values: { sm: 'Tundra', md: 'Tundra', lg: 'Tundra' } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-text-field id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-text-field id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-text-field id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};

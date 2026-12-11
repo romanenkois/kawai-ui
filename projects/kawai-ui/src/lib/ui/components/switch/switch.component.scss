@@ -12,7 +12,10 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  */
 
 :host {
-  --_kawai-switch-track-size: var(--kawai-comp-switch-track-size, var(--kawai-sys-size-target-min));
+  --_kawai-switch-track-size: var(
+    --kawai-comp-switch-track-size,
+    var(--_kawai-switch-size-track-size)
+  );
   --_kawai-switch-border-width: var(
     --kawai-comp-switch-track-border-width,
     var(--kawai-sys-border-width)
@@ -33,26 +36,14 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-switch-thumb-border-width: var(--_kawai-switch-border-width);
 
   /* Off. Hover changes the fill only; the border keeps its color unless a state says otherwise. */
-  --_kawai-switch-track-background: var(
-    --kawai-comp-switch-track-background,
-    var(--kawai-sys-color-surface)
-  );
-  --_kawai-switch-track-background-hover: var(
-    --kawai-comp-switch-track-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  --_kawai-switch-track-border-color: var(
-    --kawai-comp-switch-track-border-color,
-    var(--kawai-sys-color-border)
-  );
+  --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background);
+  --_kawai-switch-track-background-hover: var(--_kawai-switch-variant-track-background-hover);
+  --_kawai-switch-track-border-color: var(--_kawai-switch-variant-track-border-color);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
-  --_kawai-switch-thumb-background: var(
-    --kawai-comp-switch-thumb-background,
-    var(--kawai-sys-color-text-muted)
-  );
+  --_kawai-switch-thumb-background: var(--_kawai-switch-variant-thumb-background);
   /* The thumb's border matches its fill, so it only shows as the read-only ring. */
   --_kawai-switch-thumb-border-color: var(--_kawai-switch-thumb-background);
-  --_kawai-switch-icon-color: var(--kawai-comp-switch-icon-color, var(--kawai-sys-color-surface));
+  --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color);
 
   position: relative;
   display: grid;
@@ -73,36 +64,22 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  * no fill, is the only outlined track.
  */
 :host(.filled) {
-  --_kawai-switch-track-background: var(
-    --kawai-comp-switch-track-background,
-    var(--kawai-sys-color-surface-hover)
-  );
+  --_kawai-switch-track-background: var(--_kawai-switch-variant-filled-track-background);
   --_kawai-switch-track-background-hover: var(
-    --kawai-comp-switch-track-background-hover,
-    var(--kawai-sys-color-surface-active)
+    --_kawai-switch-variant-filled-track-background-hover
   );
 }
 
 /* On: the track fills, the thumb turns to the color on it. The border follows the fill. */
 :host(.checked) {
-  --_kawai-switch-track-background: var(
-    --kawai-comp-switch-track-background-checked,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background-checked);
   --_kawai-switch-track-background-hover: var(
-    --kawai-comp-switch-track-background-checked,
-    var(--kawai-sys-color-primary-hover)
+    --_kawai-switch-variant-track-background-checked-hover
   );
   --_kawai-switch-track-border-color: var(--_kawai-switch-track-background);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-background-hover);
-  --_kawai-switch-thumb-background: var(
-    --kawai-comp-switch-thumb-background-checked,
-    var(--kawai-sys-color-on-primary)
-  );
-  --_kawai-switch-icon-color: var(
-    --kawai-comp-switch-icon-color-checked,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-switch-thumb-background: var(--_kawai-switch-variant-thumb-background-checked);
+  --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color-checked);
 }
 
 /*
@@ -110,24 +87,15 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  * thumb, so a themed "on" color carries over, and the icon takes the thumb's checked color.
  */
 :host(.readonly) {
-  --_kawai-switch-track-background: var(
-    --kawai-comp-switch-track-background-readonly,
-    var(--kawai-sys-color-surface)
-  );
+  --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background-readonly);
   --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
 }
 
 :host(.readonly.checked) {
-  --_kawai-switch-track-border-color: var(
-    --kawai-comp-switch-track-background-checked,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-switch-track-border-color: var(--_kawai-switch-variant-track-background-checked);
   --_kawai-switch-thumb-background: var(--_kawai-switch-track-border-color);
-  --_kawai-switch-icon-color: var(
-    --kawai-comp-switch-thumb-background-checked,
-    var(--kawai-sys-color-on-primary)
-  );
+  --_kawai-switch-icon-color: var(--_kawai-switch-variant-thumb-background-checked);
 }
 
 /*
@@ -136,10 +104,7 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  */
 :host(.readonly:not(.filled)) {
   --_kawai-switch-thumb-border-width: calc(var(--_kawai-switch-border-width) * 2);
-  --_kawai-switch-thumb-border-color: var(
-    --kawai-comp-switch-thumb-background,
-    var(--kawai-sys-color-text-muted)
-  );
+  --_kawai-switch-thumb-border-color: var(--_kawai-switch-variant-thumb-background);
   --_kawai-switch-thumb-background: var(--_kawai-switch-track-background);
   --_kawai-switch-icon-color: var(--_kawai-switch-thumb-border-color);
 }
@@ -166,35 +131,23 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 :host(.disabled.readonly.checked),
 :host(.readonly.checked:has(.input:disabled)) {
   --_kawai-switch-thumb-border-width: var(--_kawai-switch-border-width);
-  --_kawai-switch-track-background: var(
-    --kawai-comp-switch-track-background-disabled,
-    var(--kawai-sys-color-surface-hover)
-  );
+  --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background-disabled);
   --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
-  --_kawai-switch-track-border-color: var(
-    --kawai-comp-switch-track-border-color-disabled,
-    var(--kawai-sys-color-surface-hover)
-  );
+  --_kawai-switch-track-border-color: var(--_kawai-switch-variant-track-border-color-disabled);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
-  --_kawai-switch-thumb-background: var(
-    --kawai-comp-switch-thumb-background-disabled,
-    var(--kawai-sys-color-text-muted)
-  );
+  --_kawai-switch-thumb-background: var(--_kawai-switch-variant-thumb-background-disabled);
   --_kawai-switch-thumb-border-color: var(--_kawai-switch-thumb-background);
-  --_kawai-switch-icon-color: var(
-    --kawai-comp-switch-icon-color-disabled,
-    var(--kawai-sys-color-surface-hover)
-  );
+  --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color-disabled);
 }
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-switch-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-switch-variant-label-color);
 }
 
 :host(.disabled) .label,
 :host(:has(.input:disabled)) .label {
-  color: var(--kawai-comp-switch-label-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-switch-variant-label-color-disabled);
 }
 
 /* The track and the state text after it. */
@@ -261,8 +214,7 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 .input:focus-visible + .track {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-switch-focus-ring-color, var(--kawai-sys-color-primary));
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-switch-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -314,8 +266,8 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 .state {
   display: grid;
   min-inline-size: 0;
-  color: var(--kawai-comp-switch-state-color, var(--kawai-sys-color-text-muted));
-  font-size: var(--kawai-comp-switch-state-font-size, 100%);
+  color: var(--_kawai-switch-variant-state-color);
+  font-size: var(--kawai-comp-switch-state-font-size, var(--_kawai-switch-size-state-font-size));
   line-height: var(--kawai-sys-line-height-tight);
   white-space: nowrap;
   cursor: pointer;
@@ -323,7 +275,7 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 
 :host(.disabled) .state,
 :host(:has(.input:disabled)) .state {
-  color: var(--kawai-comp-switch-state-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-switch-variant-state-color-disabled);
 }
 
 .state > span {

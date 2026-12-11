@@ -1,7 +1,19 @@
-$label-font-size: var(--kawai-comp-text-field-label-font-size, var(--kawai-sys-font-size-sm));
-$hint-font-size: var(--kawai-comp-text-field-hint-font-size, var(--kawai-sys-font-size-sm));
-$error-font-size: var(--kawai-comp-text-field-error-font-size, var(--kawai-sys-font-size-sm));
-$counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-sys-font-size-sm));
+$label-font-size: var(
+  --kawai-comp-text-field-label-font-size,
+  var(--_kawai-text-field-size-label-font-size)
+);
+$hint-font-size: var(
+  --kawai-comp-text-field-hint-font-size,
+  var(--_kawai-text-field-size-hint-font-size)
+);
+$error-font-size: var(
+  --kawai-comp-text-field-error-font-size,
+  var(--_kawai-text-field-size-error-font-size)
+);
+$counter-font-size: var(
+  --kawai-comp-text-field-counter-font-size,
+  var(--_kawai-text-field-size-counter-font-size)
+);
 
 /*
  * Private custom properties (`--_kawai-text-field-*`, not tokens):
@@ -16,18 +28,12 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
  *   scrolls: see `.native.fade`.
  */
 :host {
-  --_kawai-text-field-border-color: var(
-    --kawai-comp-text-field-border-color,
-    var(--kawai-sys-color-border)
-  );
-  --_kawai-text-field-border-color-hover: var(
-    --kawai-comp-text-field-border-color-hover,
-    var(--kawai-sys-color-text-muted)
-  );
-  --_kawai-text-field-background: var(--kawai-comp-text-field-background, transparent);
-  --_kawai-text-field-color: var(--kawai-comp-text-field-color, var(--kawai-sys-color-text));
+  --_kawai-text-field-border-color: var(--_kawai-text-field-variant-border-color);
+  --_kawai-text-field-border-color-hover: var(--_kawai-text-field-variant-border-color-hover);
+  --_kawai-text-field-background: var(--_kawai-text-field-variant-background);
+  --_kawai-text-field-color: var(--_kawai-text-field-variant-color);
   --_kawai-text-field-radius: min(
-    var(--kawai-comp-text-field-radius, var(--kawai-sys-radius-sm)),
+    var(--kawai-comp-text-field-radius, var(--_kawai-text-field-size-radius)),
     1lh
   );
   --_kawai-text-field-row: max(1lh, var(--kawai-sys-size-target-min));
@@ -54,18 +60,12 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 
 /* Read-only: filled, with the text as usual. Nothing happens on a click, so no hover. */
 :host(.readonly) {
-  --_kawai-text-field-background: var(
-    --kawai-comp-text-field-background-readonly,
-    var(--kawai-sys-color-surface-hover)
-  );
+  --_kawai-text-field-background: var(--_kawai-text-field-variant-background-readonly);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
 }
 
 :host(.invalid) {
-  --_kawai-text-field-border-color: var(
-    --kawai-comp-text-field-border-color-error,
-    var(--kawai-sys-color-danger)
-  );
+  --_kawai-text-field-border-color: var(--_kawai-text-field-variant-border-color-error);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
 }
 
@@ -75,22 +75,19 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
  */
 :host(.disabled),
 :host(:has(.native:disabled)) {
-  --_kawai-text-field-background: var(--kawai-comp-text-field-background, transparent);
+  --_kawai-text-field-background: var(--_kawai-text-field-variant-background);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
-  --_kawai-text-field-color: var(
-    --kawai-comp-text-field-color-disabled,
-    var(--kawai-sys-color-text-muted)
-  );
+  --_kawai-text-field-color: var(--_kawai-text-field-variant-color-disabled);
 }
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-text-field-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-label-color);
 }
 
 :host(.disabled) .label,
 :host(:has(.native:disabled)) .label {
-  color: var(--kawai-comp-text-field-label-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-label-color-disabled);
 }
 
 .field {
@@ -200,7 +197,7 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   content: '';
   position: absolute;
   inset: 0;
-  border: 0 solid var(--kawai-comp-text-field-focus-ring-color, var(--kawai-sys-color-primary));
+  border: 0 solid var(--_kawai-text-field-variant-focus-ring-color);
 }
 
 .top > :is(.corner, .line)::before {
@@ -288,12 +285,12 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 }
 
 .hint {
-  color: var(--kawai-comp-text-field-hint-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-hint-color);
   font-size: $hint-font-size;
 }
 
 .error {
-  color: var(--kawai-comp-text-field-error-color, var(--kawai-sys-color-danger));
+  color: var(--_kawai-text-field-variant-error-text-color);
   font-size: $error-font-size;
 }
 
@@ -309,13 +306,13 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 
 .counter {
   flex: none;
-  color: var(--kawai-comp-text-field-counter-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-counter-color);
   font-size: $counter-font-size;
   font-variant-numeric: tabular-nums;
 }
 
 .counter.too-long {
-  color: var(--kawai-comp-text-field-counter-color-error, var(--kawai-sys-color-danger));
+  color: var(--_kawai-text-field-variant-counter-color-error);
 }
 
 /* Below the box: wrapping, the error before the hint. */
@@ -345,15 +342,16 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
   align-content: center;
   align-items: start;
   box-sizing: border-box;
-  min-block-size: var(--kawai-comp-text-field-min-size, var(--kawai-sys-size-target-min));
+  min-block-size: var(--kawai-comp-text-field-min-size, var(--_kawai-text-field-size-min-size));
   padding: var(
     --kawai-comp-text-field-padding,
-    var(--kawai-comp-text-field-padding-y, var(--kawai-sys-space-sm))
-      var(--kawai-comp-text-field-padding-x, var(--kawai-sys-space-md))
+    var(--kawai-comp-text-field-padding-y, var(--_kawai-text-field-size-padding-y))
+      var(--kawai-comp-text-field-padding-x, var(--_kawai-text-field-size-padding-x))
   );
   border-radius: var(--_kawai-text-field-radius);
   background: var(--_kawai-text-field-background);
   color: var(--_kawai-text-field-color);
+  font-size: var(--kawai-comp-text-field-font-size, var(--_kawai-text-field-size-font-size));
   cursor: text;
 }
 
@@ -374,7 +372,7 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 .prefix {
   grid-column: 1;
   margin-inline-end: var(--kawai-sys-space-sm);
-  color: var(--kawai-comp-text-field-prefix-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-prefix-color);
 }
 
 .after {
@@ -383,7 +381,7 @@ $counter-font-size: var(--kawai-comp-text-field-counter-font-size, var(--kawai-s
 }
 
 .suffix {
-  color: var(--kawai-comp-text-field-suffix-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-suffix-color);
 }
 
 /* The native element, over the copy that gives a growing one its height. */
@@ -498,7 +496,7 @@ textarea.native {
 }
 
 .native::placeholder {
-  color: var(--kawai-comp-text-field-placeholder-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-placeholder-color);
   opacity: 1;
 }
 
@@ -527,7 +525,7 @@ textarea.native {
   border: 0;
   border-radius: var(--kawai-sys-radius-sm);
   background: none;
-  color: var(--kawai-comp-text-field-button-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-text-field-variant-button-color);
   font: inherit;
   cursor: pointer;
 }
@@ -538,11 +536,8 @@ textarea.native {
 }
 
 .button:hover:not([aria-disabled='true'], :disabled) {
-  background: var(
-    --kawai-comp-text-field-button-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  color: var(--kawai-comp-text-field-button-color-hover, var(--kawai-sys-color-text));
+  background: var(--_kawai-text-field-variant-button-background-hover);
+  color: var(--_kawai-text-field-variant-button-color-hover);
 }
 
 .button[aria-disabled='true'],
@@ -551,8 +546,7 @@ textarea.native {
 }
 
 .button:focus-visible {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-text-field-focus-ring-color, var(--kawai-sys-color-primary));
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-text-field-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 

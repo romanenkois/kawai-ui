@@ -3,10 +3,11 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 
 /*
  * Private custom properties (`--_kawai-button-*`, not tokens):
- * - the size's values, set inline on the host from the TS size settings; each comp token falls
- *   back to them, so a `--kawai-comp-button-*` token still wins over a size;
+ * - the variant's colors and the size's lengths (`--_kawai-button-variant-*`,
+ *   `--_kawai-button-size-*`), set inline on the host from `button.variants` and `button.sizes`;
+ *   each size comp token falls back to its value, so a `--kawai-comp-button-*` token still wins;
  * - the width (`width`), set inline on the host; it has no token, so the input always wins;
- * - the colors of the current variant, status and disabled state, set below on the host and
+ * - the colors of the current status and disabled state, picked below from the variant's and
  *   read by the face. So the state rules only ever change these, and never fight over
  *   specificity with hover.
  *
@@ -56,176 +57,62 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 .label {
   justify-self: stretch;
   min-inline-size: 0;
-  color: var(--kawai-comp-button-label-color, var(--kawai-sys-color-text-muted));
-}
-
-/* Variants. */
-:host(.kawai-button-primary) {
-  --_kawai-button-color: var(--kawai-comp-button-primary-color, var(--kawai-sys-color-on-primary));
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-background,
-    var(--kawai-sys-color-primary)
-  );
-  --_kawai-button-border-color: var(--_kawai-button-background);
-  --_kawai-button-color-hover: var(--_kawai-button-color);
-  --_kawai-button-background-hover: var(
-    --kawai-comp-button-primary-background-hover,
-    var(--kawai-sys-color-primary-hover)
-  );
-  --_kawai-button-border-color-hover: var(--_kawai-button-background-hover);
-}
-
-:host(.kawai-button-secondary) {
-  --_kawai-button-color: var(--kawai-comp-button-secondary-color, var(--kawai-sys-color-primary));
-  --_kawai-button-background: var(--kawai-comp-button-secondary-background, transparent);
-  --_kawai-button-border-color: var(
-    --kawai-comp-button-secondary-border-color,
-    var(--kawai-sys-color-border)
-  );
-  --_kawai-button-color-hover: var(
-    --kawai-comp-button-secondary-color-hover,
-    var(--kawai-sys-color-primary-hover)
-  );
-  --_kawai-button-background-hover: var(
-    --kawai-comp-button-secondary-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
-}
-
-:host(.kawai-button-tertiary) {
-  --_kawai-button-color: var(--kawai-comp-button-tertiary-color, var(--kawai-sys-color-primary));
-  --_kawai-button-background: transparent;
-  --_kawai-button-border-color: transparent;
-  --_kawai-button-color-hover: var(
-    --kawai-comp-button-tertiary-color-hover,
-    var(--kawai-sys-color-primary-hover)
-  );
-  --_kawai-button-background-hover: var(
-    --kawai-comp-button-tertiary-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  --_kawai-button-border-color-hover: transparent;
+  color: var(--_kawai-button-variant-label-color);
 }
 
 /*
- * The danger tone, for destructive actions: the danger color in place of the primary color in
- * each variant. A token read by one variant only carries its part: the filled one's text, fill
- * and hover fill (`primary-danger-*`), the outlined one's border (`secondary-danger-*`).
- * `danger-color(-hover)` is the text of the outlined and text-only ones. A status and disabled
- * win: these rules skip them, since their two classes would otherwise outrank the status rules.
+ * The variant's colors (`button.variants`), set on the host as `--_kawai-button-variant-*`. Each
+ * state rule below only picks which of them the face uses, and their order says which state wins
+ * (disabled last). While loading, done, failed or disabled, hovering changes nothing.
  */
-:host(
-  .kawai-button-primary.kawai-button-danger:not(
-      .kawai-button-disabled,
-      .kawai-button-success,
-      .kawai-button-error
-    )
-) {
-  --_kawai-button-color: var(
-    --kawai-comp-button-primary-danger-color,
-    var(--kawai-sys-color-on-danger)
-  );
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-danger-background,
-    var(--kawai-sys-color-danger)
-  );
-  --_kawai-button-background-hover: var(
-    --kawai-comp-button-primary-danger-background-hover,
-    var(--kawai-sys-color-danger-hover)
-  );
+:host {
+  --_kawai-button-color: var(--_kawai-button-variant-color);
+  --_kawai-button-background: var(--_kawai-button-variant-background);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color);
+  --_kawai-button-color-hover: var(--_kawai-button-variant-color-hover);
+  --_kawai-button-background-hover: var(--_kawai-button-variant-background-hover);
+  --_kawai-button-border-color-hover: var(--_kawai-button-variant-border-color-hover);
 }
 
-:host(
-  .kawai-button-secondary.kawai-button-danger:not(
-      .kawai-button-disabled,
-      .kawai-button-success,
-      .kawai-button-error
-    )
-),
-:host(
-  .kawai-button-tertiary.kawai-button-danger:not(
-      .kawai-button-disabled,
-      .kawai-button-success,
-      .kawai-button-error
-    )
-) {
-  --_kawai-button-color: var(--kawai-comp-button-danger-color, var(--kawai-sys-color-danger));
-  --_kawai-button-color-hover: var(
-    --kawai-comp-button-danger-color-hover,
-    var(--kawai-sys-color-danger-hover)
-  );
+:host(.kawai-button-loading) {
+  --_kawai-button-color: var(--_kawai-button-variant-color-loading);
+  --_kawai-button-background: var(--_kawai-button-variant-background-loading);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color-loading);
 }
 
-:host(
-  .kawai-button-secondary.kawai-button-danger:not(
-      .kawai-button-disabled,
-      .kawai-button-success,
-      .kawai-button-error
-    )
-) {
-  --_kawai-button-border-color: var(
-    --kawai-comp-button-secondary-danger-border-color,
-    var(--_kawai-button-color)
-  );
+:host(.kawai-button-success) {
+  --_kawai-button-color: var(--_kawai-button-variant-color-success);
+  --_kawai-button-background: var(--_kawai-button-variant-background-success);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color-success);
 }
 
-/*
- * Success and error: the status color for text and mark; the outlined variant recolors its
- * border too, and the filled one fills with it. Disabled wins over both.
- */
-:host(.kawai-button-success:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-color-success, var(--kawai-sys-color-success));
-  --_kawai-button-color-hover: var(--_kawai-button-color);
+:host(.kawai-button-error) {
+  --_kawai-button-color: var(--_kawai-button-variant-color-error);
+  --_kawai-button-background: var(--_kawai-button-variant-background-error);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color-error);
 }
 
-:host(.kawai-button-error:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(--kawai-comp-button-color-error, var(--kawai-sys-color-danger));
-  --_kawai-button-color-hover: var(--_kawai-button-color);
-}
-
-:host(.kawai-button-secondary.kawai-button-success:not(.kawai-button-disabled)),
-:host(.kawai-button-secondary.kawai-button-error:not(.kawai-button-disabled)) {
-  --_kawai-button-border-color: var(--_kawai-button-color);
-}
-
-:host(.kawai-button-primary.kawai-button-success:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(
-    --kawai-comp-button-primary-color-success,
-    var(--kawai-sys-color-on-success)
-  );
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-background-success,
-    var(--kawai-sys-color-success)
-  );
-  --_kawai-button-background-hover: var(--_kawai-button-background);
-}
-
-:host(.kawai-button-primary.kawai-button-error:not(.kawai-button-disabled)) {
-  --_kawai-button-color: var(
-    --kawai-comp-button-primary-color-error,
-    var(--kawai-sys-color-on-danger)
-  );
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-background-error,
-    var(--kawai-sys-color-danger)
-  );
-  --_kawai-button-background-hover: var(--_kawai-button-background);
-}
-
-/* Disabled: muted, no hover change. Exempt from contrast minimums (WCAG 1.4.3). */
 :host(.kawai-button-disabled) {
-  --_kawai-button-color: var(--kawai-comp-button-color-disabled, var(--kawai-sys-color-text-muted));
+  --_kawai-button-color: var(--_kawai-button-variant-color-disabled);
+  --_kawai-button-background: var(--_kawai-button-variant-background-disabled);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color-disabled);
+}
+
+:host(.kawai-button-loading),
+:host(.kawai-button-success),
+:host(.kawai-button-error),
+:host(.kawai-button-disabled) {
   --_kawai-button-color-hover: var(--_kawai-button-color);
   --_kawai-button-background-hover: var(--_kawai-button-background);
   --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
 }
 
-:host(.kawai-button-primary.kawai-button-disabled) {
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-background-disabled,
-    var(--kawai-sys-color-surface-hover)
-  );
+/* Size `none` (for the `bare` variant): the text of what the button sits in, with no border. */
+:host(.kawai-button-size-none) .button,
+:host(a.kawai-button-size-none) {
+  border-width: 0;
+  font-weight: inherit;
+  line-height: inherit;
 }
 
 /* The face. */
@@ -234,20 +121,20 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   box-sizing: border-box;
   inline-size: var(--_kawai-button-width, auto);
   max-inline-size: 100%;
-  min-block-size: var(--kawai-comp-button-min-size, var(--_kawai-button-min-size));
+  min-block-size: var(--kawai-comp-button-min-size, var(--_kawai-button-size-min-size));
   margin: 0;
   padding: var(
     --kawai-comp-button-padding,
-    var(--kawai-comp-button-padding-y, var(--_kawai-button-padding-y))
-      var(--kawai-comp-button-padding-x, var(--_kawai-button-padding-x))
+    var(--kawai-comp-button-padding-y, var(--_kawai-button-size-padding-y))
+      var(--kawai-comp-button-padding-x, var(--_kawai-button-size-padding-x))
   );
   border: var(--kawai-comp-button-border-width, var(--kawai-sys-border-width)) solid
     var(--_kawai-button-border-color);
-  border-radius: var(--kawai-comp-button-radius, var(--_kawai-button-radius));
+  border-radius: var(--kawai-comp-button-radius, var(--_kawai-button-size-radius));
   background: var(--_kawai-button-background);
   color: var(--_kawai-button-color);
   font: inherit;
-  font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-font-size));
+  font-size: var(--kawai-comp-button-font-size, var(--_kawai-button-size-font-size));
   font-weight: var(--kawai-comp-button-font-weight, var(--kawai-sys-font-weight-bold));
   line-height: var(--kawai-sys-line-height-tight);
   text-align: center;
@@ -282,8 +169,7 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
 /* A positive offset keeps the ring visible around a filled button. */
 .button:focus-visible,
 :host(a:focus-visible) {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-button-focus-ring-color, var(--kawai-sys-color-primary));
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-button-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-width);
 }
 
@@ -298,22 +184,9 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
  * on the button itself, so it beats the values the host's state rules hand down.
  */
 .button:disabled {
-  --_kawai-button-color: var(--kawai-comp-button-color-disabled, var(--kawai-sys-color-text-muted));
-}
-
-:host(.kawai-button-primary) .button:disabled {
-  --_kawai-button-background: var(
-    --kawai-comp-button-primary-background-disabled,
-    var(--kawai-sys-color-surface-hover)
-  );
-  --_kawai-button-border-color: var(--_kawai-button-background);
-}
-
-:host(.kawai-button-secondary) .button:disabled {
-  --_kawai-button-border-color: var(
-    --kawai-comp-button-secondary-border-color,
-    var(--kawai-sys-color-border)
-  );
+  --_kawai-button-color: var(--_kawai-button-variant-color-disabled);
+  --_kawai-button-background: var(--_kawai-button-variant-background-disabled);
+  --_kawai-button-border-color: var(--_kawai-button-variant-border-color-disabled);
 }
 
 :host(.kawai-button-loading) .button {

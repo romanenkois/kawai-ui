@@ -33,7 +33,7 @@ const FAIL_AT = 60;
       }
       <p>
         <kawai-button (click)="run(100)">Generate</kawai-button>
-        <kawai-button variant="secondary" (click)="run(failAt)">Generate and fail</kawai-button>
+        <kawai-button (click)="run(failAt)">Generate and fail</kawai-button>
       </p>
     </section>
   `,

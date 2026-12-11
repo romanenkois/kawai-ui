@@ -187,6 +187,42 @@ describe('TooltipDirective', () => {
     expect(openTooltip().getAttribute('popover')).toBe('manual');
   });
 
+  it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
+    hover(element('instant'));
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
+      'var(--kawai-sys-color-surface-raised)',
+    );
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-size-font-size')).toBe(
+      'var(--kawai-sys-font-size-sm)',
+    );
+    element('instant').dispatchEvent(new FocusEvent('focusout')); // closes it at once
+    expect(tooltip()).toBeNull();
+
+    @Component({
+      imports: [TooltipDirective],
+      template: `<button
+        id="danger"
+        type="button"
+        [kawaiTooltip]="{ text: 'Careful', showDelay: 0, hideDelay: 0, variant: 'danger', size: 'lg' }"
+      >
+        Delete
+      </button>`,
+    })
+    class DangerComponent {}
+    const danger = TestBed.createComponent(DangerComponent);
+    await danger.whenStable();
+    const button = (danger.nativeElement as HTMLElement).querySelector<HTMLElement>('#danger');
+    if (!button) throw new Error('#danger not rendered');
+    hover(button);
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
+      'var(--kawai-sys-color-danger)',
+    );
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-size-font-size')).toBe(
+      'var(--kawai-sys-font-size-md)',
+    );
+    leave(button);
+  });
+
   it('does not open when the pointer leaves before the show delay', () => {
     vi.useFakeTimers();
     hover(element('plain'));

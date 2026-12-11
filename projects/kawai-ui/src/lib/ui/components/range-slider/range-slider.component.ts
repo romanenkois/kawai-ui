@@ -19,6 +19,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -41,6 +42,10 @@ import {
   RangeSliderCollision,
   RangeSliderDefaultsConfig,
   RangeSliderHandleContext,
+  RangeSliderSize,
+  RangeSliderSizeOptions,
+  RangeSliderVariant,
+  RangeSliderVariantValues,
   SliderRange,
 } from './range-slider.model';
 import {
@@ -142,6 +147,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-range-slider',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
@@ -268,6 +275,26 @@ export class RangeSliderComponent {
    * field left or Enter pressed. Not when it didn't change, nor when it is set from outside.
    */
   readonly valueCommit = output<SliderRange>();
+  /**
+   * The look: a name from `rangeSlider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * {@link KawaiRangeSliderVariants}.
+   */
+  readonly variant = input<RangeSliderVariant>();
+  /**
+   * A name from `rangeSlider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiRangeSliderSizes}.
+   */
+  readonly size = input<RangeSliderSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<RangeSliderVariantValues, RangeSliderSizeOptions>(
+    {
+      component: 'range-slider',
+      key: (level) => level.rangeSlider,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
+    },
+  );
   /** Focus has left the whole control. Forms listen to it to mark the control touched. */
   readonly touch = output<void>();
 

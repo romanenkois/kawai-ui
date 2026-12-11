@@ -15,7 +15,7 @@
 :host {
   --_kawai-breadcrumbs-min-size: var(
     --kawai-comp-breadcrumbs-min-size,
-    var(--kawai-sys-size-target-min)
+    var(--_kawai-breadcrumbs-size-min-size)
   );
   --_kawai-breadcrumbs-ring: calc(
     var(--kawai-sys-focus-ring-width) + var(--kawai-sys-focus-ring-offset)
@@ -28,7 +28,7 @@
   display: block;
   min-inline-size: 0;
   font-family: var(--kawai-sys-font-family);
-  font-size: var(--kawai-comp-breadcrumbs-font-size, var(--kawai-sys-font-size-md));
+  font-size: var(--kawai-comp-breadcrumbs-font-size, var(--_kawai-breadcrumbs-size-font-size));
   line-height: var(--kawai-sys-line-height-tight);
 }
 
@@ -169,22 +169,19 @@ ol.scroll.overflowing {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--kawai-comp-breadcrumbs-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-breadcrumbs-variant-color);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
 }
 
 .control:hover {
-  color: var(
-    --kawai-comp-breadcrumbs-color-hover,
-    var(--kawai-comp-breadcrumbs-color, var(--kawai-sys-color-text-muted))
-  );
+  color: var(--_kawai-breadcrumbs-variant-color-hover);
 }
 
 /* An icon alone has no text to underline. */
 .control:hover .icon.alone {
-  color: var(--kawai-comp-breadcrumbs-color-hover, var(--kawai-sys-color-text));
+  color: var(--_kawai-breadcrumbs-variant-icon-color-hover);
 }
 
 .control.more:hover,
@@ -193,14 +190,14 @@ ol.scroll.overflowing {
 }
 
 .current {
-  color: var(--kawai-comp-breadcrumbs-current-color, var(--kawai-sys-color-text));
-  font-weight: var(--kawai-comp-breadcrumbs-current-font-weight, var(--kawai-sys-font-weight-bold));
+  color: var(--_kawai-breadcrumbs-variant-current-color);
+  font-weight: var(--_kawai-breadcrumbs-variant-current-font-weight);
 }
 
 .control:focus-visible,
 .current:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-breadcrumbs-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-breadcrumbs-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -226,7 +223,7 @@ ol.scroll.overflowing {
 
 .separator {
   flex: none;
-  margin-inline: var(--kawai-comp-breadcrumbs-gap, var(--kawai-sys-space-xs));
-  color: var(--kawai-comp-breadcrumbs-separator-color, var(--kawai-sys-color-text-muted));
+  margin-inline: var(--kawai-comp-breadcrumbs-gap, var(--_kawai-breadcrumbs-size-gap));
+  color: var(--_kawai-breadcrumbs-variant-separator-color);
   white-space: nowrap;
 }

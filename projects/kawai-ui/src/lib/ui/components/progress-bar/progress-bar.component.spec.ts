@@ -128,6 +128,20 @@ describe('ProgressBarComponent defaults', () => {
     expect(bar('plain').querySelector('.end-mark')).toBeNull();
     expect(label('plain').style.textAlign).toBe('center');
   });
+
+  it('leaves the parts that follow the fill out of the built-in, and passes an app value on', async () => {
+    const style = (name: string): string => bar('plain').style.getPropertyValue(name);
+    expect(style('--_kawai-progress-bar-variant-fill-color')).toBe(
+      'var(--kawai-sys-color-on-primary)',
+    );
+    expect(style('--_kawai-progress-bar-variant-checkpoint-background-reached')).toBe('');
+    expect(style('--_kawai-progress-bar-variant-buffer-background')).toBe('');
+    appDefaults.set({
+      progressBar: { variants: { primary: { checkpoint: { reached: { color: 'black' } } } } },
+    });
+    await fixture.whenStable();
+    expect(style('--_kawai-progress-bar-variant-checkpoint-color-reached')).toBe('black');
+  });
 });
 
 @Component({

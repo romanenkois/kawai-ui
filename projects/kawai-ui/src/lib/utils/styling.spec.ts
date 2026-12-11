@@ -1,0 +1,317 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+
+import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
+import { AccordionBodyDirective } from '../ui/components/accordion/accordion-templates.directive';
+import { AccordionComponent } from '../ui/components/accordion/accordion.component';
+import { BreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
+import { ButtonComponent } from '../ui/components/button/button.component';
+import { InfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
+import { NumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
+import { ProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
+import { RangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
+import { SegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
+import { SliderComponent } from '../ui/components/slider/slider.component';
+import { SpinnerComponent } from '../ui/components/spinner/spinner.component';
+import { SwitchComponent } from '../ui/components/switch/switch.component';
+import { TextFieldComponent } from '../ui/components/text-field/text-field.component';
+import { fillVariant, registryEntry, resolveVariantEntry, styleProperties } from './styling';
+
+describe('registryEntry', () => {
+  const builtIns = { md: { size: '1rem', gap: '2px' } };
+
+  it('merges the built-in entry with every level, nearest last', () => {
+    expect(
+      registryEntry({ name: 'md', builtIns, levels: [{ md: { size: '2rem' } }, undefined] }),
+    ).toEqual({ size: '2rem', gap: '2px' });
+  });
+
+  it('is null for a name nothing defines, and never reads the prototype', () => {
+    expect(registryEntry({ name: 'xl', builtIns, levels: [{}] })).toBeNull();
+    expect(registryEntry({ name: 'constructor', builtIns, levels: [] })).toBeNull();
+  });
+});
+
+describe('resolveVariantEntry', () => {
+  const builtIns = { base: { color: 'red', hover: { color: 'darkred' } } };
+
+  it('follows extends, the variant winning over its ancestors', () => {
+    const { values, problems } = resolveVariantEntry({
+      name: 'child',
+      builtIns,
+      levels: [{ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }],
+    });
+    expect(values).toEqual({ color: 'blue', hover: { color: 'darkred' } });
+    expect(problems).toEqual([]);
+  });
+
+  it('stops at a loop or an unknown name and says so', () => {
+    const loop = resolveVariantEntry({
+      name: 'a',
+      builtIns,
+      levels: [{ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }],
+    });
+    expect(loop.values).toEqual({ color: 'blue' });
+    expect(loop.problems[0]).toContain('loops back');
+    const unknown = resolveVariantEntry({
+      name: 'a',
+      builtIns,
+      levels: [{ a: { extends: 'nowhere' } }],
+    });
+    expect(unknown.problems[0]).toContain('no level defines');
+    expect(resolveVariantEntry({ name: 'none', builtIns, levels: [] }).values).toBeNull();
+  });
+});
+
+describe('fillVariant', () => {
+  const schema = {
+    color: 'red',
+    background: 'white',
+    hover: { color: 'darkred' },
+    track: { background: 'grey', checked: { background: 'blue' } },
+  };
+
+  it('fills a missing state from the same value without it, then from the schema', () => {
+    expect(fillVariant({ color: 'green', class: 'x' }, schema)).toEqual({
+      color: 'green',
+      background: 'white',
+      hover: { color: 'green' }, // the variant's own color
+      track: { background: 'grey', checked: { background: 'blue' } }, // the schema's
+      class: 'x',
+    });
+    expect(fillVariant({ track: { background: 'black' } }, schema)['track']).toEqual({
+      background: 'black',
+      checked: { background: 'black' },
+    });
+  });
+
+  it('drops nested states one at a time, innermost first', () => {
+    const nested = {
+      track: { background: 'grey', checked: { background: 'blue', hover: { background: 'navy' } } },
+    };
+    const values = { track: { background: 'white', checked: { background: 'green' } } };
+    expect(fillVariant(values, nested)).toEqual({
+      track: {
+        background: 'white',
+        checked: { background: 'green', hover: { background: 'green' } },
+      },
+    });
+  });
+
+  it("keeps values the schema doesn't have", () => {
+    expect(
+      fillVariant({ color: 'green', reached: { background: 'teal' } }, { color: 'red' }),
+    ).toEqual({ color: 'green', reached: { background: 'teal' } });
+  });
+
+  it('takes disabled, read-only and error from the schema, never from the idle value', () => {
+    const states = {
+      color: 'red',
+      disabled: { color: 'grey' },
+      readonly: { color: 'silver' },
+      error: { color: 'crimson' },
+      hover: { color: 'darkred' },
+      checked: { color: 'blue', disabled: { color: 'lightblue' }, hover: { color: 'navy' } },
+    };
+    expect(fillVariant({ color: 'green', checked: { color: 'teal' } }, states)).toEqual({
+      color: 'green',
+      disabled: { color: 'grey' },
+      readonly: { color: 'silver' },
+      error: { color: 'crimson' },
+      hover: { color: 'green' },
+      checked: { color: 'teal', disabled: { color: 'lightblue' }, hover: { color: 'teal' } },
+    });
+    expect(
+      fillVariant({ color: 'green', disabled: { color: 'black' } }, states)['disabled'],
+    ).toEqual({ color: 'black' });
+  });
+});
+
+describe('styleProperties', () => {
+  it('names a value by its parts, then the value, then its states', () => {
+    expect(
+      styleProperties('--_kawai-x-variant', {
+        borderColor: 'red',
+        hover: { borderColor: 'blue' },
+        track: {
+          background: 'grey',
+          checked: { background: 'teal', hover: { background: 'aqua' } },
+        },
+        class: 'ignored',
+      }),
+    ).toEqual({
+      '--_kawai-x-variant-border-color': 'red',
+      '--_kawai-x-variant-border-color-hover': 'blue',
+      '--_kawai-x-variant-track-background': 'grey',
+      '--_kawai-x-variant-track-background-checked': 'teal',
+      '--_kawai-x-variant-track-background-checked-hover': 'aqua',
+    });
+  });
+});
+
+/** Every component, so each one's variant and size are seen to reach its host. */
+@Component({
+  imports: [
+    AccordionBodyDirective,
+    AccordionComponent,
+    BreadcrumbsComponent,
+    ButtonComponent,
+    InfoPanelComponent,
+    NumberStepperComponent,
+    ProgressBarComponent,
+    RangeSliderComponent,
+    SegmentedControlComponent,
+    SliderComponent,
+    SpinnerComponent,
+    SwitchComponent,
+    TextFieldComponent,
+  ],
+  template: `
+    <kawai-accordion heading="Details" [expanded]="false"
+      ><ng-template kawaiAccordionBody>Body</ng-template></kawai-accordion
+    >
+    <kawai-breadcrumbs
+      [items]="[
+        { text: 'Home', value: 'home' },
+        { text: 'Here', value: 'here' },
+      ]"
+    />
+    <kawai-button>Save</kawai-button>
+    <kawai-info-panel [items]="[{ type: 'title', text: 'Tile' }]" />
+    <kawai-number-stepper label="Count" [value]="1" />
+    <kawai-progress-bar label="Upload" [value]="40" />
+    <kawai-range-slider label="Range" [value]="{ start: 10, end: 20 }" />
+    <kawai-segmented-control label="Mode" [options]="[{ value: 'a', label: 'A' }]" value="a" />
+    <kawai-slider label="Level" [value]="5" />
+    <kawai-spinner />
+    <kawai-switch label="Wireframe" [value]="false" />
+    <kawai-text-field label="Name" value="" />
+  `,
+})
+class EveryComponent {}
+
+describe('every component', () => {
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+  let fixture: ComponentFixture<EveryComponent>;
+  const selectors = [
+    'kawai-accordion',
+    'kawai-breadcrumbs',
+    'kawai-button',
+    'kawai-info-panel',
+    'kawai-number-stepper',
+    'kawai-progress-bar',
+    'kawai-range-slider',
+    'kawai-segmented-control',
+    'kawai-slider',
+    'kawai-spinner',
+    'kawai-switch',
+    'kawai-text-field',
+  ];
+
+  function hostOf(selector: string): HTMLElement {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`${selector} not rendered`);
+    return element;
+  }
+  /** The host's private properties of one kind (`variant` or `size`). */
+  function properties(selector: string, kind: 'variant' | 'size'): Record<string, string> {
+    const host = hostOf(selector);
+    const prefix = `--_${selector}-${kind}-`;
+    const found: Record<string, string> = {};
+    for (let i = 0; i < host.style.length; i++) {
+      const name = host.style.item(i);
+      if (name.startsWith(prefix)) found[name] = host.style.getPropertyValue(name);
+    }
+    return found;
+  }
+
+  beforeEach(async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    appDefaults.set({});
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    fixture = TestBed.createComponent(EveryComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('puts its default variant and md size on its host', () => {
+    for (const selector of selectors) {
+      expect(Object.keys(properties(selector, 'variant')).length, selector).toBeGreaterThan(0);
+      expect(Object.keys(properties(selector, 'size')).length, selector).toBeGreaterThan(0);
+    }
+  });
+
+  it('follows the shared size key, live', async () => {
+    const medium = selectors.map((selector) => properties(selector, 'size'));
+    appDefaults.set({ size: 'sm' });
+    await fixture.whenStable();
+    selectors.forEach((selector, i) => {
+      expect(properties(selector, 'size'), selector).not.toEqual(medium[i]);
+    });
+  });
+
+  it("adds a variant's class from the app level", async () => {
+    appDefaults.set({
+      switch: { variant: 'quiet', variants: { quiet: { extends: 'primary', class: 'quiet' } } },
+    });
+    await fixture.whenStable();
+    expect(hostOf('kawai-switch').classList).toContain('quiet');
+  });
+});
+
+@Component({
+  imports: [SwitchComponent],
+  providers: [provideKawaiDefaults({ switch: { variant: 'unset', size: 'unset' } })],
+  template: `<kawai-switch label="Wireframe" [value]="false" />`,
+})
+class UnsetSwitchComponent {}
+
+describe('a name no level defines', () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('falls back to the name a farther level chose, and warns', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({
+          switch: {
+            variant: 'quiet',
+            variants: { quiet: { extends: 'primary', class: 'quiet' } },
+            size: 'lg',
+          },
+        }),
+      ],
+    });
+    const fixture = TestBed.createComponent(UnsetSwitchComponent);
+    await fixture.whenStable();
+    const host = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('kawai-switch');
+    if (!host) throw new Error('kawai-switch not rendered');
+    expect(host.classList).toContain('quiet');
+    expect(host.style.getPropertyValue('--_kawai-switch-size-track-size')).toBe(
+      'var(--kawai-sys-size-control-md)',
+    ); // lg
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `unset`'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('using `quiet`'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('using `lg`'));
+  });
+});
+
+declare module '../ui/components/switch/switch.model' {
+  interface KawaiSwitchVariants {
+    quiet: true;
+    unset: true;
+  }
+  interface KawaiSwitchSizes {
+    unset: true;
+  }
+}

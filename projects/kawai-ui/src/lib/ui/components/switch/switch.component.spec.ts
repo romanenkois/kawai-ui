@@ -410,6 +410,24 @@ describe('SwitchComponent loading announcement', () => {
     expect(message()).toBe('Rebuild chunks läuft');
   });
 
+  it("keeps the thumb spinner's color and size, whatever the spinner defaults say", async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({ size: 'lg', spinner: { variant: 'primary', size: 'lg' } }),
+      ],
+    });
+    fixture = TestBed.createComponent(LoadingComponent);
+    fixture.componentInstance.loading.set(true);
+    await settle();
+    const spinner = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      'kawai-spinner',
+    );
+    if (!spinner) throw new Error('kawai-spinner not rendered');
+    expect(spinner.style.getPropertyValue('--_kawai-spinner-variant-color')).toBe('currentColor');
+    expect(spinner.style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
+  });
+
   it('takes statusAnnounceDelay from the defaults chain', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
