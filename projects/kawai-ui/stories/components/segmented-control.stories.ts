@@ -397,8 +397,10 @@ export const InForm: Story = {
  * in `segmentedControl.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
  */
 export const Sizes: Story = {
-  render: () => ({
+  render: (args) => ({
     props: {
+      ...args,
+      values: { sm: 'terrain', md: 'terrain', lg: 'terrain' },
       options: [
         { value: 'terrain', label: 'Terrain' },
         { value: 'rank', label: 'Rank' },
@@ -406,10 +408,10 @@ export const Sizes: Story = {
       ],
     },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-segmented-control id="size-sm" size="sm" label="Small" [options]="options" value="terrain" />
-        <kawai-segmented-control id="size-md" size="md" label="Medium" [options]="options" value="terrain" />
-        <kawai-segmented-control id="size-lg" size="lg" label="Large" [options]="options" value="terrain" />
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-segmented-control id="size-sm" size="sm" label="Small" [options]="options" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-segmented-control id="size-md" size="md" label="Medium" [options]="options" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-segmented-control id="size-lg" size="lg" label="Large" [options]="options" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
       </div>
     `,
   }),

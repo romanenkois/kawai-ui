@@ -352,9 +352,10 @@ export const Sizes: Story = {
 };
 
 /**
- * Apps define their own sizes, or change the built-in ones, in `provideKawaiDefaults({ button:
- * { sizes } })`. Fields left out of a new size come from `md`. A `--kawai-comp-button-*` token
- * still wins over a size: the last button sets `--kawai-comp-button-radius`.
+ * Apps define their own sizes, or change the built-in ones, in
+ * `provideKawaiDefaults({ button: { sizes } })`. Fields left out of a new size come from `md`. A
+ * `--kawai-comp-button-*` token still wins over a size: the last button sets
+ * `--kawai-comp-button-radius`.
  */
 export const CustomSize: Story = {
   decorators: [

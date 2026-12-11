@@ -10,10 +10,34 @@ import { openStory, serveStorybook, readStories } from './storybook-browser.mjs'
 const near = (a, b) => Math.abs(a - b) <= 0.5;
 
 /**
+ * Components that fill their container in their `Default` story, so their `Sizes` story must not
+ * shrink them: at their smallest width a slider's track has almost no length to drag along.
+ */
+const FULL_WIDTH_SIZES = [
+  'accordion',
+  'breadcrumbs',
+  'info-panel',
+  'number-stepper',
+  'range-slider',
+  'segmented-control',
+  'slider',
+  'switch',
+  'text-field',
+];
+
+/**
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed.
  */
 const CHECKS = [
+  ...FULL_WIDTH_SIZES.map((component) => ({
+    story: `components-${component}--sizes`,
+    name: `${component}: every size fills the width of its container in the Sizes story`,
+    elements: { box: '#sizes', sm: '#size-sm', md: '#size-md', lg: '#size-lg' },
+    verify: ({ box, sm, md, lg }) =>
+      [sm, md, lg].every((size) => near(size.width, box.width)) ||
+      `container ${box.width}px; sm ${sm.width}, md ${md.width}, lg ${lg.width}px`,
+  })),
   {
     story: 'components-button--custom-size',
     name: 'Button: a size sets its values (xl: min height 3rem)',

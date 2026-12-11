@@ -285,8 +285,9 @@ export const AppDefaults: Story = {
  * in `breadcrumbs.sizes`.
  */
 export const Sizes: Story = {
-  render: () => ({
+  render: (args) => ({
     props: {
+      ...args,
       path: [
         { text: 'Home', link: '#home' },
         { text: 'Planets', link: '#planets' },
@@ -294,10 +295,10 @@ export const Sizes: Story = {
       ],
     },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-breadcrumbs id="size-sm" size="sm" [items]="path" />
-        <kawai-breadcrumbs id="size-md" size="md" [items]="path" />
-        <kawai-breadcrumbs id="size-lg" size="lg" [items]="path" />
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-breadcrumbs id="size-sm" size="sm" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-md" size="md" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-lg" size="lg" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
       </div>
     `,
   }),

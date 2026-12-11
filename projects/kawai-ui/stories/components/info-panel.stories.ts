@@ -239,7 +239,7 @@ export const Sizes: Story = {
       ],
     },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
+      <div id="sizes" style="display: grid; gap: 1rem">
         <kawai-info-panel id="size-sm" size="sm" [items]="items" />
         <kawai-info-panel id="size-md" size="md" [items]="items" />
         <kawai-info-panel id="size-lg" size="lg" [items]="items" />

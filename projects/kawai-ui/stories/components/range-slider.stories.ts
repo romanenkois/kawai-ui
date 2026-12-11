@@ -473,13 +473,20 @@ export const OppositeHandleWithTicks: Story = {
  * in `rangeSlider.sizes`.
  */
 export const Sizes: Story = {
-  render: () => ({
-    props: {},
+  render: (args) => ({
+    props: {
+      ...args,
+      values: {
+        sm: { start: 20, end: 60 },
+        md: { start: 20, end: 60 },
+        lg: { start: 20, end: 60 },
+      },
+    },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-range-slider id="size-sm" size="sm" label="Small" [value]="{ start: 20, end: 60 }" />
-        <kawai-range-slider id="size-md" size="md" label="Medium" [value]="{ start: 20, end: 60 }" />
-        <kawai-range-slider id="size-lg" size="lg" label="Large" [value]="{ start: 20, end: 60 }" />
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-range-slider id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-range-slider id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-range-slider id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
       </div>
     `,
   }),

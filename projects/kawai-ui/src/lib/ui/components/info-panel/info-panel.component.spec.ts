@@ -131,6 +131,23 @@ describe('InfoPanelComponent', () => {
     }
   });
 
+  it('draws its buttons outlined (primary-hollow), whatever the button variant default', async () => {
+    appDefaults.set({ button: { variant: 'secondary' } });
+    await fixture.whenStable();
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+      '#plain kawai-button',
+    );
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of Array.from(buttons)) {
+      expect(button.style.getPropertyValue('--_kawai-button-variant-background')).toBe(
+        'transparent',
+      );
+      expect(button.style.getPropertyValue('--_kawai-button-variant-color')).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
+    }
+  });
+
   it('renders titles at the resolved level', async () => {
     const title = (id: string): string | undefined =>
       (fixture.nativeElement as HTMLElement).querySelector(`#${id} .title`)?.tagName;

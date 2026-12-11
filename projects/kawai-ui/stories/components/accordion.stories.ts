@@ -326,13 +326,13 @@ export const ManyWithoutRegions: Story = {
  * in `accordion.sizes`.
  */
 export const Sizes: Story = {
-  render: () => ({
-    props: {},
+  render: (args) => ({
+    props: { ...args, open: { sm: true, md: true, lg: true } },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-accordion id="size-sm" heading="Small" size="sm" [expanded]="true"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a sm accordion.</p></ng-template></kawai-accordion>
-        <kawai-accordion id="size-md" heading="Medium" size="md" [expanded]="true"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a md accordion.</p></ng-template></kawai-accordion>
-        <kawai-accordion id="size-lg" heading="Large" size="lg" [expanded]="true"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a lg accordion.</p></ng-template></kawai-accordion>
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-accordion id="size-sm" heading="Small" size="sm" [expanded]="open.sm" (expandedChange)="open.sm = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a sm accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-md" heading="Medium" size="md" [expanded]="open.md" (expandedChange)="open.md = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a md accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-lg" heading="Large" size="lg" [expanded]="open.lg" (expandedChange)="open.lg = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a lg accordion.</p></ng-template></kawai-accordion>
       </div>
     `,
   }),

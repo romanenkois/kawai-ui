@@ -562,7 +562,7 @@ export const Sizes: Story = {
   render: () => ({
     props: {},
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
+      <div id="sizes" style="display: grid; gap: 1rem">
         <kawai-progress-bar id="size-sm" size="sm" label="Small" [value]="40" style="inline-size: 16rem" />
         <kawai-progress-bar id="size-md" size="md" label="Medium" [value]="40" style="inline-size: 16rem" />
         <kawai-progress-bar id="size-lg" size="lg" label="Large" [value]="40" style="inline-size: 16rem" />

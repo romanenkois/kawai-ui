@@ -432,13 +432,13 @@ export const AppDefaults: Story = {
  * in `switch.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
  */
 export const Sizes: Story = {
-  render: () => ({
-    props: {},
+  render: (args) => ({
+    props: { ...args, values: { sm: true, md: true, lg: true } },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-switch id="size-sm" size="sm" label="Small" [value]="true" />
-        <kawai-switch id="size-md" size="md" label="Medium" [value]="true" />
-        <kawai-switch id="size-lg" size="lg" label="Large" [value]="true" />
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-switch id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-switch id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-switch id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
       </div>
     `,
   }),

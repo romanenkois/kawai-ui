@@ -518,13 +518,13 @@ export const OppositeHandleWithTicks: Story = {
  * in `slider.sizes`.
  */
 export const Sizes: Story = {
-  render: () => ({
-    props: {},
+  render: (args) => ({
+    props: { ...args, values: { sm: 40, md: 40, lg: 40 } },
     template: `
-      <div id="sizes" style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-slider id="size-sm" size="sm" label="Small" [value]="40" />
-        <kawai-slider id="size-md" size="md" label="Medium" [value]="40" />
-        <kawai-slider id="size-lg" size="lg" label="Large" [value]="40" />
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-slider id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-slider id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-slider id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
       </div>
     `,
   }),
