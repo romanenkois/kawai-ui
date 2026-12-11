@@ -6,6 +6,83 @@ import type { SwitchDefaults } from './switch.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_SWITCH_DEFAULTS: Readonly<SwitchDefaults> = {
+  variant: 'primary',
+  variants: {
+    primary: {
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      track: {
+        background: 'var(--kawai-sys-color-surface)',
+        borderColor: 'var(--kawai-sys-color-border)',
+        hover: {
+          background: 'var(--kawai-sys-color-surface-hover)',
+        },
+        checked: {
+          background: 'var(--kawai-sys-color-primary)',
+          hover: {
+            background: 'var(--kawai-sys-color-primary-hover)',
+          },
+        },
+        readonly: {
+          background: 'var(--kawai-sys-color-surface)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-surface-hover)',
+        },
+      },
+      filledTrack: {
+        background: 'var(--kawai-sys-color-surface-hover)',
+        hover: {
+          background: 'var(--kawai-sys-color-surface-active)',
+        },
+      },
+      thumb: {
+        background: 'var(--kawai-sys-color-text-muted)',
+        checked: {
+          background: 'var(--kawai-sys-color-on-primary)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      icon: {
+        color: 'var(--kawai-sys-color-surface)',
+        checked: {
+          color: 'var(--kawai-sys-color-primary)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-surface-hover)',
+        },
+      },
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      state: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+    },
+  },
+  size: 'md',
+  sizes: {
+    sm: {
+      trackSize: 'calc(4.5 * var(--kawai-sys-space-xs))',
+      stateFontSize: 'var(--kawai-sys-font-size-sm)',
+    },
+    md: {
+      trackSize: 'var(--kawai-sys-size-target-min)',
+      stateFontSize: '100%',
+    },
+    lg: {
+      trackSize: 'var(--kawai-sys-size-control-md)',
+      stateFontSize: 'var(--kawai-sys-font-size-lg)',
+    },
+  },
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',
   stateLabels: { on: 'On', off: 'Off' },

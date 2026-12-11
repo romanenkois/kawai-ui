@@ -1,6 +1,73 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 export type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
+
+/**
+ * The tooltip variants, for declaration merging: an app that adds its own in
+ * `provideKawaiDefaults({ tooltip: { variants } })` registers the names here, so templates and the
+ * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), filled
+ * with the raised surface color; and `danger`, for an error explanation on a field or button.
+ */
+export interface KawaiTooltipVariants {
+  tertiary: true;
+  danger: true;
+}
+
+/** A tooltip variant name: a built-in one or one an app registered in {@link KawaiTooltipVariants}. */
+export type TooltipVariant = Extract<keyof KawaiTooltipVariants, string>;
+
+/** The variants the library defines. */
+export type TooltipBuiltInVariant = 'tertiary' | 'danger';
+
+/**
+ * Every color of a tooltip variant. Values are CSS values, normally `var(--kawai-sys-…)`
+ * references.
+ */
+export interface TooltipVariantValues {
+  background: string;
+  color: string;
+  shadow: string;
+  /** The focus ring of clipped text the tooltip made a tab stop. */
+  focusRingColor: string;
+}
+
+/**
+ * A tooltip variant as `provideKawaiDefaults({ tooltip: { variants } })` takes it: any values,
+ * `extends` to start from another variant, `class` for a class on the tooltip. See
+ * {@link KawaiVariantConfig}.
+ */
+export type TooltipVariantConfig = KawaiVariantConfig<TooltipVariantValues, TooltipVariant>;
+
+/**
+ * The tooltip sizes, for declaration merging (see {@link KawaiTooltipVariants}). Built in: `sm`,
+ * `md` (the default, today's look) and `lg`.
+ */
+export interface KawaiTooltipSizes {
+  sm: true;
+  md: true;
+  lg: true;
+}
+
+/** A tooltip size name: a built-in one or one an app registered in {@link KawaiTooltipSizes}. */
+export type TooltipSize = Extract<keyof KawaiTooltipSizes, string>;
+
+/** The sizes the library defines. */
+export type TooltipBuiltInSize = 'sm' | 'md' | 'lg';
+
+/**
+ * What a tooltip size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * fallbacks of the comp tokens, so an app's `--kawai-comp-tooltip-*` still wins.
+ */
+export interface TooltipSizeOptions {
+  /** The padding at the tooltip's start and end. */
+  paddingX: string;
+  /** The padding above and below the text. */
+  paddingY: string;
+  fontSize: string;
+  /** The corner radius. */
+  radius: string;
+}
 
 /** Options for `kawaiTooltip`. Pass the text alone as a shorthand, or any subset of these. */
 export interface TooltipOptions {
@@ -30,10 +97,33 @@ export interface TooltipOptions {
    * once.
    */
   hideDelay: number;
+  /**
+   * The look: a name from `tooltip.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiTooltipVariants}.
+   */
+  variant: TooltipVariant;
+  /**
+   * A name from `tooltip.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
+   * in. See {@link KawaiTooltipSizes}.
+   */
+  size: TooltipSize;
+}
+
+/** The variant and size registries the tooltip's library defaults hold. */
+export interface TooltipStyleDefaults {
+  variant: TooltipVariant;
+  variants: Record<TooltipBuiltInVariant, TooltipVariantValues>;
+  size: TooltipSize;
+  sizes: Record<TooltipBuiltInSize, TooltipSizeOptions>;
 }
 
 /**
- * The `tooltip` part of `provideKawaiDefaults()`: the options minus content (`text`). Anything
- * left out comes from the level above.
+ * The `tooltip` part of `provideKawaiDefaults()`: the options minus content (`text`), plus the
+ * `variants` and `sizes` registries. Anything left out comes from the level above.
  */
-export type TooltipDefaultsConfig = KawaiDeepPartial<Omit<TooltipOptions, 'text'>>;
+export type TooltipDefaultsConfig = KawaiDeepPartial<Omit<TooltipOptions, 'text'>> & {
+  /** New variants, or changes to existing ones, merged value by value per level. */
+  variants?: Partial<Record<TooltipVariant, TooltipVariantConfig>>;
+  /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
+  sizes?: Partial<Record<TooltipSize, Partial<TooltipSizeOptions>>>;
+};

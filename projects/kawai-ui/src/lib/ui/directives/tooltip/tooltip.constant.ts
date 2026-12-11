@@ -1,4 +1,4 @@
-import type { TooltipOptions } from './tooltip.model';
+import type { TooltipOptions, TooltipStyleDefaults } from './tooltip.model';
 
 /**
  * Library defaults for `kawaiTooltip`: the bottom of the chain
@@ -10,4 +10,49 @@ export const KAWAI_TOOLTIP_DEFAULTS: Readonly<TooltipOptions> = {
   onlyWhenTruncated: false,
   showDelay: 300,
   hideDelay: 100,
+  variant: 'tertiary',
+  size: 'md',
+};
+
+/**
+ * Library defaults for the tooltip's looks: the built-in variants and sizes, the bottom of the
+ * `tooltip.variants` and `tooltip.sizes` registries.
+ */
+export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<TooltipStyleDefaults> = {
+  variant: 'tertiary',
+  variants: {
+    tertiary: {
+      background: 'var(--kawai-sys-color-surface-raised)',
+      color: 'var(--kawai-sys-color-text)',
+      shadow: 'var(--kawai-sys-shadow-raised)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    danger: {
+      background: 'var(--kawai-sys-color-danger)',
+      color: 'var(--kawai-sys-color-on-danger)',
+      shadow: 'var(--kawai-sys-shadow-raised)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+  },
+  size: 'md',
+  sizes: {
+    sm: {
+      paddingX: 'var(--kawai-sys-space-sm)',
+      paddingY: 'var(--kawai-sys-space-2xs)',
+      fontSize: 'var(--kawai-sys-font-size-sm)',
+      radius: 'var(--kawai-sys-radius-sm)',
+    },
+    md: {
+      paddingX: 'var(--kawai-sys-space-md)',
+      paddingY: 'var(--kawai-sys-space-xs)',
+      fontSize: 'var(--kawai-sys-font-size-sm)',
+      radius: 'var(--kawai-sys-radius-sm)',
+    },
+    lg: {
+      paddingX: 'var(--kawai-sys-space-lg)',
+      paddingY: 'var(--kawai-sys-space-sm)',
+      fontSize: 'var(--kawai-sys-font-size-md)',
+      radius: 'var(--kawai-sys-radius-sm)',
+    },
+  },
 };

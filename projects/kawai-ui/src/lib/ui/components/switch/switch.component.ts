@@ -20,6 +20,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
@@ -32,8 +33,12 @@ import {
   SwitchDefaultsConfig,
   SwitchIndicator,
   SwitchReadonlyStyle,
+  SwitchSize,
+  SwitchSizeOptions,
   SwitchStateLabels,
   SwitchStatusLabels,
+  SwitchVariant,
+  SwitchVariantValues,
 } from './switch.model';
 
 /** Stands for the label text in `statusLabels.loading`. */
@@ -76,6 +81,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-switch',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.checked]': 'value()',
     '[class.disabled]': 'disabled()',
@@ -163,6 +170,24 @@ export class SwitchComponent implements OnChanges {
   readonly statusAnnounceDelay = input<number>();
   /** Native `aria-describedby` of the switch, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+  /**
+   * The look: a name from `switch.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * {@link KawaiSwitchVariants}.
+   */
+  readonly variant = input<SwitchVariant>();
+  /**
+   * A name from `switch.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiSwitchSizes}.
+   */
+  readonly size = input<SwitchSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<SwitchVariantValues, SwitchSizeOptions>({
+    component: 'switch',
+    key: (level) => level.switch,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_SWITCH_DEFAULTS,
+  });
   /**
    * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
    * control touched.

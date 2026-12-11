@@ -4,6 +4,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * What the body does with content wider than the accordion. A `scroll` body is a tab stop, so
@@ -51,13 +52,90 @@ export interface AccordionLayoutOptions {
   innerCorners: AccordionInnerCorners;
   /**
    * Draw the outline, and in attached layout the line between header and body. Color and width
-   * come from `--kawai-comp-accordion-border-color` and `-border-width`.
+   * come from the variant's `borderColor` and `--kawai-comp-accordion-border-width`.
    */
   border: boolean;
 }
 
+/**
+ * The accordion variants, for declaration merging: an app that adds its own in
+ * `provideKawaiDefaults({ accordion: { variants } })` registers the names here, so templates and the
+ * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), filled with the surface color and bordered.
+ */
+export interface KawaiAccordionVariants {
+  tertiary: true;
+}
+
+/** A accordion variant name: a built-in one or one an app registered in {@link KawaiAccordionVariants}. */
+export type AccordionVariant = Extract<keyof KawaiAccordionVariants, string>;
+
+/** The variants the library defines. */
+export type AccordionBuiltInVariant = 'tertiary';
+
+/**
+ * Every color of a accordion variant, by part and state. Values are CSS values, normally
+ * `var(--kawai-sys-…)` references.
+ */
+export interface AccordionVariantValues {
+  color: string;
+  background: string;
+  borderColor: string;
+  focusRingColor: string;
+  header: {
+    disabled: {
+      color: string;
+    };
+  };
+  indicator: {
+    color: string;
+  };
+}
+
+/**
+ * A accordion variant as `provideKawaiDefaults({ accordion: { variants } })` takes it: any values,
+ * `extends` to start from another variant, `class` for a host class. See
+ * {@link KawaiVariantConfig}.
+ */
+export type AccordionVariantConfig = KawaiVariantConfig<AccordionVariantValues, AccordionVariant>;
+
+/**
+ * The accordion sizes, for declaration merging (see {@link KawaiAccordionVariants}). Built in: `sm`, `md` (the default, today's look) and `lg`.
+ */
+export interface KawaiAccordionSizes {
+  sm: true;
+  md: true;
+  lg: true;
+}
+
+/** A accordion size name: a built-in one or one an app registered in {@link KawaiAccordionSizes}. */
+export type AccordionSize = Extract<keyof KawaiAccordionSizes, string>;
+
+/** The sizes the library defines. */
+export type AccordionBuiltInSize = 'sm' | 'md' | 'lg';
+
+/**
+ * What a accordion size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
+ * fallbacks of the comp tokens, so an app's `--kawai-comp-accordion-*` still wins.
+ */
+export interface AccordionSizeOptions {
+  /** The header's and body's font size. */
+  fontSize: string;
+  /** Padding above and below the header text. */
+  headerPaddingY: string;
+  /** Padding at the header's start and end. */
+  headerPaddingX: string;
+  /** Padding above and below the body. */
+  bodyPaddingY: string;
+  /** Padding at the body's start and end. */
+  bodyPaddingX: string;
+}
+
 /** The accordion's configuration with every value filled in: the shape of its library defaults. */
 export interface AccordionDefaults {
+  variant: AccordionVariant;
+  variants: Record<AccordionBuiltInVariant, AccordionVariantValues>;
+  size: AccordionSize;
+  sizes: Record<AccordionBuiltInSize, AccordionSizeOptions>;
   heading: AccordionHeadingOptions;
   indicator: AccordionIndicatorOptions;
   headingLevel: KawaiHeadingLevel;
@@ -71,6 +149,17 @@ export interface AccordionDefaults {
  * (`heading.text`). Anything left out comes from the level above.
  */
 export interface AccordionDefaultsConfig {
+  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
+  variant?: AccordionVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link AccordionVariantConfig}. */
+  variants?: Partial<Record<AccordionVariant, AccordionVariantConfig>>;
+  /**
+   * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
+   * mode and falls back to `md`.
+   */
+  size?: AccordionSize;
+  /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
+  sizes?: Partial<Record<AccordionSize, Partial<AccordionSizeOptions>>>;
   heading?: KawaiLabelDefaultsConfig;
   headingLevel?: KawaiHeadingLevel;
   indicator?: AccordionIndicatorPosition | KawaiDeepPartial<AccordionIndicatorOptions> | null;

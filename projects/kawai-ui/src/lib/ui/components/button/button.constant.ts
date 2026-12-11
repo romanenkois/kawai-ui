@@ -4,32 +4,286 @@ import type { ButtonDefaults } from './button.model';
 /**
  * Library defaults for every button configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these. The sizes are sys token
- * references, so a theme still controls them.
+ * references, so a theme still controls them, and so are the variants' colors, which follow light
+ * and dark mode.
  */
 export const KAWAI_BUTTON_DEFAULTS: Readonly<ButtonDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
-  variant: 'secondary',
+  variant: 'primary-hollow',
+  variants: {
+    primary: {
+      color: 'var(--kawai-sys-color-on-primary)',
+      background: 'var(--kawai-sys-color-primary)',
+      borderColor: 'var(--kawai-sys-color-primary)',
+      hover: {
+        color: 'var(--kawai-sys-color-on-primary)',
+        background: 'var(--kawai-sys-color-primary-hover)',
+        borderColor: 'var(--kawai-sys-color-primary-hover)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-on-primary)',
+        background: 'var(--kawai-sys-color-primary)',
+        borderColor: 'var(--kawai-sys-color-primary)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-on-primary)',
+        background: 'var(--kawai-sys-color-primary)',
+        borderColor: 'var(--kawai-sys-color-primary)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-surface-hover)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    'primary-hollow': {
+      color: 'var(--kawai-sys-color-primary)',
+      background: 'transparent',
+      borderColor: 'var(--kawai-sys-color-border)',
+      hover: {
+        color: 'var(--kawai-sys-color-primary-hover)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-primary)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-primary)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    secondary: {
+      color: 'var(--kawai-sys-color-on-secondary)',
+      background: 'var(--kawai-sys-color-secondary)',
+      borderColor: 'var(--kawai-sys-color-secondary)',
+      hover: {
+        color: 'var(--kawai-sys-color-on-secondary)',
+        background: 'var(--kawai-sys-color-secondary-hover)',
+        borderColor: 'var(--kawai-sys-color-secondary-hover)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-on-secondary)',
+        background: 'var(--kawai-sys-color-secondary)',
+        borderColor: 'var(--kawai-sys-color-secondary)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-on-secondary)',
+        background: 'var(--kawai-sys-color-secondary)',
+        borderColor: 'var(--kawai-sys-color-secondary)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-surface-hover)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    'secondary-hollow': {
+      color: 'var(--kawai-sys-color-secondary)',
+      background: 'transparent',
+      borderColor: 'var(--kawai-sys-color-border)',
+      hover: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-secondary)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-secondary)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    danger: {
+      color: 'var(--kawai-sys-color-on-danger)',
+      background: 'var(--kawai-sys-color-danger)',
+      borderColor: 'var(--kawai-sys-color-danger)',
+      hover: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger-hover)',
+        borderColor: 'var(--kawai-sys-color-danger-hover)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-surface-hover)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    'danger-hollow': {
+      color: 'var(--kawai-sys-color-danger)',
+      background: 'transparent',
+      borderColor: 'var(--kawai-sys-color-danger)',
+      hover: {
+        color: 'var(--kawai-sys-color-danger-hover)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-danger)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'transparent',
+        borderColor: 'var(--kawai-sys-color-border)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    tertiary: {
+      color: 'var(--kawai-sys-color-primary)',
+      background: 'transparent',
+      borderColor: 'transparent',
+      hover: {
+        color: 'var(--kawai-sys-color-primary-hover)',
+        background: 'var(--kawai-sys-color-surface-hover)',
+        borderColor: 'transparent',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-primary)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-primary)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+    bare: {
+      color: 'currentColor',
+      background: 'transparent',
+      borderColor: 'transparent',
+      hover: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+      loading: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+      success: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+      error: {
+        color: 'var(--kawai-sys-color-danger)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'transparent',
+        borderColor: 'transparent',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
+  },
   size: 'md',
   sizes: {
     sm: {
-      minSize: 'var(--kawai-sys-size-target-min)',
+      minSize: 'var(--kawai-sys-size-control-sm)',
       paddingX: 'var(--kawai-sys-space-md)',
       paddingY: '0',
       fontSize: 'var(--kawai-sys-font-size-sm)',
       radius: 'var(--kawai-sys-radius-sm)',
     },
     md: {
-      minSize: '2rem',
+      minSize: 'var(--kawai-sys-size-control-md)',
       paddingX: 'var(--kawai-sys-space-lg)',
       paddingY: 'var(--kawai-sys-space-xs)',
       fontSize: 'var(--kawai-sys-font-size-md)',
       radius: 'var(--kawai-sys-radius-sm)',
     },
     lg: {
-      minSize: '2.5rem',
+      minSize: 'var(--kawai-sys-size-control-lg)',
       paddingX: 'var(--kawai-sys-space-xl)',
       paddingY: 'var(--kawai-sys-space-sm)',
       fontSize: 'var(--kawai-sys-font-size-lg)',
+      radius: 'var(--kawai-sys-radius-sm)',
+    },
+    none: {
+      minSize: '0',
+      paddingX: '0',
+      paddingY: '0',
+      fontSize: '1em',
       radius: 'var(--kawai-sys-radius-sm)',
     },
   },

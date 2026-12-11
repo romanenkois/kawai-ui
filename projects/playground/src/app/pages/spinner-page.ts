@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { SpinnerBuiltInVariant, SpinnerComponent } from 'kawai-ui';
+import { SpinnerBuiltInShape, SpinnerComponent } from 'kawai-ui';
 
 /** An app's own spinner drawing: a square that turns and pulses. */
 @Component({
@@ -44,23 +44,23 @@ class SquareSpinner {}
       <h1>Spinner</h1>
       <kawai-spinner aria-label="Loading results" style="--kawai-comp-spinner-size: 2rem" />
       <p class="note" style="display: flex; gap: 1.5rem; font-size: 2rem">
-        @for (variant of variants; track variant) {
-          <kawai-spinner [variant]="variant" />
+        @for (shape of shapes; track shape) {
+          <kawai-spinner [shape]="shape" />
         }
-        <kawai-spinner [variant]="square" />
+        <kawai-spinner [shape]="square" />
       </p>
       <p class="note" style="display: flex; gap: 1.5rem; font-size: 2rem">
-        @for (variant of variants; track variant) {
-          <kawai-spinner [variant]="variant" ghost />
+        @for (shape of shapes; track shape) {
+          <kawai-spinner [shape]="shape" ghost />
         }
       </p>
-      <p class="note"><kawai-spinner variant="breathing" /> Fetching the latest numbers…</p>
+      <p class="note"><kawai-spinner shape="breathing" /> Fetching the latest numbers…</p>
     </section>
   `,
 })
 export class SpinnerPage {
   protected readonly square = SquareSpinner;
-  protected readonly variants: SpinnerBuiltInVariant[] = [
+  protected readonly shapes: SpinnerBuiltInShape[] = [
     'arc',
     'breathing',
     'comet',

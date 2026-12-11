@@ -2,6 +2,7 @@
   display: block;
   min-inline-size: 0;
   font-family: var(--kawai-sys-font-family);
+  font-size: var(--kawai-comp-info-panel-font-size, var(--_kawai-info-panel-size-font-size));
 }
 
 /* Every text container truncates to one line; the tooltip shows the full text. */
@@ -21,7 +22,7 @@ td {
   margin: var(--kawai-sys-space-md) 0 var(--kawai-sys-space-xs);
   font: inherit;
   font-weight: var(--kawai-sys-font-weight-bold);
-  color: var(--kawai-comp-info-panel-title-color, var(--kawai-sys-color-secondary));
+  color: var(--_kawai-info-panel-variant-title-color);
 }
 
 .title:first-child {
@@ -38,7 +39,7 @@ p.action {
 }
 
 .muted {
-  color: var(--kawai-comp-info-panel-note-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-info-panel-variant-note-color);
 }
 
 /* Baseline, so a label lines up with the text of the first row of link buttons beside it. */
@@ -46,12 +47,12 @@ dl {
   display: grid;
   align-items: baseline;
   grid-template-columns: fit-content(50%) minmax(0, 1fr);
-  gap: 0 var(--kawai-comp-info-panel-field-gap, var(--kawai-sys-space-lg));
+  gap: 0 var(--kawai-comp-info-panel-field-gap, var(--_kawai-info-panel-size-field-gap));
   margin: 0;
 }
 
 dt {
-  color: var(--kawai-comp-info-panel-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-info-panel-variant-label-color);
 }
 
 dd {
@@ -91,7 +92,8 @@ table {
 /* Alignment is per column, bound from the template (`InfoTableColumn.align`). */
 th,
 td {
-  padding: 0 var(--kawai-comp-info-panel-cell-padding-x, var(--kawai-sys-space-sm));
+  padding: 0
+    var(--kawai-comp-info-panel-cell-padding-x, var(--_kawai-info-panel-size-cell-padding-x));
 }
 
 th:first-child,
@@ -100,15 +102,15 @@ td:first-child {
 }
 
 thead th {
-  color: var(--kawai-comp-info-panel-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-info-panel-variant-label-color);
   font-weight: var(--kawai-sys-font-weight-regular);
   border-block-end: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-info-panel-divider-color, var(--kawai-sys-color-border));
+    var(--_kawai-info-panel-variant-divider-color);
 }
 
 tfoot th,
 tfoot td {
   border-block-start: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-info-panel-divider-color, var(--kawai-sys-color-border));
+    var(--_kawai-info-panel-variant-divider-color);
   font-weight: var(--kawai-sys-font-weight-bold);
 }

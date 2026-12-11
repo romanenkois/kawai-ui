@@ -13,6 +13,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import { ButtonComponent } from '../button/button.component';
 import { InfoPanelCellDirective } from './info-panel-templates.directive';
@@ -23,6 +24,10 @@ import {
   InfoLink,
   InfoPanelCellTemplateContext,
   InfoPanelLinksOverflow,
+  InfoPanelSize,
+  InfoPanelSizeOptions,
+  InfoPanelVariant,
+  InfoPanelVariantValues,
   InfoTableItem,
 } from './info-panel.model';
 import { InfoPanelTableView, missingCellTemplates, tableView } from './info-panel.util';
@@ -50,6 +55,10 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  */
 @Component({
   selector: 'kawai-info-panel',
+  host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
+  },
   imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
   templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
@@ -72,6 +81,24 @@ export class InfoPanelComponent<T = string | null> {
    */
   readonly truncatedTabStops = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
+  });
+  /**
+   * The look: a name from `infoPanel.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiInfoPanelVariants}.
+   */
+  readonly variant = input<InfoPanelVariant>();
+  /**
+   * A name from `infoPanel.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiInfoPanelSizes}.
+   */
+  readonly size = input<InfoPanelSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<InfoPanelVariantValues, InfoPanelSizeOptions>({
+    component: 'info-panel',
+    key: (level) => level.infoPanel,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_INFO_PANEL_DEFAULTS,
   });
   readonly linkClicked = output<InfoLink<T>>();
 

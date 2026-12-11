@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { ButtonComponent, ButtonStatus } from 'kawai-ui';
 
 /**
- * The three variants, the danger tone, a labelled button, a full-width one, a link, and a save button the page
+ * The main variants, the danger ones, the bare one, a labelled button, a full-width one, a link, the
+ * sizes, and a save button the page
  * drives through a full cycle: loading for two seconds, then success or (every other time) an
  * error.
  */
@@ -16,20 +17,35 @@ import { ButtonComponent, ButtonStatus } from 'kawai-ui';
 
       <div class="row">
         <kawai-button variant="primary" (clicked)="count.set(count() + 1)">Primary</kawai-button>
-        <kawai-button (clicked)="count.set(count() + 1)">Secondary</kawai-button>
+        <kawai-button (clicked)="count.set(count() + 1)">Primary hollow</kawai-button>
+        <kawai-button variant="secondary" (clicked)="count.set(count() + 1)"
+          >Secondary</kawai-button
+        >
         <kawai-button variant="tertiary" (clicked)="count.set(count() + 1)">Tertiary</kawai-button>
         <a kawai-button variant="tertiary" routerLink="/accordion">Go to accordion</a>
       </div>
       <p class="note" aria-live="polite">Clicked {{ count() }} times.</p>
 
       <div class="row">
-        <kawai-button variant="primary" tone="danger" (clicked)="count.set(count() + 1)">
+        <kawai-button variant="danger" (clicked)="count.set(count() + 1)">
           Delete account
         </kawai-button>
-        <kawai-button tone="danger" (clicked)="count.set(count() + 1)">Remove</kawai-button>
-        <kawai-button variant="tertiary" tone="danger" (clicked)="count.set(count() + 1)">
-          Discard
-        </kawai-button>
+        <kawai-button variant="danger-hollow" (clicked)="count.set(count() + 1)"
+          >Remove</kawai-button
+        >
+      </div>
+
+      <p class="note">
+        Draft saved.
+        <kawai-button variant="bare" size="none" (clicked)="count.set(count() + 1)"
+          >Undo</kawai-button
+        >
+      </p>
+
+      <div class="row">
+        <kawai-button size="sm" (clicked)="count.set(count() + 1)">Small</kawai-button>
+        <kawai-button size="md" (clicked)="count.set(count() + 1)">Medium</kawai-button>
+        <kawai-button size="lg" (clicked)="count.set(count() + 1)">Large</kawai-button>
       </div>
 
       <kawai-button label="Avatar" (clicked)="count.set(count() + 1)">Upload file</kawai-button>

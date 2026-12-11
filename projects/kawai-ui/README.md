@@ -211,7 +211,7 @@ All tokens are prefixed by tier, so names never collide:
 | ------ | -------------------------------------------------------- | ---------------------------- |
 | `ref`  | `--kawai-ref-<light\|dark>-<role>`                       | restyle one mode             |
 | `sys`  | `--kawai-sys-<category>-<name>`                          | change a value for all modes |
-| `comp` | `--kawai-comp-<component>[-<part>]-<property>[-<state>]` | change a single component    |
+| `comp` | `--kawai-comp-<component>[-<part>]-<property>[-<state>]` | change one component's sizes |
 
 The full list is exported as `KAWAI_TOKENS` with the `KawaiToken` type.
 
@@ -233,11 +233,74 @@ truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate`
   --kawai-sys-font-family: 'Nunito', system-ui, sans-serif; /* unset = inherit your app font */
 }
 
-/* Change one component, globally, for a subtree, or on one instance via style="". */
+/* Change one component's spacing or sizes, globally, for a subtree, or on one instance. */
 .sidebar {
   --kawai-comp-accordion-header-padding: 0.5rem 1rem;
 }
 ```
+
+Comp tokens cover lengths: padding, sizes, radii, font sizes, gaps, motion. A component's colors
+come from its variant (see below), which reads `sys` colors, so a theme or a subtree that changes
+the `sys` colors recolors every component in it.
+
+### Variants and sizes
+
+Every component (and `kawaiTooltip`) takes a `variant` (its colors) and a `size` (its lengths),
+both names from a registry in `provideKawaiDefaults()`:
+
+```html
+<kawai-button variant="primary">Save</kawai-button>
+<kawai-button variant="danger-hollow" size="sm">Remove</kawai-button>
+<kawai-switch label="Wireframe" size="lg" [(value)]="wireframe" />
+```
+
+- **Variants.** Names say the look: `primary`, `secondary` and `danger` are the color, `-hollow`
+  outlined instead of filled, `tertiary` the quiet look (text only, or a neutral fill), `bare` a
+  button that looks like the text it sits in. Each component ships its own: the button all eight,
+  the text field and stepper `primary-hollow`, the spinner `current` (the text color) and
+  `primary`, the tooltip `tertiary` and `danger`. A variant holds every state (hover, checked,
+  disabled, error, …), so statuses work in any of them.
+- **Sizes.** `sm`, `md` (the default) and `lg`. Controls share one scale, 24, 32 and 40px tall
+  (`--kawai-sys-size-control-sm/md/lg`), so a button and a text field of one size line up. A
+  size's values are fallbacks of the comp tokens, so a token still wins. `sm` may be smaller than
+  the 24px pointer target WCAG 2.5.8 asks for: using it is your choice.
+- **One size for a section:** the shared `size` key sets every component below it. A component's
+  own key (`button.size`) beats it at any level.
+
+```ts
+provideKawaiDefaults({ size: 'sm' }); // a dense panel
+```
+
+Add your own, or change a built-in one value by value. `extends` starts from another variant and
+gives every value you leave out, states included; `class` adds a class to the host:
+
+```ts
+provideKawaiDefaults({
+  button: {
+    variants: {
+      brand: { extends: 'primary', background: 'var(--brand)', hover: { background: 'var(--brand-dark)' } },
+    },
+    sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
+  },
+});
+```
+
+Values are CSS values; use `var(…)` references so a variant follows light and dark mode. Register
+the new names so templates and the registry type-check them, and a typo doesn't compile:
+
+```ts
+declare module 'kawai-ui' {
+  interface KawaiButtonVariants {
+    brand: true;
+  }
+  interface KawaiButtonSizes {
+    xl: true;
+  }
+}
+```
+
+A name that is registered but given no values at any level warns in dev mode and falls back to
+the component's default. The shared `size` key takes only names every component has.
 
 ### Custom themes
 

@@ -19,8 +19,8 @@ import {
   type ButtonOverflow,
   type ButtonStatus,
   type ButtonStatusLabels,
+  type ButtonSize,
   type ButtonType,
-  type ButtonTone,
   type ButtonVariant,
   type ButtonWidth,
   type KawaiDeepPartial,
@@ -32,6 +32,16 @@ import {
   type LabelArgs,
 } from '../shared/label-controls';
 
+// The size `CustomSize` and the variant `CustomVariant` add, registered as an app does.
+declare module '../../src/lib/ui/components/button/button.model' {
+  interface KawaiButtonSizes {
+    xl: true;
+  }
+  interface KawaiButtonVariants {
+    brand: true;
+  }
+}
+
 /**
  * No arg may share a name with a member of the component (such as its `content` view child):
  * Storybook copies story props onto the component instance. So the projected text is
@@ -41,8 +51,7 @@ import {
 interface Args extends LabelArgs {
   buttonText: string;
   variant: ButtonVariant;
-  tone: ButtonTone;
-  size: string;
+  size: ButtonSize;
   width: ButtonWidth;
   /** `overflow`, with `lines` standing for `{ lines: overflowLineCount }`. */
   overflow: 'wrap' | 'truncate' | 'lines';
@@ -85,8 +94,7 @@ const meta: Meta<Args> = {
     ...LABEL_ARGS,
     labelText: '',
     buttonText: 'Save',
-    variant: 'secondary',
-    tone: 'neutral',
+    variant: 'primary-hollow',
     size: 'md',
     width: 'content',
     overflow: 'wrap',
@@ -108,19 +116,25 @@ const meta: Meta<Args> = {
     },
     buttonText: { description: 'Story only: the projected content of the button.' },
     variant: {
-      description: '`variant`: emphasis by role. At most one `primary` per view.',
-      control: 'inline-radio',
-      options: ['primary', 'secondary', 'tertiary'],
-    },
-    tone: {
-      description: '`tone`: `danger` for a destructive action, in any variant. Per instance only.',
-      control: 'inline-radio',
-      options: ['neutral', 'danger'],
+      description:
+        '`variant`: a name from `button.variants`. At most one `primary` per view; `danger` and `danger-hollow` for destructive actions.',
+      control: 'select',
+      options: [
+        'primary',
+        'primary-hollow',
+        'secondary',
+        'secondary-hollow',
+        'danger',
+        'danger-hollow',
+        'tertiary',
+        'bare',
+      ],
     },
     size: {
-      description: '`size`: a name from `button.sizes`. Built in: `sm`, `md`, `lg`.',
+      description:
+        '`size`: a name from `button.sizes`. Built in: `sm`, `md`, `lg`, and `none` (for `bare`).',
       control: 'inline-radio',
-      options: ['sm', 'md', 'lg'],
+      options: ['sm', 'md', 'lg', 'none'],
     },
     width: {
       description:
@@ -174,7 +188,6 @@ const meta: Meta<Args> = {
         [style.--kawai-comp-button-label-width]="labelWidth || null"
         [label]="label"
         [variant]="variant"
-        [tone]="tone"
         [size]="size"
         [width]="width"
         [overflow]="overflowOption"
@@ -192,7 +205,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** The default variant is `secondary`: outlined, for most actions. */
+/** The default variant is `primary-hollow`: outlined, for most actions. */
 export const Default: Story = {};
 
 /** Filled: the one main action of a view. */
@@ -201,42 +214,99 @@ export const Primary: Story = { args: { variant: 'primary' } };
 /** Text only: the quietest action, e.g. next to a primary one. */
 export const Tertiary: Story = { args: { variant: 'tertiary' } };
 
-/** The three variants side by side, as a view would use them. */
+/** Every built-in variant: filled and outlined (`-hollow`) in each color, then the quiet ones. */
 export const Variants: Story = {
   render: (args) => ({
     props: args,
     template: `
-      <div style="display: flex; gap: 0.5rem; align-items: center">
-        <kawai-button variant="primary" (clicked)="clicked()">Save</kawai-button>
-        <kawai-button (clicked)="clicked()">Save as draft</kawai-button>
-        <kawai-button variant="tertiary" (clicked)="clicked()">Cancel</kawai-button>
+      <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 0.5rem">
+        <kawai-button id="variant-primary" variant="primary" (clicked)="clicked()">Primary</kawai-button>
+        <kawai-button id="variant-primary-hollow" variant="primary-hollow" (clicked)="clicked()">Primary hollow</kawai-button>
+        <kawai-button id="variant-secondary" variant="secondary" (clicked)="clicked()">Secondary</kawai-button>
+        <kawai-button id="variant-secondary-hollow" variant="secondary-hollow" (clicked)="clicked()">Secondary hollow</kawai-button>
+        <kawai-button id="variant-danger" variant="danger" (clicked)="clicked()">Danger</kawai-button>
+        <kawai-button id="variant-danger-hollow" variant="danger-hollow" (clicked)="clicked()">Danger hollow</kawai-button>
+        <kawai-button id="variant-tertiary" variant="tertiary" (clicked)="clicked()">Tertiary</kawai-button>
+        <kawai-button id="variant-bare" variant="bare" size="none" (clicked)="clicked()">Bare</kawai-button>
       </div>
     `,
   }),
 };
 
 /**
- * `tone="danger"` for destructive actions, in each variant: filled for the main one ("Delete
- * account"), outlined or text only for quieter ones. Status and disabled still win.
+ * `danger` and `danger-hollow` for destructive actions: filled for the main one ("Delete
+ * account"), outlined for quieter ones. A link takes them too. Disabled still wins.
  */
 export const Danger: Story = {
   render: (args) => ({
     props: args,
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
-        <kawai-button id="danger-primary" variant="primary" tone="danger" (clicked)="clicked()">Delete account</kawai-button>
-        <kawai-button id="danger-secondary" tone="danger" (clicked)="clicked()">Remove</kawai-button>
-        <kawai-button id="danger-tertiary" variant="tertiary" tone="danger" (clicked)="clicked()">Discard</kawai-button>
-        <a kawai-button id="danger-link" tone="danger" href="#leave">Leave team</a>
-        <kawai-button variant="primary" tone="danger" disabled>Delete account</kawai-button>
-        <kawai-button variant="primary" tone="danger" status="success">Deleted</kawai-button>
+        <kawai-button id="danger-filled" variant="danger" (clicked)="clicked()">Delete account</kawai-button>
+        <kawai-button id="danger-hollow" variant="danger-hollow" (clicked)="clicked()">Remove</kawai-button>
+        <a kawai-button id="danger-link" variant="danger-hollow" href="#leave">Leave team</a>
+        <kawai-button variant="danger" disabled>Delete account</kawai-button>
       </div>
-      <p>A status wins over the tone in every variant: these show the success color, as the neutral ones below do.</p>
-      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
-        <kawai-button id="danger-secondary-success" tone="danger" status="success">Removed</kawai-button>
-        <kawai-button id="danger-tertiary-success" variant="tertiary" tone="danger" status="success">Discarded</kawai-button>
-        <kawai-button id="neutral-secondary-success" status="success">Saved</kawai-button>
-        <kawai-button id="neutral-tertiary-success" variant="tertiary" status="success">Saved</kawai-button>
+    `,
+  }),
+};
+
+/**
+ * `bare` with size `none`: a button with no fill, border or padding, in the color and font of
+ * the text around it, for making an icon or a word clickable. It keeps the focus ring, keyboard,
+ * `disabled` and the statuses of every button. It may be smaller than the 24px pointer target
+ * WCAG 2.5.8 asks for: give it room, or use it where that is acceptable.
+ */
+export const Bare: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <p style="margin: 0">
+        Your draft was saved.
+        <kawai-button id="bare-word" variant="bare" size="none" (clicked)="clicked()">Undo</kawai-button>
+        or
+        <kawai-button variant="bare" size="none" aria-label="Close message" (clicked)="clicked()">×</kawai-button>
+      </p>
+    `,
+  }),
+};
+
+/**
+ * Apps define their own variants in `provideKawaiDefaults({ button: { variants } })`, usually
+ * starting from a built-in one with `extends` and changing a few colors; the states they leave
+ * out come from that variant. Register the name for type checking:
+ * `declare module 'kawai-ui' { interface KawaiButtonVariants { brand: true } }`.
+ */
+export const CustomVariant: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          button: {
+            variants: {
+              brand: {
+                extends: 'primary',
+                background: 'var(--kawai-sys-color-success)',
+                borderColor: 'var(--kawai-sys-color-success)',
+                color: 'var(--kawai-sys-color-on-success)',
+                hover: {
+                  background: 'var(--kawai-sys-color-text)',
+                  borderColor: 'var(--kawai-sys-color-text)',
+                  color: 'var(--kawai-sys-color-surface)',
+                },
+              },
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center">
+        <kawai-button id="variant-brand" variant="brand" (clicked)="clicked()">Publish</kawai-button>
+        <kawai-button variant="brand" status="error">Publish</kawai-button>
       </div>
     `,
   }),
@@ -244,7 +314,7 @@ export const Danger: Story = {
 
 /**
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `tone`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
+ * usual. `variant`, `size`, `width` and `disabled` apply; a disabled link keeps its focus and
  * doesn't navigate.
  */
 export const Links: Story = {
@@ -448,7 +518,7 @@ export const InDisabledFieldset: Story = {
  */
 export const Loading: Story = { args: { status: 'loading' } };
 
-/** A ✓ in the success color: the filled variant fills with it. Still clickable. */
+/** A ✓ in the variant's own colors. Still clickable. */
 export const Success: Story = {
   render: () => ({
     template: `
@@ -577,9 +647,9 @@ export const Overflow: Story = {
     props: { ...args, twoLines: { lines: 2 } },
     template: `
       <div style="display: grid; gap: 0.5rem; inline-size: 14rem">
-        <kawai-button id="overflow-wrap" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
-        <kawai-button id="overflow-truncate" overflow="truncate" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
-        <kawai-button id="overflow-lines" [overflow]="twoLines" [variant]="variant" [tone]="tone" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+        <kawai-button id="overflow-wrap" [variant]="variant" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+        <kawai-button id="overflow-truncate" overflow="truncate" [variant]="variant" (clicked)="clicked()">{{ buttonText }}</kawai-button>
+        <kawai-button id="overflow-lines" [overflow]="twoLines" [variant]="variant" (clicked)="clicked()">{{ buttonText }}</kawai-button>
       </div>
     `,
   }),

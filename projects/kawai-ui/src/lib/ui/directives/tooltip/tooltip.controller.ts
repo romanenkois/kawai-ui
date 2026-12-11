@@ -11,9 +11,17 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
-import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
-import { KAWAI_TOOLTIP_DEFAULTS } from './tooltip.constant';
-import { TooltipOptions, TooltipPosition } from './tooltip.model';
+import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
+import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
+import { KAWAI_TOOLTIP_DEFAULTS, KAWAI_TOOLTIP_STYLE_DEFAULTS } from './tooltip.constant';
+import {
+  TooltipOptions,
+  TooltipPosition,
+  TooltipSize,
+  TooltipSizeOptions,
+  TooltipVariant,
+  TooltipVariantValues,
+} from './tooltip.model';
 
 const OPPOSITE: Record<TooltipPosition, TooltipPosition> = {
   top: 'bottom',
@@ -69,6 +77,9 @@ const CONTROL_ROLES: ReadonlySet<string> = new Set<string>([
  * draws its focus ring.
  */
 const TRUNCATED_ATTRIBUTE = 'data-kawai-truncated';
+
+/** The private property the focus ring of such a host reads: the tooltip variant's ring color. */
+const FOCUS_RING_PROPERTY = '--_kawai-tooltip-variant-focus-ring-color';
 
 /** Start of every tooltip's id, so code that reads `aria-describedby` can tell them apart. */
 export const TOOLTIP_ID_PREFIX = 'kawai-tooltip-';
@@ -131,6 +142,8 @@ function unobserveResize(host: Element): void {
 export class TooltipController {
   private readonly defaultLevels = injectKawaiDefaults();
   private readonly resolved: Signal<TooltipOptions | null>;
+  /** The variant's colors and the size's lengths, set on the tooltip as private properties. */
+  private readonly styling: KawaiStyling;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
@@ -202,6 +215,21 @@ export class TooltipController {
         'text',
       ),
     );
+    // Only this tooltip's own `variant` and `size` count as the input: the levels are read by
+    // the styling itself, so the shared `size` key applies to tooltips too.
+    this.styling = injectKawaiStyling<TooltipVariantValues, TooltipSizeOptions>({
+      component: 'tooltip',
+      key: (level) => level.tooltip,
+      variant: computed<TooltipVariant | undefined>(() => {
+        const own = options();
+        return isPlainObject(own) ? own.variant : undefined;
+      }),
+      size: computed<TooltipSize | undefined>(() => {
+        const own = options();
+        return isPlainObject(own) ? own.size : undefined;
+      }),
+      defaults: KAWAI_TOOLTIP_STYLE_DEFAULTS,
+    });
     // After each render that changed the options: keep the host's tab stop and an open tooltip
     // in step with them. Every controller measures in the early read phase and writes in the
     // write phase, so many hosts (table cells) cost one layout, not one each. Never runs on the
@@ -221,7 +249,9 @@ export class TooltipController {
       },
       mixedReadWrite: (): void => {
         this.resolved();
+        this.styling.style();
         this.update();
+        this.applyFocusRing();
       },
     });
     inject(DestroyRef).onDestroy(() => {
@@ -286,8 +316,10 @@ export class TooltipController {
     tooltip.textContent = text;
     const theme = host.closest(`[${KAWAI_THEME_ATTRIBUTE}]`)?.getAttribute(KAWAI_THEME_ATTRIBUTE);
     if (theme) tooltip.setAttribute(KAWAI_THEME_ATTRIBUTE, theme);
-    // Styled by `.kawai-tooltip` in kawai-theme.css; only the position is set from here.
+    // Styled by `.kawai-tooltip` in kawai-theme.css; the position and the variant's and size's
+    // values (private properties the rule reads) are set from here.
     tooltip.className = 'kawai-tooltip';
+    this.applyStyling(tooltip);
     tooltip.addEventListener('mouseenter', this.onTooltipEnter);
     tooltip.addEventListener('mouseleave', this.onTooltipLeave);
     this.document.body.appendChild(tooltip);
@@ -344,7 +376,25 @@ export class TooltipController {
       return;
     }
     this.tooltip.textContent = options.text;
+    this.applyStyling(this.tooltip);
     this.place(this.host.nativeElement, this.tooltip, options.position);
+  }
+
+  /** Puts the variant's and size's values, and the variant's class, on the tooltip. */
+  private applyStyling(tooltip: HTMLElement): void {
+    for (const [name, value] of Object.entries(this.styling.style())) {
+      tooltip.style.setProperty(name, value);
+    }
+    const variantClass = this.styling.variantClass();
+    tooltip.className = variantClass ? `kawai-tooltip ${variantClass}` : 'kawai-tooltip';
+  }
+
+  /** The focus ring of a host this made a tab stop takes the variant's ring color. */
+  private applyFocusRing(): void {
+    const host = this.host.nativeElement;
+    if (!host.hasAttribute(TRUNCATED_ATTRIBUTE)) return;
+    const color = this.styling.style()[FOCUS_RING_PROPERTY];
+    if (color) host.style.setProperty(FOCUS_RING_PROPERTY, color);
   }
 
   private clearTimers(): void {
@@ -423,9 +473,11 @@ export class TooltipController {
     if (clipped) {
       host.setAttribute(TRUNCATED_ATTRIBUTE, '');
       host.setAttribute('tabindex', '0');
+      this.applyFocusRing();
     } else {
       host.removeAttribute(TRUNCATED_ATTRIBUTE);
       host.removeAttribute('tabindex');
+      host.style.removeProperty(FOCUS_RING_PROPERTY);
     }
   }
 

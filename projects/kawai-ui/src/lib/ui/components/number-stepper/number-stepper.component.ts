@@ -15,11 +15,18 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
+import {
+  NumberStepperSize,
+  NumberStepperSizeOptions,
+  NumberStepperVariant,
+  NumberStepperVariantValues,
+} from './number-stepper.model';
 
 /** Stands for the label text in `decreaseLabel` and `increaseLabel`. */
 const LABEL_PLACEHOLDER = '{label}';
@@ -56,6 +63,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-number-stepper',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
@@ -121,6 +130,27 @@ export class NumberStepperComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+  /**
+   * The look: a name from `numberStepper.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * {@link KawaiNumberStepperVariants}.
+   */
+  readonly variant = input<NumberStepperVariant>();
+  /**
+   * A name from `numberStepper.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiNumberStepperSizes}.
+   */
+  readonly size = input<NumberStepperSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<
+    NumberStepperVariantValues,
+    NumberStepperSizeOptions
+  >({
+    component: 'number-stepper',
+    key: (level) => level.numberStepper,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
+  });
   /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.

@@ -16,6 +16,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
@@ -26,6 +27,10 @@ import {
   SegmentedControlOptionAlign,
   SegmentedControlOrientation,
   SegmentedControlSemantics,
+  SegmentedControlSize,
+  SegmentedControlSizeOptions,
+  SegmentedControlVariant,
+  SegmentedControlVariantValues,
   SegmentedOption,
 } from './segmented-control.model';
 
@@ -71,6 +76,8 @@ let nextId = 0;
 @Component({
   selector: 'kawai-segmented-control',
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientation() === 'vertical'",
     // The rows a column of options spans beside a start label (at least one, for the label).
@@ -149,6 +156,27 @@ export class SegmentedControlComponent<T extends string> {
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /** Native `aria-describedby` of the group of options, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
+  /**
+   * The look: a name from `segmentedControl.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiSegmentedControlVariants}.
+   */
+  readonly variant = input<SegmentedControlVariant>();
+  /**
+   * A name from `segmentedControl.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiSegmentedControlSizes}.
+   */
+  readonly size = input<SegmentedControlSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<
+    SegmentedControlVariantValues,
+    SegmentedControlSizeOptions
+  >({
+    component: 'segmented-control',
+    key: (level) => level.segmentedControl,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
+  });
   /**
    * Focus has left the whole control (not just moved between its options). Forms listen to it to
    * mark the control touched.

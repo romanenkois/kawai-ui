@@ -15,9 +15,9 @@ $easing: var(--kawai-comp-spinner-motion-easing, var(--kawai-sys-motion-easing-s
 :host {
   display: inline-grid;
   flex: none;
-  inline-size: var(--kawai-comp-spinner-size, 1em);
-  block-size: var(--kawai-comp-spinner-size, 1em);
-  color: var(--kawai-comp-spinner-color, currentColor);
+  inline-size: var(--kawai-comp-spinner-size, var(--_kawai-spinner-size-size));
+  block-size: var(--kawai-comp-spinner-size, var(--_kawai-spinner-size-size));
+  color: var(--_kawai-spinner-variant-color);
   vertical-align: middle;
 }
 
@@ -54,7 +54,7 @@ line {
  * opacity), in a faint color. Decoration: the moving shape carries the meaning.
  */
 .ghost {
-  color: var(--kawai-comp-spinner-ghost-color, color-mix(in srgb, currentColor 20%, transparent));
+  color: var(--_kawai-spinner-variant-ghost-color);
 }
 
 .ghost,

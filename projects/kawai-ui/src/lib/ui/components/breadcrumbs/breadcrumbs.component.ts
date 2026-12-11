@@ -24,6 +24,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import {
   BreadcrumbsIconDirective,
   BreadcrumbsSeparatorDirective,
@@ -39,6 +40,10 @@ import {
   BreadcrumbsIconTemplateContext,
   BreadcrumbsLabels,
   BreadcrumbsOverflow,
+  BreadcrumbsSize,
+  BreadcrumbsSizeOptions,
+  BreadcrumbsVariant,
+  BreadcrumbsVariantValues,
 } from './breadcrumbs.model';
 import { ROUNDING_PX, crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
@@ -85,6 +90,10 @@ interface Crumb<T> {
  */
 @Component({
   selector: 'kawai-breadcrumbs',
+  host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
+  },
   imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
   templateUrl: './breadcrumbs.component.html',
   styleUrl: './breadcrumbs.component.scss',
@@ -112,6 +121,26 @@ export class BreadcrumbsComponent<T = string | null> {
   /** Accessible name of this path. Left out or empty: `labels.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
 
+  /**
+   * The look: a name from `breadcrumbs.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiBreadcrumbsVariants}.
+   */
+  readonly variant = input<BreadcrumbsVariant>();
+  /**
+   * A name from `breadcrumbs.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiBreadcrumbsSizes}.
+   */
+  readonly size = input<BreadcrumbsSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<BreadcrumbsVariantValues, BreadcrumbsSizeOptions>(
+    {
+      component: 'breadcrumbs',
+      key: (level) => level.breadcrumbs,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_BREADCRUMBS_DEFAULTS,
+    },
+  );
   /** A button crumb was activated. Never for links. */
   readonly itemClicked = output<BreadcrumbButtonItem<T>>();
   /**

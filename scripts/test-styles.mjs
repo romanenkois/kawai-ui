@@ -120,49 +120,36 @@ const CHECKS = [
   },
   {
     story: 'components-button--danger',
-    name: 'Button: the danger tone fills, outlines or colors the text with one danger color',
-    elements: {
-      primary: '#danger-primary button',
-      secondary: '#danger-secondary button',
-      tertiary: '#danger-tertiary button',
-    },
-    verify: ({ primary, secondary, tertiary }) => {
-      const danger = primary.background;
+    name: 'Button: danger fills, and danger-hollow outlines, with one danger color',
+    elements: { filled: '#danger-filled button', hollow: '#danger-hollow button' },
+    verify: ({ filled, hollow }) => {
+      const danger = filled.background;
       return (
-        (secondary.color === danger &&
-          secondary.borderColor === danger &&
-          tertiary.color === danger &&
-          primary.color !== danger) ||
-        `primary ${primary.color} on ${danger}; secondary ${secondary.color}, border ` +
-          `${secondary.borderColor}; tertiary ${tertiary.color}`
+        (hollow.color === danger && hollow.borderColor === danger && filled.color !== danger) ||
+        `filled ${filled.color} on ${danger}; hollow ${hollow.color}, border ${hollow.borderColor}`
       );
     },
   },
   {
     story: 'components-button--danger',
-    name: 'Button: a danger link looks like the outlined danger button',
-    elements: { secondary: '#danger-secondary button', link: '#danger-link' },
-    verify: ({ secondary, link }) =>
-      (link.color === secondary.color && link.borderColor === secondary.borderColor) ||
-      `link ${link.color}, border ${link.borderColor}; button ${secondary.color}, border ` +
-        `${secondary.borderColor}`,
+    name: 'Button: a danger-hollow link looks like the danger-hollow button',
+    elements: { hollow: '#danger-hollow button', link: '#danger-link' },
+    verify: ({ hollow, link }) =>
+      (link.color === hollow.color && link.borderColor === hollow.borderColor) ||
+      `link ${link.color}, border ${link.borderColor}; button ${hollow.color}, border ` +
+        `${hollow.borderColor}`,
   },
   {
-    story: 'components-button--danger',
-    name: 'Button: a status beats the danger tone on outlined and text-only buttons',
-    elements: {
-      secondary: '#danger-secondary-success button',
-      tertiary: '#danger-tertiary-success button',
-      neutralSecondary: '#neutral-secondary-success button',
-      neutralTertiary: '#neutral-tertiary-success button',
-    },
-    verify: ({ secondary, tertiary, neutralSecondary, neutralTertiary }) =>
-      (secondary.color === neutralSecondary.color &&
-        secondary.borderColor === neutralSecondary.borderColor &&
-        tertiary.color === neutralTertiary.color) ||
-      `secondary ${secondary.color}, border ${secondary.borderColor} (neutral ` +
-        `${neutralSecondary.color}, ${neutralSecondary.borderColor}); tertiary ${tertiary.color} ` +
-        `(neutral ${neutralTertiary.color})`,
+    story: 'components-button--bare',
+    name: 'Button: bare with size none takes the color and font of the text around it',
+    elements: { text: 'p', word: '#bare-word button' },
+    verify: ({ text, word }) =>
+      (word.color === text.color &&
+        word.fontSize === text.fontSize &&
+        word.fontWeight === text.fontWeight &&
+        word.paddingLeft === '0px') ||
+      `text ${text.color} ${text.fontSize} ${text.fontWeight}; button ${word.color} ` +
+        `${word.fontSize} ${word.fontWeight}, padding ${word.paddingLeft}`,
   },
   {
     story: 'components-button--overflow',
@@ -477,7 +464,7 @@ const CHECKS = [
         `${buttonText.clientWidth}px)`,
   },
   {
-    story: 'components-spinner--variants',
+    story: 'components-spinner--shapes',
     name: 'Spinner: the ghost covers the spinner box, under the arc (2.5rem)',
     elements: { host: '#ghost-comet', ghost: '#ghost-comet svg.ghost' },
     verify: ({ host, ghost: track }) =>
@@ -491,9 +478,9 @@ const CHECKS = [
         `ghost ${track.width}×${track.height}px at ${track.x},${track.y}`,
   },
   {
-    story: 'components-spinner--variants',
+    story: 'components-spinner--shapes',
     name: 'Spinner: the dots and grid shapes fill the spinner box (2.5rem)',
-    elements: { host: '#variant-dots', dots: '#variant-dots .dots', cells: '#variant-grid .cells' },
+    elements: { host: '#shape-dots', dots: '#shape-dots .dots', cells: '#shape-grid .cells' },
     verify: ({ host, dots, cells }) =>
       (near(host.width, 40) &&
         near(dots.x, host.x) &&
@@ -1270,6 +1257,9 @@ function measure(elements) {
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          paddingLeft: style.paddingInlineStart,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
         },

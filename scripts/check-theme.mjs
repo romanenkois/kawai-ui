@@ -78,6 +78,8 @@ const pairs = [
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
+  ['on-secondary', 'secondary', 4.5],
+  ['on-secondary', 'secondary-hover', 4.5],
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
   ['on-danger', 'danger-hover', 4.5],

@@ -4,8 +4,17 @@ import { NgComponentOutlet } from '@angular/common';
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { KAWAI_SPINNER_DEFAULTS } from './spinner.constant';
-import { SpinnerBuiltInVariant, SpinnerDefaultsConfig, SpinnerVariant } from './spinner.model';
+import {
+  SpinnerBuiltInShape,
+  SpinnerDefaultsConfig,
+  SpinnerShape,
+  SpinnerSize,
+  SpinnerSizeOptions,
+  SpinnerVariant,
+  SpinnerVariantValues,
+} from './spinner.model';
 
 /**
  * Set in the injector of an app component a spinner draws, so a `kawai-spinner` inside that
@@ -22,7 +31,7 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
  * Under reduced motion every look moves slower instead of stopping, so it still reads as "busy";
  * a breathing arc then stops growing and shrinking.
  *
- * Its look is `variant` (a built-in style, or an app's own component) and `ghost` (a faint copy
+ * Its look is `shape` (a built-in style, or an app's own component) and `ghost` (a faint copy
  * of the shape behind it). Left out, both come from `provideKawaiDefaults()` levels, then
  * `KAWAI_SPINNER_DEFAULTS`, so an app sets its spinner once, the one in a loading `kawai-button`
  * included.
@@ -36,6 +45,8 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
   selector: 'kawai-spinner',
   imports: [NgComponentOutlet],
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
     '[attr.role]': "name() ? 'progressbar' : null",
     '[attr.aria-label]': 'name() || null',
     '[attr.aria-hidden]': "name() ? null : 'true'",
@@ -53,10 +64,10 @@ export class SpinnerComponent {
    */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
-   * The look: a built-in style (`arc` by default, see {@link SpinnerBuiltInVariant}), or an app
-   * component class drawn instead. See {@link SpinnerVariant}.
+   * The shape: a built-in style (`arc` by default, see {@link SpinnerBuiltInShape}), or an app
+   * component class drawn instead. See {@link SpinnerShape}.
    */
-  readonly variant = input<SpinnerVariant>();
+  readonly shape = input<SpinnerShape>();
   /**
    * A faint copy of the shape behind it: the full ring behind the ring styles, every dot, bar,
    * spoke or cell dimmed behind the others. Default `false`. An app component ignores it.
@@ -65,6 +76,24 @@ export class SpinnerComponent {
     transform: optionalBooleanAttribute,
   });
 
+  /**
+   * The look: a name from `spinner.variants` in `provideKawaiDefaults()`. Default `current`. See
+   * {@link KawaiSpinnerVariants}.
+   */
+  readonly variant = input<SpinnerVariant>();
+  /**
+   * A name from `spinner.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiSpinnerSizes}.
+   */
+  readonly size = input<SpinnerSize>();
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<SpinnerVariantValues, SpinnerSizeOptions>({
+    component: 'spinner',
+    key: (level) => level.spinner,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_SPINNER_DEFAULTS,
+  });
   private readonly defaultLevels = injectKawaiDefaults();
   /** Whether this spinner sits inside an app component another spinner draws. */
   private readonly insideAppSpinner = inject(INSIDE_APP_SPINNER, { optional: true }) ?? false;
@@ -84,26 +113,26 @@ export class SpinnerComponent {
    * Inside an app component another spinner draws, app components from the defaults levels are
    * skipped, so the nearest built-in style above applies (an instance input still wins).
    */
-  private readonly variantValue = computed<SpinnerVariant>(() =>
+  private readonly shapeValue = computed<SpinnerShape>(() =>
     resolveValueChain(
       [
         ...this.defaults().map((level) =>
-          this.insideAppSpinner && typeof level?.variant !== 'string' ? undefined : level?.variant,
+          this.insideAppSpinner && typeof level?.shape !== 'string' ? undefined : level?.shape,
         ),
-        this.variant(),
+        this.shape(),
       ],
-      KAWAI_SPINNER_DEFAULTS.variant,
+      KAWAI_SPINNER_DEFAULTS.shape,
     ),
   );
   /** The built-in style, or `null` while an app component is drawn instead. */
-  protected readonly builtIn = computed<SpinnerBuiltInVariant | null>(() => {
-    const variant = this.variantValue();
-    return typeof variant === 'string' ? variant : null;
+  protected readonly builtIn = computed<SpinnerBuiltInShape | null>(() => {
+    const shape = this.shapeValue();
+    return typeof shape === 'string' ? shape : null;
   });
   /** The app component drawn instead of a built-in style, or `null`. */
   protected readonly custom = computed<Type<unknown> | null>(() => {
-    const variant = this.variantValue();
-    return typeof variant === 'string' ? null : variant;
+    const shape = this.shapeValue();
+    return typeof shape === 'string' ? null : shape;
   });
   protected readonly ghostValue = computed<boolean>(() =>
     resolveValueChain(

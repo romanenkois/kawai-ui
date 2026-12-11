@@ -19,26 +19,33 @@
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-number-stepper-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-number-stepper-variant-label-color);
 }
 
 /* Disabled, or inside a `<fieldset disabled>`: the label is muted with the field. */
 :host(.disabled) .label,
 :host(:has(input:disabled)) .label {
-  color: var(--kawai-comp-number-stepper-label-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-number-stepper-variant-label-color-disabled);
 }
 
 .stepper {
   display: flex;
   min-inline-size: 0;
+  min-block-size: var(
+    --kawai-comp-number-stepper-min-size,
+    var(--_kawai-number-stepper-size-min-size)
+  );
+  font-size: var(
+    --kawai-comp-number-stepper-font-size,
+    var(--_kawai-number-stepper-size-font-size)
+  );
 }
 
 input,
 button {
   box-sizing: border-box;
   margin: 0;
-  border: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-number-stepper-border-color, var(--kawai-sys-color-border));
+  border: var(--kawai-sys-border-width) solid var(--_kawai-number-stepper-variant-border-color);
   background: none;
   font: inherit;
 }
@@ -49,10 +56,13 @@ input {
   padding: var(
     --kawai-comp-number-stepper-input-padding,
     var(--kawai-comp-number-stepper-input-padding-y, 0)
-      var(--kawai-comp-number-stepper-input-padding-x, var(--kawai-sys-space-xs))
+      var(
+        --kawai-comp-number-stepper-input-padding-x,
+        var(--_kawai-number-stepper-size-input-padding-x)
+      )
   );
   border-inline-width: 0;
-  color: var(--kawai-comp-number-stepper-input-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-number-stepper-variant-input-color);
   text-align: center;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
@@ -60,7 +70,7 @@ input {
 
 :host(.disabled) input,
 input:disabled {
-  color: var(--kawai-comp-number-stepper-input-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-number-stepper-variant-input-color-disabled);
 }
 
 input::-webkit-inner-spin-button,
@@ -74,40 +84,52 @@ button {
   padding: var(
     --kawai-comp-number-stepper-button-padding,
     var(--kawai-comp-number-stepper-button-padding-y, 0)
-      var(--kawai-comp-number-stepper-button-padding-x, var(--kawai-sys-space-md))
+      var(
+        --kawai-comp-number-stepper-button-padding-x,
+        var(--_kawai-number-stepper-size-button-padding-x)
+      )
   );
-  color: var(--kawai-comp-number-stepper-button-color, var(--kawai-sys-color-primary));
+  color: var(--_kawai-number-stepper-variant-button-color);
   cursor: pointer;
 }
 
 button:first-child {
-  border-start-start-radius: var(--kawai-comp-number-stepper-radius, var(--kawai-sys-radius-sm));
-  border-end-start-radius: var(--kawai-comp-number-stepper-radius, var(--kawai-sys-radius-sm));
+  border-start-start-radius: var(
+    --kawai-comp-number-stepper-radius,
+    var(--_kawai-number-stepper-size-radius)
+  );
+  border-end-start-radius: var(
+    --kawai-comp-number-stepper-radius,
+    var(--_kawai-number-stepper-size-radius)
+  );
 }
 
 button:last-child {
-  border-start-end-radius: var(--kawai-comp-number-stepper-radius, var(--kawai-sys-radius-sm));
-  border-end-end-radius: var(--kawai-comp-number-stepper-radius, var(--kawai-sys-radius-sm));
+  border-start-end-radius: var(
+    --kawai-comp-number-stepper-radius,
+    var(--_kawai-number-stepper-size-radius)
+  );
+  border-end-end-radius: var(
+    --kawai-comp-number-stepper-radius,
+    var(--_kawai-number-stepper-size-radius)
+  );
 }
 
 button:hover:not([aria-disabled='true'], :disabled) {
-  background: var(
-    --kawai-comp-number-stepper-button-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  color: var(--kawai-comp-number-stepper-button-color-hover, var(--kawai-sys-color-primary-hover));
+  background: var(--_kawai-number-stepper-variant-button-background-hover);
+  color: var(--_kawai-number-stepper-variant-button-color-hover);
 }
 
 button[aria-disabled='true'],
 button:disabled {
-  color: var(--kawai-comp-number-stepper-button-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-number-stepper-variant-button-color-disabled);
   cursor: default;
 }
 
 input:focus-visible,
 button:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-number-stepper-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-number-stepper-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 

@@ -16,33 +16,20 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 :host {
   --_kawai-range-slider-handle-size: var(
     --kawai-comp-range-slider-handle-size,
-    calc(4 * var(--kawai-sys-space-xs))
+    var(--_kawai-range-slider-size-handle-size)
   );
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
-  --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-fill-background: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-fill-background);
-  --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-handle-background: var(--_kawai-range-slider-variant-handle-background);
   --_kawai-range-slider-handle-background-hover: var(
-    --kawai-comp-range-slider-handle-background-hover,
-    var(--kawai-sys-color-primary-hover)
+    --_kawai-range-slider-variant-handle-background-hover
   );
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-border-color,
-    var(--kawai-sys-color-surface)
-  );
-  --_kawai-range-slider-tick-color-checked: var(
-    --kawai-comp-range-slider-tick-color-checked,
-    var(--kawai-sys-color-on-primary)
-  );
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-border-color);
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
 
   position: relative;
   display: grid;
@@ -70,25 +57,17 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 :host(.readonly-outlined) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
   --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background-readonly,
-    var(--kawai-sys-color-surface)
+    --_kawai-range-slider-variant-fill-background-readonly
   );
-  --_kawai-range-slider-fill-border-color: var(
-    --kawai-comp-range-slider-fill-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background-readonly,
-    var(--kawai-sys-color-surface)
+    --_kawai-range-slider-variant-handle-background-readonly
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-background);
   /* The fill is the surface here, so its marks take the outline's color. */
   --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
 }
@@ -98,36 +77,28 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 :host(:has(.input:disabled)) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
   --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background-disabled,
-    var(--kawai-sys-color-text-muted)
+    --_kawai-range-slider-variant-fill-background-disabled
   );
   --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-fill-background);
   --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background-disabled,
-    var(--kawai-sys-color-text-muted)
+    --_kawai-range-slider-variant-handle-background-disabled
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-border-color,
-    var(--kawai-sys-color-surface)
-  );
-  --_kawai-range-slider-tick-color-checked: var(
-    --kawai-comp-range-slider-tick-color-checked,
-    var(--kawai-sys-color-on-primary)
-  );
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-border-color);
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
 }
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-range-slider-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-label-color);
 }
 
 :host(.disabled) .label,
 :host(:has(.input:disabled)) .label {
-  color: var(--kawai-comp-range-slider-label-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-label-color-disabled);
 }
 
 /* The control and the value display: beside it (`end`), or above or below it. */
@@ -186,8 +157,11 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 .end-label,
 .tick-labels {
-  color: var(--kawai-comp-range-slider-scale-label-color, var(--kawai-sys-color-text-muted));
-  font-size: var(--kawai-comp-range-slider-scale-label-font-size, var(--kawai-sys-font-size-sm));
+  color: var(--_kawai-range-slider-variant-scale-label-color);
+  font-size: var(
+    --kawai-comp-range-slider-scale-label-font-size,
+    var(--_kawai-range-slider-size-scale-label-font-size)
+  );
   line-height: var(--kawai-sys-line-height-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -230,7 +204,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   overflow: hidden;
   block-size: var(--_kawai-range-slider-track-size);
   border-radius: var(--kawai-comp-range-slider-track-radius, var(--kawai-sys-radius-sm));
-  background: var(--kawai-comp-range-slider-track-background, var(--kawai-sys-color-border));
+  background: var(--_kawai-range-slider-variant-track-background);
 }
 
 .fill {
@@ -263,7 +237,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   margin-block-start: calc(var(--_kawai-range-slider-tick-size) / -2);
   margin-inline-start: calc(var(--_kawai-range-slider-tick-size) / -2);
   border-radius: 50%;
-  background: var(--kawai-comp-range-slider-tick-color, var(--kawai-sys-color-text-muted));
+  background: var(--_kawai-range-slider-variant-tick-color);
 }
 
 /* Over the fill, between the handles. */
@@ -438,7 +412,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(:not(.pointer-focus)) .input:focus-visible ~ .knob {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -449,7 +423,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(.readonly-track:not(.pointer-focus)) .zone:has(.input:focus-visible) .track {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -477,16 +451,16 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
       var(--kawai-comp-range-slider-tooltip-padding-x, var(--kawai-sys-space-sm))
   );
   border-radius: var(--kawai-comp-range-slider-tooltip-radius, var(--kawai-sys-radius-sm));
-  background: var(
-    --kawai-comp-range-slider-tooltip-background,
-    var(--kawai-sys-color-surface-raised)
+  background: var(--_kawai-range-slider-variant-tooltip-background);
+  color: var(--_kawai-range-slider-variant-tooltip-color);
+  font-size: var(
+    --kawai-comp-range-slider-tooltip-font-size,
+    var(--_kawai-range-slider-size-tooltip-font-size)
   );
-  color: var(--kawai-comp-range-slider-tooltip-color, var(--kawai-sys-color-text));
-  font-size: var(--kawai-comp-range-slider-tooltip-font-size, var(--kawai-sys-font-size-sm));
   line-height: var(--kawai-sys-line-height-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: var(--kawai-comp-range-slider-tooltip-shadow, var(--kawai-sys-shadow-raised));
+  box-shadow: var(--_kawai-range-slider-variant-tooltip-shadow);
 }
 
 .handle-dragged .bubble-anchor,
@@ -508,7 +482,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   column-gap: var(--kawai-sys-space-xs);
   justify-content: var(--_kawai-range-slider-display-align, end);
   inline-size: var(--kawai-comp-range-slider-value-width, auto);
-  color: var(--kawai-comp-range-slider-value-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-value-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -534,7 +508,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 .dash {
-  color: var(--kawai-comp-range-slider-value-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-value-color);
 }
 
 .readout-space {
@@ -562,11 +536,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --kawai-comp-range-slider-field-padding,
     var(--kawai-comp-range-slider-field-padding-y, 0) var(--_kawai-range-slider-field-padding-x)
   );
-  border: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-range-slider-field-border-color, var(--kawai-sys-color-border));
+  border: var(--kawai-sys-border-width) solid var(--_kawai-range-slider-variant-field-border-color);
   border-radius: var(--kawai-comp-range-slider-field-radius, var(--kawai-sys-radius-sm));
   background: none;
-  color: var(--kawai-comp-range-slider-field-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-field-color);
   font: inherit;
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -581,12 +554,12 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(.disabled) .field,
 .field:disabled {
-  color: var(--kawai-comp-range-slider-field-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-field-color-disabled);
 }
 
 .field:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 

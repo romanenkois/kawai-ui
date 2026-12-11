@@ -40,24 +40,24 @@
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-segmented-control-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-segmented-control-variant-label-color);
 }
 
 /* Disabled, or inside a `<fieldset disabled>`: the label is muted with the options. */
 :host(.disabled) .label,
 :host(:has(button:disabled)) .label {
-  color: var(
-    --kawai-comp-segmented-control-label-color-disabled,
-    var(--kawai-sys-color-text-muted)
-  );
+  color: var(--_kawai-segmented-control-variant-label-color-disabled);
 }
 
 .options {
   display: flex;
   min-inline-size: 0;
-  border: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
+  border: var(--kawai-sys-border-width) solid var(--_kawai-segmented-control-variant-border-color);
   border-radius: var(--kawai-comp-segmented-control-radius, var(--kawai-sys-radius-sm));
+  font-size: var(
+    --kawai-comp-segmented-control-font-size,
+    var(--_kawai-segmented-control-size-font-size)
+  );
 }
 
 /*
@@ -81,7 +81,7 @@ button {
 
 button + button {
   border-inline-start: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
+    var(--_kawai-segmented-control-variant-border-color);
 }
 
 /*
@@ -96,54 +96,48 @@ button + button {
 :host(.vertical) button {
   min-block-size: var(
     --kawai-comp-segmented-control-option-min-size,
-    var(--kawai-sys-size-target-min)
+    var(--_kawai-segmented-control-size-option-min-size)
   );
 }
 
 :host(.vertical) button + button {
   border-inline-start: 0;
   border-block-start: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-segmented-control-border-color, var(--kawai-sys-color-border));
+    var(--_kawai-segmented-control-variant-border-color);
 }
 
 .options span {
   display: block;
   padding: var(
     --kawai-comp-segmented-control-option-padding,
-    var(--kawai-comp-segmented-control-option-padding-y, 0)
-      var(--kawai-comp-segmented-control-option-padding-x, var(--kawai-sys-space-md))
+    var(
+        --kawai-comp-segmented-control-option-padding-y,
+        var(--_kawai-segmented-control-size-option-padding-y)
+      )
+      var(
+        --kawai-comp-segmented-control-option-padding-x,
+        var(--_kawai-segmented-control-size-option-padding-x)
+      )
   );
   align-content: center;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--kawai-comp-segmented-control-option-color, var(--kawai-sys-color-primary));
+  color: var(--_kawai-segmented-control-variant-option-color);
 }
 
 /* Not on the selected option: hover would replace its selected look. */
 button:hover:not([aria-disabled='true'], :disabled, [aria-pressed='true'], [aria-checked='true'])
   span {
-  background: var(
-    --kawai-comp-segmented-control-option-background-hover,
-    var(--kawai-sys-color-surface-hover)
-  );
-  color: var(
-    --kawai-comp-segmented-control-option-color-hover,
-    var(--kawai-sys-color-primary-hover)
-  );
+  background: var(--_kawai-segmented-control-variant-option-background-hover);
+  color: var(--_kawai-segmented-control-variant-option-color-hover);
 }
 
 button[aria-pressed='true'] span,
 button[aria-checked='true'] span {
-  background: var(
-    --kawai-comp-segmented-control-option-background-checked,
-    var(--kawai-sys-color-surface-hover)
-  );
-  color: var(--kawai-comp-segmented-control-option-color-checked, var(--kawai-sys-color-text));
-  font-weight: var(
-    --kawai-comp-segmented-control-option-font-weight-checked,
-    var(--kawai-sys-font-weight-bold)
-  );
+  background: var(--_kawai-segmented-control-variant-option-background-checked);
+  color: var(--_kawai-segmented-control-variant-option-color-checked);
+  font-weight: var(--_kawai-segmented-control-variant-option-font-weight-checked);
 }
 
 /*
@@ -157,15 +151,12 @@ button:disabled {
 
 button[aria-disabled='true'] span,
 button:disabled span {
-  color: var(
-    --kawai-comp-segmented-control-option-color-disabled,
-    var(--kawai-sys-color-text-muted)
-  );
+  color: var(--_kawai-segmented-control-variant-option-color-disabled);
 }
 
 button:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-segmented-control-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-segmented-control-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 

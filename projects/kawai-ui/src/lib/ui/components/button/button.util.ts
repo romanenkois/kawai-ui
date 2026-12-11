@@ -1,12 +1,4 @@
-import { resolveOptionsChain } from '../../../utils/options';
-import type {
-  ButtonDefaultsConfig,
-  ButtonHaspopup,
-  ButtonOverflow,
-  ButtonSizeOptions,
-  ButtonWidth,
-} from './button.model';
-import { KAWAI_BUTTON_DEFAULTS } from './button.constant';
+import type { ButtonHaspopup, ButtonOverflow, ButtonWidth } from './button.model';
 
 /** Input transform for `aria-haspopup`: the strings `true` and `false` become booleans. */
 export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
@@ -61,22 +53,4 @@ const SELF_NAMED = [
 export function hasNamingContent(element: HTMLElement): boolean {
   if (element.textContent.trim()) return true;
   return element.matches(SELF_NAMED) || element.querySelector(SELF_NAMED) !== null;
-}
-
-/**
- * The values of size `name`, merged over every `provideKawaiDefaults()` level (farthest first)
- * field by field. A size no level and no library default knows is `null`.
- */
-export function resolveButtonSize(
-  levels: readonly (ButtonDefaultsConfig | undefined)[],
-  name: string,
-): ButtonSizeOptions | null {
-  // Own keys only: a size named `constructor` or `toString` must not find `Object.prototype`.
-  const builtIns: Partial<Record<string, ButtonSizeOptions>> = KAWAI_BUTTON_DEFAULTS.sizes;
-  const builtIn = Object.hasOwn(builtIns, name) ? builtIns[name] : undefined;
-  const values = levels.map((level) =>
-    level?.sizes && Object.hasOwn(level.sizes, name) ? level.sizes[name] : undefined,
-  );
-  if (!builtIn && values.every((value) => value === undefined)) return null;
-  return resolveOptionsChain(values, builtIn ?? KAWAI_BUTTON_DEFAULTS.sizes.md, 'minSize');
 }

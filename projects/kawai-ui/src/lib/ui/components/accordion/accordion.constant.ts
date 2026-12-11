@@ -6,6 +6,47 @@ import type { AccordionDefaults } from './accordion.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_ACCORDION_DEFAULTS: Readonly<AccordionDefaults> = {
+  variant: 'tertiary',
+  variants: {
+    tertiary: {
+      color: 'var(--kawai-sys-color-text)',
+      background: 'var(--kawai-sys-color-surface)',
+      borderColor: 'var(--kawai-sys-color-border)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      header: {
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      indicator: {
+        color: 'currentColor',
+      },
+    },
+  },
+  size: 'md',
+  sizes: {
+    sm: {
+      fontSize: 'var(--kawai-sys-font-size-sm)',
+      headerPaddingY: 'var(--kawai-sys-space-xs)',
+      headerPaddingX: 'var(--kawai-sys-space-md)',
+      bodyPaddingY: 'var(--kawai-sys-space-sm)',
+      bodyPaddingX: 'var(--kawai-sys-space-md)',
+    },
+    md: {
+      fontSize: 'var(--kawai-sys-font-size-sm)',
+      headerPaddingY: 'var(--kawai-sys-space-sm)',
+      headerPaddingX: 'var(--kawai-sys-space-lg)',
+      bodyPaddingY: 'var(--kawai-sys-space-md)',
+      bodyPaddingX: 'var(--kawai-sys-space-lg)',
+    },
+    lg: {
+      fontSize: 'var(--kawai-sys-font-size-md)',
+      headerPaddingY: 'var(--kawai-sys-space-md)',
+      headerPaddingX: 'var(--kawai-sys-space-xl)',
+      bodyPaddingY: 'var(--kawai-sys-space-lg)',
+      bodyPaddingX: 'var(--kawai-sys-space-xl)',
+    },
+  },
   heading: KAWAI_LABEL_DEFAULTS,
   headingLevel: 2,
   indicator: {

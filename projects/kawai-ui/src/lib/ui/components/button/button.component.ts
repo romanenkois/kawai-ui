@@ -19,6 +19,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
@@ -37,13 +38,14 @@ import {
   ButtonDefaultsConfig,
   ButtonHaspopup,
   ButtonOverflow,
+  ButtonSize,
   ButtonSizeOptions,
   ButtonStatus,
   ButtonStatusLabels,
   ButtonStatusTemplateContext,
   ButtonType,
-  ButtonTone,
   ButtonVariant,
+  ButtonVariantValues,
   ButtonWidth,
 } from './button.model';
 import {
@@ -52,7 +54,6 @@ import {
   hasNamingContent,
   haspopupAttribute,
   isValidButtonWidth,
-  resolveButtonSize,
 } from './button.util';
 
 let nextId = 0;
@@ -100,13 +101,14 @@ const NATIVE_ATTRIBUTES = [
  * menu's trigger.
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
+ * usual. `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
  * disabled link keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and
  * `type` don't. ARIA the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
  *
- * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `statusLabels`) comes from
- * `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Sizes are defined there too
- * (`button.sizes`), and only become fallbacks of the `--kawai-comp-button-*` tokens.
+ * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `statusLabels`)
+ * comes from `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Variants and sizes are
+ * defined there too (`button.variants`, `button.sizes`): a variant holds every color, a size every
+ * length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
  */
 @Component({
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep
@@ -114,10 +116,9 @@ const NATIVE_ATTRIBUTES = [
   selector: 'kawai-button, a[kawai-button]',
   imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent, TooltipDirective],
   host: {
-    '[class.kawai-button-primary]': "variantValue() === 'primary'",
-    '[class.kawai-button-secondary]': "variantValue() === 'secondary'",
-    '[class.kawai-button-tertiary]': "variantValue() === 'tertiary'",
-    '[class.kawai-button-danger]': "tone() === 'danger'",
+    '[style]': 'styling.style()',
+    '[class]': 'styling.variantClass()',
+    '[class.kawai-button-size-none]': "styling.sizeName() === 'none'",
     '[class.kawai-button-disabled]': 'disabled()',
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
     '[class.kawai-button-success]': "statusValue() === 'success'",
@@ -127,11 +128,6 @@ const NATIVE_ATTRIBUTES = [
     '[class.kawai-button-clamp]': 'clampLines() !== null',
     '[style.--_kawai-button-lines]': 'clampLines()',
     '[class.label-start]': "labelOptions()?.position === 'start'",
-    '[style.--_kawai-button-min-size]': 'sizeOptions().minSize',
-    '[style.--_kawai-button-padding-x]': 'sizeOptions().paddingX',
-    '[style.--_kawai-button-padding-y]': 'sizeOptions().paddingY',
-    '[style.--_kawai-button-font-size]': 'sizeOptions().fontSize',
-    '[style.--_kawai-button-radius]': 'sizeOptions().radius',
     '[style.--_kawai-button-width]': 'widthCss()',
     // No host bindings for the native attributes: a constant one would also own the attribute,
     // and wipe what the app binds on a link with `[attr.aria-*]`. See the constructor.
@@ -157,15 +153,16 @@ export class ButtonComponent {
    * tooltip can say why.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
-  /** Emphasis: `primary`, `secondary` or `tertiary`. Default `secondary`. */
+  /**
+   * The look: a name from `button.variants` in `provideKawaiDefaults()`. Default
+   * `primary-hollow`. See {@link KawaiButtonVariants} for the built-in ones.
+   */
   readonly variant = input<ButtonVariant>();
   /**
-   * `danger` for a destructive action, in any variant. Default `neutral`. Per instance only: no
-   * `provideKawaiDefaults()` key.
+   * A name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default), `lg` or `none`
+   * built in. See {@link KawaiButtonSizes}.
    */
-  readonly tone = input<ButtonTone>('neutral');
-  /** A size name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` or `lg` built in. */
-  readonly size = input<string>();
+  readonly size = input<ButtonSize>();
   /**
    * `content` (default), `full` or a CSS width such as `12rem`. Never wider than the container.
    * See {@link ButtonWidth}.
@@ -237,28 +234,14 @@ export class ButtonComponent {
     );
     return options.text ? options : null;
   });
-  protected readonly variantValue = computed<ButtonVariant>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.variant), this.variant()],
-      KAWAI_BUTTON_DEFAULTS.variant,
-    ),
-  );
-  private readonly sizeName = computed<string>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.size), this.size()],
-      KAWAI_BUTTON_DEFAULTS.size,
-    ),
-  );
-  /** The size's values, or `null` when no level defines that size. */
-  private readonly knownSize = computed<ButtonSizeOptions | null>(() =>
-    resolveButtonSize(this.defaults(), this.sizeName()),
-  );
-  protected readonly sizeOptions = computed<ButtonSizeOptions>(
-    () =>
-      this.knownSize() ??
-      resolveButtonSize(this.defaults(), 'md') ??
-      KAWAI_BUTTON_DEFAULTS.sizes.md,
-  );
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<ButtonVariantValues, ButtonSizeOptions>({
+    component: 'button',
+    key: (level) => level.button,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_BUTTON_DEFAULTS,
+  });
   protected readonly widthValue = computed<ButtonWidth>(() =>
     resolveValueChain(
       [...this.defaults().map((level) => level?.width), this.width()],
@@ -423,14 +406,6 @@ export class ButtonComponent {
 
     if (isDevMode()) {
       effect(() => {
-        const size = this.sizeName();
-        if (this.knownSize()) return;
-        console.warn(
-          `kawai-button: size \`${size}\` has no values at any level; using \`md\`. Define it in ` +
-            '`provideKawaiDefaults({ button: { sizes } })`.',
-        );
-      });
-      effect(() => {
         const overflow = this.overflowValue();
         if (typeof overflow === 'string' || buttonOverflowLines(overflow) !== null) return;
         console.warn(
@@ -458,7 +433,7 @@ export class ButtonComponent {
           if (!unused.length) return;
           console.warn(
             `kawai-button: ${unused.join(', ')} do nothing on <a kawai-button>; only ` +
-              '`variant`, `tone`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
+              '`variant`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
           );
         });
       } else {
