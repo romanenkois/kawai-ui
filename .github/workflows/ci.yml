@@ -1,16 +1,17 @@
-# Runs every check on each push to master and each pull request. It deploys nothing: Storybook
-# goes to GitHub Pages with each release (release.yml), so the site documents what is on npm.
+# Runs every check on each push to dev and master and each pull request. It deploys nothing:
+# Storybook goes to GitHub Pages with each release (release.yml), so the site documents what is on
+# npm.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [dev, master]
   pull_request:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run; runs on master always finish.
+# A new push to a pull request cancels its older run; runs on dev and master always finish.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

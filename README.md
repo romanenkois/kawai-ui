@@ -86,11 +86,11 @@ The playground (`projects/playground`) imports only `'kawai-ui'`. Its header bad
 | `npm run test:pack:floor`  | the same, on the lowest Angular the peer range allows |
 
 Browser checks need `npx playwright install chromium-headless-shell` once.
-CI runs all but `test:pack` on every push and pull request.
+CI runs all but `test:pack` on every push to `dev` and `master` and every pull request.
 
 ## Releasing
 
-Push a `v<version>` tag on `master`; CI publishes. Steps and setup: [RELEASING.md](RELEASING.md).
+Work goes into `dev`; a release is one merge of `dev` into `master`, tagged `v<version>`, and CI publishes. Steps and setup: [RELEASING.md](RELEASING.md).
 
 ## License
 

@@ -4,11 +4,13 @@ CI publishes. Nothing is published from a machine: `npm publish` in `projects/ka
 
 ## Steps
 
-1. Run `/patch-notes release`, or by hand:
+Everything happens on `dev`; `master` only receives the release merge.
+
+1. On `dev`, run `/patch-notes release` and commit the result. By hand, that is:
    - set `version` in `projects/kawai-ui/package.json` (0.0.1–0.0.3 are taken on npm)
    - date its `CHANGELOG.md` heading (`## [0.2.0] - 2026-12-01`) and add its link at the bottom
 2. Optional: `npm run release:check` runs every check and `npm publish --dry-run`.
-3. Merge into `master`, then tag that commit: `git tag v<version> && git push origin v<version>`.
+3. Merge `dev` into `master` with a merge commit (`/merge-branch`, or `git switch master && git merge --no-ff dev`), push `master`, then tag that merge commit: `git tag v<version> && git push origin v<version>`.
 4. Approve the run: Actions → the run → Review deployments.
 
 `.github/workflows/release.yml` then:
