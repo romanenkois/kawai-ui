@@ -41,9 +41,22 @@ const FULL_WIDTH_SIZES = [
   'text-field',
 ];
 
+/** The controls with a label beside them: story, title, host and the control the label sits by. */
+const LABELLED_CONTROLS = [
+  ['text-field', 'Text field', 'kawai-text-field', '.field'],
+  ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
+  ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
+  ['switch', 'Switch', 'kawai-switch', '.control'],
+  ['button', 'Button', 'kawai-button', 'button'],
+  ['slider', 'Slider', 'kawai-slider', '.body'],
+  ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
+  ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
+];
+
 /**
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
- * measurements (see `measure` below) and returns `true` or why it failed.
+ * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
+ * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
  */
 const CHECKS = [
   ...FULL_WIDTH_SIZES.map((component) => ({
@@ -1242,16 +1255,7 @@ const CHECKS = [
       `row ${row.left}-${row.right}, scrolled current at ${scrolled.left}; first ${first.right}, ` +
         `… ${more.right}, current ${current.right}`,
   },
-  ...[
-    ['text-field', 'Text field', 'kawai-text-field', '.field'],
-    ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
-    ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
-    ['switch', 'Switch', 'kawai-switch', '.control'],
-    ['button', 'Button', 'kawai-button', 'button'],
-    ['slider', 'Slider', 'kawai-slider', '.body'],
-    ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
-    ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
-  ].map(([story, title, host, control]) => ({
+  ...LABELLED_CONTROLS.map(([story, title, host, control]) => ({
     story: `components-${story}--hidden-label`,
     name: `${title}: a hidden label leaves no gap`,
     elements: { host: host, control: control, label: '.label' },
@@ -1260,6 +1264,54 @@ const CHECKS = [
       `host ${host.height}px at ${host.top}, control ${control.height}px at ${control.top}, ` +
         `label ${label.width}px wide`,
   })),
+  ...LABELLED_CONTROLS.map(([story, title, host, control]) => ({
+    story: `components-${story}--label-at-start`,
+    dir: 'rtl',
+    name: `${title}: right to left, a label at the start sits on the right of the control`,
+    elements: { host: host, control: control, label: '.label' },
+    verify: ({ host, control, label }) =>
+      (label.left >= control.right - 0.5 && near(label.right, host.right)) ||
+      `host ${host.left}-${host.right}, label ${label.left}-${label.right}, ` +
+        `control ${control.left}-${control.right}`,
+  })),
+  {
+    story: 'components-segmented-control--default',
+    dir: 'rtl',
+    name: 'Segmented control: right to left, the first option is the rightmost',
+    elements: {
+      first: '.options button:first-of-type',
+      second: '.options button:nth-of-type(2)',
+      options: '.options',
+    },
+    verify: ({ first, second, options }) =>
+      // Inside the group's border: the first option ends nearer its right edge than its left.
+      (second.right <= first.left + 0.5 &&
+        options.right - first.right < first.left - options.left) ||
+      `options ${options.left}-${options.right}, first ${first.left}-${first.right}, ` +
+        `second ${second.left}-${second.right}`,
+  },
+  {
+    story: 'components-number-stepper--default',
+    dir: 'rtl',
+    name: 'Number stepper: right to left, − is on the right and + on the left',
+    elements: {
+      decrease: '.stepper button:first-of-type',
+      increase: '.stepper button:last-of-type',
+    },
+    verify: ({ decrease, increase }) =>
+      increase.right <= decrease.left + 0.5 ||
+      `− ${decrease.left}-${decrease.right}, + ${increase.left}-${increase.right}`,
+  },
+  {
+    story: 'components-accordion--indicator-at-start',
+    dir: 'rtl',
+    name: 'Accordion: right to left, an indicator at the start sits on the right of the heading',
+    elements: { header: 'button', indicator: '.indicator', text: '.label' },
+    verify: ({ header, indicator, text }) =>
+      (indicator.left >= text.right - 0.5 && indicator.right <= header.right) ||
+      `header ${header.left}-${header.right}, indicator ${indicator.left}-${indicator.right}, ` +
+        `text ${text.left}-${text.right}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -1320,11 +1372,12 @@ const known = new Set(readStories().map((story) => story.id));
  */
 const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
-  const checks = checksByStory.get(check.story) ?? [];
-  checks.push({ check: check, index: index });
-  checksByStory.set(check.story, checks);
+  const key = `${check.story} ${check.dir ?? 'ltr'}`;
+  const group = checksByStory.get(key) ?? { story: check.story, dir: check.dir, checks: [] };
+  group.checks.push({ check: check, index: index });
+  checksByStory.set(key, group);
 });
-const groups = [...checksByStory].map(([story, checks]) => ({ story: story, checks: checks }));
+const groups = [...checksByStory.values()];
 const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
 /** Failures by check, so they print in table order. */
@@ -1338,7 +1391,7 @@ let next = 0;
  * Resolves to whether the preview is still loaded.
  */
 async function measureStory(params) {
-  const { page, loaded, story, checks } = params;
+  const { page, loaded, story, dir, checks } = params;
 
   const failAll = (problem) => {
     for (const { check, index } of checks) {
@@ -1348,7 +1401,7 @@ async function measureStory(params) {
   try {
     const problem = loaded
       ? await switchStory(page, story)
-      : await openStory(page, server.origin, story, 'light');
+      : await openStory(page, server.origin, story, 'light', { dir: dir });
     if (problem) {
       failAll(problem);
       return false;
@@ -1387,15 +1440,27 @@ try {
     Array.from({ length: pages }, async () => {
       const page = await browser.newPage();
       let loaded = false;
+      /** The direction the loaded preview was opened in; another one opens it afresh. */
+      let loadedDir;
       while (next < groups.length) {
-        const { story, checks } = groups[next++];
+        const { story, dir, checks } = groups[next++];
+        if (dir !== loadedDir) {
+          loaded = false;
+          loadedDir = dir;
+        }
         if (!known.has(story)) {
           for (const { check, index } of checks) {
             results[index].push(`${check.name}: story ${story} not found`);
           }
           continue;
         }
-        loaded = await measureStory({ page: page, loaded: loaded, story: story, checks: checks });
+        loaded = await measureStory({
+          page: page,
+          loaded: loaded,
+          story: story,
+          dir: dir,
+          checks: checks,
+        });
       }
       await page.close();
     }),

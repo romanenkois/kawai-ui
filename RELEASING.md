@@ -9,7 +9,7 @@ Everything happens on `dev`; `master` only receives the release merge.
 1. On `dev`, run `/patch-notes release` and commit the result. By hand, that is:
    - set `version` in `projects/kawai-ui/package.json` (0.0.1–0.0.3 are taken on npm)
    - date its `CHANGELOG.md` heading (`## [0.2.0] - 2026-12-01`) and add its link at the bottom
-2. Optional: `npm run release:check` runs every check and `npm publish --dry-run`.
+2. Optional: `npm run release:check` runs every check and `npm publish --dry-run` (it needs network, and Docker for `test:screenshots`).
 3. Merge `dev` into `master` with a merge commit (`/merge-branch`, or `git switch master && git merge --no-ff dev`), push `master`, then tag that merge commit: `git tag v<version> && git push origin v<version>`.
 4. Approve the run: Actions → the run → Review deployments.
 
