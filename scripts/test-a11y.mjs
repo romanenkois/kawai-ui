@@ -9,8 +9,8 @@
 // Several pages check stories at once, each in one theme for its whole life and with its own error
 // list, so an error is reported for the story that logged it. A page loads the preview and axe
 // once, then switches from story to story inside it, as the Storybook UI does: a reload per story
-// cost most of the time. `--pages <n>` sets how many pages in all (default: up to 4, one per CPU
-// core; at least one per theme); failures are listed in story order whatever the number.
+// cost most of the time. `--pages <n>` sets how many pages in all (default: 1.5 per CPU core, up
+// to 8; at least one per theme); failures are listed in story order whatever the number.
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
@@ -19,18 +19,23 @@ import { openStory, readStories, serveStorybook, switchStory } from './storybook
 
 const THEMES = ['light', 'dark'];
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const MAX_DEFAULT_PAGES = 4;
+/**
+ * Pages spend much of their time waiting for a render, so more pages than cores still help:
+ * measured on 6 cores, 4 pages took 23 s, 8 took 14 s, 12 no less, 16 longer.
+ */
+const PAGES_PER_CORE = 1.5;
+const MAX_DEFAULT_PAGES = 8;
 /** How often progress is printed, in checked stories. */
 const PROGRESS_EVERY = 50;
 
-/** `--pages <n>`, else one page per CPU core up to MAX_DEFAULT_PAGES. */
+/** `--pages <n>`, else PAGES_PER_CORE pages per CPU core, up to MAX_DEFAULT_PAGES. */
 function pageCount() {
   const index = process.argv.indexOf('--pages');
   const asked = index === -1 ? NaN : Number(process.argv[index + 1]);
   if (Number.isInteger(asked) && asked > 0) {
     return asked;
   }
-  return Math.min(MAX_DEFAULT_PAGES, availableParallelism());
+  return Math.min(MAX_DEFAULT_PAGES, Math.ceil(availableParallelism() * PAGES_PER_CORE));
 }
 
 /** One failure per distinct error a story logged or threw. */
@@ -78,8 +83,10 @@ async function checkStory(params) {
     async ({ tags, smallTargets }) => {
       for (;;) {
         try {
+          // Only violations are reported, so axe skips collecting passes and the rest.
           const options = {
             runOnly: { type: 'tag', values: tags },
+            resultTypes: ['violations'],
             ...(smallTargets && { rules: { 'target-size': { enabled: false } } }),
           };
           return (await window.axe.run('#storybook-root', options)).violations;

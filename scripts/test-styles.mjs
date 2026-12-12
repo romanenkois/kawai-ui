@@ -2,9 +2,25 @@
 // layout, no `var()`) can't see in the unit tests. Each check opens a story, measures the
 // elements it names and compares. Needs the static Storybook from `npm run build-storybook`
 // (`npm run test:a11y` builds it). Exits 1 on any failed check or story that fails to render.
+// Several pages measure at once (`--pages <n>`); the checks of one story stay on one page.
+import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
 import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
+
+/** Pages measuring at once, as in `test-a11y.mjs`: 1.5 per CPU core, up to 8. */
+const PAGES_PER_CORE = 1.5;
+const MAX_DEFAULT_PAGES = 8;
+
+/** `--pages <n>`, else PAGES_PER_CORE pages per CPU core, up to MAX_DEFAULT_PAGES. */
+function pageCount() {
+  const index = process.argv.indexOf('--pages');
+  const asked = index === -1 ? NaN : Number(process.argv[index + 1]);
+  if (Number.isInteger(asked) && asked > 0) {
+    return asked;
+  }
+  return Math.min(MAX_DEFAULT_PAGES, Math.ceil(availableParallelism() * PAGES_PER_CORE));
+}
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
@@ -1296,48 +1312,78 @@ function measure(elements) {
 }
 
 const known = new Set(readStories().map((story) => story.id));
+/** Checks of one story in a row, measured together on one page from one render. */
+const groups = [];
+CHECKS.forEach((check, index) => {
+  const last = groups.at(-1);
+  if (last && last.story === check.story) {
+    last.checks.push({ check: check, index: index });
+  } else {
+    groups.push({ story: check.story, checks: [{ check: check, index: index }] });
+  }
+});
+const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
-const failures = [];
+/** Failures by check, so they print in table order. */
+const results = CHECKS.map(() => []);
+let next = 0;
+
+/** Measures one check on the story `page` shows, into `results`. */
+async function runCheck(params) {
+  const { page, check, index } = params;
+  const measured = await page.evaluate(measure, check.elements);
+  const missing = Object.keys(measured).filter((name) => measured[name] === null);
+  if (missing.length) {
+    results[index].push(
+      `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
+    );
+    return;
+  }
+  const result = check.verify(measured);
+  if (result !== true) {
+    results[index].push(`${check.name}: ${result}`);
+  }
+}
+
 // With scrollbars, which headless Chromium hides: they take space from the text beside them.
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
-  const page = await browser.newPage();
-  // The preview loads once; later checks switch stories inside it, and checks of the story already
-  // shown measure it again as it is (measuring changes nothing).
-  let loaded = false;
-  let shown = null;
-  for (const check of CHECKS) {
-    if (!known.has(check.story)) {
-      failures.push(`${check.name}: story ${check.story} not found`);
-      continue;
-    }
-    if (check.story !== shown) {
-      const problem = loaded
-        ? await switchStory(page, check.story)
-        : await openStory(page, server.origin, check.story, 'light');
-      loaded = true;
-      shown = problem ? null : check.story;
-      if (problem) {
-        failures.push(`${check.name}: ${problem}`);
-        continue;
+  await Promise.all(
+    Array.from({ length: pages }, async () => {
+      const page = await browser.newPage();
+      // The preview loads once; later stories switch inside it (measuring changes nothing).
+      let loaded = false;
+      while (next < groups.length) {
+        const { story, checks } = groups[next++];
+        if (!known.has(story)) {
+          for (const { check, index } of checks) {
+            results[index].push(`${check.name}: story ${story} not found`);
+          }
+          continue;
+        }
+        const problem = loaded
+          ? await switchStory(page, story)
+          : await openStory(page, server.origin, story, 'light');
+        loaded = true;
+        if (problem) {
+          for (const { check, index } of checks) {
+            results[index].push(`${check.name}: ${problem}`);
+          }
+          continue;
+        }
+        for (const { check, index } of checks) {
+          await runCheck({ page: page, check: check, index: index });
+        }
       }
-    }
-    const measured = await page.evaluate(measure, check.elements);
-    const missing = Object.keys(measured).filter((name) => measured[name] === null);
-    if (missing.length) {
-      failures.push(
-        `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
-      );
-      continue;
-    }
-    const result = check.verify(measured);
-    if (result !== true) failures.push(`${check.name}: ${result}`);
-  }
+      await page.close();
+    }),
+  );
 } finally {
   await browser.close();
   server.close();
 }
 
+const failures = results.flat();
 if (failures.length) {
   console.error(failures.map((failure) => `✗ ${failure}`).join('\n'));
   process.exit(1);
