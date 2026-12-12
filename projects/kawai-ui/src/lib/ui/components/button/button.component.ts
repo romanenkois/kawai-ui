@@ -20,33 +20,33 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constant';
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
-import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
-import { SpinnerComponent } from '../spinner/spinner.component';
+import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import {
-  ButtonErrorDirective,
-  ButtonLoadingDirective,
-  ButtonSuccessDirective,
+  KawaiButtonErrorDirective,
+  KawaiButtonLoadingDirective,
+  KawaiButtonSuccessDirective,
 } from './button-templates.directive';
 import { KAWAI_BUTTON_DEFAULTS } from './button.constant';
 import {
-  ButtonDefaultsConfig,
-  ButtonHaspopup,
-  ButtonOverflow,
-  ButtonSize,
-  ButtonSizeOptions,
-  ButtonStatus,
-  ButtonStatusLabels,
-  ButtonStatusTemplateContext,
-  ButtonType,
-  ButtonVariant,
-  ButtonVariantValues,
-  ButtonWidth,
+  KawaiButtonDefaultsConfig,
+  KawaiButtonHaspopup,
+  KawaiButtonOverflow,
+  KawaiButtonSize,
+  KawaiButtonSizeOptions,
+  KawaiButtonStatus,
+  KawaiButtonStatusLabels,
+  KawaiButtonStatusTemplateContext,
+  KawaiButtonType,
+  KawaiButtonVariant,
+  KawaiButtonVariantValues,
+  KawaiButtonWidth,
 } from './button.model';
 import {
   buttonOverflowLines,
@@ -116,7 +116,7 @@ const NATIVE_ATTRIBUTES = [
   selector: 'kawai-button, a[kawai-button]',
   styleUrl: './button.component.scss',
   templateUrl: './button.component.html',
-  imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent, TooltipDirective],
+  imports: [NgTemplateOutlet, KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -135,11 +135,11 @@ const NATIVE_ATTRIBUTES = [
     // and wipe what the app binds on a link with `[attr.aria-*]`. See the constructor.
   },
 })
-export class ButtonComponent {
+export class KawaiButtonComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** The app's own `kawaiTooltip` on this button, if any: it replaces the full-text one. */
-  private readonly _tooltipDirective = inject<TooltipDirective>(TooltipDirective, {
+  private readonly _tooltipDirective = inject<KawaiTooltipDirective>(KawaiTooltipDirective, {
     self: true,
     optional: true,
   });
@@ -153,12 +153,12 @@ export class ButtonComponent {
    */
   readonly label = input<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /** What the button is doing. The parent sets it back to `default`. Not on a link. */
-  readonly status = input<ButtonStatus>();
+  readonly status = input<KawaiButtonStatus>();
   /**
    * What screen readers hear when the status changes, for translation. Default `Loading`, `Done`
    * and `Failed`. Not on a link.
    */
-  readonly statusLabels = input<KawaiDeepPartial<ButtonStatusLabels>>();
+  readonly statusLabels = input<KawaiDeepPartial<KawaiButtonStatusLabels>>();
   /**
    * Blocks activation and form submits but keeps the button focusable (`aria-disabled`), so a
    * tooltip can say why.
@@ -166,27 +166,27 @@ export class ButtonComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
    * The look: a name from `button.variants` in `provideKawaiDefaults()`. Default
-   * `primary-hollow`. See {@link KawaiButtonVariants} for the built-in ones.
+   * `primary-hollow`. See {@link KawaiButtonVariantRegistry} for the built-in ones.
    */
-  readonly variant = input<ButtonVariant>();
+  readonly variant = input<KawaiButtonVariant>();
   /**
    * A name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default), `lg` or `none`
-   * built in. See {@link KawaiButtonSizes}.
+   * built in. See {@link KawaiButtonSizeRegistry}.
    */
-  readonly size = input<ButtonSize>();
+  readonly size = input<KawaiButtonSize>();
   /**
    * `content` (default), `full` or a CSS width such as `12rem`. Never wider than the container.
-   * See {@link ButtonWidth}.
+   * See {@link KawaiButtonWidth}.
    */
-  readonly width = input<ButtonWidth>();
+  readonly width = input<KawaiButtonWidth>();
   /**
    * What content wider than the button does: `wrap` (default), `truncate` (one line and an
    * ellipsis) or `{ lines: n }`. Cut-off content shows its full text in a tooltip. Not on a link.
-   * See {@link ButtonOverflow}.
+   * See {@link KawaiButtonOverflow}.
    */
-  readonly overflow = input<ButtonOverflow>();
+  readonly overflow = input<KawaiButtonOverflow>();
   /** Native `type` of the inner `<button>`. `button` when left out. Not on a link. */
-  readonly type = input<ButtonType>();
+  readonly type = input<KawaiButtonType>();
   /**
    * Native `aria-label`: a name for content that isn't words, such as `×` or an icon
    * (`aria-label="Close dialog"`). It replaces the content in the name; a field label still comes
@@ -201,7 +201,7 @@ export class ButtonComponent {
   /** Native `aria-controls`: the id of what the button opens or changes. */
   readonly ariaControls = input<string | undefined>(undefined, { alias: 'aria-controls' });
   /** Native `aria-haspopup`: what the button opens. */
-  readonly ariaHaspopup = input<ButtonHaspopup | undefined, unknown>(undefined, {
+  readonly ariaHaspopup = input<KawaiButtonHaspopup | undefined, unknown>(undefined, {
     alias: 'aria-haspopup',
     transform: haspopupAttribute,
   });
@@ -217,9 +217,14 @@ export class ButtonComponent {
 
   // #region Queries
 
-  protected readonly loadingTemplate = contentChild<ButtonLoadingDirective>(ButtonLoadingDirective);
-  protected readonly successTemplate = contentChild<ButtonSuccessDirective>(ButtonSuccessDirective);
-  protected readonly errorTemplate = contentChild<ButtonErrorDirective>(ButtonErrorDirective);
+  protected readonly loadingTemplate = contentChild<KawaiButtonLoadingDirective>(
+    KawaiButtonLoadingDirective,
+  );
+  protected readonly successTemplate = contentChild<KawaiButtonSuccessDirective>(
+    KawaiButtonSuccessDirective,
+  );
+  protected readonly errorTemplate =
+    contentChild<KawaiButtonErrorDirective>(KawaiButtonErrorDirective);
   private readonly _button = viewChild<ElementRef<HTMLButtonElement>>('button');
   private readonly _content = viewChild<ElementRef<HTMLElement>>('content');
 
@@ -241,7 +246,7 @@ export class ButtonComponent {
   // #region Derived state
 
   /** `provideKawaiDefaults()` levels above this button, app level first. */
-  private readonly _defaults = computed<readonly (ButtonDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiButtonDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.button),
   );
   /** The field label, or `null` when there is none (or on a link). */
@@ -259,20 +264,22 @@ export class ButtonComponent {
     return options.text ? options : null;
   });
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<ButtonVariantValues, ButtonSizeOptions>({
-    component: 'button',
-    key: (level) => level.button,
-    variant: this.variant,
-    size: this.size,
-    defaults: KAWAI_BUTTON_DEFAULTS,
-  });
-  protected readonly widthValue = computed<ButtonWidth>(() =>
+  protected readonly styling = injectKawaiStyling<KawaiButtonVariantValues, KawaiButtonSizeOptions>(
+    {
+      component: 'button',
+      key: (level) => level.button,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_BUTTON_DEFAULTS,
+    },
+  );
+  protected readonly widthValue = computed<KawaiButtonWidth>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.width), this.width()],
       fallback: KAWAI_BUTTON_DEFAULTS.width,
     }),
   );
-  private readonly _overflowValue = computed<ButtonOverflow>(() =>
+  private readonly _overflowValue = computed<KawaiButtonOverflow>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
       fallback: KAWAI_BUTTON_DEFAULTS.overflow,
@@ -302,10 +309,10 @@ export class ButtonComponent {
     }
     return !this.isLink && width.includes('%') && isValidButtonWidth(width);
   });
-  protected readonly statusValue = computed<ButtonStatus>(() =>
+  protected readonly statusValue = computed<KawaiButtonStatus>(() =>
     this.isLink ? 'default' : (this.status() ?? 'default'),
   );
-  private readonly _statusLabelsValue = computed<ButtonStatusLabels>(() =>
+  private readonly _statusLabelsValue = computed<KawaiButtonStatusLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
       defaults: KAWAI_BUTTON_DEFAULTS.statusLabels,
@@ -321,7 +328,7 @@ export class ButtonComponent {
   protected readonly blocked = computed<boolean>(
     () => this.disabled() || this.statusValue() === 'loading',
   );
-  protected readonly typeValue = computed<ButtonType>(() => this.type() ?? 'button');
+  protected readonly typeValue = computed<KawaiButtonType>(() => this.type() ?? 'button');
   /** The `aria-label`, or `null` when it's empty. */
   protected readonly ariaLabelValue = computed<string | null>(() => {
     const label = this.ariaLabel()?.trim();
@@ -330,7 +337,7 @@ export class ButtonComponent {
     }
     return label;
   });
-  protected readonly context = computed<ButtonStatusTemplateContext>(() => ({
+  protected readonly context = computed<KawaiButtonStatusTemplateContext>(() => ({
     $implicit: this.statusValue(),
     status: this.statusValue(),
   }));
@@ -380,7 +387,7 @@ export class ButtonComponent {
    * status hides the content, or when the app's own `kawaiTooltip` opens (two would open at once,
    * one over the other).
    */
-  protected readonly contentTooltip = computed<Partial<TooltipOptions> | null>(() => {
+  protected readonly contentTooltip = computed<Partial<KawaiTooltipOptions> | null>(() => {
     if (
       this.overflowLines() === null ||
       this.statusValue() !== 'default' ||

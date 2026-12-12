@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { SpinnerBuiltInShape, SpinnerComponent } from 'kawai-ui';
+import { KawaiSpinnerBuiltInShape, KawaiSpinnerComponent } from 'kawai-ui';
 
 /** An app's own spinner drawing: a square that turns and pulses. */
 @Component({
@@ -38,7 +38,7 @@ class SquareSpinner {}
 /** A named spinner on its own, every built-in style, an app component, and one inside text. */
 @Component({
   selector: 'app-spinner-page',
-  imports: [SpinnerComponent],
+  imports: [KawaiSpinnerComponent],
   template: `
     <section class="page">
       <h1>Spinner</h1>
@@ -60,7 +60,7 @@ class SquareSpinner {}
 })
 export class SpinnerPage {
   protected readonly square = SquareSpinner;
-  protected readonly shapes: SpinnerBuiltInShape[] = [
+  protected readonly shapes: KawaiSpinnerBuiltInShape[] = [
     'arc',
     'breathing',
     'comet',

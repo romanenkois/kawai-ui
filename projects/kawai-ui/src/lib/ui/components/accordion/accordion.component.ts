@@ -17,28 +17,28 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { resolveHeadingChain } from '../../directives/label/label.util';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import {
-  AccordionBodyDirective,
-  AccordionHeadingDirective,
-  AccordionIndicatorDirective,
+  KawaiAccordionBodyDirective,
+  KawaiAccordionHeadingDirective,
+  KawaiAccordionIndicatorDirective,
 } from './accordion-templates.directive';
 import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
 import {
-  AccordionBodyLayout,
-  AccordionDefaultsConfig,
-  AccordionHeadingOptions,
-  AccordionIndicatorOptions,
-  AccordionIndicatorPosition,
-  AccordionLayoutOptions,
-  AccordionOverflow,
-  AccordionSize,
-  AccordionSizeOptions,
-  AccordionTemplateContext,
-  AccordionVariant,
-  AccordionVariantValues,
+  KawaiAccordionBodyLayout,
+  KawaiAccordionDefaultsConfig,
+  KawaiAccordionHeadingOptions,
+  KawaiAccordionIndicatorOptions,
+  KawaiAccordionIndicatorPosition,
+  KawaiAccordionLayoutOptions,
+  KawaiAccordionOverflow,
+  KawaiAccordionSize,
+  KawaiAccordionSizeOptions,
+  KawaiAccordionTemplateContext,
+  KawaiAccordionVariant,
+  KawaiAccordionVariantValues,
 } from './accordion.model';
 
 let nextId = 0;
@@ -52,8 +52,8 @@ let nextId = 0;
  * (for pages with many accordions).
  *
  * `heading`, `indicator` and `layout` take a shorthand or an options object; see
- * {@link AccordionHeadingOptions}, {@link AccordionIndicatorOptions} and
- * {@link AccordionLayoutOptions}. Bordered and attached by default. Configuration inputs left
+ * {@link KawaiAccordionHeadingOptions}, {@link KawaiAccordionIndicatorOptions} and
+ * {@link KawaiAccordionLayoutOptions}. Bordered and attached by default. Configuration inputs left
  * out come from `provideKawaiDefaults()` levels, then `KAWAI_ACCORDION_DEFAULTS`. Templates marked
  * `kawaiAccordionHeading` and `kawaiAccordionIndicator` replace the heading text and the chevron.
  */
@@ -61,7 +61,7 @@ let nextId = 0;
   selector: 'kawai-accordion',
   styleUrl: './accordion.component.scss',
   templateUrl: './accordion.component.html',
-  imports: [NgTemplateOutlet, LabelDirective],
+  imports: [NgTemplateOutlet, KawaiLabelDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -72,28 +72,30 @@ let nextId = 0;
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
   },
 })
-export class AccordionComponent {
+export class KawaiAccordionComponent {
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
 
-  /** Heading text, or {@link AccordionHeadingOptions}. Optional with a heading template. */
-  readonly heading = input<string | KawaiDeepPartial<AccordionHeadingOptions>>();
+  /** Heading text, or {@link KawaiAccordionHeadingOptions}. Optional with a heading template. */
+  readonly heading = input<string | KawaiDeepPartial<KawaiAccordionHeadingOptions>>();
   /**
    * Level of the heading element around the header button: `2` renders `<h2>`. Set it to fit
    * the page outline where the accordion sits. Default `2`.
    */
   readonly headingLevel = input<KawaiHeadingLevel>();
-  /** Indicator position, {@link AccordionIndicatorOptions}, or `null` for no indicator. */
+  /** Indicator position, {@link KawaiAccordionIndicatorOptions}, or `null` for no indicator. */
   readonly indicator = input<
-    AccordionIndicatorPosition | KawaiDeepPartial<AccordionIndicatorOptions> | null
+    KawaiAccordionIndicatorPosition | KawaiDeepPartial<KawaiAccordionIndicatorOptions> | null
   >();
-  /** Body layout (`attached` or `separated`), or {@link AccordionLayoutOptions}. */
-  readonly layout = input<AccordionBodyLayout | KawaiDeepPartial<AccordionLayoutOptions>>();
+  /** Body layout (`attached` or `separated`), or {@link KawaiAccordionLayoutOptions}. */
+  readonly layout = input<
+    KawaiAccordionBodyLayout | KawaiDeepPartial<KawaiAccordionLayoutOptions>
+  >();
   /** Whether the body is shown. Owned by the parent: bind `[(expanded)]`, or update it yourself. */
   readonly expanded = input.required<boolean>();
   /** What the body does with content wider than the accordion. Default `hidden`. */
-  readonly overflow = input<AccordionOverflow>();
+  readonly overflow = input<KawaiAccordionOverflow>();
   /**
    * Whether the expanded body is a `region` landmark named by the header button, as the ARIA
    * accordion pattern suggests. Default `true`. Set it to `false` where many accordions can be
@@ -109,14 +111,14 @@ export class AccordionComponent {
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
    * The look: a name from `accordion.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
-   * {@link KawaiAccordionVariants}.
+   * {@link KawaiAccordionVariantRegistry}.
    */
-  readonly variant = input<AccordionVariant>();
+  readonly variant = input<KawaiAccordionVariant>();
   /**
    * A name from `accordion.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiAccordionSizes}.
+   * See {@link KawaiAccordionSizeRegistry}.
    */
-  readonly size = input<AccordionSize>();
+  readonly size = input<KawaiAccordionSize>();
   /** The value `expanded` should take after a press of the header button. */
   readonly expandedChange = output<boolean>();
 
@@ -124,12 +126,14 @@ export class AccordionComponent {
 
   // #region Queries
 
-  protected readonly bodyTemplate =
-    contentChild.required<AccordionBodyDirective>(AccordionBodyDirective);
-  protected readonly headingTemplate =
-    contentChild<AccordionHeadingDirective>(AccordionHeadingDirective);
-  protected readonly indicatorTemplate = contentChild<AccordionIndicatorDirective>(
-    AccordionIndicatorDirective,
+  protected readonly bodyTemplate = contentChild.required<KawaiAccordionBodyDirective>(
+    KawaiAccordionBodyDirective,
+  );
+  protected readonly headingTemplate = contentChild<KawaiAccordionHeadingDirective>(
+    KawaiAccordionHeadingDirective,
+  );
+  protected readonly indicatorTemplate = contentChild<KawaiAccordionIndicatorDirective>(
+    KawaiAccordionIndicatorDirective,
   );
   private readonly _label = viewChild.required<ElementRef<HTMLElement>>('label');
 
@@ -150,7 +154,10 @@ export class AccordionComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<AccordionVariantValues, AccordionSizeOptions>({
+  protected readonly styling = injectKawaiStyling<
+    KawaiAccordionVariantValues,
+    KawaiAccordionSizeOptions
+  >({
     component: 'accordion',
     key: (level) => level.accordion,
     variant: this.variant,
@@ -158,10 +165,10 @@ export class AccordionComponent {
     defaults: KAWAI_ACCORDION_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this accordion, app level first. */
-  private readonly _defaults = computed<readonly (AccordionDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiAccordionDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.accordion),
   );
-  protected readonly headingOptions = computed<AccordionHeadingOptions>(() =>
+  protected readonly headingOptions = computed<KawaiAccordionHeadingOptions>(() =>
     resolveHeadingChain({
       levels: this._defaultLevels(),
       own: (level) => level.accordion?.heading,
@@ -175,7 +182,7 @@ export class AccordionComponent {
       fallback: KAWAI_ACCORDION_DEFAULTS.headingLevel,
     }),
   );
-  protected readonly indicatorOptions = computed<AccordionIndicatorOptions | null>(() =>
+  protected readonly indicatorOptions = computed<KawaiAccordionIndicatorOptions | null>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.indicator), this.indicator()],
       // A custom indicator isn't rotated unless some level sets `rotate`.
@@ -183,14 +190,14 @@ export class AccordionComponent {
       shorthandKey: 'position',
     }),
   );
-  protected readonly layoutOptions = computed<AccordionLayoutOptions>(() =>
+  protected readonly layoutOptions = computed<KawaiAccordionLayoutOptions>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.layout), this.layout()],
       defaults: KAWAI_ACCORDION_DEFAULTS.layout,
       shorthandKey: 'body',
     }),
   );
-  protected readonly overflowValue = computed<AccordionOverflow>(() =>
+  protected readonly overflowValue = computed<KawaiAccordionOverflow>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
       fallback: KAWAI_ACCORDION_DEFAULTS.overflow,
@@ -218,7 +225,7 @@ export class AccordionComponent {
     const { text } = this.headingOptions();
     return this.headingTemplate() && text ? text : null;
   });
-  protected readonly context = computed<AccordionTemplateContext>(() => ({
+  protected readonly context = computed<KawaiAccordionTemplateContext>(() => ({
     $implicit: this.expanded(),
     expanded: this.expanded(),
   }));

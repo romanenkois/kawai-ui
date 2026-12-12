@@ -27,11 +27,11 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
    ```ts
    import { Component, signal } from '@angular/core';
-   import { AccordionBodyDirective, AccordionComponent } from 'kawai-ui';
+   import { KawaiAccordionBodyDirective, KawaiAccordionComponent } from 'kawai-ui';
 
    @Component({
      selector: 'app-faq',
-     imports: [AccordionComponent, AccordionBodyDirective],
+     imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
      template: `
        <kawai-accordion heading="Shipping" [(expanded)]="open">
          <ng-template kawaiAccordionBody>Orders ship within two days.</ng-template>
@@ -156,7 +156,7 @@ Breadcrumbs with a `link` are plain links. To open them with the router instead 
 page, handle `linkClicked` (clicks that open a new tab never reach it):
 
 ```ts
-protected open({ item, event }: BreadcrumbLinkClick): void {
+protected open({ item, event }: KawaiBreadcrumbsLinkClick): void {
   event.preventDefault();
   void this.router.navigateByUrl(item.link);
 }
@@ -296,10 +296,10 @@ the new names so templates and the registry type-check them, and a typo doesn't 
 
 ```ts
 declare module 'kawai-ui' {
-  interface KawaiButtonVariants {
+  interface KawaiButtonVariantRegistry {
     brand: true;
   }
-  interface KawaiButtonSizes {
+  interface KawaiButtonSizeRegistry {
     xl: true;
   }
 }

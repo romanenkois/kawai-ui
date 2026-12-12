@@ -1,11 +1,11 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { TextFieldDefaults } from './text-field.model';
+import type { KawaiTextFieldDefaults } from './text-field.model';
 
 /**
  * Library defaults for every text field configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
-export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<TextFieldDefaults> = {
+export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
   variant: 'primary-hollow',
   variants: {
     'primary-hollow': {

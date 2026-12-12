@@ -1,10 +1,10 @@
 import { Component, signal } from '@angular/core';
-import { InfoItem, InfoLink, InfoPanelComponent } from 'kawai-ui';
+import { KawaiInfoPanelItem, KawaiInfoPanelLink, KawaiInfoPanelComponent } from 'kawai-ui';
 
 /** An order summary. Clicked links and buttons come back through `linkClicked`. */
 @Component({
   selector: 'app-info-panel-page',
-  imports: [InfoPanelComponent],
+  imports: [KawaiInfoPanelComponent],
   template: `
     <section class="page">
       <h1>Info panel</h1>
@@ -20,7 +20,7 @@ import { InfoItem, InfoLink, InfoPanelComponent } from 'kawai-ui';
   `,
 })
 export class InfoPanelPage {
-  protected readonly items: InfoItem<string>[] = [
+  protected readonly items: KawaiInfoPanelItem<string>[] = [
     { type: 'title', text: 'Order #1042' },
     { type: 'simple-text', text: 'Placed yesterday, ships in 2 days.' },
     {
@@ -48,5 +48,5 @@ export class InfoPanelPage {
     },
     { type: 'button', link: { text: 'Open order', value: '1042' } },
   ];
-  protected readonly clicked = signal<InfoLink<string> | null>(null);
+  protected readonly clicked = signal<KawaiInfoPanelLink<string> | null>(null);
 }

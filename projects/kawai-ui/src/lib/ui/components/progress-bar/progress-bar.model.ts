@@ -10,10 +10,10 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
  * label. `error`: the fill stays where it stopped (empty while `indeterminate`), with an exclamation
  * mark and the `error` label.
  */
-export type ProgressBarStatus = 'active' | 'success' | 'error';
+export type KawaiProgressBarStatus = 'active' | 'success' | 'error';
 
 /** A point on the bar. */
-export interface ProgressBarCheckpoint {
+export interface KawaiProgressBarCheckpoint {
   /** Where it sits, on the `min`..`max` scale. One outside it isn't shown. */
   value: number;
   /** Its text: the tooltip, its accessible name and the announcement when reached. */
@@ -25,29 +25,29 @@ export interface ProgressBarCheckpoint {
  * dots; `bar` is a narrow upright pill; `check` is a larger circle that gets a check mark once
  * reached; `number` is the largest, a circle with the checkpoint's place along the bar (1, 2, 3…).
  */
-export type ProgressBarCheckpointShape =
+export type KawaiProgressBarCheckpointShape =
   'circle' | 'square' | 'diamond' | 'bar' | 'check' | 'number';
 
 /**
  * How a checkpoint sits at the end of a segment: `gap` opens the track around it, so the segments
  * stand out; `overlay` puts it on top of the track.
  */
-export type ProgressBarCheckpointOnSegments = 'gap' | 'overlay';
+export type KawaiProgressBarCheckpointOnSegments = 'gap' | 'overlay';
 
 /** How checkpoints look. Shorthand: `shape`. */
-export interface ProgressBarCheckpointStyle {
+export interface KawaiProgressBarCheckpointStyle {
   /** The built-in look. A `kawaiProgressBarCheckpoint` template replaces it. */
-  shape: ProgressBarCheckpointShape;
+  shape: KawaiProgressBarCheckpointShape;
   /**
    * Only for a checkpoint where a segment starts or ends; one inside a segment, or on a bar
    * without `segments`, is always on top of the track. The gap on each side is the
    * `--kawai-comp-progress-bar-checkpoint-gap` token.
    */
-  onSegments: ProgressBarCheckpointOnSegments;
+  onSegments: KawaiProgressBarCheckpointOnSegments;
 }
 
 /** Context of the `kawaiProgressBarCheckpoint` template. */
-export interface ProgressBarCheckpointTemplateContext {
+export interface KawaiProgressBarCheckpointTemplateContext {
   /** Whether the progress got there, also available as `let-reached="reached"`. */
   $implicit: boolean;
   reached: boolean;
@@ -58,34 +58,34 @@ export interface ProgressBarCheckpointTemplateContext {
   /** Its place along the bar, from 0. */
   index: number;
   /** The bar's status. */
-  status: ProgressBarStatus;
+  status: KawaiProgressBarStatus;
 }
 
 /** Where the value text sits: `end` beside the bar, after it; `top` / `bottom` above or below it. */
-export type ProgressBarDisplayPosition = 'end' | 'top' | 'bottom';
+export type KawaiProgressBarDisplayPosition = 'end' | 'top' | 'bottom';
 
 /** Where the value text sits within its area. */
-export type ProgressBarDisplayAlign = 'start' | 'center' | 'end';
+export type KawaiProgressBarDisplayAlign = 'start' | 'center' | 'end';
 
 /** The value text. Shorthand: `position`. `null` turns it off. */
-export interface ProgressBarDisplayOptions {
+export interface KawaiProgressBarDisplayOptions {
   /** `end`: beside the bar, after it; `top` / `bottom`: above or below it. */
-  position: ProgressBarDisplayPosition;
+  position: KawaiProgressBarDisplayPosition;
   /**
    * Where it sits in its area: above or below the bar, across the bar's width; beside it, within
    * the width it reserves (the widest of the formatted `min` and `max` and the status labels).
    */
-  align: ProgressBarDisplayAlign;
+  align: KawaiProgressBarDisplayAlign;
 }
 
 /** The text shown and announced when the task ends, for translation. */
-export interface ProgressBarStatusLabels {
+export interface KawaiProgressBarStatusLabels {
   success: string;
   error: string;
 }
 
 /** Accessible name of a checkpoint by state; `{label}` is replaced with its text. */
-export interface ProgressBarCheckpointLabels {
+export interface KawaiProgressBarCheckpointLabels {
   /** Before the progress gets there. */
   pending: string;
   /** Once it got there; also what is announced then. */
@@ -93,7 +93,7 @@ export interface ProgressBarCheckpointLabels {
 }
 
 /** What screen readers hear without going to the bar. Shorthand: `every`. `null`: nothing. */
-export interface ProgressBarAnnounceOptions {
+export interface KawaiProgressBarAnnounceOptions {
   /**
    * The label, when a task starts: the bar appears, returns to `active`, or its `value` goes down
    * after having gone up.
@@ -115,7 +115,7 @@ export interface ProgressBarAnnounceOptions {
  * How announcements are worded; `{label}` is the bar's label. Without it, the announcements of
  * several bars on a page can't be told apart.
  */
-export interface ProgressBarAnnounceLabels {
+export interface KawaiProgressBarAnnounceLabels {
   /** A milestone, reached checkpoints, or both: `{value}` is their text. */
   progress: string;
   /** The end of the task: `{status}` is the `statusLabels` text. */
@@ -127,22 +127,22 @@ export interface ProgressBarAnnounceLabels {
  * and what screen readers say (`aria-valuetext`). E.g.
  * `(value, _min, max) => \`rank ${value} of ${max}\``.
  */
-export type ProgressBarFormat = (value: number, min: number, max: number) => string;
+export type KawaiProgressBarFormat = (value: number, min: number, max: number) => string;
 
 /**
  * The progress bar variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ progressBar: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `primary` (the default), a primary fill on a neutral track, green when done and red on an error.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default), a primary fill on a neutral track, green when done and red on an error.
  */
-export interface KawaiProgressBarVariants {
+export interface KawaiProgressBarVariantRegistry {
   primary: true;
 }
 
-/** A progress bar variant name: a built-in one or one an app registered in {@link KawaiProgressBarVariants}. */
-export type ProgressBarVariant = Extract<keyof KawaiProgressBarVariants, string>;
+/** A progress bar variant name: a built-in one or one an app registered in {@link KawaiProgressBarVariantRegistry}. */
+export type KawaiProgressBarVariant = Extract<keyof KawaiProgressBarVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type ProgressBarBuiltInVariant = 'primary';
+export type KawaiProgressBarBuiltInVariant = 'primary';
 
 /**
  * Every color of a progress bar variant, by part and state. Values are CSS values, normally
@@ -151,7 +151,7 @@ export type ProgressBarBuiltInVariant = 'primary';
  * The optional fields follow the fill when left out, the success and error fill included, so a
  * variant that only changes `fill` colors the whole bar. The built-ins leave them out.
  */
-export interface ProgressBarVariantValues {
+export interface KawaiProgressBarVariantValues {
   track: {
     background: string;
     borderColor: string;
@@ -220,31 +220,31 @@ export interface ProgressBarVariantValues {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type ProgressBarVariantConfig = KawaiVariantConfig<
-  ProgressBarVariantValues,
-  ProgressBarVariant
+export type KawaiProgressBarVariantConfig = KawaiVariantConfig<
+  KawaiProgressBarVariantValues,
+  KawaiProgressBarVariant
 >;
 
 /**
- * The progress bar sizes, for declaration merging (see {@link KawaiProgressBarVariants}). Built in: `sm`, `md` (the default, today's look) and `lg`. Checkpoints keep their 24px pointer targets at every size.
+ * The progress bar sizes, for declaration merging (see {@link KawaiProgressBarVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`. Checkpoints keep their 24px pointer targets at every size.
  */
-export interface KawaiProgressBarSizes {
+export interface KawaiProgressBarSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** A progress bar size name: a built-in one or one an app registered in {@link KawaiProgressBarSizes}. */
-export type ProgressBarSize = Extract<keyof KawaiProgressBarSizes, string>;
+/** A progress bar size name: a built-in one or one an app registered in {@link KawaiProgressBarSizeRegistry}. */
+export type KawaiProgressBarSize = Extract<keyof KawaiProgressBarSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type ProgressBarBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiProgressBarBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What a progress bar size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-progress-bar-*` still wins.
  */
-export interface ProgressBarSizeOptions {
+export interface KawaiProgressBarSizeOptions {
   /** The font size of the label and value. */
   fontSize: string;
   /** The track's thickness. */
@@ -260,22 +260,22 @@ export interface ProgressBarSizeOptions {
 }
 
 /** The progress bar's configuration with every value filled in: the shape of its library defaults. */
-export interface ProgressBarDefaults {
-  variant: ProgressBarVariant;
-  variants: Record<ProgressBarBuiltInVariant, ProgressBarVariantValues>;
-  size: ProgressBarSize;
-  sizes: Record<ProgressBarBuiltInSize, ProgressBarSizeOptions>;
+export interface KawaiProgressBarDefaults {
+  variant: KawaiProgressBarVariant;
+  variants: Record<KawaiProgressBarBuiltInVariant, KawaiProgressBarVariantValues>;
+  size: KawaiProgressBarSize;
+  sizes: Record<KawaiProgressBarBuiltInSize, KawaiProgressBarSizeOptions>;
   label: KawaiLabelOptions;
   /** How values are written. */
-  format: ProgressBarFormat;
+  format: KawaiProgressBarFormat;
   /** The value text. `null` at a level turns it off. */
-  display: ProgressBarDisplayOptions;
-  statusLabels: ProgressBarStatusLabels;
-  checkpointLabels: ProgressBarCheckpointLabels;
-  checkpointStyle: ProgressBarCheckpointStyle;
+  display: KawaiProgressBarDisplayOptions;
+  statusLabels: KawaiProgressBarStatusLabels;
+  checkpointLabels: KawaiProgressBarCheckpointLabels;
+  checkpointStyle: KawaiProgressBarCheckpointStyle;
   /** What is announced. `null` at a level silences the bar. */
-  announce: ProgressBarAnnounceOptions;
-  announceLabels: ProgressBarAnnounceLabels;
+  announce: KawaiProgressBarAnnounceOptions;
+  announceLabels: KawaiProgressBarAnnounceLabels;
   /** A dot at the track's end, showing where "full" is. */
   endMark: boolean;
 }
@@ -284,25 +284,27 @@ export interface ProgressBarDefaults {
  * The `progressBar` part of `provideKawaiDefaults()`. Same values as the inputs, minus content
  * (`label.text`). Anything left out comes from the level above.
  */
-export interface ProgressBarDefaultsConfig {
+export interface KawaiProgressBarDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: ProgressBarVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link ProgressBarVariantConfig}. */
-  variants?: Partial<Record<ProgressBarVariant, ProgressBarVariantConfig>>;
+  variant?: KawaiProgressBarVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiProgressBarVariantConfig}. */
+  variants?: Partial<Record<KawaiProgressBarVariant, KawaiProgressBarVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: ProgressBarSize;
+  size?: KawaiProgressBarSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<ProgressBarSize, Partial<ProgressBarSizeOptions>>>;
+  sizes?: Partial<Record<KawaiProgressBarSize, Partial<KawaiProgressBarSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
-  format?: ProgressBarFormat;
-  display?: ProgressBarDisplayPosition | KawaiDeepPartial<ProgressBarDisplayOptions> | null;
-  statusLabels?: KawaiDeepPartial<ProgressBarStatusLabels>;
-  checkpointLabels?: KawaiDeepPartial<ProgressBarCheckpointLabels>;
-  checkpointStyle?: ProgressBarCheckpointShape | KawaiDeepPartial<ProgressBarCheckpointStyle>;
-  announce?: number | KawaiDeepPartial<ProgressBarAnnounceOptions> | null;
-  announceLabels?: KawaiDeepPartial<ProgressBarAnnounceLabels>;
+  format?: KawaiProgressBarFormat;
+  display?:
+    KawaiProgressBarDisplayPosition | KawaiDeepPartial<KawaiProgressBarDisplayOptions> | null;
+  statusLabels?: KawaiDeepPartial<KawaiProgressBarStatusLabels>;
+  checkpointLabels?: KawaiDeepPartial<KawaiProgressBarCheckpointLabels>;
+  checkpointStyle?:
+    KawaiProgressBarCheckpointShape | KawaiDeepPartial<KawaiProgressBarCheckpointStyle>;
+  announce?: number | KawaiDeepPartial<KawaiProgressBarAnnounceOptions> | null;
+  announceLabels?: KawaiDeepPartial<KawaiProgressBarAnnounceLabels>;
   endMark?: boolean;
 }

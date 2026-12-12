@@ -10,19 +10,19 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  ButtonComponent,
-  ButtonErrorDirective,
-  ButtonLoadingDirective,
-  type ButtonOverflow,
-  type ButtonSize,
-  type ButtonStatus,
-  type ButtonStatusLabels,
-  ButtonSuccessDirective,
-  type ButtonType,
-  type ButtonVariant,
-  type ButtonWidth,
+  KawaiButtonComponent,
+  KawaiButtonErrorDirective,
+  KawaiButtonLoadingDirective,
+  type KawaiButtonOverflow,
+  type KawaiButtonSize,
+  type KawaiButtonStatus,
+  type KawaiButtonStatusLabels,
+  KawaiButtonSuccessDirective,
+  type KawaiButtonType,
+  type KawaiButtonVariant,
+  type KawaiButtonWidth,
   type KawaiDeepPartial,
-  TooltipDirective,
+  KawaiTooltipDirective,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -34,10 +34,10 @@ import {
 
 // The size `CustomSize` and the variant `CustomVariant` add, registered as an app does.
 declare module '../../src/lib/ui/components/button/button.model' {
-  interface KawaiButtonSizes {
+  interface KawaiButtonSizeRegistry {
     xl: true;
   }
-  interface KawaiButtonVariants {
+  interface KawaiButtonVariantRegistry {
     brand: true;
   }
 }
@@ -50,15 +50,15 @@ declare module '../../src/lib/ui/components/button/button.model' {
  */
 interface Args extends LabelArgs {
   buttonText: string;
-  variant: ButtonVariant;
-  size: ButtonSize;
-  width: ButtonWidth;
+  variant: KawaiButtonVariant;
+  size: KawaiButtonSize;
+  width: KawaiButtonWidth;
   /** `overflow`, with `lines` standing for `{ lines: overflowLineCount }`. */
   overflow: 'wrap' | 'truncate' | 'lines';
   overflowLineCount: number;
   disabled: boolean;
-  status: ButtonStatus;
-  type: ButtonType;
+  status: KawaiButtonStatus;
+  type: KawaiButtonType;
   statusLoading: string;
   statusSuccess: string;
   statusError: string;
@@ -68,13 +68,13 @@ interface Args extends LabelArgs {
 }
 
 /** Rebuilds `overflow` from the flattened controls. */
-function overflowValue(args: Args): ButtonOverflow {
+function overflowValue(args: Args): KawaiButtonOverflow {
   return args.overflow === 'lines' ? { lines: args.overflowLineCount } : args.overflow;
 }
 
 /** Rebuilds `statusLabels` from the flattened controls; empty ones keep their default. */
-function statusLabels(args: Args): KawaiDeepPartial<ButtonStatusLabels> | undefined {
-  const labels: KawaiDeepPartial<ButtonStatusLabels> = {
+function statusLabels(args: Args): KawaiDeepPartial<KawaiButtonStatusLabels> | undefined {
+  const labels: KawaiDeepPartial<KawaiButtonStatusLabels> = {
     ...(args.statusLoading && { loading: args.statusLoading }),
     ...(args.statusSuccess && { success: args.statusSuccess }),
     ...(args.statusError && { error: args.statusError }),
@@ -84,10 +84,14 @@ function statusLabels(args: Args): KawaiDeepPartial<ButtonStatusLabels> | undefi
 
 const meta: Meta<Args> = {
   title: 'Components/Button',
-  component: ButtonComponent,
+  component: KawaiButtonComponent,
   decorators: [
     moduleMetadata({
-      imports: [ButtonLoadingDirective, ButtonSuccessDirective, ButtonErrorDirective],
+      imports: [
+        KawaiButtonLoadingDirective,
+        KawaiButtonSuccessDirective,
+        KawaiButtonErrorDirective,
+      ],
     }),
   ],
   args: {
@@ -275,7 +279,7 @@ export const Bare: Story = {
  * Apps define their own variants in `provideKawaiDefaults({ button: { variants } })`, usually
  * starting from a built-in one with `extends` and changing a few colors; the states they leave
  * out come from that variant. Register the name for type checking:
- * `declare module 'kawai-ui' { interface KawaiButtonVariants { brand: true } }`.
+ * `declare module 'kawai-ui' { interface KawaiButtonVariantRegistry { brand: true } }`.
  */
 export const CustomVariant: Story = {
   decorators: [
@@ -474,7 +478,7 @@ export const HiddenLabel: Story = {
  * "click outside" listeners see it only in the capture phase or on `pointerdown`.
  */
 export const Disabled: Story = {
-  decorators: [moduleMetadata({ imports: [TooltipDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiTooltipDirective] })],
   render: (args) => ({
     props: args,
     template: `
@@ -586,7 +590,7 @@ export const CustomStatusContent: Story = {
  */
 export const SaveCycle: Story = {
   render: (args) => {
-    const status: WritableSignal<ButtonStatus> = signal<ButtonStatus>('default');
+    const status: WritableSignal<KawaiButtonStatus> = signal<KawaiButtonStatus>('default');
     const failNext: WritableSignal<boolean> = signal<boolean>(false);
     const failed: Signal<boolean> = computed<boolean>(() => status() === 'error');
     // A click during the success window starts a new save: the pending reset must not cut it.

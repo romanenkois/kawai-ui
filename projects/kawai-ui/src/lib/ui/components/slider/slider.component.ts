@@ -20,26 +20,26 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { SliderHandleDirective } from './slider-templates.directive';
+import { KawaiSliderHandleDirective } from './slider-templates.directive';
 import { KAWAI_SLIDER_DEFAULTS, KAWAI_SLIDER_TICK_DEFAULTS } from './slider.constant';
 import {
-  SliderDefaultsConfig,
-  SliderDisplayKind,
-  SliderDisplayOptions,
-  SliderEndLabels,
-  SliderFormat,
-  SliderHandleContext,
-  SliderHandleShape,
-  SliderOrientation,
-  SliderReadonlyStyle,
-  SliderSize,
-  SliderSizeOptions,
-  SliderTickOptions,
-  SliderVariant,
-  SliderVariantValues,
+  KawaiSliderDefaultsConfig,
+  KawaiSliderDisplayKind,
+  KawaiSliderDisplayOptions,
+  KawaiSliderEndLabels,
+  KawaiSliderFormat,
+  KawaiSliderHandleContext,
+  KawaiSliderHandleShape,
+  KawaiSliderOrientation,
+  KawaiSliderReadonlyStyle,
+  KawaiSliderSize,
+  KawaiSliderSizeOptions,
+  KawaiSliderTickOptions,
+  KawaiSliderVariant,
+  KawaiSliderVariantValues,
 } from './slider.model';
 import {
   SliderScale,
@@ -124,7 +124,7 @@ let nextId = 0;
   selector: 'kawai-slider',
   styleUrl: './slider.component.scss',
   templateUrl: './slider.component.html',
-  imports: [LabelDirective, NgTemplateOutlet],
+  imports: [KawaiLabelDirective, NgTemplateOutlet],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -152,7 +152,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class SliderComponent {
+export class KawaiSliderComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -214,12 +214,14 @@ export class SliderComponent {
    * readers hear. Default (or `null`): the number with as many decimals as `step`. The typed
    * field shows the raw number instead.
    */
-  readonly format = input<SliderFormat | null>();
+  readonly format = input<KawaiSliderFormat | null>();
   /**
    * The value next to the track: `text` (default), `field` (a box to type into), or
-   * {@link SliderDisplayOptions} for its place; `null` for none.
+   * {@link KawaiSliderDisplayOptions} for its place; `null` for none.
    */
-  readonly display = input<SliderDisplayKind | KawaiDeepPartial<SliderDisplayOptions> | null>();
+  readonly display = input<
+    KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null
+  >();
   /**
    * The value above the handle (beside it when vertical) while dragging or keyboard-focused;
    * Escape hides it. Default `false`.
@@ -229,30 +231,30 @@ export class SliderComponent {
   });
   /**
    * Tick marks: `steps` (one per step, thinned to at most 25), a list of values, or
-   * {@link SliderTickOptions} (with `labels: true` for their values); `null` (default) for none.
+   * {@link KawaiSliderTickOptions} (with `labels: true` for their values); `null` (default) for none.
    */
-  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<SliderTickOptions> | null>();
+  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<KawaiSliderTickOptions> | null>();
   /**
    * The formatted `min` and `max` at the track's ends: `below` or `beside` them; `null`
    * (default) for none.
    */
-  readonly endLabels = input<SliderEndLabels | null>();
+  readonly endLabels = input<KawaiSliderEndLabels | null>();
   /**
    * The handle's shape: `circle` (default), `square`, `bar` or `diamond` on the line, or
    * `triangle` or `pin` pointing at it from above
    * (`triangle-opposite`, `pin-opposite`: from below). A `kawaiSliderHandle` template replaces it.
    */
-  readonly handle = input<SliderHandleShape>();
+  readonly handle = input<KawaiSliderHandleShape>();
   /**
    * How a read-only slider looks: `outlined` (default), `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
-  readonly readonlyStyle = input<SliderReadonlyStyle>();
+  readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
   /**
    * `horizontal` (default) or `vertical`: a column with `min` at the bottom, its track as long
    * as `--kawai-comp-slider-track-length` (default 12rem).
    */
-  readonly orientation = input<SliderOrientation>();
+  readonly orientation = input<KawaiSliderOrientation>();
   /** Native `aria-describedby` of the handle and field, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
@@ -263,14 +265,14 @@ export class SliderComponent {
   readonly valueCommit = output<number>();
   /**
    * The look: a name from `slider.variants` in `provideKawaiDefaults()`. Default `primary`. See
-   * {@link KawaiSliderVariants}.
+   * {@link KawaiSliderVariantRegistry}.
    */
-  readonly variant = input<SliderVariant>();
+  readonly variant = input<KawaiSliderVariant>();
   /**
    * A name from `slider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiSliderSizes}.
+   * See {@link KawaiSliderSizeRegistry}.
    */
-  readonly size = input<SliderSize>();
+  readonly size = input<KawaiSliderSize>();
   /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
@@ -282,7 +284,9 @@ export class SliderComponent {
   // #region Queries
 
   private readonly _handleInput = viewChild<ElementRef<HTMLInputElement>>('handleInput');
-  protected readonly handleTemplate = contentChild<SliderHandleDirective>(SliderHandleDirective);
+  protected readonly handleTemplate = contentChild<KawaiSliderHandleDirective>(
+    KawaiSliderHandleDirective,
+  );
 
   // #endregion Queries
 
@@ -311,13 +315,15 @@ export class SliderComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<SliderVariantValues, SliderSizeOptions>({
-    component: 'slider',
-    key: (level) => level.slider,
-    variant: this.variant,
-    size: this.size,
-    defaults: KAWAI_SLIDER_DEFAULTS,
-  });
+  protected readonly styling = injectKawaiStyling<KawaiSliderVariantValues, KawaiSliderSizeOptions>(
+    {
+      component: 'slider',
+      key: (level) => level.slider,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_SLIDER_DEFAULTS,
+    },
+  );
   /** `disabled` or `readonly`: nothing may change the value. */
   private readonly _blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
@@ -343,7 +349,7 @@ export class SliderComponent {
     return largeStep !== undefined && largeStep > 0 ? largeStep : defaultLargeStep(this.scale());
   });
   /** `provideKawaiDefaults()` levels above this slider, app level first. */
-  private readonly _defaults = computed<readonly (SliderDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiSliderDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.slider),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
@@ -354,7 +360,7 @@ export class SliderComponent {
       defaults: KAWAI_SLIDER_DEFAULTS.label,
     }),
   );
-  protected readonly displayOptions = computed<SliderDisplayOptions | null>(() =>
+  protected readonly displayOptions = computed<KawaiSliderDisplayOptions | null>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.display), this.display()],
       defaults: KAWAI_SLIDER_DEFAULTS.display,
@@ -367,7 +373,7 @@ export class SliderComponent {
       fallback: KAWAI_SLIDER_DEFAULTS.tooltip,
     }),
   );
-  private readonly _tickOptions = computed<SliderTickOptions | null>(() =>
+  private readonly _tickOptions = computed<KawaiSliderTickOptions | null>(() =>
     resolveOptionsChain({
       levels: [
         KAWAI_SLIDER_DEFAULTS.ticks,
@@ -378,20 +384,20 @@ export class SliderComponent {
       shorthandKey: 'at',
     }),
   );
-  protected readonly endLabelsValue = computed<SliderEndLabels | null>(() =>
+  protected readonly endLabelsValue = computed<KawaiSliderEndLabels | null>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
       fallback: KAWAI_SLIDER_DEFAULTS.endLabels,
     }),
   );
-  protected readonly handleShape = computed<SliderHandleShape>(() =>
+  protected readonly handleShape = computed<KawaiSliderHandleShape>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.handle), this.handle()],
       fallback: KAWAI_SLIDER_DEFAULTS.handle,
     }),
   );
   /** The handle drawn: a built-in shape, or `custom` for a template. */
-  protected readonly handleClass = computed<SliderHandleShape | 'custom'>(() =>
+  protected readonly handleClass = computed<KawaiSliderHandleShape | 'custom'>(() =>
     this.handleTemplate() ? 'custom' : this.handleShape(),
   );
   /** The drawn shape that points at the line from beside it, whichever side; `null` for others. */
@@ -407,7 +413,7 @@ export class SliderComponent {
         return null;
     }
   });
-  protected readonly handleContext = computed<SliderHandleContext>(() => ({
+  protected readonly handleContext = computed<KawaiSliderHandleContext>(() => ({
     $implicit: this.shown(),
     value: this.shown(),
     text: this.valueText(),
@@ -415,19 +421,19 @@ export class SliderComponent {
     disabled: this.disabled(),
     readonly: this.readonly(),
   }));
-  protected readonly readonlyStyleValue = computed<SliderReadonlyStyle>(() =>
+  protected readonly readonlyStyleValue = computed<KawaiSliderReadonlyStyle>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
       fallback: KAWAI_SLIDER_DEFAULTS.readonlyStyle,
     }),
   );
-  protected readonly orientationValue = computed<SliderOrientation>(() =>
+  protected readonly orientationValue = computed<KawaiSliderOrientation>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.orientation), this.orientation()],
       fallback: KAWAI_SLIDER_DEFAULTS.orientation,
     }),
   );
-  private readonly _formatValue = computed<SliderFormat>(
+  private readonly _formatValue = computed<KawaiSliderFormat>(
     () =>
       resolveValueChain({
         levels: [...this._defaults().map((level) => level?.format), this.format()],

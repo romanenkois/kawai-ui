@@ -10,7 +10,7 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
  * `error`, then back to `default`. Only `loading` blocks clicks, so a user can retry right after
  * an error.
  */
-export type ButtonStatus = 'default' | 'loading' | 'success' | 'error';
+export type KawaiButtonStatus = 'default' | 'loading' | 'success' | 'error';
 
 /**
  * The button variants, for declaration merging: an app that adds its own in
@@ -19,7 +19,7 @@ export type ButtonStatus = 'default' | 'loading' | 'success' | 'error';
  *
  * ```ts
  * declare module 'kawai-ui' {
- *   interface KawaiButtonVariants {
+ *   interface KawaiButtonVariantRegistry {
  *     cta: true;
  *   }
  * }
@@ -32,7 +32,7 @@ export type ButtonStatus = 'default' | 'loading' | 'success' | 'error';
  * text color of what it sits in: for making an icon or a word clickable; pair it with size
  * `none`).
  */
-export interface KawaiButtonVariants {
+export interface KawaiButtonVariantRegistry {
   primary: true;
   'primary-hollow': true;
   secondary: true;
@@ -43,11 +43,11 @@ export interface KawaiButtonVariants {
   bare: true;
 }
 
-/** A button variant name: a built-in one or one an app registered in {@link KawaiButtonVariants}. */
-export type ButtonVariant = Extract<keyof KawaiButtonVariants, string>;
+/** A button variant name: a built-in one or one an app registered in {@link KawaiButtonVariantRegistry}. */
+export type KawaiButtonVariant = Extract<keyof KawaiButtonVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type ButtonBuiltInVariant =
+export type KawaiButtonBuiltInVariant =
   | 'primary'
   | 'primary-hollow'
   | 'secondary'
@@ -58,7 +58,7 @@ export type ButtonBuiltInVariant =
   | 'bare';
 
 /** The colors of the button face in one state. */
-export interface ButtonColors {
+export interface KawaiButtonColors {
   color: string;
   background: string;
   borderColor: string;
@@ -69,12 +69,12 @@ export interface ButtonColors {
  * status (while `loading`, `success` or `error`, and while `disabled`, hovering changes nothing).
  * Values are CSS values, normally `var(--kawai-sys-…)` references.
  */
-export interface ButtonVariantValues extends ButtonColors {
-  hover: ButtonColors;
-  loading: ButtonColors;
-  success: ButtonColors;
-  error: ButtonColors;
-  disabled: ButtonColors;
+export interface KawaiButtonVariantValues extends KawaiButtonColors {
+  hover: KawaiButtonColors;
+  loading: KawaiButtonColors;
+  success: KawaiButtonColors;
+  error: KawaiButtonColors;
+  disabled: KawaiButtonColors;
   /** The optional field label. */
   label: { color: string };
   focusRingColor: string;
@@ -85,13 +85,16 @@ export interface ButtonVariantValues extends ButtonColors {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type ButtonVariantConfig = KawaiVariantConfig<ButtonVariantValues, ButtonVariant>;
+export type KawaiButtonVariantConfig = KawaiVariantConfig<
+  KawaiButtonVariantValues,
+  KawaiButtonVariant
+>;
 
 /** The native `type` of the inner `<button>`. `button` unless set, so it never submits by accident. */
-export type ButtonType = 'button' | 'submit' | 'reset';
+export type KawaiButtonType = 'button' | 'submit' | 'reset';
 
 /** Values of `aria-haspopup`: what the button opens. `true` means `menu`. */
-export type ButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | boolean;
+export type KawaiButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | boolean;
 
 /**
  * How wide the button is:
@@ -108,10 +111,10 @@ export type ButtonHaspopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | b
  * whole row and they shrink together, so two `50%` buttons side by side end up a quarter each:
  * there, size each `<kawai-button>` with CSS (`flex: 1`) and give it `width="full"`.
  */
-export type ButtonWidth = 'content' | 'full' | (string & Record<never, never>);
+export type KawaiButtonWidth = 'content' | 'full' | (string & Record<never, never>);
 
 /** `overflow` as a number of lines: the content wraps onto at most `lines` lines. */
-export interface ButtonOverflowLines {
+export interface KawaiButtonOverflowLines {
   /**
    * The most lines the content takes; the last one ends in an ellipsis when there is more. A
    * whole number, 1 or more (`1` is the same as `truncate`); anything else warns in dev mode and
@@ -130,26 +133,26 @@ export interface ButtonOverflowLines {
  * button has its own `kawaiTooltip`: then that one opens alone, and the full text is still the
  * button's accessible name. Not on a link.
  */
-export type ButtonOverflow = 'wrap' | 'truncate' | ButtonOverflowLines;
+export type KawaiButtonOverflow = 'wrap' | 'truncate' | KawaiButtonOverflowLines;
 
 /**
- * The button sizes, for declaration merging (see {@link KawaiButtonVariants}). Built in: `sm`,
+ * The button sizes, for declaration merging (see {@link KawaiButtonVariantRegistry}). Built in: `sm`,
  * `md` (the default) and `lg`, 24, 32 and 40px tall; and `none`, with no padding, border or minimum
  * size, in the font of what it sits in (for the `bare` variant). `sm` and `none` may be smaller
  * than the 24px pointer target WCAG 2.5.8 asks for: using them is the app's choice.
  */
-export interface KawaiButtonSizes {
+export interface KawaiButtonSizeRegistry {
   sm: true;
   md: true;
   lg: true;
   none: true;
 }
 
-/** A button size name: a built-in one or one an app registered in {@link KawaiButtonSizes}. */
-export type ButtonSize = Extract<keyof KawaiButtonSizes, string>;
+/** A button size name: a built-in one or one an app registered in {@link KawaiButtonSizeRegistry}. */
+export type KawaiButtonSize = Extract<keyof KawaiButtonSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type ButtonBuiltInSize = 'sm' | 'md' | 'lg' | 'none';
+export type KawaiButtonBuiltInSize = 'sm' | 'md' | 'lg' | 'none';
 
 /**
  * What a size sets. Any CSS value, `var(...)` and `clamp()` included (media queries aren't
@@ -157,7 +160,7 @@ export type ButtonBuiltInSize = 'sm' | 'md' | 'lg' | 'none';
  * `--kawai-comp-button-*` still wins. A `minSize` under 24px (`--kawai-sys-size-target-min`) fails
  * WCAG 2.5.8 unless the button has room around it.
  */
-export interface ButtonSizeOptions {
+export interface KawaiButtonSizeOptions {
   /** Smallest height (`min-block-size`). */
   minSize: string;
   /** Padding at the inline start and end. */
@@ -173,23 +176,23 @@ export interface ButtonSizeOptions {
  * What screen readers hear when the status changes to each value. Library-written text, so apps
  * translate it through `provideKawaiDefaults()`. `default` says nothing.
  */
-export interface ButtonStatusLabels {
+export interface KawaiButtonStatusLabels {
   loading: string;
   success: string;
   error: string;
 }
 
 /** The button's configuration with every value filled in: the shape of its library defaults. */
-export interface ButtonDefaults {
+export interface KawaiButtonDefaults {
   /** The optional field label above or beside the button. */
   label: KawaiLabelOptions;
-  variant: ButtonVariant;
-  variants: Record<ButtonBuiltInVariant, ButtonVariantValues>;
-  size: ButtonSize;
-  sizes: Record<ButtonBuiltInSize, ButtonSizeOptions>;
-  width: ButtonWidth;
-  overflow: ButtonOverflow;
-  statusLabels: ButtonStatusLabels;
+  variant: KawaiButtonVariant;
+  variants: Record<KawaiButtonBuiltInVariant, KawaiButtonVariantValues>;
+  size: KawaiButtonSize;
+  sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
+  width: KawaiButtonWidth;
+  overflow: KawaiButtonOverflow;
+  statusLabels: KawaiButtonStatusLabels;
 }
 
 /**
@@ -197,35 +200,35 @@ export interface ButtonDefaults {
  * (`label.text`) and state (`status`, `disabled`), plus the `variants` and `sizes` registries.
  * Anything left out comes from the level above.
  */
-export interface ButtonDefaultsConfig {
+export interface KawaiButtonDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: ButtonVariant;
+  variant?: KawaiButtonVariant;
   /**
    * New variants, or changes to existing ones, merged value by value per level: a route can change
-   * only `primary.hover.background`. See {@link ButtonVariantConfig}.
+   * only `primary.hover.background`. See {@link KawaiButtonVariantConfig}.
    */
-  variants?: Partial<Record<ButtonVariant, ButtonVariantConfig>>;
+  variants?: Partial<Record<KawaiButtonVariant, KawaiButtonVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: ButtonSize;
+  size?: KawaiButtonSize;
   /**
    * New sizes, or changes to existing ones, merged field by field per level: a route can change
    * only `sm.fontSize`. A new size's missing fields come from `md`.
    */
-  sizes?: Partial<Record<ButtonSize, Partial<ButtonSizeOptions>>>;
+  sizes?: Partial<Record<KawaiButtonSize, Partial<KawaiButtonSizeOptions>>>;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
-  width?: ButtonWidth;
+  width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */
-  overflow?: ButtonOverflow;
-  statusLabels?: KawaiDeepPartial<ButtonStatusLabels>;
+  overflow?: KawaiButtonOverflow;
+  statusLabels?: KawaiDeepPartial<KawaiButtonStatusLabels>;
 }
 
 /** Context of the `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` templates. */
-export interface ButtonStatusTemplateContext {
+export interface KawaiButtonStatusTemplateContext {
   /** The current status, also available as `let-status`. */
-  $implicit: ButtonStatus;
-  status: ButtonStatus;
+  $implicit: KawaiButtonStatus;
+  status: KawaiButtonStatus;
 }

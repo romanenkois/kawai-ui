@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { ProgressBarCheckpointTemplateContext } from './progress-bar.model';
+import { KawaiProgressBarCheckpointTemplateContext } from './progress-bar.model';
 
 /**
  * Replaces the dot of every checkpoint:
@@ -17,15 +17,15 @@ import { ProgressBarCheckpointTemplateContext } from './progress-bar.model';
  * what is inside, so don't put buttons or links in it.
  */
 @Directive({ selector: 'ng-template[kawaiProgressBarCheckpoint]' })
-export class ProgressBarCheckpointDirective {
-  readonly template = inject<TemplateRef<ProgressBarCheckpointTemplateContext>>(TemplateRef);
+export class KawaiProgressBarCheckpointDirective {
+  readonly template = inject<TemplateRef<KawaiProgressBarCheckpointTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: ProgressBarCheckpointDirective,
+    _directive: KawaiProgressBarCheckpointDirective,
     _context: unknown,
-  ): _context is ProgressBarCheckpointTemplateContext {
+  ): _context is KawaiProgressBarCheckpointTemplateContext {
     return true;
   }
 

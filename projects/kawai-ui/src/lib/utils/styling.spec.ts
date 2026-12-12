@@ -2,19 +2,19 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
-import { AccordionBodyDirective } from '../ui/components/accordion/accordion-templates.directive';
-import { AccordionComponent } from '../ui/components/accordion/accordion.component';
-import { BreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
-import { ButtonComponent } from '../ui/components/button/button.component';
-import { InfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
-import { NumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
-import { ProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
-import { RangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
-import { SegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
-import { SliderComponent } from '../ui/components/slider/slider.component';
-import { SpinnerComponent } from '../ui/components/spinner/spinner.component';
-import { SwitchComponent } from '../ui/components/switch/switch.component';
-import { TextFieldComponent } from '../ui/components/text-field/text-field.component';
+import { KawaiAccordionBodyDirective } from '../ui/components/accordion/accordion-templates.directive';
+import { KawaiAccordionComponent } from '../ui/components/accordion/accordion.component';
+import { KawaiBreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
+import { KawaiButtonComponent } from '../ui/components/button/button.component';
+import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
+import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
+import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
+import { KawaiRangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
+import { KawaiSegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
+import { KawaiSliderComponent } from '../ui/components/slider/slider.component';
+import { KawaiSpinnerComponent } from '../ui/components/spinner/spinner.component';
+import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
+import { KawaiTextFieldComponent } from '../ui/components/text-field/text-field.component';
 import { fillVariant, registryEntry, resolveVariantEntry, styleProperties } from './styling';
 
 describe('registryEntry', () => {
@@ -189,19 +189,19 @@ describe('styleProperties', () => {
     <kawai-text-field label="Name" value="" />
   `,
   imports: [
-    AccordionBodyDirective,
-    AccordionComponent,
-    BreadcrumbsComponent,
-    ButtonComponent,
-    InfoPanelComponent,
-    NumberStepperComponent,
-    ProgressBarComponent,
-    RangeSliderComponent,
-    SegmentedControlComponent,
-    SliderComponent,
-    SpinnerComponent,
-    SwitchComponent,
-    TextFieldComponent,
+    KawaiAccordionBodyDirective,
+    KawaiAccordionComponent,
+    KawaiBreadcrumbsComponent,
+    KawaiButtonComponent,
+    KawaiInfoPanelComponent,
+    KawaiNumberStepperComponent,
+    KawaiProgressBarComponent,
+    KawaiRangeSliderComponent,
+    KawaiSegmentedControlComponent,
+    KawaiSliderComponent,
+    KawaiSpinnerComponent,
+    KawaiSwitchComponent,
+    KawaiTextFieldComponent,
   ],
 })
 class EveryComponent {}
@@ -295,7 +295,7 @@ describe('every component', () => {
 
 @Component({
   template: `<kawai-switch label="Wireframe" [value]="false" />`,
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
   providers: [provideKawaiDefaults({ switch: { variant: 'unset', size: 'unset' } })],
 })
 class UnsetSwitchComponent {}
@@ -340,11 +340,11 @@ describe('a name no level defines', () => {
 });
 
 declare module '../ui/components/switch/switch.model' {
-  interface KawaiSwitchVariants {
+  interface KawaiSwitchVariantRegistry {
     quiet: true;
     unset: true;
   }
-  interface KawaiSwitchSizes {
+  interface KawaiSwitchSizeRegistry {
     unset: true;
   }
 }

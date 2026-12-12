@@ -3,7 +3,7 @@ import { Directive, computed, input } from '@angular/core';
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
 import { TooltipController } from '../tooltip/tooltip.controller';
-import { TooltipOptions } from '../tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';
 import { KawaiLabelOptions } from './label.model';
 import { labelTooltip } from './label.util';
@@ -43,7 +43,7 @@ import { labelTooltip } from './label.util';
     '(focusout)': 'tooltip.hide()',
   },
 })
-export class LabelDirective {
+export class KawaiLabelDirective {
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
@@ -59,7 +59,9 @@ export class LabelDirective {
 
   /** Full text while truncated. */
   protected readonly tooltip = new TooltipController({
-    options: computed<KawaiDeepPartial<TooltipOptions> | null>(() => labelTooltip(this.resolved())),
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions> | null>(() =>
+      labelTooltip(this.resolved()),
+    ),
   });
 
   // #endregion Internal state

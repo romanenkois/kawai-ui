@@ -15,15 +15,15 @@ import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../u
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
 import { KAWAI_TOOLTIP_DEFAULTS, KAWAI_TOOLTIP_STYLE_DEFAULTS } from './tooltip.constant';
 import {
-  TooltipOptions,
-  TooltipPosition,
-  TooltipSize,
-  TooltipSizeOptions,
-  TooltipVariant,
-  TooltipVariantValues,
+  KawaiTooltipOptions,
+  KawaiTooltipPosition,
+  KawaiTooltipSize,
+  KawaiTooltipSizeOptions,
+  KawaiTooltipVariant,
+  KawaiTooltipVariantValues,
 } from './tooltip.model';
 
-const OPPOSITE: Record<TooltipPosition, TooltipPosition> = {
+const OPPOSITE: Record<KawaiTooltipPosition, KawaiTooltipPosition> = {
   top: 'bottom',
   bottom: 'top',
   left: 'right',
@@ -156,7 +156,7 @@ export class TooltipController {
   private readonly _tabStop: Signal<boolean>;
   private readonly _describes: boolean;
   private readonly _owner: Signal<HTMLElement> | undefined;
-  private readonly _resolved: Signal<TooltipOptions | null>;
+  private readonly _resolved: Signal<KawaiTooltipOptions | null>;
   /** The variant's colors and the size's lengths, set on the tooltip as private properties. */
   private readonly _styling: KawaiStyling;
   private readonly _id = `${TOOLTIP_ID_PREFIX}${nextId++}`;
@@ -191,7 +191,7 @@ export class TooltipController {
    * host is never a tab stop.
    */
   constructor(params: {
-    options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>;
+    options: Signal<string | KawaiDeepPartial<KawaiTooltipOptions> | null>;
     tabStop?: Signal<boolean>;
     describes?: boolean;
     owner?: Signal<HTMLElement>;
@@ -202,7 +202,7 @@ export class TooltipController {
     this._describes = describes;
     this._owner = owner;
 
-    this._resolved = computed<TooltipOptions | null>(() =>
+    this._resolved = computed<KawaiTooltipOptions | null>(() =>
       resolveOptionsChain({
         levels: [...this._defaultLevels().map((level) => level.tooltip), options()],
         defaults: KAWAI_TOOLTIP_DEFAULTS,
@@ -212,14 +212,14 @@ export class TooltipController {
 
     // Only this tooltip's own `variant` and `size` count as the input: the levels are read by
     // the styling itself, so the shared `size` key applies to tooltips too.
-    this._styling = injectKawaiStyling<TooltipVariantValues, TooltipSizeOptions>({
+    this._styling = injectKawaiStyling<KawaiTooltipVariantValues, KawaiTooltipSizeOptions>({
       component: 'tooltip',
       key: (level) => level.tooltip,
-      variant: computed<TooltipVariant | undefined>(() => {
+      variant: computed<KawaiTooltipVariant | undefined>(() => {
         const own = options();
         return isPlainObject(own) ? own.variant : undefined;
       }),
-      size: computed<TooltipSize | undefined>(() => {
+      size: computed<KawaiTooltipSize | undefined>(() => {
         const own = options();
         return isPlainObject(own) ? own.size : undefined;
       }),
@@ -601,7 +601,7 @@ export class TooltipController {
   private _place(params: {
     host: HTMLElement;
     tooltip: HTMLElement;
-    preferred: TooltipPosition;
+    preferred: KawaiTooltipPosition;
   }): void {
     const { host, tooltip, preferred } = params;
 
@@ -622,7 +622,7 @@ export class TooltipController {
     const centredX = clampX(anchor.left + (anchor.width - width) / 2);
     const centredY = clampY(anchor.top + (anchor.height - height) / 2);
 
-    const coordinates = (side: TooltipPosition): { x: number; y: number } => {
+    const coordinates = (side: KawaiTooltipPosition): { x: number; y: number } => {
       switch (side) {
         case 'top':
           return { x: centredX, y: anchor.top - height - GAP_PX };

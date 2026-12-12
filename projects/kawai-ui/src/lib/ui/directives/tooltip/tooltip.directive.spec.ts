@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { TooltipDirective } from './tooltip.directive';
+import { KawaiTooltipDirective } from './tooltip.directive';
 
 /**
  * jsdom has no layout, so `data-scroll-width` stands in for a clipped element: its
@@ -72,7 +72,7 @@ import { TooltipDirective } from './tooltip.directive';
       <button id="late-control" type="button" aria-labelledby="late-label">Go</button>
     }
   `,
-  imports: [TooltipDirective],
+  imports: [KawaiTooltipDirective],
 })
 class HostComponent {
   readonly text = signal<string>('First');
@@ -113,7 +113,7 @@ class FakeResizeObserver {
   }
 }
 
-describe('TooltipDirective', () => {
+describe('KawaiTooltipDirective', () => {
   let fixture: ComponentFixture<HostComponent>;
 
   beforeAll(() => {
@@ -220,7 +220,7 @@ describe('TooltipDirective', () => {
       >
         Delete
       </button>`,
-      imports: [TooltipDirective],
+      imports: [KawaiTooltipDirective],
     })
     class DangerComponent {}
     const danger = TestBed.createComponent(DangerComponent);

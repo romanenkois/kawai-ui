@@ -26,32 +26,32 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
 import { TextFieldMessageDirective } from './text-field-message.directive';
 import {
-  TextFieldPrefixDirective,
-  TextFieldSuffixDirective,
+  KawaiTextFieldPrefixDirective,
+  KawaiTextFieldSuffixDirective,
 } from './text-field-templates.directive';
 import { KAWAI_TEXT_FIELD_DEFAULTS } from './text-field.constant';
 import {
-  TextFieldAtMaxLength,
-  TextFieldCounter,
-  TextFieldCounterLabels,
-  TextFieldDefaultsConfig,
-  TextFieldError,
-  TextFieldMessagePosition,
-  TextFieldOverflowMode,
-  TextFieldOverflowOptions,
-  TextFieldPasswordLabels,
-  TextFieldSize,
-  TextFieldSizeOptions,
-  TextFieldTemplateContext,
-  TextFieldType,
-  TextFieldVariant,
-  TextFieldVariantValues,
+  KawaiTextFieldAtMaxLength,
+  KawaiTextFieldCounter,
+  KawaiTextFieldCounterLabels,
+  KawaiTextFieldDefaultsConfig,
+  KawaiTextFieldError,
+  KawaiTextFieldMessagePosition,
+  KawaiTextFieldOverflowMode,
+  KawaiTextFieldOverflowOptions,
+  KawaiTextFieldPasswordLabels,
+  KawaiTextFieldSize,
+  KawaiTextFieldSizeOptions,
+  KawaiTextFieldTemplateContext,
+  KawaiTextFieldType,
+  KawaiTextFieldVariant,
+  KawaiTextFieldVariantValues,
 } from './text-field.model';
 import {
   counterThreshold,
@@ -129,7 +129,12 @@ let nextId = 0;
   selector: 'kawai-text-field',
   styleUrl: './text-field.component.scss',
   templateUrl: './text-field.component.html',
-  imports: [LabelDirective, NgTemplateOutlet, TextFieldFadeDirective, TextFieldMessageDirective],
+  imports: [
+    KawaiLabelDirective,
+    NgTemplateOutlet,
+    TextFieldFadeDirective,
+    TextFieldMessageDirective,
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -144,7 +149,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class TextFieldComponent {
+export class KawaiTextFieldComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
   private readonly _changeDetectorRef = inject(ChangeDetectorRef);
@@ -166,7 +171,7 @@ export class TextFieldComponent {
   /** Short help for filling the field in: "For example 07-mb". */
   readonly hint = input<string>();
   /** Where the hint goes: in the bottom border, or `below` the box. Default `border`. */
-  readonly hintPosition = input<TextFieldMessagePosition>();
+  readonly hintPosition = input<KawaiTextFieldMessagePosition>();
   /**
    * The app's own error text. It wins over the messages in `errors`, and makes the field invalid
    * by itself. Shown once `touched`.
@@ -176,12 +181,12 @@ export class TextFieldComponent {
    * Where the error goes: in the bottom border, where it takes the place of a hint there (screen
    * readers still get both), or `below` the box. Default `border`.
    */
-  readonly errorPosition = input<TextFieldMessagePosition>();
+  readonly errorPosition = input<KawaiTextFieldMessagePosition>();
   /**
    * The form's errors. Forms set it; the first `message` is shown while the field is invalid.
    * Only Signal Forms errors carry one: with reactive forms and `ngModel`, bind `error`.
    */
-  readonly errors = input<readonly TextFieldError[]>([]);
+  readonly errors = input<readonly KawaiTextFieldError[]>([]);
   /**
    * The value is invalid, shown once `touched`. Forms set it from the control's validity. Give it
    * a text too (`error`): a red border alone isn't enough.
@@ -212,12 +217,14 @@ export class TextFieldComponent {
    * when the field is `disabled`. A `<fieldset disabled>` only draws dots over it, and screen
    * readers may still read it, so disable the field itself where that matters.
    */
-  readonly type = input<TextFieldType>('text');
+  readonly type = input<KawaiTextFieldType>('text');
   /**
    * What text wider than the box does: `scroll` sideways (default), or `grow`: wrap while the
-   * field gets taller. Or {@link TextFieldOverflowOptions}. Types other than `text` always scroll.
+   * field gets taller. Or {@link KawaiTextFieldOverflowOptions}. Types other than `text` always scroll.
    */
-  readonly overflow = input<TextFieldOverflowMode | KawaiDeepPartial<TextFieldOverflowOptions>>();
+  readonly overflow = input<
+    KawaiTextFieldOverflowMode | KawaiDeepPartial<KawaiTextFieldOverflowOptions>
+  >();
   /**
    * A text area: Enter starts a new line, and the field grows whatever `overflow.mode` says
    * (`minLines` and `maxLines` still apply). Only for `type="text"`. Set on the instance only, not
@@ -235,18 +242,18 @@ export class TextFieldComponent {
    * At `maxLength`: `allow` (default) lets the text get longer, and the field is then invalid;
    * `stop` stops typing, and cuts off pasted text.
    */
-  readonly atMaxLength = input<TextFieldAtMaxLength>();
+  readonly atMaxLength = input<KawaiTextFieldAtMaxLength>();
   /**
    * With a `maxLength`, when the character counter appears: once this many characters are there
    * (`[counter]="120"`), or this share of the limit (`counter="75%"`), and always when the text is
    * too long. `0` (default): always; `null`: never.
    */
-  readonly counter = input<TextFieldCounter | null>();
+  readonly counter = input<KawaiTextFieldCounter | null>();
   /**
    * What screen readers hear for the counter, for translation; `{count}` is replaced. Default
    * `Characters left: {count}` and `Characters over the limit: {count}`.
    */
-  readonly counterLabels = input<KawaiDeepPartial<TextFieldCounterLabels>>();
+  readonly counterLabels = input<KawaiDeepPartial<KawaiTextFieldCounterLabels>>();
   /** A clear button, shown while there is text that can be edited. Default `false`. */
   readonly clearButton = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
@@ -261,7 +268,7 @@ export class TextFieldComponent {
    * Names of the show/hide button (`show`, `hide`) and what is heard after using it (`shown`,
    * `hidden`), for translation; `{label}` is the label text.
    */
-  readonly passwordLabels = input<KawaiDeepPartial<TextFieldPasswordLabels>>();
+  readonly passwordLabels = input<KawaiDeepPartial<KawaiTextFieldPasswordLabels>>();
   /** Native `placeholder`. It disappears on typing, so help belongs in `hint`. */
   readonly placeholder = input<string>();
   /** Native `autocomplete`, e.g. `current-password` or `new-password` on passwords. */
@@ -282,14 +289,14 @@ export class TextFieldComponent {
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
    * The look: a name from `textField.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
-   * {@link KawaiTextFieldVariants}.
+   * {@link KawaiTextFieldVariantRegistry}.
    */
-  readonly variant = input<TextFieldVariant>();
+  readonly variant = input<KawaiTextFieldVariant>();
   /**
    * A name from `textField.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiTextFieldSizes}.
+   * See {@link KawaiTextFieldSizeRegistry}.
    */
-  readonly size = input<TextFieldSize>();
+  readonly size = input<KawaiTextFieldSize>();
   /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
@@ -300,8 +307,12 @@ export class TextFieldComponent {
 
   // #region Queries
 
-  protected readonly prefix = contentChild<TextFieldPrefixDirective>(TextFieldPrefixDirective);
-  protected readonly suffix = contentChild<TextFieldSuffixDirective>(TextFieldSuffixDirective);
+  protected readonly prefix = contentChild<KawaiTextFieldPrefixDirective>(
+    KawaiTextFieldPrefixDirective,
+  );
+  protected readonly suffix = contentChild<KawaiTextFieldSuffixDirective>(
+    KawaiTextFieldSuffixDirective,
+  );
   private readonly _field = viewChild<ElementRef<NativeField>>('field');
 
   // #endregion Queries
@@ -342,7 +353,10 @@ export class TextFieldComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<TextFieldVariantValues, TextFieldSizeOptions>({
+  protected readonly styling = injectKawaiStyling<
+    KawaiTextFieldVariantValues,
+    KawaiTextFieldSizeOptions
+  >({
     component: 'text-field',
     key: (level) => level.textField,
     variant: this.variant,
@@ -350,7 +364,7 @@ export class TextFieldComponent {
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this field, app level first. */
-  private readonly _defaults = computed<readonly (TextFieldDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiTextFieldDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.textField),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() => {
@@ -377,26 +391,26 @@ export class TextFieldComponent {
         fallback: KAWAI_TEXT_FIELD_DEFAULTS.errorPosition,
       }) === 'border',
   );
-  protected readonly overflowOptions = computed<TextFieldOverflowOptions>(() =>
+  protected readonly overflowOptions = computed<KawaiTextFieldOverflowOptions>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
       defaults: KAWAI_TEXT_FIELD_DEFAULTS.overflow,
       shorthandKey: 'mode',
     }),
   );
-  private readonly _atMaxLengthValue = computed<TextFieldAtMaxLength>(() =>
+  private readonly _atMaxLengthValue = computed<KawaiTextFieldAtMaxLength>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
       fallback: KAWAI_TEXT_FIELD_DEFAULTS.atMaxLength,
     }),
   );
-  private readonly _counterValue = computed<TextFieldCounter | null>(() =>
+  private readonly _counterValue = computed<KawaiTextFieldCounter | null>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.counter), this.counter()],
       fallback: KAWAI_TEXT_FIELD_DEFAULTS.counter,
     }),
   );
-  private readonly _counterLabelsValue = computed<TextFieldCounterLabels>(() =>
+  private readonly _counterLabelsValue = computed<KawaiTextFieldCounterLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.counterLabels), this.counterLabels()],
       defaults: KAWAI_TEXT_FIELD_DEFAULTS.counterLabels,
@@ -425,7 +439,7 @@ export class TextFieldComponent {
         fallback: KAWAI_TEXT_FIELD_DEFAULTS.passwordButton,
       }),
   );
-  private readonly _passwordLabelsValue = computed<TextFieldPasswordLabels>(() =>
+  private readonly _passwordLabelsValue = computed<KawaiTextFieldPasswordLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
       defaults: KAWAI_TEXT_FIELD_DEFAULTS.passwordLabels,
@@ -452,7 +466,7 @@ export class TextFieldComponent {
   protected readonly copyText = computed<string>(
     () => `${this.shownText() || (this.placeholder() ?? '')}\u200b`,
   );
-  protected readonly nativeType = computed<TextFieldType>(() =>
+  protected readonly nativeType = computed<KawaiTextFieldType>(() =>
     this.passwordVisible() ? 'text' : this.type(),
   );
   protected readonly nativeMaxLength = computed<number | null>(() =>
@@ -469,7 +483,7 @@ export class TextFieldComponent {
     const { show, hide } = this._passwordLabelsValue();
     return this._withLabel(this.passwordVisible() ? hide : show);
   });
-  protected readonly context = computed<TextFieldTemplateContext>(() => ({
+  protected readonly context = computed<KawaiTextFieldTemplateContext>(() => ({
     $implicit: this._text(),
     value: this._text(),
     disabled: this.disabled(),

@@ -8,17 +8,17 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  type BreadcrumbButtonItem,
-  type BreadcrumbItem,
-  type BreadcrumbLinkClick,
-  BreadcrumbsComponent,
-  BreadcrumbsIconDirective,
-  BreadcrumbsSeparatorDirective,
+  type KawaiBreadcrumbsButtonItem,
+  KawaiBreadcrumbsComponent,
+  KawaiBreadcrumbsIconDirective,
+  type KawaiBreadcrumbsItem,
+  type KawaiBreadcrumbsLinkClick,
+  KawaiBreadcrumbsSeparatorDirective,
   provideKawaiDefaults,
 } from '../../src/public-api';
 
 /** A tile's path: each id is its parent's with one more letter. */
-const TILE: BreadcrumbItem[] = [
+const TILE: KawaiBreadcrumbsItem[] = [
   '07',
   '07-m',
   '07-mb',
@@ -28,14 +28,14 @@ const TILE: BreadcrumbItem[] = [
   '07-mbkqzr',
 ].map((id) => ({ text: id, value: id }));
 
-const PAGES: BreadcrumbItem[] = [
+const PAGES: KawaiBreadcrumbsItem[] = [
   { text: 'Home', link: '#home' },
   { text: 'Planets', link: '#planets' },
   { text: 'Gas giants', link: '#gas-giants' },
   { text: 'Jupiter', link: '#jupiter' },
 ];
 
-const LONG: BreadcrumbItem[] = [
+const LONG: KawaiBreadcrumbsItem[] = [
   { text: 'Planets', value: 'planets' },
   { text: 'A moon with a name far too long for any row it will ever be in', value: 'moon' },
   { text: 'The crater with the second longest name in the whole solar system', value: 'crater' },
@@ -46,11 +46,13 @@ const HOME_ICON = `
     <path d="M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7" />
   </svg>`;
 
-const meta: Meta<BreadcrumbsComponent> = {
+const meta: Meta<KawaiBreadcrumbsComponent> = {
   title: 'Components/Breadcrumbs',
-  component: BreadcrumbsComponent,
+  component: KawaiBreadcrumbsComponent,
   decorators: [
-    moduleMetadata({ imports: [BreadcrumbsIconDirective, BreadcrumbsSeparatorDirective] }),
+    moduleMetadata({
+      imports: [KawaiBreadcrumbsIconDirective, KawaiBreadcrumbsSeparatorDirective],
+    }),
     componentWrapperDecorator(
       (story) => `<div id="row" style="max-inline-size: 16rem">${story}</div>`,
     ),
@@ -77,10 +79,10 @@ const meta: Meta<BreadcrumbsComponent> = {
   render: (args) => {
     const props = {
       ...args,
-      stepTo: function (item: BreadcrumbButtonItem): void {
+      stepTo: function (item: KawaiBreadcrumbsButtonItem): void {
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
-      follow: function ({ item, event }: BreadcrumbLinkClick): void {
+      follow: function ({ item, event }: KawaiBreadcrumbsLinkClick): void {
         event.preventDefault();
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
@@ -104,7 +106,7 @@ const meta: Meta<BreadcrumbsComponent> = {
   },
 };
 export default meta;
-type Story = StoryObj<BreadcrumbsComponent>;
+type Story = StoryObj<KawaiBreadcrumbsComponent>;
 
 /**
  * A path that acts in place: every crumb before the last is a button, and stepping up shortens the

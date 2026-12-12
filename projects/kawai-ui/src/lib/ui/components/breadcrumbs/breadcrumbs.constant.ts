@@ -1,10 +1,10 @@
-import type { BreadcrumbsDefaults } from './breadcrumbs.model';
+import type { KawaiBreadcrumbsDefaults } from './breadcrumbs.model';
 
 /**
  * Library defaults for every breadcrumbs configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
-export const KAWAI_BREADCRUMBS_DEFAULTS: Readonly<BreadcrumbsDefaults> = {
+export const KAWAI_BREADCRUMBS_DEFAULTS: Readonly<KawaiBreadcrumbsDefaults> = {
   variant: 'tertiary',
   variants: {
     tertiary: {

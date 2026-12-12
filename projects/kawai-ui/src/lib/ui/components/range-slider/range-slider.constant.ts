@@ -1,12 +1,12 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { SliderTickOptions } from '../slider/slider.model';
-import type { RangeSliderDefaults } from './range-slider.model';
+import type { KawaiSliderTickOptions } from '../slider/slider.model';
+import type { KawaiRangeSliderDefaults } from './range-slider.model';
 
 /**
  * Library defaults for every range slider configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
-export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<RangeSliderDefaults> = {
+export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
   variant: 'primary',
   variants: {
     primary: {
@@ -107,7 +107,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<RangeSliderDefaults> = {
  * What a `ticks` value merges over once some level turns ticks on (`ticks="steps"`,
  * `[ticks]="{ labels: true }"`): a mark at every step, at most 25, unlabelled.
  */
-export const KAWAI_RANGE_SLIDER_TICK_DEFAULTS: Readonly<SliderTickOptions> = {
+export const KAWAI_RANGE_SLIDER_TICK_DEFAULTS: Readonly<KawaiSliderTickOptions> = {
   at: 'steps',
   labels: false,
   max: 25,

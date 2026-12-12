@@ -7,13 +7,13 @@ import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KAWAI_SPINNER_DEFAULTS } from './spinner.constant';
 import {
-  SpinnerBuiltInShape,
-  SpinnerDefaultsConfig,
-  SpinnerShape,
-  SpinnerSize,
-  SpinnerSizeOptions,
-  SpinnerVariant,
-  SpinnerVariantValues,
+  KawaiSpinnerBuiltInShape,
+  KawaiSpinnerDefaultsConfig,
+  KawaiSpinnerShape,
+  KawaiSpinnerSize,
+  KawaiSpinnerSizeOptions,
+  KawaiSpinnerVariant,
+  KawaiSpinnerVariantValues,
 } from './spinner.model';
 
 /**
@@ -59,7 +59,7 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
     '[class.comet]': "builtIn() === 'comet'",
   },
 })
-export class SpinnerComponent {
+export class KawaiSpinnerComponent {
   private readonly _injector = inject(Injector);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -75,10 +75,10 @@ export class SpinnerComponent {
    */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
-   * The shape: a built-in style (`arc` by default, see {@link SpinnerBuiltInShape}), or an app
-   * component class drawn instead. See {@link SpinnerShape}.
+   * The shape: a built-in style (`arc` by default, see {@link KawaiSpinnerBuiltInShape}), or an app
+   * component class drawn instead. See {@link KawaiSpinnerShape}.
    */
-  readonly shape = input<SpinnerShape>();
+  readonly shape = input<KawaiSpinnerShape>();
   /**
    * A faint copy of the shape behind it: the full ring behind the ring styles, every dot, bar,
    * spoke or cell dimmed behind the others. Default `false`. An app component ignores it.
@@ -88,14 +88,14 @@ export class SpinnerComponent {
   });
   /**
    * The look: a name from `spinner.variants` in `provideKawaiDefaults()`. Default `current`. See
-   * {@link KawaiSpinnerVariants}.
+   * {@link KawaiSpinnerVariantRegistry}.
    */
-  readonly variant = input<SpinnerVariant>();
+  readonly variant = input<KawaiSpinnerVariant>();
   /**
    * A name from `spinner.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiSpinnerSizes}.
+   * See {@link KawaiSpinnerSizeRegistry}.
    */
-  readonly size = input<SpinnerSize>();
+  readonly size = input<KawaiSpinnerSize>();
 
   // #endregion Inputs
 
@@ -120,7 +120,10 @@ export class SpinnerComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<SpinnerVariantValues, SpinnerSizeOptions>({
+  protected readonly styling = injectKawaiStyling<
+    KawaiSpinnerVariantValues,
+    KawaiSpinnerSizeOptions
+  >({
     component: 'spinner',
     key: (level) => level.spinner,
     variant: this.variant,
@@ -128,7 +131,7 @@ export class SpinnerComponent {
     defaults: KAWAI_SPINNER_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this spinner, app level first. */
-  private readonly _defaults = computed<readonly (SpinnerDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiSpinnerDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.spinner),
   );
   /** The name, or `''` when there is none (blank counts as none). */
@@ -137,7 +140,7 @@ export class SpinnerComponent {
    * Inside an app component another spinner draws, app components from the defaults levels are
    * skipped, so the nearest built-in style above applies (an instance input still wins).
    */
-  private readonly _shapeValue = computed<SpinnerShape>(() =>
+  private readonly _shapeValue = computed<KawaiSpinnerShape>(() =>
     resolveValueChain({
       levels: [
         ...this._defaults().map((level) =>
@@ -149,7 +152,7 @@ export class SpinnerComponent {
     }),
   );
   /** The built-in style, or `null` while an app component is drawn instead. */
-  protected readonly builtIn = computed<SpinnerBuiltInShape | null>(() => {
+  protected readonly builtIn = computed<KawaiSpinnerBuiltInShape | null>(() => {
     const shape = this._shapeValue();
     return typeof shape === 'string' ? shape : null;
   });

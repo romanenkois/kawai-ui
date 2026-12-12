@@ -5,7 +5,7 @@ import { FormField, disabled, form, max, min, readonly, required } from '@angula
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { NumberStepperComponent } from './number-stepper.component';
+import { KawaiNumberStepperComponent } from './number-stepper.component';
 
 /**
  * A local level under the app level, plus instances with and without label options. The local
@@ -30,7 +30,7 @@ import { NumberStepperComponent } from './number-stepper.component';
       [max]="5"
     />
   `,
-  imports: [NumberStepperComponent],
+  imports: [KawaiNumberStepperComponent],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -42,7 +42,7 @@ class HostComponent {
   readonly value = signal<number | null>(2);
 }
 
-describe('NumberStepperComponent', () => {
+describe('KawaiNumberStepperComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -139,14 +139,14 @@ describe('NumberStepperComponent', () => {
       (valueChange)="value = $event"
     />
   `,
-  imports: [NumberStepperComponent],
+  imports: [KawaiNumberStepperComponent],
 })
 class DisabledStepperComponent {
   value: number | null = 3;
   readonly disabled = signal<boolean>(true);
 }
 
-describe('NumberStepperComponent disabled', () => {
+describe('KawaiNumberStepperComponent disabled', () => {
   it('keeps the field and buttons focusable, but nothing changes the value', async () => {
     const fixture = TestBed.createComponent(DisabledStepperComponent);
     await fixture.whenStable();
@@ -181,7 +181,7 @@ describe('NumberStepperComponent disabled', () => {
   });
 });
 
-describe('NumberStepperComponent in forms', () => {
+describe('KawaiNumberStepperComponent in forms', () => {
   function parts(root: HTMLElement): {
     field: HTMLInputElement;
     decrease: HTMLButtonElement;
@@ -207,7 +207,7 @@ describe('NumberStepperComponent in forms', () => {
   it('starts empty without a value; − and + start at 0 within the limits; clearing sets null', async () => {
     @Component({
       template: `<kawai-number-stepper label="Rooms" [min]="1" [max]="4" [(value)]="rooms" />`,
-      imports: [NumberStepperComponent],
+      imports: [KawaiNumberStepperComponent],
     })
     class EmptyComponent {
       readonly rooms = signal<number | null>(null);
@@ -239,7 +239,7 @@ describe('NumberStepperComponent in forms', () => {
           [formControl]="seats"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
-      imports: [NumberStepperComponent, ReactiveFormsModule],
+      imports: [KawaiNumberStepperComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly seats = new FormControl<number | null>(4);
@@ -280,7 +280,7 @@ describe('NumberStepperComponent in forms', () => {
   it('works with ngModel', async () => {
     @Component({
       template: `<kawai-number-stepper label="Nights" [min]="1" [max]="14" [(ngModel)]="nights" />`,
-      imports: [NumberStepperComponent, FormsModule],
+      imports: [KawaiNumberStepperComponent, FormsModule],
     })
     class NgModelComponent {
       nights: number | null = 3;
@@ -301,7 +301,7 @@ describe('NumberStepperComponent in forms', () => {
         >
           After
         </button>`,
-      imports: [NumberStepperComponent, FormField],
+      imports: [KawaiNumberStepperComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
@@ -352,7 +352,7 @@ describe('NumberStepperComponent in forms', () => {
   });
 });
 
-describe('NumberStepperComponent limits and state', () => {
+describe('KawaiNumberStepperComponent limits and state', () => {
   function parts(root: HTMLElement): {
     field: HTMLInputElement;
     decrease: HTMLButtonElement;
@@ -377,7 +377,7 @@ describe('NumberStepperComponent limits and state', () => {
       [readonly]="locked()"
       [(value)]="offset"
     />`,
-    imports: [NumberStepperComponent],
+    imports: [KawaiNumberStepperComponent],
   })
   class LimitsComponent {
     readonly lower = signal<number | undefined>(undefined);
@@ -433,7 +433,7 @@ describe('NumberStepperComponent limits and state', () => {
   it('shows value again after a native form reset', async () => {
     @Component({
       template: `<form><kawai-number-stepper label="Guests" [(value)]="guests" /></form>`,
-      imports: [NumberStepperComponent],
+      imports: [KawaiNumberStepperComponent],
     })
     class ResetComponent {
       readonly guests = signal<number | null>(4);
@@ -477,7 +477,7 @@ describe('NumberStepperComponent limits and state', () => {
         <p id="seats-hint">Up to 9</p>
         <p id="rooms-hint">Up to 4</p>
       `,
-      imports: [NumberStepperComponent],
+      imports: [KawaiNumberStepperComponent],
     })
     class DescribedComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -496,7 +496,7 @@ describe('NumberStepperComponent limits and state', () => {
       template: `<kawai-number-stepper id="form" label="Seats" [formControl]="seats" />
         <kawai-number-stepper id="hand" label="Rooms" invalid />
         <button id="after">After</button>`,
-      imports: [NumberStepperComponent, ReactiveFormsModule],
+      imports: [KawaiNumberStepperComponent, ReactiveFormsModule],
     })
     class InvalidComponent {
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -523,7 +523,7 @@ describe('NumberStepperComponent limits and state', () => {
   it('is touched by a click of − or + while focus is outside, as on macOS Safari', async () => {
     @Component({
       template: `<kawai-number-stepper label="Seats" (touch)="touches = touches + 1" />`,
-      imports: [NumberStepperComponent],
+      imports: [KawaiNumberStepperComponent],
     })
     class ClickComponent {
       touches = 0;
@@ -541,7 +541,7 @@ describe('NumberStepperComponent limits and state', () => {
   it('focuses its field from Signal Forms focusBoundControl()', async () => {
     @Component({
       template: `<kawai-number-stepper label="Guests" [formField]="booking.guests" />`,
-      imports: [NumberStepperComponent, FormField],
+      imports: [KawaiNumberStepperComponent, FormField],
     })
     class FocusComponent {
       readonly model = signal<{ guests: number | null }>({ guests: null });

@@ -26,24 +26,24 @@ import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import {
-  BreadcrumbsIconDirective,
-  BreadcrumbsSeparatorDirective,
+  KawaiBreadcrumbsIconDirective,
+  KawaiBreadcrumbsSeparatorDirective,
 } from './breadcrumbs-templates.directive';
 import { BreadcrumbsTooltipDirective } from './breadcrumbs-tooltip.directive';
 import { KAWAI_BREADCRUMBS_DEFAULTS } from './breadcrumbs.constant';
 import {
-  BreadcrumbButtonItem,
-  BreadcrumbItem,
-  BreadcrumbLinkClick,
-  BreadcrumbLinkItem,
-  BreadcrumbsDefaultsConfig,
-  BreadcrumbsIconTemplateContext,
-  BreadcrumbsLabels,
-  BreadcrumbsOverflow,
-  BreadcrumbsSize,
-  BreadcrumbsSizeOptions,
-  BreadcrumbsVariant,
-  BreadcrumbsVariantValues,
+  KawaiBreadcrumbsButtonItem,
+  KawaiBreadcrumbsDefaultsConfig,
+  KawaiBreadcrumbsIconTemplateContext,
+  KawaiBreadcrumbsItem,
+  KawaiBreadcrumbsLabels,
+  KawaiBreadcrumbsLinkClick,
+  KawaiBreadcrumbsLinkItem,
+  KawaiBreadcrumbsOverflow,
+  KawaiBreadcrumbsSize,
+  KawaiBreadcrumbsSizeOptions,
+  KawaiBreadcrumbsVariant,
+  KawaiBreadcrumbsVariantValues,
 } from './breadcrumbs.model';
 import { ROUNDING_PX, crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
@@ -55,10 +55,10 @@ const SCROLL_ROUNDING_PX = 1;
 
 /** A crumb as drawn. */
 interface Crumb<T> {
-  item: BreadcrumbItem<T>;
-  icon: TemplateRef<BreadcrumbsIconTemplateContext> | null;
+  item: KawaiBreadcrumbsItem<T>;
+  icon: TemplateRef<KawaiBreadcrumbsIconTemplateContext> | null;
   iconOnly: boolean;
-  context: BreadcrumbsIconTemplateContext;
+  context: KawaiBreadcrumbsIconTemplateContext;
 }
 
 /**
@@ -98,7 +98,7 @@ interface Crumb<T> {
     '[class]': 'styling.variantClass()',
   },
 })
-export class BreadcrumbsComponent<T = string | null> {
+export class KawaiBreadcrumbsComponent<T = string | null> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
   private readonly _changeDetectorRef = inject(ChangeDetectorRef);
@@ -108,52 +108,53 @@ export class BreadcrumbsComponent<T = string | null> {
   // #region Inputs
 
   /**
-   * The path, root first and the current item last. Type it as `BreadcrumbItem<T>[]` to type the
+   * The path, root first and the current item last. Type it as `KawaiBreadcrumbsItem<T>[]` to type the
    * values the outputs emit. Empty: nothing is rendered. A path counts as changed, and scrolls to
    * its current crumb or collapses again, when a text, `link` or `value` in it differs; objects as
    * values are compared by reference.
    */
-  readonly items = input.required<readonly BreadcrumbItem<T>[]>();
+  readonly items = input.required<readonly KawaiBreadcrumbsItem<T>[]>();
   /** What a path too long for its row does. Default `scroll`. */
-  readonly overflow = input<BreadcrumbsOverflow>();
+  readonly overflow = input<KawaiBreadcrumbsOverflow>();
   /**
    * Text between crumbs, hidden from screen readers. Default `›`, which mirrors itself in
    * right-to-left text. For an icon, project a `kawaiBreadcrumbsSeparator` template.
    */
   readonly separator = input<string>();
   /**
-   * Text for screen readers, for translation ({@link BreadcrumbsLabels}). Default
+   * Text for screen readers, for translation ({@link KawaiBreadcrumbsLabels}). Default
    * `{ path: 'Breadcrumbs', more: 'Show {count} more' }`.
    */
-  readonly labels = input<KawaiDeepPartial<BreadcrumbsLabels>>();
+  readonly labels = input<KawaiDeepPartial<KawaiBreadcrumbsLabels>>();
   /** Accessible name of this path. Left out or empty: `labels.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
    * The look: a name from `breadcrumbs.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
-   * {@link KawaiBreadcrumbsVariants}.
+   * {@link KawaiBreadcrumbsVariantRegistry}.
    */
-  readonly variant = input<BreadcrumbsVariant>();
+  readonly variant = input<KawaiBreadcrumbsVariant>();
   /**
    * A name from `breadcrumbs.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiBreadcrumbsSizes}.
+   * See {@link KawaiBreadcrumbsSizeRegistry}.
    */
-  readonly size = input<BreadcrumbsSize>();
+  readonly size = input<KawaiBreadcrumbsSize>();
   /** A button crumb was activated. Never for links. */
-  readonly itemClicked = output<BreadcrumbButtonItem<T>>();
+  readonly itemClicked = output<KawaiBreadcrumbsButtonItem<T>>();
   /**
    * A link crumb was clicked plainly, or activated with Enter. `event.preventDefault()` keeps the
    * browser from following it. Not emitted with Ctrl, Cmd, Shift or Alt, or the middle button.
    */
-  readonly linkClicked = output<BreadcrumbLinkClick<T>>();
+  readonly linkClicked = output<KawaiBreadcrumbsLinkClick<T>>();
 
   // #endregion Inputs
 
   // #region Queries
 
-  private readonly _iconTemplates =
-    contentChildren<BreadcrumbsIconDirective>(BreadcrumbsIconDirective);
-  protected readonly separatorTemplate = contentChild<BreadcrumbsSeparatorDirective>(
-    BreadcrumbsSeparatorDirective,
+  private readonly _iconTemplates = contentChildren<KawaiBreadcrumbsIconDirective>(
+    KawaiBreadcrumbsIconDirective,
+  );
+  protected readonly separatorTemplate = contentChild<KawaiBreadcrumbsSeparatorDirective>(
+    KawaiBreadcrumbsSeparatorDirective,
   );
   private readonly _list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly _more = viewChild<ElementRef<HTMLElement>>('more');
@@ -182,20 +183,21 @@ export class BreadcrumbsComponent<T = string | null> {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<BreadcrumbsVariantValues, BreadcrumbsSizeOptions>(
-    {
-      component: 'breadcrumbs',
-      key: (level) => level.breadcrumbs,
-      variant: this.variant,
-      size: this.size,
-      defaults: KAWAI_BREADCRUMBS_DEFAULTS,
-    },
-  );
+  protected readonly styling = injectKawaiStyling<
+    KawaiBreadcrumbsVariantValues,
+    KawaiBreadcrumbsSizeOptions
+  >({
+    component: 'breadcrumbs',
+    key: (level) => level.breadcrumbs,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_BREADCRUMBS_DEFAULTS,
+  });
   /** `provideKawaiDefaults()` levels above these breadcrumbs, app level first. */
-  private readonly _defaults = computed<readonly (BreadcrumbsDefaultsConfig | undefined)[]>(() =>
-    this._defaultLevels().map((level) => level.breadcrumbs),
+  private readonly _defaults = computed<readonly (KawaiBreadcrumbsDefaultsConfig | undefined)[]>(
+    () => this._defaultLevels().map((level) => level.breadcrumbs),
   );
-  private readonly _overflowValue = computed<BreadcrumbsOverflow>(() =>
+  private readonly _overflowValue = computed<KawaiBreadcrumbsOverflow>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
       fallback: KAWAI_BREADCRUMBS_DEFAULTS.overflow,
@@ -207,7 +209,7 @@ export class BreadcrumbsComponent<T = string | null> {
       fallback: KAWAI_BREADCRUMBS_DEFAULTS.separator,
     }),
   );
-  private readonly _labelsValue = computed<BreadcrumbsLabels>(() =>
+  private readonly _labelsValue = computed<KawaiBreadcrumbsLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.labels), this.labels()],
       defaults: KAWAI_BREADCRUMBS_DEFAULTS.labels,
@@ -215,7 +217,7 @@ export class BreadcrumbsComponent<T = string | null> {
     }),
   );
   private readonly _iconsByName = computed<
-    ReadonlyMap<string, TemplateRef<BreadcrumbsIconTemplateContext>>
+    ReadonlyMap<string, TemplateRef<KawaiBreadcrumbsIconTemplateContext>>
   >(() => new Map(this._iconTemplates().map((icon) => [icon.name(), icon.template])));
   protected readonly crumbs = computed<Crumb<T>[]>(() => {
     const items = this.items();
@@ -244,11 +246,11 @@ export class BreadcrumbsComponent<T = string | null> {
     this._labelsValue().more.replaceAll('{count}', String(this.hiddenCount())),
   );
   /** `items`, but only a new value when the path itself changed ({@link samePath}). */
-  private readonly _changedPath = computed<readonly BreadcrumbItem<T>[]>(() => this.items(), {
+  private readonly _changedPath = computed<readonly KawaiBreadcrumbsItem<T>[]>(() => this.items(), {
     equal: samePath,
   });
   /** How the row is laid out now: an expanded path wraps. */
-  protected readonly layout = computed<BreadcrumbsOverflow>(() => {
+  protected readonly layout = computed<KawaiBreadcrumbsOverflow>(() => {
     const overflow = this._overflowValue();
     return overflow === 'expand' && this.expanded() ? 'wrap' : overflow;
   });
@@ -259,7 +261,7 @@ export class BreadcrumbsComponent<T = string | null> {
       : 0,
   );
   /** The `…` was used: every crumb shows, until the path changes. */
-  protected readonly expanded = linkedSignal<readonly BreadcrumbItem<T>[], boolean>({
+  protected readonly expanded = linkedSignal<readonly KawaiBreadcrumbsItem<T>[], boolean>({
     source: this._changedPath,
     computation: () => false,
   });
@@ -313,7 +315,7 @@ export class BreadcrumbsComponent<T = string | null> {
 
   // #region Template methods
 
-  protected clickLink(params: { item: BreadcrumbLinkItem<T>; event: MouseEvent }): void {
+  protected clickLink(params: { item: KawaiBreadcrumbsLinkItem<T>; event: MouseEvent }): void {
     const { item, event } = params;
 
     // The browser opens these in a new tab or window, or downloads the page.

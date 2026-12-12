@@ -8,7 +8,7 @@ import {
   input,
 } from '@angular/core';
 
-import { TextFieldType } from './text-field.model';
+import { KawaiTextFieldType } from './text-field.model';
 
 /** Everything that scrolls the text or moves the caret. */
 const EVENTS = ['scroll', 'selectionchange', 'input', 'focus', 'blur'] as const;
@@ -41,7 +41,7 @@ export class TextFieldFadeDirective {
    * The input's current type: dots are as wide as each other, letters aren't. The alias matters:
    * an input called `type` would take the `[type]` binding away from the `<input>`.
    */
-  readonly type = input.required<TextFieldType>({ alias: 'kawaiTextFieldFadeType' });
+  readonly type = input.required<KawaiTextFieldType>({ alias: 'kawaiTextFieldFadeType' });
 
   // #endregion Inputs
 

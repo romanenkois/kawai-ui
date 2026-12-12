@@ -1,6 +1,6 @@
 import type { KawaiDefaultsConfig } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
-import type { TooltipOptions } from '../tooltip/tooltip.model';
+import type { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model';
 
 /**
@@ -48,7 +48,9 @@ export function resolveHeadingChain(params: {
  * truncated. `null` when the label doesn't truncate or its tooltip is off. Fields the label
  * leaves out (e.g. position) fall through to the tooltip defaults.
  */
-export function labelTooltip(label: KawaiLabelOptions): KawaiDeepPartial<TooltipOptions> | null {
+export function labelTooltip(
+  label: KawaiLabelOptions,
+): KawaiDeepPartial<KawaiTooltipOptions> | null {
   const { text, truncate, tooltip } = label;
   return truncate && tooltip ? { ...tooltip, text: text, onlyWhenTruncated: true } : null;
 }

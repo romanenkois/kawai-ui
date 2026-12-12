@@ -1,18 +1,18 @@
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
 
-import { TooltipDirective, type TooltipPosition } from '../../src/public-api';
+import { KawaiTooltipDirective, type KawaiTooltipPosition } from '../../src/public-api';
 
 /** `kawaiTooltip` options flattened into separate controls. */
 interface Args {
   text: string;
-  position: TooltipPosition;
+  position: KawaiTooltipPosition;
   showDelay: number;
   hideDelay: number;
 }
 
 const meta: Meta<Args> = {
   title: 'Directives/Tooltip',
-  decorators: [moduleMetadata({ imports: [TooltipDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiTooltipDirective] })],
   args: { text: 'Saves the current draft', position: 'bottom', showDelay: 300, hideDelay: 100 },
   argTypes: {
     text: { description: '`text`, or the whole `kawaiTooltip` value as a shorthand.' },

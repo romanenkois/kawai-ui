@@ -2,7 +2,7 @@ import { Directive, booleanAttribute, computed, input, signal } from '@angular/c
 
 import { KawaiDeepPartial } from '../../../utils/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Progress bar internal, not exported: a tooltip whose text screen readers already have (a
@@ -34,7 +34,7 @@ export class ProgressBarTooltipDirective {
   // #region Internal state
 
   protected readonly tooltip = new TooltipController({
-    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: this.onlyWhenTruncated(),
     })),

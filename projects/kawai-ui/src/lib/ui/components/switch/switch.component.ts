@@ -22,23 +22,23 @@ import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
-import { SpinnerComponent } from '../spinner/spinner.component';
+import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import { KAWAI_SWITCH_DEFAULTS } from './switch.constant';
 import {
-  SwitchDefaultsConfig,
-  SwitchIndicator,
-  SwitchReadonlyStyle,
-  SwitchSize,
-  SwitchSizeOptions,
-  SwitchStateLabels,
-  SwitchStatusLabels,
-  SwitchVariant,
-  SwitchVariantValues,
+  KawaiSwitchDefaultsConfig,
+  KawaiSwitchIndicator,
+  KawaiSwitchReadonlyStyle,
+  KawaiSwitchSize,
+  KawaiSwitchSizeOptions,
+  KawaiSwitchStateLabels,
+  KawaiSwitchStatusLabels,
+  KawaiSwitchVariant,
+  KawaiSwitchVariantValues,
 } from './switch.model';
 
 /** Stands for the label text in `statusLabels.loading`. */
@@ -82,7 +82,7 @@ let nextId = 0;
   selector: 'kawai-switch',
   styleUrl: './switch.component.scss',
   templateUrl: './switch.component.html',
-  imports: [LabelDirective, SpinnerComponent, TooltipDirective],
+  imports: [KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -95,7 +95,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class SwitchComponent implements OnChanges {
+export class KawaiSwitchComponent implements OnChanges {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _platformId = inject(PLATFORM_ID);
 
@@ -156,20 +156,20 @@ export class SwitchComponent implements OnChanges {
    * What shows the state besides colour: `icons`, `text` (`stateLabels`), `both`, or `null` for
    * nothing. Default `icons`.
    */
-  readonly indicator = input<SwitchIndicator | null>();
+  readonly indicator = input<KawaiSwitchIndicator | null>();
   /** The indicator text, for translation. Default `On` and `Off`. */
-  readonly stateLabels = input<KawaiDeepPartial<SwitchStateLabels>>();
+  readonly stateLabels = input<KawaiDeepPartial<KawaiSwitchStateLabels>>();
   /**
    * How a read-only switch stands apart: `hollow` (its thumb is a ring) or `filled` (every other
    * off track gets a faint fill, so only the read-only one is outlined). Default `hollow`. Best
    * set once for the app with `provideKawaiDefaults()`, so all switches agree.
    */
-  readonly readonlyStyle = input<SwitchReadonlyStyle>();
+  readonly readonlyStyle = input<KawaiSwitchReadonlyStyle>();
   /**
    * What screen readers hear for each status, for translation; in `loading`, `{label}` is
    * replaced with the label text. Default `{ loading: 'Applying {label}' }`.
    */
-  readonly statusLabels = input<KawaiDeepPartial<SwitchStatusLabels>>();
+  readonly statusLabels = input<KawaiDeepPartial<KawaiSwitchStatusLabels>>();
   /**
    * Milliseconds `loading` must last before `statusLabels.loading` is announced; `0` announces it
    * once the switch has rendered. Default `2000`.
@@ -179,14 +179,14 @@ export class SwitchComponent implements OnChanges {
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
    * The look: a name from `switch.variants` in `provideKawaiDefaults()`. Default `primary`. See
-   * {@link KawaiSwitchVariants}.
+   * {@link KawaiSwitchVariantRegistry}.
    */
-  readonly variant = input<SwitchVariant>();
+  readonly variant = input<KawaiSwitchVariant>();
   /**
    * A name from `switch.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiSwitchSizes}.
+   * See {@link KawaiSwitchSizeRegistry}.
    */
-  readonly size = input<SwitchSize>();
+  readonly size = input<KawaiSwitchSize>();
   /**
    * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
    * control touched.
@@ -219,13 +219,15 @@ export class SwitchComponent implements OnChanges {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<SwitchVariantValues, SwitchSizeOptions>({
-    component: 'switch',
-    key: (level) => level.switch,
-    variant: this.variant,
-    size: this.size,
-    defaults: KAWAI_SWITCH_DEFAULTS,
-  });
+  protected readonly styling = injectKawaiStyling<KawaiSwitchVariantValues, KawaiSwitchSizeOptions>(
+    {
+      component: 'switch',
+      key: (level) => level.switch,
+      variant: this.variant,
+      size: this.size,
+      defaults: KAWAI_SWITCH_DEFAULTS,
+    },
+  );
   /** `disabled`, `readonly` or `loading`: nothing may change the value. */
   private readonly _blocked = computed<boolean>(
     () => this.disabled() || this.readonly() || this.loading(),
@@ -233,7 +235,7 @@ export class SwitchComponent implements OnChanges {
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
   /** `provideKawaiDefaults()` levels above this switch, app level first. */
-  private readonly _defaults = computed<readonly (SwitchDefaultsConfig | undefined)[]>(() =>
+  private readonly _defaults = computed<readonly (KawaiSwitchDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.switch),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
@@ -244,7 +246,7 @@ export class SwitchComponent implements OnChanges {
       defaults: KAWAI_SWITCH_DEFAULTS.label,
     }),
   );
-  private readonly _indicatorValue = computed<SwitchIndicator | null>(() =>
+  private readonly _indicatorValue = computed<KawaiSwitchIndicator | null>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.indicator), this.indicator()],
       fallback: KAWAI_SWITCH_DEFAULTS.indicator,
@@ -258,13 +260,13 @@ export class SwitchComponent implements OnChanges {
     const indicator = this._indicatorValue();
     return indicator === 'text' || indicator === 'both';
   });
-  protected readonly readonlyStyleValue = computed<SwitchReadonlyStyle>(() =>
+  protected readonly readonlyStyleValue = computed<KawaiSwitchReadonlyStyle>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
       fallback: KAWAI_SWITCH_DEFAULTS.readonlyStyle,
     }),
   );
-  protected readonly stateLabelsValue = computed<SwitchStateLabels>(() =>
+  protected readonly stateLabelsValue = computed<KawaiSwitchStateLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.stateLabels), this.stateLabels()],
       defaults: KAWAI_SWITCH_DEFAULTS.stateLabels,
@@ -276,11 +278,11 @@ export class SwitchComponent implements OnChanges {
     const labels = this.stateLabelsValue();
     return this.value() ? labels.on : labels.off;
   });
-  protected readonly stateTooltip = computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  protected readonly stateTooltip = computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
     text: this.stateText(),
     onlyWhenTruncated: true,
   }));
-  private readonly _statusLabelsValue = computed<SwitchStatusLabels>(() =>
+  private readonly _statusLabelsValue = computed<KawaiSwitchStatusLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
       defaults: KAWAI_SWITCH_DEFAULTS.statusLabels,

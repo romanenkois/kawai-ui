@@ -1,11 +1,11 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { AccordionDefaults } from './accordion.model';
+import type { KawaiAccordionDefaults } from './accordion.model';
 
 /**
  * Library defaults for every accordion configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
-export const KAWAI_ACCORDION_DEFAULTS: Readonly<AccordionDefaults> = {
+export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
   variant: 'tertiary',
   variants: {
     tertiary: {

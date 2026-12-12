@@ -3,11 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { InfoPanelCellDirective } from './info-panel-templates.directive';
-import { InfoPanelComponent } from './info-panel.component';
-import { InfoItem } from './info-panel.model';
+import { KawaiInfoPanelCellDirective } from './info-panel-templates.directive';
+import { KawaiInfoPanelComponent } from './info-panel.component';
+import { KawaiInfoPanelItem } from './info-panel.model';
 
-const ITEMS: InfoItem[] = [
+const ITEMS: KawaiInfoPanelItem[] = [
   { type: 'title', text: 'Order' },
   {
     type: 'fields',
@@ -44,7 +44,7 @@ const ITEMS: InfoItem[] = [
     />
     <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
   `,
-  imports: [InfoPanelComponent],
+  imports: [KawaiInfoPanelComponent],
 })
 class HostComponent {
   readonly items = ITEMS;
@@ -58,14 +58,14 @@ class HostComponent {
 /** A local level under the app level. */
 @Component({
   template: `<kawai-info-panel id="local" [items]="items" />`,
-  imports: [InfoPanelComponent],
+  imports: [KawaiInfoPanelComponent],
   providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
 })
 class LocalComponent {
   readonly items = ITEMS;
 }
 
-describe('InfoPanelComponent', () => {
+describe('KawaiInfoPanelComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -195,7 +195,7 @@ interface Planet {
   id: number;
 }
 
-const TABLE: InfoItem<Planet | null>[] = [
+const TABLE: KawaiInfoPanelItem<Planet | null>[] = [
   {
     type: 'table',
     columns: [
@@ -225,7 +225,7 @@ const TABLE: InfoItem<Planet | null>[] = [
 ];
 
 /**
- * Typed link values: `picked` only compiles if `linkClicked` emits `InfoLink<Planet | null>`,
+ * Typed link values: `picked` only compiles if `linkClicked` emits `KawaiInfoPanelLink<Planet | null>`,
  * inferred from `items`.
  */
 @Component({
@@ -236,14 +236,14 @@ const TABLE: InfoItem<Planet | null>[] = [
       </ng-template>
     </kawai-info-panel>
   `,
-  imports: [InfoPanelComponent, InfoPanelCellDirective],
+  imports: [KawaiInfoPanelComponent, KawaiInfoPanelCellDirective],
 })
 class TableHostComponent {
   readonly items = TABLE;
   picked: Planet | null | undefined;
 }
 
-describe('InfoPanelComponent tables and links', () => {
+describe('KawaiInfoPanelComponent tables and links', () => {
   let fixture: ComponentFixture<TableHostComponent>;
   let warn: ReturnType<typeof vi.spyOn>;
 

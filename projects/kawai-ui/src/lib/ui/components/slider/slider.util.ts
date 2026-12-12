@@ -1,4 +1,4 @@
-import type { SliderFormat, SliderTickOptions } from './slider.model';
+import type { KawaiSliderFormat, KawaiSliderTickOptions } from './slider.model';
 
 /** The slider's bounds and step, as resolved from its inputs. */
 export interface SliderScale {
@@ -79,7 +79,7 @@ export function defaultLargeStep(scale: SliderScale): number {
 }
 
 /** The default `format`: the number with as many decimals as the scale has (`1.10` for step `0.05`). */
-export function decimalFormat(scale: SliderScale): SliderFormat {
+export function decimalFormat(scale: SliderScale): KawaiSliderFormat {
   const decimals = scaleDecimals(scale);
   return (value) => value.toFixed(decimals);
 }
@@ -90,7 +90,10 @@ export function decimalFormat(scale: SliderScale): SliderFormat {
  * one); a list marks its values
  * within `min`..`max`.
  */
-export function ticksOf(params: { options: SliderTickOptions; scale: SliderScale }): SliderTick[] {
+export function ticksOf(params: {
+  options: KawaiSliderTickOptions;
+  scale: SliderScale;
+}): SliderTick[] {
   const { options, scale } = params;
 
   const { min, step } = scale;

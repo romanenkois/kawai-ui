@@ -24,30 +24,30 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { ProgressBarCheckpointDirective } from './progress-bar-templates.directive';
+import { KawaiProgressBarCheckpointDirective } from './progress-bar-templates.directive';
 import { ProgressBarTooltipDirective } from './progress-bar-tooltip.directive';
 import { KAWAI_PROGRESS_BAR_DEFAULTS } from './progress-bar.constant';
 import {
-  ProgressBarAnnounceLabels,
-  ProgressBarAnnounceOptions,
-  ProgressBarCheckpoint,
-  ProgressBarCheckpointLabels,
-  ProgressBarCheckpointShape,
-  ProgressBarCheckpointStyle,
-  ProgressBarCheckpointTemplateContext,
-  ProgressBarDefaultsConfig,
-  ProgressBarDisplayOptions,
-  ProgressBarDisplayPosition,
-  ProgressBarFormat,
-  ProgressBarSize,
-  ProgressBarSizeOptions,
-  ProgressBarStatus,
-  ProgressBarStatusLabels,
-  ProgressBarVariant,
-  ProgressBarVariantValues,
+  KawaiProgressBarAnnounceLabels,
+  KawaiProgressBarAnnounceOptions,
+  KawaiProgressBarCheckpoint,
+  KawaiProgressBarCheckpointLabels,
+  KawaiProgressBarCheckpointShape,
+  KawaiProgressBarCheckpointStyle,
+  KawaiProgressBarCheckpointTemplateContext,
+  KawaiProgressBarDefaultsConfig,
+  KawaiProgressBarDisplayOptions,
+  KawaiProgressBarDisplayPosition,
+  KawaiProgressBarFormat,
+  KawaiProgressBarSize,
+  KawaiProgressBarSizeOptions,
+  KawaiProgressBarStatus,
+  KawaiProgressBarStatusLabels,
+  KawaiProgressBarVariant,
+  KawaiProgressBarVariantValues,
 } from './progress-bar.model';
 import {
   ProgressBarScale,
@@ -97,7 +97,7 @@ interface CheckpointView {
   at: number;
   /** The track opens around it (`checkpointStyle.onSegments: 'gap'`, where segments meet). */
   inGap: boolean;
-  context: ProgressBarCheckpointTemplateContext;
+  context: KawaiProgressBarCheckpointTemplateContext;
 }
 
 /**
@@ -129,7 +129,7 @@ interface CheckpointView {
   selector: 'kawai-progress-bar',
   styleUrl: './progress-bar.component.scss',
   templateUrl: './progress-bar.component.html',
-  imports: [LabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
+  imports: [KawaiLabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -140,7 +140,7 @@ interface CheckpointView {
     '[class.falling]': 'falling()',
   },
 })
-export class ProgressBarComponent {
+export class KawaiProgressBarComponent {
   private readonly _ngZone = inject(NgZone);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -169,7 +169,7 @@ export class ProgressBarComponent {
    * `active` while the task runs, then `success` (full) or `error` (stays where it stopped; empty
    * while `indeterminate`). Back to `active` starts a new task, announced from the start again.
    */
-  readonly status = input<ProgressBarStatus>('active');
+  readonly status = input<KawaiProgressBarStatus>('active');
   /**
    * A second, lighter fill ahead of the main one, e.g. loaded but not processed yet. On the same
    * scale as `value`, and never behind it. Only seen, and only while `active` and not
@@ -186,42 +186,42 @@ export class ProgressBarComponent {
    * stop and needs about 24px of the bar for itself; closer ones overlap, with a dev-mode warning.
    * One at `min` or `max` makes the track shorter at that end, so it stays inside the component.
    */
-  readonly checkpoints = input<readonly ProgressBarCheckpoint[]>([]);
+  readonly checkpoints = input<readonly KawaiProgressBarCheckpoint[]>([]);
   /**
    * Accessible name of a checkpoint by state, for translation; `{label}` is its text. The
    * `reached` one is also announced. Default `{label}` and `{label}, reached`.
    */
-  readonly checkpointLabels = input<KawaiDeepPartial<ProgressBarCheckpointLabels>>();
+  readonly checkpointLabels = input<KawaiDeepPartial<KawaiProgressBarCheckpointLabels>>();
   /**
-   * How checkpoints look: the shape, or {@link ProgressBarCheckpointStyle}. Default
+   * How checkpoints look: the shape, or {@link KawaiProgressBarCheckpointStyle}. Default
    * `{ shape: 'circle', onSegments: 'gap' }`.
    */
   readonly checkpointStyle = input<
-    ProgressBarCheckpointShape | KawaiDeepPartial<ProgressBarCheckpointStyle>
+    KawaiProgressBarCheckpointShape | KawaiDeepPartial<KawaiProgressBarCheckpointStyle>
   >();
   /** Writes the value wherever it is shown or heard. Default a rounded percentage, `58 %`. */
-  readonly format = input<ProgressBarFormat>();
+  readonly format = input<KawaiProgressBarFormat>();
   /**
-   * Where the value text sits: the position, or {@link ProgressBarDisplayOptions}; `null` for
+   * Where the value text sits: the position, or {@link KawaiProgressBarDisplayOptions}; `null` for
    * none, and the status text at the end of a task then still shows, beside the bar. Default
    * `{ position: 'end', align: 'end' }`.
    */
   readonly display = input<
-    ProgressBarDisplayPosition | KawaiDeepPartial<ProgressBarDisplayOptions> | null
+    KawaiProgressBarDisplayPosition | KawaiDeepPartial<KawaiProgressBarDisplayOptions> | null
   >();
   /** The text shown and announced at the end, for translation. Default `Done` and `Failed`. */
-  readonly statusLabels = input<KawaiDeepPartial<ProgressBarStatusLabels>>();
+  readonly statusLabels = input<KawaiDeepPartial<KawaiProgressBarStatusLabels>>();
   /**
    * What screen readers hear on their own: a number of percent between milestones, or
-   * {@link ProgressBarAnnounceOptions}; `null` for nothing, when the app announces it itself.
+   * {@link KawaiProgressBarAnnounceOptions}; `null` for nothing, when the app announces it itself.
    * Default `{ start: true, every: 25, end: true, checkpoints: true }`.
    */
-  readonly announce = input<number | KawaiDeepPartial<ProgressBarAnnounceOptions> | null>();
+  readonly announce = input<number | KawaiDeepPartial<KawaiProgressBarAnnounceOptions> | null>();
   /**
    * How announcements are worded, for translation or to leave the label out
-   * ({@link ProgressBarAnnounceLabels}). Default `{label}: {value}` and `{label}: {status}`.
+   * ({@link KawaiProgressBarAnnounceLabels}). Default `{label}: {value}` and `{label}: {status}`.
    */
-  readonly announceLabels = input<KawaiDeepPartial<ProgressBarAnnounceLabels>>();
+  readonly announceLabels = input<KawaiDeepPartial<KawaiProgressBarAnnounceLabels>>();
   /** A dot at the track's end, showing where "full" is. Default `false`. */
   readonly endMark = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
@@ -230,21 +230,21 @@ export class ProgressBarComponent {
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
    * The look: a name from `progressBar.variants` in `provideKawaiDefaults()`. Default `primary`. See
-   * {@link KawaiProgressBarVariants}.
+   * {@link KawaiProgressBarVariantRegistry}.
    */
-  readonly variant = input<ProgressBarVariant>();
+  readonly variant = input<KawaiProgressBarVariant>();
   /**
    * A name from `progressBar.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiProgressBarSizes}.
+   * See {@link KawaiProgressBarSizeRegistry}.
    */
-  readonly size = input<ProgressBarSize>();
+  readonly size = input<KawaiProgressBarSize>();
 
   // #endregion Inputs
 
   // #region Queries
 
-  protected readonly checkpointTemplate = contentChild<ProgressBarCheckpointDirective>(
-    ProgressBarCheckpointDirective,
+  protected readonly checkpointTemplate = contentChild<KawaiProgressBarCheckpointDirective>(
+    KawaiProgressBarCheckpointDirective,
   );
   private readonly _rail = viewChild.required<ElementRef<HTMLElement>>('rail');
 
@@ -260,7 +260,7 @@ export class ProgressBarComponent {
   /** What to say once they do. */
   private _waitingMessage = '';
   /** `status` as of the last announcement check; `undefined` before the first. */
-  private _lastStatus: ProgressBarStatus | undefined;
+  private _lastStatus: KawaiProgressBarStatus | undefined;
   /** The furthest this task got, as a value and as a percentage: only beyond it is news. */
   private _furthest = { value: 0, percent: 0 };
   /** The current task hasn't moved up yet, see {@link _announceChange}. */
@@ -272,18 +272,19 @@ export class ProgressBarComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<ProgressBarVariantValues, ProgressBarSizeOptions>(
-    {
-      component: 'progress-bar',
-      key: (level) => level.progressBar,
-      variant: this.variant,
-      size: this.size,
-      defaults: KAWAI_PROGRESS_BAR_DEFAULTS,
-    },
-  );
+  protected readonly styling = injectKawaiStyling<
+    KawaiProgressBarVariantValues,
+    KawaiProgressBarSizeOptions
+  >({
+    component: 'progress-bar',
+    key: (level) => level.progressBar,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_PROGRESS_BAR_DEFAULTS,
+  });
   /** `provideKawaiDefaults()` levels above this bar, app level first. */
-  private readonly _defaults = computed<readonly (ProgressBarDefaultsConfig | undefined)[]>(() =>
-    this._defaultLevels().map((level) => level.progressBar),
+  private readonly _defaults = computed<readonly (KawaiProgressBarDefaultsConfig | undefined)[]>(
+    () => this._defaultLevels().map((level) => level.progressBar),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain({
@@ -293,27 +294,27 @@ export class ProgressBarComponent {
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.label,
     }),
   );
-  private readonly _formatValue = computed<ProgressBarFormat>(() =>
+  private readonly _formatValue = computed<KawaiProgressBarFormat>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.format), this.format()],
       fallback: KAWAI_PROGRESS_BAR_DEFAULTS.format,
     }),
   );
-  private readonly _displayOptions = computed<ProgressBarDisplayOptions | null>(() =>
+  private readonly _displayOptions = computed<KawaiProgressBarDisplayOptions | null>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.display), this.display()],
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.display,
       shorthandKey: 'position',
     }),
   );
-  protected readonly statusLabelsValue = computed<ProgressBarStatusLabels>(() =>
+  protected readonly statusLabelsValue = computed<KawaiProgressBarStatusLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.statusLabels,
       shorthandKey: 'success',
     }),
   );
-  private readonly _checkpointLabelsValue = computed<ProgressBarCheckpointLabels>(() =>
+  private readonly _checkpointLabelsValue = computed<KawaiProgressBarCheckpointLabels>(() =>
     resolveOptionsChain({
       levels: [
         ...this._defaults().map((level) => level?.checkpointLabels),
@@ -323,21 +324,21 @@ export class ProgressBarComponent {
       shorthandKey: 'pending',
     }),
   );
-  protected readonly checkpointStyleValue = computed<ProgressBarCheckpointStyle>(() =>
+  protected readonly checkpointStyleValue = computed<KawaiProgressBarCheckpointStyle>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.checkpointStyle), this.checkpointStyle()],
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.checkpointStyle,
       shorthandKey: 'shape',
     }),
   );
-  private readonly _announceOptions = computed<ProgressBarAnnounceOptions | null>(() =>
+  private readonly _announceOptions = computed<KawaiProgressBarAnnounceOptions | null>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.announce), this.announce()],
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.announce,
       shorthandKey: 'every',
     }),
   );
-  private readonly _announceLabelsValue = computed<ProgressBarAnnounceLabels>(() =>
+  private readonly _announceLabelsValue = computed<KawaiProgressBarAnnounceLabels>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.announceLabels), this.announceLabels()],
       defaults: KAWAI_PROGRESS_BAR_DEFAULTS.announceLabels,
@@ -448,7 +449,7 @@ export class ProgressBarComponent {
     this.checkpointViews().some(({ at }) => samePlace({ a: at, b: 1 })),
   );
   /** With `display` `null` only the status text shows, at the default place. */
-  protected readonly displayLayout = computed<ProgressBarDisplayOptions>(
+  protected readonly displayLayout = computed<KawaiProgressBarDisplayOptions>(
     () => this._displayOptions() ?? KAWAI_PROGRESS_BAR_DEFAULTS.display,
   );
   /** The texts that keep the value text's space, so the bar never changes length. */
@@ -550,7 +551,7 @@ export class ProgressBarComponent {
    * first and reset `value` a moment later.
    */
   private _announceChange(now: {
-    status: ProgressBarStatus;
+    status: KawaiProgressBarStatus;
     known: boolean;
     value: number;
     percent: number;
@@ -648,7 +649,7 @@ export class ProgressBarComponent {
   }
 
   /** Says how the task ended, or clears what was being said about it. */
-  private _sayEnd(status: Exclude<ProgressBarStatus, 'active'>): void {
+  private _sayEnd(status: Exclude<KawaiProgressBarStatus, 'active'>): void {
     const text = fillTemplate({
       template: this._announceLabelsValue().end,
       values: {

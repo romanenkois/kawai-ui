@@ -18,7 +18,7 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
  * - `bars`: three bars rising and falling in turn.
  * - `grid`: a 3×3 grid of squares lighting up in a diagonal wave.
  */
-export type SpinnerBuiltInShape =
+export type KawaiSpinnerBuiltInShape =
   | 'arc'
   | 'breathing'
   | 'comet'
@@ -32,7 +32,7 @@ export type SpinnerBuiltInShape =
   | 'grid';
 
 /**
- * The spinner's shape: a built-in style ({@link SpinnerBuiltInShape}), or an app's own
+ * The spinner's shape: a built-in style ({@link KawaiSpinnerBuiltInShape}), or an app's own
  * component class, rendered inside the spinner instead of the built-in drawing.
  *
  * An app component fills the spinner's box (`--kawai-comp-spinner-size`, `1em` by default) and
@@ -42,29 +42,29 @@ export type SpinnerBuiltInShape =
  * component from `provideKawaiDefaults()`: it takes the nearest built-in style set above, else
  * `arc`.
  */
-export type SpinnerShape = SpinnerBuiltInShape | Type<unknown>;
+export type KawaiSpinnerShape = KawaiSpinnerBuiltInShape | Type<unknown>;
 
 /**
  * The spinner variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ spinner: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `current` (the default), the color of the text it sits in, so it matches a button's label; and `primary`, the primary color, for a spinner on its own.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `current` (the default), the color of the text it sits in, so it matches a button's label; and `primary`, the primary color, for a spinner on its own.
  */
-export interface KawaiSpinnerVariants {
+export interface KawaiSpinnerVariantRegistry {
   current: true;
   primary: true;
 }
 
-/** A spinner variant name: a built-in one or one an app registered in {@link KawaiSpinnerVariants}. */
-export type SpinnerVariant = Extract<keyof KawaiSpinnerVariants, string>;
+/** A spinner variant name: a built-in one or one an app registered in {@link KawaiSpinnerVariantRegistry}. */
+export type KawaiSpinnerVariant = Extract<keyof KawaiSpinnerVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type SpinnerBuiltInVariant = 'current' | 'primary';
+export type KawaiSpinnerBuiltInVariant = 'current' | 'primary';
 
 /**
  * Every color of a spinner variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
-export interface SpinnerVariantValues {
+export interface KawaiSpinnerVariantValues {
   color: string;
   ghost: {
     color: string;
@@ -76,39 +76,42 @@ export interface SpinnerVariantValues {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type SpinnerVariantConfig = KawaiVariantConfig<SpinnerVariantValues, SpinnerVariant>;
+export type KawaiSpinnerVariantConfig = KawaiVariantConfig<
+  KawaiSpinnerVariantValues,
+  KawaiSpinnerVariant
+>;
 
 /**
- * The spinner sizes, for declaration merging (see {@link KawaiSpinnerVariants}). Built in: `sm`, `md` (the default) and `lg`: 0.75, 1 and 1.5 times the size of the text it sits in.
+ * The spinner sizes, for declaration merging (see {@link KawaiSpinnerVariantRegistry}). Built in: `sm`, `md` (the default) and `lg`: 0.75, 1 and 1.5 times the size of the text it sits in.
  */
-export interface KawaiSpinnerSizes {
+export interface KawaiSpinnerSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** A spinner size name: a built-in one or one an app registered in {@link KawaiSpinnerSizes}. */
-export type SpinnerSize = Extract<keyof KawaiSpinnerSizes, string>;
+/** A spinner size name: a built-in one or one an app registered in {@link KawaiSpinnerSizeRegistry}. */
+export type KawaiSpinnerSize = Extract<keyof KawaiSpinnerSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type SpinnerBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiSpinnerBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What a spinner size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-spinner-*` still wins.
  */
-export interface SpinnerSizeOptions {
+export interface KawaiSpinnerSizeOptions {
   /** The spinner's width and height. */
   size: string;
 }
 
 /** The spinner's configuration with every value filled in: the shape of its library defaults. */
-export interface SpinnerDefaults {
-  variant: SpinnerVariant;
-  variants: Record<SpinnerBuiltInVariant, SpinnerVariantValues>;
-  size: SpinnerSize;
-  sizes: Record<SpinnerBuiltInSize, SpinnerSizeOptions>;
-  shape: SpinnerShape;
+export interface KawaiSpinnerDefaults {
+  variant: KawaiSpinnerVariant;
+  variants: Record<KawaiSpinnerBuiltInVariant, KawaiSpinnerVariantValues>;
+  size: KawaiSpinnerSize;
+  sizes: Record<KawaiSpinnerBuiltInSize, KawaiSpinnerSizeOptions>;
+  shape: KawaiSpinnerShape;
   ghost: boolean;
 }
 
@@ -116,20 +119,20 @@ export interface SpinnerDefaults {
  * The `spinner` part of `provideKawaiDefaults()`: the same values as the inputs. Anything left
  * out comes from the level above.
  */
-export interface SpinnerDefaultsConfig {
+export interface KawaiSpinnerDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: SpinnerVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link SpinnerVariantConfig}. */
-  variants?: Partial<Record<SpinnerVariant, SpinnerVariantConfig>>;
+  variant?: KawaiSpinnerVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiSpinnerVariantConfig}. */
+  variants?: Partial<Record<KawaiSpinnerVariant, KawaiSpinnerVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: SpinnerSize;
+  size?: KawaiSpinnerSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<SpinnerSize, Partial<SpinnerSizeOptions>>>;
-  /** The style, or an app component, see {@link SpinnerShape}. */
-  shape?: SpinnerShape;
+  sizes?: Partial<Record<KawaiSpinnerSize, Partial<KawaiSpinnerSizeOptions>>>;
+  /** The style, or an app component, see {@link KawaiSpinnerShape}. */
+  shape?: KawaiSpinnerShape;
   /** A faint copy of a built-in style's shape behind it. An app component ignores it. */
   ghost?: boolean;
 }

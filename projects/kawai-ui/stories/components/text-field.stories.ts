@@ -9,15 +9,15 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  ButtonComponent,
-  type TextFieldAtMaxLength,
-  TextFieldComponent,
-  type TextFieldCounter,
-  type TextFieldMessagePosition,
-  type TextFieldOverflowMode,
-  TextFieldPrefixDirective,
-  TextFieldSuffixDirective,
-  type TextFieldType,
+  KawaiButtonComponent,
+  type KawaiTextFieldAtMaxLength,
+  KawaiTextFieldComponent,
+  type KawaiTextFieldCounter,
+  type KawaiTextFieldMessagePosition,
+  type KawaiTextFieldOverflowMode,
+  KawaiTextFieldPrefixDirective,
+  KawaiTextFieldSuffixDirective,
+  type KawaiTextFieldType,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -29,19 +29,19 @@ import {
 
 interface Args extends LabelArgs {
   value: string;
-  type: TextFieldType;
+  type: KawaiTextFieldType;
   placeholder: string;
   hint: string;
-  hintPosition: TextFieldMessagePosition;
+  hintPosition: KawaiTextFieldMessagePosition;
   error: string;
-  errorPosition: TextFieldMessagePosition;
-  overflowMode: TextFieldOverflowMode;
+  errorPosition: KawaiTextFieldMessagePosition;
+  overflowMode: KawaiTextFieldOverflowMode;
   minLines: number;
   maxLines: number | null;
   lineBreaks: boolean;
   maxLength: number | undefined;
-  atMaxLength: TextFieldAtMaxLength;
-  counter: TextFieldCounter | null;
+  atMaxLength: KawaiTextFieldAtMaxLength;
+  counter: KawaiTextFieldCounter | null;
   clearButton: boolean;
   passwordButton: boolean;
   autocomplete: string;
@@ -105,10 +105,10 @@ const withTemplates =
 
 const meta: Meta<Args> = {
   title: 'Components/Text field',
-  component: TextFieldComponent,
+  component: KawaiTextFieldComponent,
   decorators: [
     moduleMetadata({
-      imports: [ButtonComponent, TextFieldPrefixDirective, TextFieldSuffixDirective],
+      imports: [KawaiButtonComponent, KawaiTextFieldPrefixDirective, KawaiTextFieldSuffixDirective],
     }),
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],

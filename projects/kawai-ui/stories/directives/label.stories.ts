@@ -1,6 +1,6 @@
 import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
-import { LabelDirective, provideKawaiDefaults } from '../../src/public-api';
+import { KawaiLabelDirective, provideKawaiDefaults } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -23,7 +23,7 @@ const FIELD = `
 
 const meta: Meta<Args> = {
   title: 'Directives/Label',
-  decorators: [moduleMetadata({ imports: [LabelDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiLabelDirective] })],
   args: { ...LABEL_ARGS, labelText: 'Email', width: '8rem' },
   argTypes: {
     ...LABEL_ARG_TYPES,

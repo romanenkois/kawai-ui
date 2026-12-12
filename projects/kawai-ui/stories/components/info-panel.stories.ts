@@ -6,11 +6,15 @@ import {
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { type InfoItem, InfoPanelCellDirective, InfoPanelComponent } from '../../src/public-api';
+import {
+  KawaiInfoPanelCellDirective,
+  KawaiInfoPanelComponent,
+  type KawaiInfoPanelItem,
+} from '../../src/public-api';
 
-const meta: Meta<InfoPanelComponent> = {
+const meta: Meta<KawaiInfoPanelComponent> = {
   title: 'Components/Info panel',
-  component: InfoPanelComponent,
+  component: KawaiInfoPanelComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],
@@ -34,9 +38,9 @@ const meta: Meta<InfoPanelComponent> = {
   },
 };
 export default meta;
-type Story = StoryObj<InfoPanelComponent>;
+type Story = StoryObj<KawaiInfoPanelComponent>;
 
-const ALL_ITEMS: InfoItem[] = [
+const ALL_ITEMS: KawaiInfoPanelItem[] = [
   { type: 'title', text: 'Order #1042' },
   { type: 'simple-text', text: 'Placed yesterday, ships in 2 days.' },
   { type: 'simple-text', text: 'No notes for this order.', muted: true },
@@ -186,7 +190,7 @@ export const PanelLinksScroll: Story = {
  * here the status template shows a mark and the value as text.
  */
 export const TableColumns: Story = {
-  decorators: [moduleMetadata({ imports: [InfoPanelCellDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiInfoPanelCellDirective] })],
   args: {
     items: [
       {

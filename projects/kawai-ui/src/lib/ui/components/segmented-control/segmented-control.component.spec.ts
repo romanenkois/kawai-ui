@@ -6,8 +6,8 @@ import { By } from '@angular/platform-browser';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { SegmentedControlComponent } from './segmented-control.component';
-import { SegmentedOption } from './segmented-control.model';
+import { KawaiSegmentedControlComponent } from './segmented-control.component';
+import { KawaiSegmentedControlOption } from './segmented-control.model';
 
 @Component({
   template: `
@@ -50,10 +50,10 @@ import { SegmentedOption } from './segmented-control.model';
       (valueChange)="value.set($event); emitted.push($event)"
     />
   `,
-  imports: [SegmentedControlComponent],
+  imports: [KawaiSegmentedControlComponent],
 })
 class HostComponent {
-  readonly options: SegmentedOption<string>[] = [
+  readonly options: KawaiSegmentedControlOption<string>[] = [
     { value: 'list', label: 'List' },
     { value: 'grid', label: 'Grid' },
     { value: 'map', label: 'Map' },
@@ -63,7 +63,7 @@ class HostComponent {
   readonly emitted: (string | null)[] = [];
 }
 
-describe('SegmentedControlComponent', () => {
+describe('KawaiSegmentedControlComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -248,10 +248,10 @@ describe('SegmentedControlComponent', () => {
           value="grid"
         />
         <p id="size-hint">Grid shows more</p>`,
-      imports: [SegmentedControlComponent],
+      imports: [KawaiSegmentedControlComponent],
     })
     class DescribedComponent {
-      readonly options: SegmentedOption<string>[] = [
+      readonly options: KawaiSegmentedControlOption<string>[] = [
         { value: 'list', label: 'List' },
         { value: 'grid', label: 'Grid' },
       ];
@@ -265,8 +265,8 @@ describe('SegmentedControlComponent', () => {
     expect(root.querySelector('[role="group"]')?.getAttribute('aria-describedby')).toBe(
       'size-hint',
     );
-    const instance = described.debugElement.query(By.directive(SegmentedControlComponent))
-      .componentInstance as SegmentedControlComponent<string>;
+    const instance = described.debugElement.query(By.directive(KawaiSegmentedControlComponent))
+      .componentInstance as KawaiSegmentedControlComponent<string>;
     instance.focus();
     expect(document.activeElement?.textContent.trim()).toBe('Grid');
   });
@@ -292,11 +292,11 @@ describe('SegmentedControlComponent', () => {
       (valueChange)="value = $event"
     />
   `,
-  imports: [SegmentedControlComponent],
+  imports: [KawaiSegmentedControlComponent],
 })
 class DisabledSegmentedComponent {
   readonly arrowKeys = signal<'select' | 'focus'>('select');
-  readonly options: SegmentedOption<'free' | 'pro' | 'team'>[] = [
+  readonly options: KawaiSegmentedControlOption<'free' | 'pro' | 'team'>[] = [
     { value: 'free', label: 'Free' },
     { value: 'pro', label: 'Pro', disabled: true },
     { value: 'team', label: 'Team' },
@@ -305,7 +305,7 @@ class DisabledSegmentedComponent {
   readonly disabled = signal<boolean>(false);
 }
 
-describe('SegmentedControlComponent disabled', () => {
+describe('KawaiSegmentedControlComponent disabled', () => {
   let fixture: ComponentFixture<DisabledSegmentedComponent>;
   function option(index: number): HTMLButtonElement {
     const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
@@ -366,9 +366,9 @@ describe('SegmentedControlComponent disabled', () => {
   });
 });
 
-describe('SegmentedControlComponent in forms', () => {
+describe('KawaiSegmentedControlComponent in forms', () => {
   type Size = 's' | 'm' | 'l';
-  const SIZES: SegmentedOption<Size>[] = [
+  const SIZES: KawaiSegmentedControlOption<Size>[] = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
@@ -396,7 +396,7 @@ describe('SegmentedControlComponent in forms', () => {
           [formControl]="size"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
-      imports: [SegmentedControlComponent, ReactiveFormsModule],
+      imports: [KawaiSegmentedControlComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly sizes = SIZES;
@@ -436,7 +436,7 @@ describe('SegmentedControlComponent in forms', () => {
   it('works with ngModel', async () => {
     @Component({
       template: `<kawai-segmented-control label="Size" [options]="sizes" [(ngModel)]="size" />`,
-      imports: [SegmentedControlComponent, FormsModule],
+      imports: [KawaiSegmentedControlComponent, FormsModule],
     })
     class NgModelComponent {
       readonly sizes = SIZES;
@@ -458,7 +458,7 @@ describe('SegmentedControlComponent in forms', () => {
           [options]="sizes"
           [formField]="order.size"
         /><button id="after">After</button>`,
-      imports: [SegmentedControlComponent, FormField],
+      imports: [KawaiSegmentedControlComponent, FormField],
     })
     class SignalFormComponent {
       readonly sizes = SIZES;
@@ -495,9 +495,9 @@ describe('SegmentedControlComponent in forms', () => {
   });
 });
 
-describe('SegmentedControlComponent touched, required and invalid', () => {
+describe('KawaiSegmentedControlComponent touched, required and invalid', () => {
   type Size = 's' | 'm' | 'l';
-  const SIZES: SegmentedOption<Size>[] = [
+  const SIZES: KawaiSegmentedControlOption<Size>[] = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
@@ -507,7 +507,7 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
     @Component({
       template: `<kawai-segmented-control label="Size" [options]="sizes" [formControl]="size" />
         <button id="after">After</button>`,
-      imports: [SegmentedControlComponent, ReactiveFormsModule],
+      imports: [KawaiSegmentedControlComponent, ReactiveFormsModule],
     })
     class RequiredComponent {
       readonly sizes = SIZES;
@@ -541,7 +541,7 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
         invalid
         [options]="sizes"
       />`,
-      imports: [SegmentedControlComponent],
+      imports: [KawaiSegmentedControlComponent],
     })
     class HandWiredComponent {
       readonly sizes = SIZES;
@@ -562,7 +562,7 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
         [options]="sizes"
         (touch)="touches = touches + 1"
       />`,
-      imports: [SegmentedControlComponent],
+      imports: [KawaiSegmentedControlComponent],
     })
     class ClickComponent {
       readonly sizes = SIZES;
@@ -585,16 +585,16 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
   });
 });
 
-describe('SegmentedControlComponent default semantics', () => {
+describe('KawaiSegmentedControlComponent default semantics', () => {
   @Component({
     template: `
       <kawai-segmented-control id="single" label="Size" [options]="options" value="s" />
       <kawai-segmented-control id="filter" label="Filter" deselectable [options]="options" />
     `,
-    imports: [SegmentedControlComponent],
+    imports: [KawaiSegmentedControlComponent],
   })
   class DefaultsComponent {
-    readonly options: SegmentedOption<string>[] = [
+    readonly options: KawaiSegmentedControlOption<string>[] = [
       { value: 's', label: 'Small' },
       { value: 'm', label: 'Medium' },
     ];
@@ -643,11 +643,11 @@ describe('SegmentedControlComponent default semantics', () => {
       value="s"
     />
   `,
-  imports: [SegmentedControlComponent],
+  imports: [KawaiSegmentedControlComponent],
   providers: [provideKawaiDefaults({ segmentedControl: { semantics: 'radio' } })],
 })
 class RadioComponent {
-  readonly options: SegmentedOption<string>[] = [
+  readonly options: KawaiSegmentedControlOption<string>[] = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
@@ -655,7 +655,7 @@ class RadioComponent {
   readonly value = signal<string | null>(null);
 }
 
-describe('SegmentedControlComponent radio semantics', () => {
+describe('KawaiSegmentedControlComponent radio semantics', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<RadioComponent>;
   function find(selector: string): HTMLElement {
@@ -768,10 +768,10 @@ describe('SegmentedControlComponent radio semantics', () => {
       value="terrain"
     />
   `,
-  imports: [SegmentedControlComponent],
+  imports: [KawaiSegmentedControlComponent],
 })
 class VerticalComponent {
-  readonly options: SegmentedOption<string>[] = [
+  readonly options: KawaiSegmentedControlOption<string>[] = [
     { value: 'terrain', label: 'Terrain' },
     { value: 'latitude', label: 'Latitude' },
     { value: 'biome', label: 'Biome' },
@@ -780,7 +780,7 @@ class VerticalComponent {
   readonly radioValue = signal<string | null>('terrain');
 }
 
-describe('SegmentedControlComponent vertical', () => {
+describe('KawaiSegmentedControlComponent vertical', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<VerticalComponent>;
   function find(selector: string): HTMLElement {

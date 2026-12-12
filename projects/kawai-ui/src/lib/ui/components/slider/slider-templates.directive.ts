@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { SliderHandleContext } from './slider.model';
+import { KawaiSliderHandleContext } from './slider.model';
 
 /**
  * Replaces the drawn handle: `<ng-template kawaiSliderHandle let-text="text">…</ng-template>`.
@@ -9,15 +9,15 @@ import { SliderHandleContext } from './slider.model';
  * apply. Screen readers don't see it: they hear the value from the slider itself.
  */
 @Directive({ selector: 'ng-template[kawaiSliderHandle]' })
-export class SliderHandleDirective {
-  readonly template = inject<TemplateRef<SliderHandleContext>>(TemplateRef);
+export class KawaiSliderHandleDirective {
+  readonly template = inject<TemplateRef<KawaiSliderHandleContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: SliderHandleDirective,
+    _directive: KawaiSliderHandleDirective,
     _context: unknown,
-  ): _context is SliderHandleContext {
+  ): _context is KawaiSliderHandleContext {
     return true;
   }
 

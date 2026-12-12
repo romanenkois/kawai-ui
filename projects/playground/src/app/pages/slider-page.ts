@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { FormField, form, max, min } from '@angular/forms/signals';
-import { SliderComponent, type SliderFormat } from 'kawai-ui';
+import { KawaiSliderComponent, type KawaiSliderFormat } from 'kawai-ui';
 
 /**
  * A float tuned with a typed field that rebuilds only on commit, a whole-number rank with
@@ -8,7 +8,7 @@ import { SliderComponent, type SliderFormat } from 'kawai-ui';
  */
 @Component({
   selector: 'app-slider-page',
-  imports: [SliderComponent, FormField],
+  imports: [KawaiSliderComponent, FormField],
   template: `
     <section class="page">
       <h1>Slider</h1>
@@ -45,7 +45,7 @@ export class SliderPage {
   protected readonly hysteresis = signal<number>(1.5);
   protected readonly rebuilds = signal<number>(0);
   protected readonly volume = signal<number>(40);
-  protected readonly times: SliderFormat = (value) => `${value.toFixed(2)}×`;
+  protected readonly times: KawaiSliderFormat = (value) => `${value.toFixed(2)}×`;
 
   private readonly generatorModel = signal<{ rank: number }>({ rank: 4 });
   protected readonly generator = form(this.generatorModel, (path) => {

@@ -20,33 +20,33 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import {
-  SliderDisplayKind,
-  SliderDisplayOptions,
-  SliderEndLabels,
-  SliderFormat,
-  SliderHandleShape,
-  SliderOrientation,
-  SliderReadonlyStyle,
-  SliderTickOptions,
+  KawaiSliderDisplayKind,
+  KawaiSliderDisplayOptions,
+  KawaiSliderEndLabels,
+  KawaiSliderFormat,
+  KawaiSliderHandleShape,
+  KawaiSliderOrientation,
+  KawaiSliderReadonlyStyle,
+  KawaiSliderTickOptions,
 } from '../slider/slider.model';
-import { RangeSliderHandleDirective } from './range-slider-templates.directive';
+import { KawaiRangeSliderHandleDirective } from './range-slider-templates.directive';
 import {
   KAWAI_RANGE_SLIDER_DEFAULTS,
   KAWAI_RANGE_SLIDER_TICK_DEFAULTS,
 } from './range-slider.constant';
 import {
-  RangeSliderCollision,
-  RangeSliderDefaultsConfig,
-  RangeSliderHandleContext,
-  RangeSliderSize,
-  RangeSliderSizeOptions,
-  RangeSliderVariant,
-  RangeSliderVariantValues,
-  SliderRange,
+  KawaiRangeSliderCollision,
+  KawaiRangeSliderDefaultsConfig,
+  KawaiRangeSliderHandleContext,
+  KawaiRangeSliderSize,
+  KawaiRangeSliderSizeOptions,
+  KawaiRangeSliderValue,
+  KawaiRangeSliderVariant,
+  KawaiRangeSliderVariantValues,
 } from './range-slider.model';
 import {
   RangeSliderScale,
@@ -99,7 +99,7 @@ interface Gesture {
    */
   handle: Handle | null;
   /** `value` when it started: `valueCommit` fires only if it changed, and a cancel restores it. */
-  start: SliderRange;
+  start: KawaiRangeSliderValue;
   /** It began on a handle, so it never jumps. */
   onHandle: boolean;
   /**
@@ -131,7 +131,7 @@ let nextId = 0;
  * in a group named by the label. `collision` says whether a handle stops at the other or pushes it
  * along, `minGap` apart.
  *
- * A form control: bind `[(value)]` (a {@link SliderRange}), or use it with Signal Forms
+ * A form control: bind `[(value)]` (a {@link KawaiRangeSliderValue}), or use it with Signal Forms
  * (`[formField]`), reactive forms or `ngModel`, which all drive it through Angular's signal
  * form-control contract: they write `value` and set `disabled`, `invalid` and `touched`; Signal
  * Forms also sets `readonly`. The bounds are `floor` and `ceiling`, not `min` and `max`, which
@@ -148,7 +148,7 @@ let nextId = 0;
   selector: 'kawai-range-slider',
   styleUrl: './range-slider.component.scss',
   templateUrl: './range-slider.component.html',
-  imports: [LabelDirective, NgTemplateOutlet],
+  imports: [KawaiLabelDirective, NgTemplateOutlet],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -176,7 +176,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class RangeSliderComponent {
+export class KawaiRangeSliderComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -201,7 +201,7 @@ export class RangeSliderComponent {
    * step within the bounds, in order), so `floor` to `ceiling` when none is bound, but kept as it
    * is until the user changes it.
    */
-  readonly value = model<SliderRange>({ start: -Infinity, end: Infinity });
+  readonly value = model<KawaiRangeSliderValue>({ start: -Infinity, end: Infinity });
   /** The smallest value, at the start of the track (the bottom when vertical). Default `0`. */
   readonly floor = input<number | undefined>();
   /**
@@ -240,57 +240,59 @@ export class RangeSliderComponent {
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
    * What a handle dragged into the other does: `block` (default) stops it, `push` moves the other
-   * along. A typed number always pushes. See {@link RangeSliderCollision}.
+   * along. A typed number always pushes. See {@link KawaiRangeSliderCollision}.
    */
-  readonly collision = input<RangeSliderCollision>();
+  readonly collision = input<KawaiRangeSliderCollision>();
   /**
    * How every value is written: the display, tooltips, tick and end labels, and what screen
    * readers hear. Default (or `null`): the number with as many decimals as `step`.
    */
-  readonly format = input<SliderFormat | null>();
+  readonly format = input<KawaiSliderFormat | null>();
   /**
    * The range next to the track: `text` (default; "3 – 6"), `field` (two boxes to type into), or
-   * {@link SliderDisplayOptions} for its place; `null` for none.
+   * {@link KawaiSliderDisplayOptions} for its place; `null` for none.
    */
-  readonly display = input<SliderDisplayKind | KawaiDeepPartial<SliderDisplayOptions> | null>();
+  readonly display = input<
+    KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null
+  >();
   /** Each value above its handle while dragging or keyboard-focused; Escape hides it. Default `false`. */
   readonly tooltip = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
-  /** Tick marks: `steps`, a list of values, or {@link SliderTickOptions}; `null` (default) for none. */
-  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<SliderTickOptions> | null>();
+  /** Tick marks: `steps`, a list of values, or {@link KawaiSliderTickOptions}; `null` (default) for none. */
+  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<KawaiSliderTickOptions> | null>();
   /** The formatted `floor` and `ceiling` at the track's ends: `below` or `beside`; `null` (default). */
-  readonly endLabels = input<SliderEndLabels | null>();
+  readonly endLabels = input<KawaiSliderEndLabels | null>();
   /**
    * Both handles' shape: `circle` (default), `square`, `bar` or `diamond` on the line, or
    * `triangle` or `pin` pointing at it from above
    * (`triangle-opposite`, `pin-opposite`: from below). A `kawaiRangeSliderHandle` template replaces it.
    */
-  readonly handle = input<SliderHandleShape>();
+  readonly handle = input<KawaiSliderHandleShape>();
   /** How a read-only range slider looks: `outlined` (default), `normal` or `track` (no handles). */
-  readonly readonlyStyle = input<SliderReadonlyStyle>();
+  readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
   /**
    * `horizontal` (default) or `vertical`: a column with `floor` at the bottom, its track as long
    * as `--kawai-comp-range-slider-track-length` (default 12rem).
    */
-  readonly orientation = input<SliderOrientation>();
+  readonly orientation = input<KawaiSliderOrientation>();
   /** Native `aria-describedby` of both handles and fields, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
    * The range once a change is finished: the pointer let go (also outside), a key pressed, a
    * field left or Enter pressed. Not when it didn't change, nor when it is set from outside.
    */
-  readonly valueCommit = output<SliderRange>();
+  readonly valueCommit = output<KawaiRangeSliderValue>();
   /**
    * The look: a name from `rangeSlider.variants` in `provideKawaiDefaults()`. Default `primary`. See
-   * {@link KawaiRangeSliderVariants}.
+   * {@link KawaiRangeSliderVariantRegistry}.
    */
-  readonly variant = input<RangeSliderVariant>();
+  readonly variant = input<KawaiRangeSliderVariant>();
   /**
    * A name from `rangeSlider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiRangeSliderSizes}.
+   * See {@link KawaiRangeSliderSizeRegistry}.
    */
-  readonly size = input<RangeSliderSize>();
+  readonly size = input<KawaiRangeSliderSize>();
   /** Focus has left the whole control. Forms listen to it to mark the control touched. */
   readonly touch = output<void>();
 
@@ -300,8 +302,8 @@ export class RangeSliderComponent {
 
   private readonly _startInput = viewChild<ElementRef<HTMLInputElement>>('startInput');
   private readonly _endInput = viewChild<ElementRef<HTMLInputElement>>('endInput');
-  protected readonly handleTemplate = contentChild<RangeSliderHandleDirective>(
-    RangeSliderHandleDirective,
+  protected readonly handleTemplate = contentChild<KawaiRangeSliderHandleDirective>(
+    KawaiRangeSliderHandleDirective,
   );
 
   // #endregion Queries
@@ -321,7 +323,7 @@ export class RangeSliderComponent {
   protected readonly tooltipDismissed = signal<boolean>(false);
   private _gesture: Gesture | null = null;
   /** `value` before a change a screen reader made through a native input, until `change`. */
-  private _assistStart: { value: SliderRange } | null = null;
+  private _assistStart: { value: KawaiRangeSliderValue } | null = null;
   private readonly _id = nextId++;
   protected readonly startId = `kawai-range-slider-${this._id}-start`;
   protected readonly endId = `kawai-range-slider-${this._id}-end`;
@@ -332,15 +334,16 @@ export class RangeSliderComponent {
   // #region Derived state
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<RangeSliderVariantValues, RangeSliderSizeOptions>(
-    {
-      component: 'range-slider',
-      key: (level) => level.rangeSlider,
-      variant: this.variant,
-      size: this.size,
-      defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
-    },
-  );
+  protected readonly styling = injectKawaiStyling<
+    KawaiRangeSliderVariantValues,
+    KawaiRangeSliderSizeOptions
+  >({
+    component: 'range-slider',
+    key: (level) => level.rangeSlider,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
+  });
   /** `disabled` or `readonly`: nothing may change the value. */
   private readonly _blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
@@ -355,8 +358,8 @@ export class RangeSliderComponent {
   protected readonly top = computed<number>(() => gridTop(this.scale()));
   private readonly _gap = computed<number>(() => Math.max(0, this.minGap() ?? 0));
   /** The range the handles show: `value`, on the scale and in order. */
-  protected readonly shown = computed<SliderRange>(() => {
-    const value = this.value() as SliderRange | null;
+  protected readonly shown = computed<KawaiRangeSliderValue>(() => {
+    const value = this.value() as KawaiRangeSliderValue | null;
     const scale = this.scale();
 
     const start = snapToScale({ value: value?.start ?? -Infinity, scale: scale });
@@ -381,8 +384,8 @@ export class RangeSliderComponent {
     return largeStep !== undefined && largeStep > 0 ? largeStep : defaultLargeStep(this.scale());
   });
   /** `provideKawaiDefaults()` levels above this range slider, app level first. */
-  private readonly _defaults = computed<readonly (RangeSliderDefaultsConfig | undefined)[]>(() =>
-    this._defaultLevels().map((level) => level.rangeSlider),
+  private readonly _defaults = computed<readonly (KawaiRangeSliderDefaultsConfig | undefined)[]>(
+    () => this._defaultLevels().map((level) => level.rangeSlider),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain({
@@ -407,7 +410,7 @@ export class RangeSliderComponent {
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.endHandleLabel,
     }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
-  protected readonly displayOptions = computed<SliderDisplayOptions | null>(() =>
+  protected readonly displayOptions = computed<KawaiSliderDisplayOptions | null>(() =>
     resolveOptionsChain({
       levels: [...this._defaults().map((level) => level?.display), this.display()],
       defaults: KAWAI_RANGE_SLIDER_DEFAULTS.display,
@@ -420,7 +423,7 @@ export class RangeSliderComponent {
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.tooltip,
     }),
   );
-  private readonly _tickOptions = computed<SliderTickOptions | null>(() =>
+  private readonly _tickOptions = computed<KawaiSliderTickOptions | null>(() =>
     resolveOptionsChain({
       levels: [
         KAWAI_RANGE_SLIDER_DEFAULTS.ticks,
@@ -431,20 +434,20 @@ export class RangeSliderComponent {
       shorthandKey: 'at',
     }),
   );
-  protected readonly endLabelsValue = computed<SliderEndLabels | null>(() =>
+  protected readonly endLabelsValue = computed<KawaiSliderEndLabels | null>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.endLabels,
     }),
   );
-  protected readonly handleShape = computed<SliderHandleShape>(() =>
+  protected readonly handleShape = computed<KawaiSliderHandleShape>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.handle), this.handle()],
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.handle,
     }),
   );
   /** The handles drawn: a built-in shape, or `custom` for a template. */
-  protected readonly handleClass = computed<SliderHandleShape | 'custom'>(() =>
+  protected readonly handleClass = computed<KawaiSliderHandleShape | 'custom'>(() =>
     this.handleTemplate() ? 'custom' : this.handleShape(),
   );
   /** The drawn shape that points at the line from beside it, whichever side; `null` for others. */
@@ -460,48 +463,50 @@ export class RangeSliderComponent {
         return null;
     }
   });
-  protected readonly handleContexts = computed<Record<Handle, RangeSliderHandleContext>>(() => {
-    const { start, end } = this.shown();
-    const dragging = this.dragging();
-    const base = { disabled: this.disabled(), readonly: this.readonly() };
-    return {
-      start: {
-        ...base,
-        $implicit: start,
-        value: start,
-        text: this.startText(),
-        dragging: dragging === 'start',
-        handle: 'start',
-      },
-      end: {
-        ...base,
-        $implicit: end,
-        value: end,
-        text: this.endText(),
-        dragging: dragging === 'end',
-        handle: 'end',
-      },
-    };
-  });
-  protected readonly readonlyStyleValue = computed<SliderReadonlyStyle>(() =>
+  protected readonly handleContexts = computed<Record<Handle, KawaiRangeSliderHandleContext>>(
+    () => {
+      const { start, end } = this.shown();
+      const dragging = this.dragging();
+      const base = { disabled: this.disabled(), readonly: this.readonly() };
+      return {
+        start: {
+          ...base,
+          $implicit: start,
+          value: start,
+          text: this.startText(),
+          dragging: dragging === 'start',
+          handle: 'start',
+        },
+        end: {
+          ...base,
+          $implicit: end,
+          value: end,
+          text: this.endText(),
+          dragging: dragging === 'end',
+          handle: 'end',
+        },
+      };
+    },
+  );
+  protected readonly readonlyStyleValue = computed<KawaiSliderReadonlyStyle>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.readonlyStyle,
     }),
   );
-  protected readonly orientationValue = computed<SliderOrientation>(() =>
+  protected readonly orientationValue = computed<KawaiSliderOrientation>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.orientation), this.orientation()],
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.orientation,
     }),
   );
-  private readonly _collisionValue = computed<RangeSliderCollision>(() =>
+  private readonly _collisionValue = computed<KawaiRangeSliderCollision>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.collision), this.collision()],
       fallback: KAWAI_RANGE_SLIDER_DEFAULTS.collision,
     }),
   );
-  private readonly _formatValue = computed<SliderFormat>(
+  private readonly _formatValue = computed<KawaiSliderFormat>(
     () =>
       resolveValueChain({
         levels: [...this._defaults().map((level) => level?.format), this.format()],
@@ -883,7 +888,11 @@ export class RangeSliderComponent {
    * Moves one handle towards `target`: stopped `minGap` from the other, or pushing it along with
    * `push` (by default what `collision` says). Returns the new range when it changed.
    */
-  private _move(params: { handle: Handle; target: number; push?: boolean }): SliderRange | null {
+  private _move(params: {
+    handle: Handle;
+    target: number;
+    push?: boolean;
+  }): KawaiRangeSliderValue | null {
     const { handle, target, push = this._collisionValue() === 'push' } = params;
 
     if (this._blocked()) {
@@ -1058,7 +1067,10 @@ export class RangeSliderComponent {
 }
 
 /** Whether two values are the same range. A form may write `null`. */
-function sameRange(params: { a: SliderRange | null; b: SliderRange | null }): boolean {
+function sameRange(params: {
+  a: KawaiRangeSliderValue | null;
+  b: KawaiRangeSliderValue | null;
+}): boolean {
   const { a, b } = params;
   return a === b || (a !== null && b !== null && a.start === b.start && a.end === b.end);
 }

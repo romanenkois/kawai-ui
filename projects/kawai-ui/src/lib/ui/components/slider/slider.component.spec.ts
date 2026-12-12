@@ -5,9 +5,9 @@ import { FormField, disabled, form, max, min, readonly } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { SliderHandleDirective } from './slider-templates.directive';
-import { SliderComponent } from './slider.component';
-import { SliderFormat } from './slider.model';
+import { KawaiSliderHandleDirective } from './slider-templates.directive';
+import { KawaiSliderComponent } from './slider.component';
+import { KawaiSliderFormat } from './slider.model';
 import { ticksOf } from './slider.util';
 
 // jsdom has no pointer capture; browsers do.
@@ -106,7 +106,7 @@ function key(params: {
       tooltip
     />
   `,
-  imports: [SliderComponent],
+  imports: [KawaiSliderComponent],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -118,7 +118,7 @@ class HostComponent {
   readonly volume = signal<number>(30);
 }
 
-describe('SliderComponent', () => {
+describe('KawaiSliderComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -202,7 +202,7 @@ describe('SliderComponent', () => {
   });
 });
 
-describe('SliderComponent keys', () => {
+describe('KawaiSliderComponent keys', () => {
   @Component({
     template: `
       <div [attr.dir]="dir()">
@@ -218,7 +218,7 @@ describe('SliderComponent keys', () => {
         />
       </div>
     `,
-    imports: [SliderComponent],
+    imports: [KawaiSliderComponent],
   })
   class KeysComponent {
     readonly value = signal<number>(1.5);
@@ -295,7 +295,7 @@ describe('SliderComponent keys', () => {
   });
 });
 
-describe('SliderComponent pointer', () => {
+describe('KawaiSliderComponent pointer', () => {
   @Component({
     template: `
       <div [attr.dir]="dir()">
@@ -308,7 +308,7 @@ describe('SliderComponent pointer', () => {
         />
       </div>
     `,
-    imports: [SliderComponent],
+    imports: [KawaiSliderComponent],
   })
   class PointerComponent {
     readonly value = signal<number>(20);
@@ -508,7 +508,7 @@ describe('SliderComponent pointer', () => {
   });
 });
 
-describe('SliderComponent display', () => {
+describe('KawaiSliderComponent display', () => {
   @Component({
     template: `
       <kawai-slider
@@ -525,14 +525,14 @@ describe('SliderComponent display', () => {
         (valueCommit)="commits.push($event)"
       />
     `,
-    imports: [SliderComponent],
+    imports: [KawaiSliderComponent],
   })
   class DisplayComponent {
     readonly value = signal<number>(64);
     readonly display = signal<'text' | 'field'>('text');
     readonly ticks = signal<'steps' | { at: 'steps'; max: number }>('steps');
     readonly commits: number[] = [];
-    readonly format: SliderFormat = (value) => `${value} MB`;
+    readonly format: KawaiSliderFormat = (value) => `${value} MB`;
   }
 
   let fixture: ComponentFixture<DisplayComponent>;
@@ -674,7 +674,7 @@ describe('SliderComponent display', () => {
   });
 });
 
-describe('SliderComponent states', () => {
+describe('KawaiSliderComponent states', () => {
   @Component({
     template: `
       <kawai-slider
@@ -690,7 +690,7 @@ describe('SliderComponent states', () => {
         (touch)="touches = touches + 1"
       /><button id="after">After</button>
     `,
-    imports: [SliderComponent],
+    imports: [KawaiSliderComponent],
   })
   class StatesComponent {
     readonly value = signal<number>(40);
@@ -793,11 +793,11 @@ describe('SliderComponent states', () => {
   });
 });
 
-describe('SliderComponent value and scale', () => {
+describe('KawaiSliderComponent value and scale', () => {
   it('ignores the pointer inside a disabled fieldset', async () => {
     @Component({
       template: ` <fieldset disabled><kawai-slider label="Volume" [(value)]="value" /></fieldset> `,
-      imports: [SliderComponent],
+      imports: [KawaiSliderComponent],
     })
     class FieldsetComponent {
       readonly value = signal<number>(40);
@@ -818,7 +818,7 @@ describe('SliderComponent value and scale', () => {
         <kawai-slider label="Rank" [min]="2" [max]="9" [step]="3" [value]="value()" />
         <kawai-slider id="unbound" label="Unbound" [min]="10" [max]="20" />
       `,
-      imports: [SliderComponent],
+      imports: [KawaiSliderComponent],
     })
     class ScaleComponent {
       readonly value = signal<number>(100);
@@ -838,7 +838,7 @@ describe('SliderComponent value and scale', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     @Component({
       template: `<kawai-slider label="" />`,
-      imports: [SliderComponent],
+      imports: [KawaiSliderComponent],
     })
     class EmptyLabelComponent {}
     const fixture = TestBed.createComponent(EmptyLabelComponent);
@@ -847,7 +847,7 @@ describe('SliderComponent value and scale', () => {
   });
 });
 
-describe('SliderComponent in forms', () => {
+describe('KawaiSliderComponent in forms', () => {
   it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
     @Component({
       template: `<kawai-slider
@@ -855,7 +855,7 @@ describe('SliderComponent in forms', () => {
           [formControl]="volume"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
-      imports: [SliderComponent, ReactiveFormsModule],
+      imports: [KawaiSliderComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly volume = new FormControl<number>(40, { nonNullable: true });
@@ -888,7 +888,7 @@ describe('SliderComponent in forms', () => {
   it('works with ngModel', async () => {
     @Component({
       template: `<kawai-slider label="Rank" [max]="8" [(ngModel)]="rank" />`,
-      imports: [SliderComponent, FormsModule],
+      imports: [KawaiSliderComponent, FormsModule],
     })
     class NgModelComponent {
       rank = 3;
@@ -905,7 +905,7 @@ describe('SliderComponent in forms', () => {
   it('works with Signal Forms [formField], which sets min, max, readonly and disabled', async () => {
     @Component({
       template: `<kawai-slider label="Factor" [step]="0.25" [formField]="tuning.factor" />`,
-      imports: [SliderComponent, FormField],
+      imports: [KawaiSliderComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
@@ -948,7 +948,7 @@ describe('SliderComponent in forms', () => {
   });
 });
 
-describe('SliderComponent handle', () => {
+describe('KawaiSliderComponent handle', () => {
   @Component({
     template: `
       <kawai-slider id="level" label="Level" />
@@ -960,7 +960,7 @@ describe('SliderComponent handle', () => {
         </ng-template>
       </kawai-slider>
     `,
-    imports: [SliderComponent, SliderHandleDirective],
+    imports: [KawaiSliderComponent, KawaiSliderHandleDirective],
     providers: [provideKawaiDefaults({ slider: { handle: 'pin' } })],
   })
   class HandleComponent {

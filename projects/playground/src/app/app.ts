@@ -4,8 +4,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   KAWAI_THEME_ATTRIBUTE,
   KawaiBuiltInTheme,
-  SegmentedControlComponent,
-  SegmentedOption,
+  KawaiSegmentedControlComponent,
+  KawaiSegmentedControlOption,
 } from 'kawai-ui';
 
 interface NavLink {
@@ -15,7 +15,7 @@ interface NavLink {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SegmentedControlComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, KawaiSegmentedControlComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -38,7 +38,7 @@ export class App {
     { path: 'text-field', label: 'Text field' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
-  protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [
+  protected readonly themes: KawaiSegmentedControlOption<KawaiBuiltInTheme>[] = [
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
     { value: 'auto', label: 'Auto' },

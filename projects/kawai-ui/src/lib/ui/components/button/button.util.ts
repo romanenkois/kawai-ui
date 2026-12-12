@@ -1,7 +1,7 @@
-import type { ButtonHaspopup, ButtonOverflow, ButtonWidth } from './button.model';
+import type { KawaiButtonHaspopup, KawaiButtonOverflow, KawaiButtonWidth } from './button.model';
 
 /** Input transform for `aria-haspopup`: the strings `true` and `false` become booleans. */
-export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
+export function haspopupAttribute(value: unknown): KawaiButtonHaspopup | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
@@ -11,14 +11,14 @@ export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
   if (value === false || value === 'false') {
     return false;
   }
-  return value as ButtonHaspopup;
+  return value as KawaiButtonHaspopup;
 }
 
 /**
  * How many lines an `overflow` value lets the content take: `null` for `wrap` (and for a
  * `lines` that isn't a whole number of 1 or more), 1 for `truncate`.
  */
-export function buttonOverflowLines(overflow: ButtonOverflow): number | null {
+export function buttonOverflowLines(overflow: KawaiButtonOverflow): number | null {
   if (overflow === 'wrap') {
     return null;
   }
@@ -33,7 +33,7 @@ export function buttonOverflowLines(overflow: ButtonOverflow): number | null {
  * The CSS width for a `width` value: `null` for `content` (the button sizes to its content),
  * `100%` for `full`, the value itself otherwise.
  */
-export function buttonWidthValue(width: ButtonWidth): string | null {
+export function buttonWidthValue(width: KawaiButtonWidth): string | null {
   if (width === 'content') {
     return null;
   }
@@ -44,7 +44,7 @@ export function buttonWidthValue(width: ButtonWidth): string | null {
  * Whether CSS accepts `width` as a width. Where the browser can't tell (on the server), every
  * value passes.
  */
-export function isValidButtonWidth(width: ButtonWidth): boolean {
+export function isValidButtonWidth(width: KawaiButtonWidth): boolean {
   if (width === 'content' || width === 'full') {
     return true;
   }

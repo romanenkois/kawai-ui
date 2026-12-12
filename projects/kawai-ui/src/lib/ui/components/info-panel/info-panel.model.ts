@@ -2,69 +2,69 @@ import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** How a list of links too wide for its field behaves: wrap onto more lines, or scroll on one. */
-export type InfoPanelLinksOverflow = 'wrap' | 'scroll';
+export type KawaiInfoPanelLinksOverflow = 'wrap' | 'scroll';
 
 /**
- * A clickable value; `InfoPanelComponent` emits it through `linkClicked`. `T` is the app's own
+ * A clickable value; `KawaiInfoPanelComponent` emits it through `linkClicked`. `T` is the app's own
  * value type, any value at all (an id, an object, `null` for "clear"): type the items as
- * `InfoItem<T>[]` and `linkClicked` emits `InfoLink<T>`. Left out, it is `string | null`.
+ * `KawaiInfoPanelItem<T>[]` and `linkClicked` emits `KawaiInfoPanelLink<T>`. Left out, it is `string | null`.
  */
-export interface InfoLink<T = string | null> {
+export interface KawaiInfoPanelLink<T = string | null> {
   text: string;
   value: T;
 }
 
-export interface InfoTitleItem {
+export interface KawaiInfoPanelTitleItem {
   type: 'title';
   text: string;
 }
 
-export interface InfoTextItem {
+export interface KawaiInfoPanelTextItem {
   type: 'simple-text';
   text: string;
   /** Secondary text such as notes and placeholders. */
   muted?: boolean;
 }
 
-export interface InfoField<T = string | null> {
+export interface KawaiInfoPanelField<T = string | null> {
   label: string;
   /**
    * Plain value, or clickable links. With links, `value` is shown when the list is empty. Numbers
    * show as they are; format them (decimals, units, locale) before.
    */
   value?: string | number;
-  links?: InfoLink<T>[];
+  links?: KawaiInfoPanelLink<T>[];
   /**
    * How this field's links list behaves when too wide. Left out, it follows the panel's
    * `linksOverflow` (and its defaults chain).
    */
-  linksOverflow?: InfoPanelLinksOverflow;
+  linksOverflow?: KawaiInfoPanelLinksOverflow;
 }
 
 /** Label/value pairs in two columns. */
-export interface InfoFieldsItem<T = string | null> {
+export interface KawaiInfoPanelFieldsItem<T = string | null> {
   type: 'fields';
-  fields: InfoField<T>[];
+  fields: KawaiInfoPanelField<T>[];
 }
 
 /**
  * A table cell: shown as text (truncated, with the full text in a tooltip), or handed to its
  * column's template. Numbers show as they are; format them (decimals, units, locale) before.
  */
-export type InfoTableCell = string | number;
+export type KawaiInfoPanelTableCell = string | number;
 
 /** Alignment of a table column's cells. */
-export type InfoTableAlign = 'start' | 'center' | 'end';
+export type KawaiInfoPanelTableAlign = 'start' | 'center' | 'end';
 
 /** A table column: its header text, alignment and optional cell template. */
-export interface InfoTableColumn {
+export interface KawaiInfoPanelTableColumn {
   /** Header text. */
   label: string;
   /**
    * Alignment of the column's header, body and footer cells. Default `start`; set `end` on
    * number columns so their digits line up.
    */
-  align?: InfoTableAlign;
+  align?: KawaiInfoPanelTableAlign;
   /**
    * Name of a projected `<ng-template kawaiInfoPanelCell="…">` that renders this column's body
    * and footer cells instead of their text. A templated cell is clipped to its column but gets
@@ -74,37 +74,41 @@ export interface InfoTableColumn {
   template?: string;
 }
 
-export interface InfoTableRow {
+export interface KawaiInfoPanelTableRow {
   /** First cell, rendered as a row header. */
-  header: InfoTableCell;
-  cells: InfoTableCell[];
+  header: KawaiInfoPanelTableCell;
+  cells: KawaiInfoPanelTableCell[];
 }
 
-export interface InfoTableItem {
+export interface KawaiInfoPanelTableItem {
   type: 'table';
-  /** One per column, the row headers' column first: its header text, or {@link InfoTableColumn}. */
-  columns: (string | InfoTableColumn)[];
-  rows: InfoTableRow[];
+  /** One per column, the row headers' column first: its header text, or {@link KawaiInfoPanelTableColumn}. */
+  columns: (string | KawaiInfoPanelTableColumn)[];
+  rows: KawaiInfoPanelTableRow[];
   /** Summary row, e.g. totals. */
-  footer?: InfoTableRow;
+  footer?: KawaiInfoPanelTableRow;
 }
 
-export interface InfoButtonItem<T = string | null> {
+export interface KawaiInfoPanelButtonItem<T = string | null> {
   type: 'button';
-  link: InfoLink<T>;
+  link: KawaiInfoPanelLink<T>;
 }
 
-/** One item of an info panel. `T` is the value type of its links (see {@link InfoLink}). */
-export type InfoItem<T = string | null> =
-  InfoTitleItem | InfoTextItem | InfoFieldsItem<T> | InfoTableItem | InfoButtonItem<T>;
+/** One item of an info panel. `T` is the value type of its links (see {@link KawaiInfoPanelLink}). */
+export type KawaiInfoPanelItem<T = string | null> =
+  | KawaiInfoPanelTitleItem
+  | KawaiInfoPanelTextItem
+  | KawaiInfoPanelFieldsItem<T>
+  | KawaiInfoPanelTableItem
+  | KawaiInfoPanelButtonItem<T>;
 
 /** Context of a `kawaiInfoPanelCell` template, for one table cell. */
-export interface InfoPanelCellTemplateContext {
+export interface KawaiInfoPanelCellTemplateContext {
   /** The cell's value, also available as `let-value="value"`. */
-  $implicit: InfoTableCell;
-  value: InfoTableCell;
+  $implicit: KawaiInfoPanelTableCell;
+  value: KawaiInfoPanelTableCell;
   /** The row the cell is in. */
-  row: InfoTableRow;
+  row: KawaiInfoPanelTableRow;
   /** The cell's column; `0` is the row headers' column. */
   columnIndex: number;
   /** `body` for a row of `rows`, `footer` for the summary row. */
@@ -116,23 +120,23 @@ export interface InfoPanelCellTemplateContext {
 /**
  * The info panel variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ infoPanel: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), text only: the title in the secondary color, labels and notes muted.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), text only: the title in the secondary color, labels and notes muted.
  */
-export interface KawaiInfoPanelVariants {
+export interface KawaiInfoPanelVariantRegistry {
   tertiary: true;
 }
 
-/** An info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariants}. */
-export type InfoPanelVariant = Extract<keyof KawaiInfoPanelVariants, string>;
+/** An info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariantRegistry}. */
+export type KawaiInfoPanelVariant = Extract<keyof KawaiInfoPanelVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type InfoPanelBuiltInVariant = 'tertiary';
+export type KawaiInfoPanelBuiltInVariant = 'tertiary';
 
 /**
  * Every color of an info panel variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
-export interface InfoPanelVariantValues {
+export interface KawaiInfoPanelVariantValues {
   title: {
     color: string;
   };
@@ -152,28 +156,31 @@ export interface InfoPanelVariantValues {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type InfoPanelVariantConfig = KawaiVariantConfig<InfoPanelVariantValues, InfoPanelVariant>;
+export type KawaiInfoPanelVariantConfig = KawaiVariantConfig<
+  KawaiInfoPanelVariantValues,
+  KawaiInfoPanelVariant
+>;
 
 /**
- * The info panel sizes, for declaration merging (see {@link KawaiInfoPanelVariants}). Built in: `sm`, `md` (the default) and `lg`.
+ * The info panel sizes, for declaration merging (see {@link KawaiInfoPanelVariantRegistry}). Built in: `sm`, `md` (the default) and `lg`.
  */
-export interface KawaiInfoPanelSizes {
+export interface KawaiInfoPanelSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** An info panel size name: a built-in one or one an app registered in {@link KawaiInfoPanelSizes}. */
-export type InfoPanelSize = Extract<keyof KawaiInfoPanelSizes, string>;
+/** An info panel size name: a built-in one or one an app registered in {@link KawaiInfoPanelSizeRegistry}. */
+export type KawaiInfoPanelSize = Extract<keyof KawaiInfoPanelSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type InfoPanelBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiInfoPanelBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What an info panel size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-info-panel-*` still wins.
  */
-export interface InfoPanelSizeOptions {
+export interface KawaiInfoPanelSizeOptions {
   /** The panel's font size. */
   fontSize: string;
   /** The space between a field's label and its value. */
@@ -183,12 +190,12 @@ export interface InfoPanelSizeOptions {
 }
 
 /** The info panel's configuration with every value filled in: the shape of its library defaults. */
-export interface InfoPanelDefaults {
-  variant: InfoPanelVariant;
-  variants: Record<InfoPanelBuiltInVariant, InfoPanelVariantValues>;
-  size: InfoPanelSize;
-  sizes: Record<InfoPanelBuiltInSize, InfoPanelSizeOptions>;
-  linksOverflow: InfoPanelLinksOverflow;
+export interface KawaiInfoPanelDefaults {
+  variant: KawaiInfoPanelVariant;
+  variants: Record<KawaiInfoPanelBuiltInVariant, KawaiInfoPanelVariantValues>;
+  size: KawaiInfoPanelSize;
+  sizes: Record<KawaiInfoPanelBuiltInSize, KawaiInfoPanelSizeOptions>;
+  linksOverflow: KawaiInfoPanelLinksOverflow;
   titleLevel: KawaiHeadingLevel;
   truncatedTabStops: boolean;
 }
@@ -197,19 +204,19 @@ export interface InfoPanelDefaults {
  * The `infoPanel` part of `provideKawaiDefaults()`. Anything left out comes from the level
  * above.
  */
-export interface InfoPanelDefaultsConfig {
+export interface KawaiInfoPanelDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: InfoPanelVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link InfoPanelVariantConfig}. */
-  variants?: Partial<Record<InfoPanelVariant, InfoPanelVariantConfig>>;
+  variant?: KawaiInfoPanelVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiInfoPanelVariantConfig}. */
+  variants?: Partial<Record<KawaiInfoPanelVariant, KawaiInfoPanelVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: InfoPanelSize;
+  size?: KawaiInfoPanelSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<InfoPanelSize, Partial<InfoPanelSizeOptions>>>;
-  linksOverflow?: InfoPanelLinksOverflow;
+  sizes?: Partial<Record<KawaiInfoPanelSize, Partial<KawaiInfoPanelSizeOptions>>>;
+  linksOverflow?: KawaiInfoPanelLinksOverflow;
   titleLevel?: KawaiHeadingLevel;
   /**
    * `false`: cut-off text never becomes a tab stop, so a dense table doesn't cost a Tab press

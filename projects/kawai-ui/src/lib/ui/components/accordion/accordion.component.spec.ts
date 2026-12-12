@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { AccordionBodyDirective } from './accordion-templates.directive';
-import { AccordionComponent } from './accordion.component';
+import { KawaiAccordionBodyDirective } from './accordion-templates.directive';
+import { KawaiAccordionComponent } from './accordion.component';
 
 /** A local level under the app level, plus instances with and without their own inputs. */
 @Component({
@@ -32,7 +32,7 @@ import { AccordionComponent } from './accordion.component';
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
-  imports: [AccordionComponent, AccordionBodyDirective],
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
   providers: [provideKawaiDefaults({ accordion: { layout: { innerCorners: 'square' } } })],
 })
 class HostComponent {}
@@ -44,12 +44,12 @@ class HostComponent {}
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
-  imports: [AccordionComponent, AccordionBodyDirective],
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
   providers: [provideKawaiDefaults({ accordion: { region: true } })],
 })
 class LocalRegionComponent {}
 
-describe('AccordionComponent defaults chain', () => {
+describe('KawaiAccordionComponent defaults chain', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -155,13 +155,13 @@ describe('AccordionComponent defaults chain', () => {
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
-  imports: [AccordionComponent, AccordionBodyDirective],
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
 })
 class TwoWayComponent {
   readonly open = signal<boolean>(false);
 }
 
-describe('AccordionComponent events', () => {
+describe('KawaiAccordionComponent events', () => {
   it('emits the next expanded value, so [(expanded)] works', async () => {
     const fixture = TestBed.createComponent(TwoWayComponent);
     await fixture.whenStable();
@@ -189,14 +189,14 @@ describe('AccordionComponent events', () => {
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
-  imports: [AccordionComponent, AccordionBodyDirective],
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
 })
 class DisabledAccordionComponent {
   readonly open = signal<boolean>(true);
   readonly disabled = signal<boolean>(true);
 }
 
-describe('AccordionComponent disabled', () => {
+describe('KawaiAccordionComponent disabled', () => {
   it('keeps the header button focusable but never toggles', async () => {
     const fixture = TestBed.createComponent(DisabledAccordionComponent);
     await fixture.whenStable();

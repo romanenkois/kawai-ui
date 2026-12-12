@@ -9,9 +9,9 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  SwitchComponent,
-  type SwitchIndicator,
-  type SwitchReadonlyStyle,
+  KawaiSwitchComponent,
+  type KawaiSwitchIndicator,
+  type KawaiSwitchReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -26,9 +26,9 @@ interface Args extends LabelArgs {
   loading: boolean;
   disabled: boolean;
   readonly: boolean;
-  readonlyStyle: SwitchReadonlyStyle;
+  readonlyStyle: KawaiSwitchReadonlyStyle;
   /** `indicator`; `none` is `null`. */
-  indicator: SwitchIndicator | 'none';
+  indicator: KawaiSwitchIndicator | 'none';
   stateOn: string;
   stateOff: string;
   /** `statusLabels.loading`. */
@@ -41,7 +41,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Switch',
-  component: SwitchComponent,
+  component: KawaiSwitchComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 16rem">${story}</div>`),
   ],
