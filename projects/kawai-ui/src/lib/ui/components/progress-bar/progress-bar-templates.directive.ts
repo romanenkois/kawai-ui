@@ -13,7 +13,7 @@ import { KawaiProgressBarCheckpointTemplateContext } from './progress-bar.model'
  *
  * It is centred on the checkpoint's value. Set `--kawai-comp-progress-bar-checkpoint-size` to its
  * width, so the gap in the track and the pointer target fit it. Only a look: the checkpoint keeps
- * its tooltip, focus and name (`checkpointLabels`), and screen readers hear that name instead of
+ * its tooltip, focus and name (`strings.checkpoint`), and screen readers hear that name instead of
  * what is inside, so don't put buttons or links in it.
  */
 @Directive({ selector: 'ng-template[kawaiProgressBarCheckpoint]' })

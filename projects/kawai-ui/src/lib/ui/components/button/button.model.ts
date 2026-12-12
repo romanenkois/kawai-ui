@@ -7,10 +7,10 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * What the button is doing. The parent owns it: `loading` while work runs, then `success` or
- * `error`, then back to `default`. Only `loading` blocks clicks, so a user can retry right after
+ * `error`, then back to `idle`. Only `loading` blocks clicks, so a user can retry right after
  * an error.
  */
-export type KawaiButtonStatus = 'default' | 'loading' | 'success' | 'error';
+export type KawaiButtonStatus = 'idle' | 'loading' | 'success' | 'error';
 
 /**
  * The button variants, for declaration merging: an app that adds its own in
@@ -172,14 +172,20 @@ export interface KawaiButtonSizeOptions {
   radius: string;
 }
 
-/**
- * What screen readers hear when the status changes to each value. Library-written text, so apps
- * translate it through `provideKawaiDefaults()`. `default` says nothing.
- */
-export interface KawaiButtonStatusLabels {
+/** What screen readers hear when the status changes to each value (`idle` says nothing). */
+export interface KawaiButtonStatusStrings {
   loading: string;
   success: string;
   error: string;
+}
+
+/**
+ * The text the button writes itself. Translated through `strings`, `button.strings` or the shared
+ * `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiButtonStrings {
+  /** Heard when the status changes. */
+  status: KawaiButtonStatusStrings;
 }
 
 /** The button's configuration with every value filled in: the shape of its library defaults. */
@@ -192,7 +198,7 @@ export interface KawaiButtonDefaults {
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
-  statusLabels: KawaiButtonStatusLabels;
+  strings: KawaiButtonStrings;
 }
 
 /**
@@ -223,7 +229,8 @@ export interface KawaiButtonDefaultsConfig {
   width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */
   overflow?: KawaiButtonOverflow;
-  statusLabels?: KawaiDeepPartial<KawaiButtonStatusLabels>;
+  /** Beats the shared `strings.button`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiButtonStrings>;
 }
 
 /** Context of the `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` templates. */

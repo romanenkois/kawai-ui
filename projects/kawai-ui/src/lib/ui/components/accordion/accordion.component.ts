@@ -2,14 +2,19 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Injector,
+  OnChanges,
+  SimpleChanges,
+  afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   computed,
   contentChild,
+  inject,
   input,
   isDevMode,
   linkedSignal,
-  output,
+  model,
   viewChild,
 } from '@angular/core';
 
@@ -44,9 +49,11 @@ import {
 let nextId = 0;
 
 /**
- * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the
- * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works). The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
- * then stays so expanding and collapsing can animate its height (instant with reduced motion).
+ * Collapsible section with a header button inside a heading (`headingLevel`). Unbound, the
+ * header button opens and closes it by itself; bind `[(expanded)]` to read or set the state, or
+ * `[expanded]` with `(expandedChange)` to decide each press (see `expanded`). The body is an
+ * `<ng-template kawaiAccordionBody>`; it renders on first expand, then stays so expanding and
+ * collapsing can animate its height (instant with reduced motion).
  *
  * The expanded body is a `region` landmark named by the header button, unless `region` is off
  * (for pages with many accordions).
@@ -72,7 +79,9 @@ let nextId = 0;
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
   },
 })
-export class KawaiAccordionComponent {
+export class KawaiAccordionComponent implements OnChanges {
+  private readonly _injector = inject(Injector);
+
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
@@ -92,8 +101,17 @@ export class KawaiAccordionComponent {
   readonly layout = input<
     KawaiAccordionBodyLayout | KawaiDeepPartial<KawaiAccordionLayoutOptions>
   >();
-  /** Whether the body is shown. Owned by the parent: bind `[(expanded)]`, or update it yourself. */
-  readonly expanded = input.required<boolean>();
+  /**
+   * Whether the body is shown. A press of the header button toggles it (unless `disabled`) and
+   * emits `expandedChange`, so `[(expanded)]` keeps a parent's signal in step. Default `false`.
+   *
+   * Without a binding, the accordion keeps the state itself. A bound `[expanded]` decides: when
+   * the parent doesn't follow a press (a one-way `[expanded]` with no handler, or a handler that
+   * refuses, such as keeping one section of a group open), the accordion goes back to the bound
+   * value and emits it in `expandedChange`, so ignore a change equal to your own value. A parent
+   * that follows later (after a save) shows it once it binds the new value.
+   */
+  readonly expanded = model<boolean>(false);
   /** What the body does with content wider than the accordion. Default `hidden`. */
   readonly overflow = input<KawaiAccordionOverflow>();
   /**
@@ -119,8 +137,6 @@ export class KawaiAccordionComponent {
    * See {@link KawaiAccordionSizeRegistry}.
    */
   readonly size = input<KawaiAccordionSize>();
-  /** The value `expanded` should take after a press of the header button. */
-  readonly expandedChange = output<boolean>();
 
   // #endregion Inputs
 
@@ -148,6 +164,11 @@ export class KawaiAccordionComponent {
   });
   protected readonly buttonId = `kawai-accordion-${nextId}-button`;
   protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
+
+  /** The value last bound from outside; `undefined` while nothing binds `expanded`. */
+  private _boundExpanded: boolean | undefined;
+  /** A press the parent hasn't answered with a new bound value yet. */
+  private _pressPending = false;
 
   // #endregion Internal state
 
@@ -248,6 +269,18 @@ export class KawaiAccordionComponent {
     }
   }
 
+  /**
+   * Keeps the value last bound from outside. A new bound value answers a pending press, whether
+   * it follows the press (`[(expanded)]`, an accepting handler) or not.
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!('expanded' in changes)) {
+      return;
+    }
+    this._boundExpanded = this.expanded();
+    this._pressPending = false;
+  }
+
   // #endregion Lifecycle
 
   // #region Template methods
@@ -256,8 +289,35 @@ export class KawaiAccordionComponent {
     if (this.disabled()) {
       return;
     }
-    this.expandedChange.emit(!this.expanded());
+    this.expanded.set(!this.expanded());
+
+    if (this._boundExpanded === undefined) {
+      return;
+    }
+    // Bound: once the parent has rendered, go back to its value unless it bound a new one.
+    this._pressPending = true;
+    afterNextRender(
+      () => {
+        this._restoreBoundValue();
+      },
+      { injector: this._injector },
+    );
   }
 
   // #endregion Template methods
+
+  // #region Private methods
+
+  private _restoreBoundValue(): void {
+    if (!this._pressPending || this._boundExpanded === undefined) {
+      return;
+    }
+    this._pressPending = false;
+    if (this.expanded() === this._boundExpanded) {
+      return;
+    }
+    this.expanded.set(this._boundExpanded);
+  }
+
+  // #endregion Private methods
 }

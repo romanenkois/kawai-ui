@@ -1,6 +1,6 @@
-// Shared by the browser checks (`test-a11y.mjs`, `test-styles.mjs`): serves the static Storybook
-// from `npm run build-storybook`, opens a story in a theme, and switches to the next one in the
-// same preview.
+// Shared by the browser checks (`test-a11y.mjs`, `test-styles.mjs`, `test-screenshots.mjs`):
+// serves the static Storybook from `npm run build-storybook`, opens a story in a theme (and, if
+// asked, right to left), and switches to the next one in the same preview.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -8,6 +8,8 @@ import { extname, join, normalize } from 'node:path';
 const STORYBOOK = join(import.meta.dirname, '../dist/storybook/kawai-ui');
 /** How long a story switched to in a loaded preview may take to render. */
 const SWITCH_TIMEOUT = 15000;
+/** Pages that already set `dir` from the preview's URL (`openStory()`'s `dir`). */
+const directionPages = new WeakSet();
 const MIME = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -59,13 +61,43 @@ export async function serveStorybook() {
 
 /**
  * Opens story `id` in `theme` and waits until it has rendered and the theme is applied, colors
- * included.
+ * included. `dir: 'rtl'` sets `dir="rtl"` on `<html>` before anything renders; it stays for the
+ * stories `switchStory()` shows after it, until the next `openStory()`.
  * Resolves to `null`, or to why the story can't be checked.
  */
-export async function openStory(page, origin, id, theme) {
+export async function openStory(page, origin, id, theme, options = {}) {
+  const { dir } = options;
+
+  if (!directionPages.has(page)) {
+    directionPages.add(page);
+    // Init scripts run before the parser has made <html>, so wait for it to appear.
+    await page.addInitScript(() => {
+      const asked = new URLSearchParams(location.search).get('kawai-dir');
+      if (!asked) {
+        return;
+      }
+      const apply = () => {
+        if (!document.documentElement) {
+          return false;
+        }
+        document.documentElement.setAttribute('dir', asked);
+        return true;
+      };
+      if (apply()) {
+        return;
+      }
+      const observer = new MutationObserver(() => {
+        if (apply()) {
+          observer.disconnect();
+        }
+      });
+      observer.observe(document, { childList: true });
+    });
+  }
   // `a11y.manual`: the a11y addon doesn't run axe on its own, which `test-a11y.mjs` would wait for.
+  const direction = dir ? `&kawai-dir=${dir}` : '';
   await page.goto(
-    `${origin}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};a11y.manual:!true`,
+    `${origin}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};a11y.manual:!true${direction}`,
   );
   // Storybook marks <body> once the story has rendered, or failed to.
   await page.waitForFunction(() =>

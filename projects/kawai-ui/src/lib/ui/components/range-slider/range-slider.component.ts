@@ -33,6 +33,7 @@ import {
   KawaiSliderReadonlyStyle,
   KawaiSliderTickOptions,
 } from '../../shared/slider/slider.model';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiRangeSliderHandleDirective } from './range-slider-templates.directive';
 import {
   KAWAI_RANGE_SLIDER_DEFAULTS,
@@ -44,6 +45,7 @@ import {
   KawaiRangeSliderHandleContext,
   KawaiRangeSliderSize,
   KawaiRangeSliderSizeOptions,
+  KawaiRangeSliderStrings,
   KawaiRangeSliderValue,
   KawaiRangeSliderVariant,
   KawaiRangeSliderVariantValues,
@@ -63,7 +65,7 @@ import {
   valueAt,
 } from './range-slider.util';
 
-/** Stands for the label text in `startHandleLabel` and `endHandleLabel`. */
+/** Stands for the label text in `strings`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the range slider takes as inputs and hands to its handles and fields. */
@@ -127,7 +129,7 @@ let nextId = 0;
  * with two handles: drag either, press the track to move the nearer one there, or use the keys on
  * the focused handle (arrows by `step`, Page Up / Down and Shift+arrow by `largeStep`, Home / End
  * to its limits; Left and Right swap in right-to-left text). Each handle is a visually hidden
- * native range input, named `startHandleLabel` / `endHandleLabel` ("Minimum {label}", "Maximum {label}"),
+ * native range input, named by `strings` ("Minimum {label}", "Maximum {label}"),
  * in a group named by the label. `collision` says whether a handle stops at the other or pushes it
  * along, `minGap` apart.
  *
@@ -156,7 +158,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.readonly-outlined]': "readonly() && readonlyStyleValue() === 'outlined'",
+    '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging() !== null',
     '[class.jumping]': 'jumping()',
@@ -186,20 +188,17 @@ export class KawaiRangeSliderComponent {
   /** Label text, or {@link KawaiLabelOptions}. Names the group, and each handle through its name. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
-   * Accessible name of the start handle and its field; `{label}` is replaced with the label text.
-   * Default `Minimum {label}`.
+   * The text the range slider writes itself, for translation ({@link KawaiRangeSliderStrings}):
+   * the accessible names of the handles and their fields, where `{label}` is replaced with the
+   * label text. Default `Minimum {label}` and `Maximum {label}`.
    */
-  readonly startHandleLabel = input<string>();
-  /**
-   * Accessible name of the end handle and its field; `{label}` is replaced with the label text.
-   * Default `Maximum {label}`.
-   */
-  readonly endHandleLabel = input<string>();
+  readonly strings = input<KawaiDeepPartial<KawaiRangeSliderStrings>>();
   /**
    * The range: `{ start, end }`. Two-way: `[(value)]`. A new object on every change, live while
    * dragging; a value set from outside doesn't emit. Shown on the scale (each end at the nearest
    * step within the bounds, in order), so `floor` to `ceiling` when none is bound, but kept as it
-   * is until the user changes it.
+   * is until the user changes it. A one-way `[value]` with no handler doesn't hold what is
+   * shown: the user's change still shows.
    */
   readonly value = model<KawaiRangeSliderValue>({ start: -Infinity, end: Infinity });
   /** The smallest value, at the start of the track (the bottom when vertical). Default `0`. */
@@ -269,7 +268,7 @@ export class KawaiRangeSliderComponent {
    * (`triangle-opposite`, `pin-opposite`: from below). A `kawaiRangeSliderHandle` template replaces it.
    */
   readonly handle = input<KawaiSliderHandleShape>();
-  /** How a read-only range slider looks: `outlined` (default), `normal` or `track` (no handles). */
+  /** How a read-only range slider looks: `hollow` (default), `normal` or `track` (no handles). */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
   /**
    * `horizontal` (default) or `vertical`: a column with `floor` at the bottom, its track as long
@@ -395,20 +394,20 @@ export class KawaiRangeSliderComponent {
       defaults: KAWAI_RANGE_SLIDER_DEFAULTS.label,
     }),
   );
+  private readonly _stringsValue = computed<KawaiRangeSliderStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'rangeSlider',
+      own: (level) => level.rangeSlider?.strings,
+      input: this.strings(),
+      defaults: KAWAI_RANGE_SLIDER_DEFAULTS.strings,
+    }),
+  );
   protected readonly startName = computed<string>(() =>
-    resolveValueChain({
-      levels: [
-        ...this._defaults().map((level) => level?.startHandleLabel),
-        this.startHandleLabel(),
-      ],
-      fallback: KAWAI_RANGE_SLIDER_DEFAULTS.startHandleLabel,
-    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().startHandle.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly endName = computed<string>(() =>
-    resolveValueChain({
-      levels: [...this._defaults().map((level) => level?.endHandleLabel), this.endHandleLabel()],
-      fallback: KAWAI_RANGE_SLIDER_DEFAULTS.endHandleLabel,
-    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().endHandle.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly displayOptions = computed<KawaiSliderDisplayOptions | null>(() =>
     resolveOptionsChain({

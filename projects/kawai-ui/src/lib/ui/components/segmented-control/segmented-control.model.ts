@@ -152,13 +152,14 @@ export interface KawaiSegmentedControlDefaults {
   label: KawaiLabelOptions;
   semantics: KawaiSegmentedControlSemantics;
   arrowKeys: KawaiSegmentedControlArrowKeys;
+  orientation: KawaiSegmentedControlOrientation;
   optionAlign: KawaiSegmentedControlOptionAlign;
 }
 
 /**
  * The `segmentedControl` part of `provideKawaiDefaults()`. Same values as the inputs, minus
- * content (`label.text`) and the instance-only `deselectable` and `orientation`. Anything left
- * out comes from the level above.
+ * content (`label.text`) and the instance-only `deselectable`. Anything left out comes from the
+ * level above.
  */
 export interface KawaiSegmentedControlDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
@@ -175,5 +176,7 @@ export interface KawaiSegmentedControlDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
   semantics?: KawaiSegmentedControlSemantics;
   arrowKeys?: KawaiSegmentedControlArrowKeys;
+  /** E.g. `vertical` for every control in a side panel; an instance's own `orientation` still wins. */
+  orientation?: KawaiSegmentedControlOrientation;
   optionAlign?: KawaiSegmentedControlOptionAlign;
 }

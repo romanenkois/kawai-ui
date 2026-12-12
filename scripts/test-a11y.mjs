@@ -12,6 +12,10 @@
 // cost most of the time. `--pages <n>` sets how many pages in all (default: 1.5 per CPU core, up
 // to 8), rounded to the nearest even number, since each theme gets the same number of pages and
 // at least one (`--pages 3` runs 4); failures are listed in story order whatever the number.
+//
+// Stories tagged `modes` (one or two per component) are checked again in two modes: right to left
+// (`dir="rtl"` on `<html>`), in both themes, and with forced colors (Windows High Contrast), in the
+// light theme only, since forced colors replace the theme's colors. Same checks: axe and errors.
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
@@ -19,6 +23,12 @@ import { chromium } from 'playwright';
 import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
 
 const THEMES = ['light', 'dark'];
+/** The extra modes of a story tagged `modes`, and the themes each runs in. */
+const MODES = [
+  { name: 'rtl', themes: ['light', 'dark'] },
+  { name: 'forced-colors', themes: ['light'] },
+];
+const MODES_TAG = 'modes';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 /**
  * Pages spend much of their time waiting for a render, so more pages than cores still help:
@@ -51,8 +61,8 @@ function consoleFailures(params) {
  * problem the page loads afresh, since its preview may be stuck or still rendering the story.
  */
 async function checkStory(params) {
-  const { worker, story, theme } = params;
-  const name = `${story.title} / ${story.name} [${theme}]`;
+  const { worker, story, theme, mode } = params;
+  const name = `${story.title} / ${story.name} [${mode ? `${theme}, ${mode}` : theme}]`;
 
   worker.errors.length = 0;
   let failures;
@@ -69,16 +79,22 @@ async function checkStory(params) {
  * preview and runs it. Resolves to the story's axe failures, or to why it couldn't be checked.
  */
 async function runAxe(params) {
-  const { worker, origin, axeSource, story, theme, name } = params;
+  const { worker, origin, axeSource, story, theme, mode, name } = params;
   const { page } = worker;
 
+  // A story in another mode than the page's loads the preview afresh in that mode.
+  if (worker.mode !== mode) {
+    await page.emulateMedia({ forcedColors: mode === 'forced-colors' ? 'active' : 'none' });
+    worker.mode = mode;
+    worker.loaded = false;
+  }
   const wasLoaded = worker.loaded;
   // Until the story is checked, the page counts as not loaded: a problem or a throw on the way
   // leaves the next story to load the preview afresh.
   worker.loaded = false;
   const problem = wasLoaded
     ? await switchStory(page, story.id)
-    : await openStory(page, origin, story.id, theme);
+    : await openStory(page, origin, story.id, theme, { dir: mode === 'rtl' ? 'rtl' : undefined });
   if (problem) {
     return [`${name}: ${problem}`];
   }
@@ -122,18 +138,28 @@ async function runAxe(params) {
 }
 
 const stories = readStories();
+const modeStories = stories.filter((story) => (story.tags ?? []).includes(MODES_TAG));
 const pagesPerTheme = Math.max(1, Math.round(pageCount() / THEMES.length));
 const pages = pagesPerTheme * THEMES.length;
-/** One queue of stories per theme; a job's `index` is its place in story order. */
-const queues = THEMES.map((theme, themeIndex) => ({
-  theme: theme,
-  next: 0,
-  jobs: stories.map((story, storyIndex) => ({
-    story: story,
-    index: storyIndex * THEMES.length + themeIndex,
-  })),
-}));
-const total = stories.length * THEMES.length;
+/**
+ * One queue per theme: every story, then the stories tagged `modes` in each mode that runs in
+ * that theme. A job's `index` is its place in the report: story order, the modes after.
+ */
+let jobCount = 0;
+const queues = THEMES.map((theme) => ({ theme: theme, next: 0, jobs: [] }));
+for (const story of stories) {
+  for (const queue of queues) {
+    queue.jobs.push({ story: story, mode: undefined, index: jobCount++ });
+  }
+}
+for (const mode of MODES) {
+  for (const story of modeStories) {
+    for (const queue of queues.filter((each) => mode.themes.includes(each.theme))) {
+      queue.jobs.push({ story: story, mode: mode.name, index: jobCount++ });
+    }
+  }
+}
+const total = jobCount;
 const server = await serveStorybook();
 const axeSource = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 /** Failures by job, so they print in story order. */
@@ -141,7 +167,10 @@ const results = new Array(total);
 const started = Date.now();
 let done = 0;
 
-console.log(`Checking ${stories.length} stories in ${THEMES.join(' and ')} with ${pages} pages…`);
+console.log(
+  `Checking ${stories.length} stories in ${THEMES.join(' and ')}, ${modeStories.length} of them ` +
+    `also in ${MODES.map((mode) => mode.name).join(' and ')}, with ${pages} pages…`,
+);
 const browser = await chromium.launch();
 try {
   await Promise.all(
@@ -149,7 +178,7 @@ try {
       const queue = queues[pageIndex % THEMES.length];
       const page = await browser.newPage();
       // What the story shown on this page logged or threw; `checkStory` clears it for each one.
-      const worker = { page: page, errors: [], loaded: false };
+      const worker = { page: page, errors: [], loaded: false, mode: undefined };
       page.on('console', (message) => {
         if (message.type() === 'error') {
           worker.errors.push(message.text().split('\n')[0]);
@@ -158,13 +187,14 @@ try {
       page.on('pageerror', (error) => worker.errors.push(error.message.split('\n')[0]));
 
       while (queue.next < queue.jobs.length) {
-        const { story, index } = queue.jobs[queue.next++];
+        const { story, mode, index } = queue.jobs[queue.next++];
         results[index] = await checkStory({
           worker: worker,
           origin: server.origin,
           axeSource: axeSource,
           story: story,
           theme: queue.theme,
+          mode: mode,
         });
 
         done++;
@@ -189,5 +219,6 @@ if (failures.length) {
 }
 console.log(
   `✓ ${stories.length} stories pass axe (WCAG A/AA) with no console errors in ` +
-    `${THEMES.join(' and ')} (${seconds} s, ${pages} pages).`,
+    `${THEMES.join(' and ')}, ${modeStories.length} also in ` +
+    `${MODES.map((mode) => mode.name).join(' and ')} (${seconds} s, ${pages} pages).`,
 );

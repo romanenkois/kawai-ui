@@ -8,7 +8,7 @@ import { KawaiInfoPanelItem, KawaiInfoPanelLink, KawaiInfoPanelComponent } from 
   template: `
     <section class="page">
       <h1>Info panel</h1>
-      <kawai-info-panel [items]="items" [titleLevel]="2" (linkClicked)="clicked.set($event)" />
+      <kawai-info-panel [items]="items" [headingLevel]="2" (linkClicked)="clicked.set($event)" />
       <p class="note" aria-live="polite">
         @if (clicked(); as link) {
           Last clicked: {{ link.text }} ({{ link.value }})

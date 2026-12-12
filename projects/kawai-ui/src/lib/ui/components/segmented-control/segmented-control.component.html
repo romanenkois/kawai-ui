@@ -8,7 +8,7 @@
   class="options"
   [attr.role]="radio() ? 'radiogroup' : 'group'"
   [attr.aria-labelledby]="labelId"
-  [attr.aria-orientation]="radio() ? orientation() : null"
+  [attr.aria-orientation]="radio() ? orientationValue() : null"
   [attr.aria-describedby]="ariaDescribedby() ?? null"
   [attr.aria-required]="(radio() && required()) || null"
   [attr.aria-invalid]="invalidHeard() || null"

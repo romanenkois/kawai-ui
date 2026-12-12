@@ -22,8 +22,10 @@ interface Args extends LabelArgs {
   max: number | undefined;
   readonly: boolean;
   disabled: boolean;
-  decreaseLabel: string;
-  increaseLabel: string;
+  /** `strings.decrease`. */
+  stringsDecrease: string;
+  /** `strings.increase`. */
+  stringsIncrease: string;
   /** Story only: `--kawai-comp-number-stepper-label-width`. */
   labelWidth: string;
   valueChange: (value: number | null) => void;
@@ -43,8 +45,8 @@ const meta: Meta<Args> = {
     max: 10,
     readonly: false,
     disabled: false,
-    decreaseLabel: '',
-    increaseLabel: '',
+    stringsDecrease: '',
+    stringsIncrease: '',
     labelWidth: '',
     valueChange: fn(),
   },
@@ -64,13 +66,13 @@ const meta: Meta<Args> = {
       description:
         '`disabled`: the field is read-only and the buttons do nothing; all stay focusable (`aria-disabled`).',
     },
-    decreaseLabel: {
+    stringsDecrease: {
       description:
-        'Accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
+        '`strings.decrease`: accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
     },
-    increaseLabel: {
+    stringsIncrease: {
       description:
-        'Accessible name of the + button; `{label}` becomes the label text. Empty keeps the default (`Increase {label}`).',
+        '`strings.increase`: accessible name of the + button; `{label}` becomes the label text. Empty keeps the default (`Increase {label}`).',
     },
     labelWidth: {
       description:
@@ -79,7 +81,14 @@ const meta: Meta<Args> = {
   },
   // The parent owns `value`; this story stores each emitted value, like an app would.
   render: (args) => ({
-    props: { ...args, label: labelOptions(args) },
+    props: {
+      ...args,
+      label: labelOptions(args),
+      strings: {
+        decrease: args.stringsDecrease || undefined,
+        increase: args.stringsIncrease || undefined,
+      },
+    },
     template: `
       <kawai-number-stepper
         [style.--kawai-comp-number-stepper-label-width]="labelWidth || null"
@@ -89,8 +98,7 @@ const meta: Meta<Args> = {
         [max]="max"
         [readonly]="readonly"
         [disabled]="disabled"
-        [decreaseLabel]="decreaseLabel || undefined"
-        [increaseLabel]="increaseLabel || undefined"
+        [strings]="strings"
         (valueChange)="value = $event; valueChange($event)"
       />
     `,
@@ -99,7 +107,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
 export const Disabled: Story = { args: { disabled: true } };
@@ -145,6 +153,7 @@ export const AlignedLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the control, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 
@@ -171,7 +180,9 @@ export const TranslatedButtonNames: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+          numberStepper: {
+            strings: { decrease: '{label} verringern', increase: '{label} erhöhen' },
+          },
         }),
       ],
     }),

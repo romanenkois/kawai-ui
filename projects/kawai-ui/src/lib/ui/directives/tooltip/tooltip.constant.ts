@@ -1,11 +1,16 @@
 import type { KawaiTooltipOptions, KawaiTooltipStyleDefaults } from './tooltip.model';
 
+// Shared by both constants below as plain values: a property read
+// (`KAWAI_TOOLTIP_STYLE_DEFAULTS.variant`) would keep both in every app's bundle.
+const DEFAULT_VARIANT = 'tertiary';
+const DEFAULT_SIZE = 'md';
+
 /**
  * Library defaults for the tooltip's looks: the built-in variants and sizes, the bottom of the
  * `tooltip.variants` and `tooltip.sizes` registries.
  */
 export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> = {
-  variant: 'tertiary',
+  variant: DEFAULT_VARIANT,
   variants: {
     tertiary: {
       background: 'var(--kawai-sys-color-surface-raised)',
@@ -20,7 +25,7 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> =
       focusRingColor: 'var(--kawai-sys-color-primary)',
     },
   },
-  size: 'md',
+  size: DEFAULT_SIZE,
   sizes: {
     sm: {
       paddingX: 'var(--kawai-sys-space-sm)',
@@ -53,6 +58,6 @@ export const KAWAI_TOOLTIP_DEFAULTS: Readonly<KawaiTooltipOptions> = {
   onlyWhenTruncated: false,
   showDelay: 300,
   hideDelay: 100,
-  variant: KAWAI_TOOLTIP_STYLE_DEFAULTS.variant,
-  size: KAWAI_TOOLTIP_STYLE_DEFAULTS.size,
+  variant: DEFAULT_VARIANT,
+  size: DEFAULT_SIZE,
 };

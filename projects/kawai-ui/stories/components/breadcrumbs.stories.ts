@@ -69,8 +69,8 @@ const meta: Meta<KawaiBreadcrumbsComponent> = {
       description: 'Text between crumbs, hidden from screen readers. Default `›`.',
       control: 'text',
     },
-    labels: {
-      description: 'Text for screen readers: `labels.path` and `labels.more`.',
+    strings: {
+      description: 'Text for screen readers, for translation: `strings.path` and `strings.more`.',
       control: 'object',
     },
     ariaLabel: { name: 'aria-label', description: 'Name of this path.', control: 'text' },
@@ -94,7 +94,7 @@ const meta: Meta<KawaiBreadcrumbsComponent> = {
           [items]="state.items"
           [overflow]="state.overflow"
           [separator]="state.separator"
-          [labels]="state.labels"
+          [strings]="state.strings"
           [aria-label]="state.ariaLabel"
           (itemClicked)="state.stepTo($event); state.itemClicked($event)"
           (linkClicked)="state.follow($event); state.linkClicked($event)"
@@ -112,7 +112,7 @@ type Story = StoryObj<KawaiBreadcrumbsComponent>;
  * A path that acts in place: every crumb before the last is a button, and stepping up shortens the
  * path. Too long for its row, it scrolls, starting at the current crumb.
  */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * Crumbs with a `link` are real links, and the path is a navigation landmark. `linkClicked` lets
@@ -157,7 +157,7 @@ export const Wrap: Story = { args: { overflow: 'wrap' } };
  * `overflow: 'expand'`: the crumbs after the first hide behind a `…`, as few as needed. It shows
  * them all, until the path changes.
  */
-export const Expand: Story = { args: { overflow: 'expand' } };
+export const Expand: Story = { tags: ['modes'], args: { overflow: 'expand' } };
 
 /** A row of exactly the path's width, one slightly too narrow, and one in a flex toolbar. */
 export const ExpandAtTheEdge: Story = {
@@ -273,7 +273,7 @@ export const AppDefaults: Story = {
           breadcrumbs: {
             overflow: 'expand',
             separator: '/',
-            labels: { path: 'Pfad', more: '{count} weitere anzeigen' },
+            strings: { path: 'Pfad', more: '{count} weitere anzeigen' },
           },
         }),
       ],

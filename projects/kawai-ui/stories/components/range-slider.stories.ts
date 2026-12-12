@@ -98,7 +98,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'outlined',
+    readonlyStyle: 'hollow',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -145,7 +145,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['outlined', 'normal', 'track'],
+      options: ['hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" on each handle.' },
     displayKind: {
@@ -220,7 +220,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** Whole ranks with labelled ticks, as a filter. */
 export const Ranks: Story = {
@@ -364,7 +364,10 @@ export const LongLabel: Story = {
   args: { labelText: 'Price per night for the whole apartment, cleaning included' },
 };
 
-export const LabelAtStart: Story = { args: { labelPosition: 'start', labelWidth: '5rem' } };
+export const LabelAtStart: Story = {
+  tags: ['modes'],
+  args: { labelPosition: 'start', labelWidth: '5rem' },
+};
 
 /** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
 export const HiddenLabel: Story = { args: { labelPosition: 'hidden' } };
@@ -376,7 +379,7 @@ export const TranslatedHandleNames: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          rangeSlider: { startHandleLabel: '{label} ab', endHandleLabel: '{label} bis' },
+          rangeSlider: { strings: { startHandle: '{label} ab', endHandle: '{label} bis' } },
         }),
       ],
     }),

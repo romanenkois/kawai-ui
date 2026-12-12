@@ -197,7 +197,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['screenshot'] };
 
 /** The hint sits in the bottom border, on one line. */
 export const Hint: Story = { args: { labelText: 'Go to tile', hint: 'For example 07-mb' } };
@@ -253,6 +253,7 @@ export const TooLong: Story = {
 
 /** The app's own templates inside the box: fixed parts of a value here. */
 export const PrefixAndSuffix: Story = {
+  tags: ['modes'],
   args: { labelText: 'Export to', value: 'maps/harbour' },
   render: withTemplates(`
     <ng-template kawaiTextFieldPrefix>https://</ng-template>
@@ -390,6 +391,7 @@ export const InDisabledFieldset: Story = {
 
 /** `label.position: 'start'`: level with the first line; messages stay in the box's column. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: {
     labelPosition: 'start',
     labelWidth: '6rem',
@@ -422,7 +424,11 @@ export const AppDefaults: Story = {
       providers: [
         provideKawaiDefaults({
           label: { position: 'border' },
-          textField: { clearButton: true, errorPosition: 'below', clearLabel: '{label} leeren' },
+          textField: {
+            clearButton: true,
+            errorPosition: 'below',
+            strings: { clear: '{label} leeren' },
+          },
         }),
       ],
     }),

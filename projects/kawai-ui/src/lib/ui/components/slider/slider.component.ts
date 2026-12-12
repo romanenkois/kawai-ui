@@ -134,7 +134,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.readonly-outlined]': "readonly() && readonlyStyleValue() === 'outlined'",
+    '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging()',
     '[class.jumping]': 'jumping()',
@@ -167,7 +167,8 @@ export class KawaiSliderComponent {
    * The current value. Two-way: `[(value)]`. Dragging, keys and the field emit `valueChange` on
    * every change, live; a value set from outside (a binding or a form) doesn't. A value off the
    * scale is shown at the nearest step within `min`..`max` (so `min` when none is bound), but
-   * stays as it is until the user changes it.
+   * stays as it is until the user changes it. A one-way `[value]` with no handler doesn't hold
+   * what is shown: the user's change still shows.
    */
   readonly value = model<number>(DEFAULT_MIN);
   /**
@@ -248,7 +249,7 @@ export class KawaiSliderComponent {
    */
   readonly handle = input<KawaiSliderHandleShape>();
   /**
-   * How a read-only slider looks: `outlined` (default), `normal` or `track` (no handle). Best set
+   * How a read-only slider looks: `hollow` (default), `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();

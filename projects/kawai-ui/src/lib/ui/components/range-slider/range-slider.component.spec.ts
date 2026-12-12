@@ -107,7 +107,7 @@ function key(params: {
     <kawai-range-slider
       id="own"
       [label]="{ text: 'Price', position: 'start' }"
-      startHandleLabel="From {label}"
+      [strings]="{ startHandle: 'From {label}' }"
       [value]="{ start: 20, end: 60 }"
       display="field"
       [endLabels]="null"
@@ -142,7 +142,11 @@ describe('KawaiRangeSliderComponent', () => {
 
   beforeEach(async () => {
     appDefaults.set({
-      rangeSlider: { label: { align: 'end' }, endHandleLabel: 'Up to {label}', tooltip: true },
+      rangeSlider: {
+        label: { align: 'end' },
+        strings: { endHandle: 'Up to {label}' },
+        tooltip: true,
+      },
     });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
@@ -581,7 +585,7 @@ describe('KawaiRangeSliderComponent states and scale', () => {
     readonly minGap = signal<number>(0);
     readonly fieldsetDisabled = signal<boolean>(false);
     readonly readonly = signal<boolean>(false);
-    readonly readonlyStyle = signal<'outlined' | 'normal' | 'track'>('outlined');
+    readonly readonlyStyle = signal<'hollow' | 'normal' | 'track'>('hollow');
     readonly invalid = signal<boolean>(false);
     readonly touched = signal<boolean>(false);
   }
@@ -613,13 +617,13 @@ describe('KawaiRangeSliderComponent states and scale', () => {
     fixture.componentInstance.readonly.set(true);
     await fixture.whenStable();
     expect(slider.start.getAttribute('aria-readonly')).toBe('true');
-    expect(slider.host.classList).toContain('readonly-outlined');
+    expect(slider.host.classList).toContain('readonly-hollow');
     drag();
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 60 });
     fixture.componentInstance.readonlyStyle.set('track');
     await fixture.whenStable();
     expect(slider.host.classList).toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-outlined');
+    expect(slider.host.classList).not.toContain('readonly-hollow');
   });
 
   it('says "invalid" on each handle only once touched', async () => {

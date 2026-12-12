@@ -53,7 +53,7 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
       id="own"
       [label]="{ text: 'Grid', align: 'center', position: 'start' }"
       indicator="both"
-      [stateLabels]="{ on: 'An' }"
+      [strings]="{ on: 'An' }"
       readonlyStyle="hollow"
       [value]="true"
     />
@@ -62,7 +62,7 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
-      switch: { label: { truncate: false }, stateLabels: { off: 'Aus' } },
+      switch: { label: { truncate: false }, strings: { off: 'Aus' } },
     }),
   ],
 })
@@ -115,7 +115,7 @@ describe('KawaiSwitchComponent', () => {
     expect(host('own').classList).toContain('label-start');
   });
 
-  it('resolves indicator and stateLabels through the chain, field by field', () => {
+  it('resolves indicator and strings through the chain, field by field', () => {
     // App level `text`; the local level's `off`, the library's `on`.
     expect(stateTexts('plain')).toEqual(['On', 'Aus']);
     expect(host('plain').querySelector('.icon')).toBeNull();
@@ -367,7 +367,7 @@ describe('KawaiSwitchComponent loading announcement', () => {
     fixture.detectChanges();
   }
 
-  it('announces statusLabels.loading once loading has lasted the delay', async () => {
+  it('announces strings.status.loading once loading has lasted the delay', async () => {
     fixture.componentInstance.loading.set(true);
     await settle(1999);
     expect(message()).toBe('');
@@ -390,7 +390,9 @@ describe('KawaiSwitchComponent loading announcement', () => {
   it('with a delay of 0, fills the region only after the first render', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideKawaiDefaults({ switch: { statusLabels: { loading: '{label} läuft' } } })],
+      providers: [
+        provideKawaiDefaults({ switch: { strings: { status: { loading: '{label} läuft' } } } }),
+      ],
     });
     fixture = TestBed.createComponent(LoadingComponent);
     fixture.componentInstance.delay.set(0);

@@ -41,6 +41,19 @@ changes are marked **Breaking**, each with what to change in your app.
     `Kawai<Component>SizeOptions` and `Kawai<Component>SizeRegistry` (`KawaiButtonVariantValues`,
     `KawaiSwitchSizeRegistry`, …), with `KawaiButtonColors`, `KawaiVariantBase`,
     `KawaiVariantConfig` and `KawaiSharedSize`.
+- **Library text**: every text the library writes itself (accessible names, announcements, the
+  switch's `On` and `Off`) is translatable in one place, the shared `strings` key of
+  `provideKawaiDefaults()`, by component (`strings: { button: { status: { loading: 'Lädt' } } }`).
+  The breadcrumbs, button, number stepper, progress bar, range slider, switch and text field also
+  take it as their own `strings` input and `<component>.strings` key, which beat the shared key
+  at any level (they replace the separate text inputs, see Changed). Translate only the components
+  you use: a text left out stays in English. Types: `KawaiStrings` (every text),
+  `KawaiStringsDefaultsConfig` (any subset), `KawaiStringsFor<'button' | …>` (every text of the
+  components named, so the compiler checks a translation is complete for them), and per component
+  `Kawai<Component>Strings` (`KawaiButtonStrings`, `KawaiTextFieldPasswordStrings`, …).
+  `KAWAI_STRINGS_EN` is the library's English to start from.
+- **Accordion**: `expanded` is optional, collapsed by default, and the header button opens and
+  closes an accordion with no binding at all. `[(expanded)]` works as before.
 - **Button**: variants `secondary` (filled with the secondary color, see Changed),
   `secondary-hollow`, `danger` and `danger-hollow`, which replace `tone` (see Removed), and `bare`:
   no fill, border or padding, in the color of the text around it, for a clickable word or icon.
@@ -51,6 +64,9 @@ changes are marked **Breaking**, each with what to change in your app.
   `buffer.background` and `checkpoint.reached.background` and `.color` follow the fill (its
   status included) unless a variant sets them, so a variant that only changes `fill` colors the
   whole bar.
+- **Segmented control**: `orientation` through `provideKawaiDefaults()`
+  (`segmentedControl: { orientation: 'vertical' }`), like the sliders'. A control's own
+  `orientation` still wins.
 - **Spinner**: `variant`, its color: `current` (default, the text color, as so far) or `primary`,
   for a spinner on its own. `size`: `sm`, `md` (default) and `lg`, 0.75, 1 and 1.5 times the
   text's size. The spinner in a loading button or switch keeps `current` and `md` whatever the
@@ -76,11 +92,31 @@ changes are marked **Breaking**, each with what to change in your app.
     `InfoTableColumn` `KawaiInfoPanelTableColumn`), and the breadcrumbs' `Breadcrumb*` types
     `KawaiBreadcrumbs*` (`BreadcrumbItem` is `KawaiBreadcrumbsItem`, `BreadcrumbBase`
     `KawaiBreadcrumbsItemBase`).
+  - The `*Labels` types of library text are `Kawai*Strings` (`BreadcrumbsLabels` is
+    `KawaiBreadcrumbsStrings`, `TextFieldPasswordLabels` `KawaiTextFieldPasswordStrings`); see the
+    `strings` entry below.
   - `SliderRange` is `KawaiRangeSliderValue`, and `SegmentedOption`
     `KawaiSegmentedControlOption`.
   - Names that already started with `Kawai` (`KawaiLabelOptions`, `KawaiHeadingLevel`,
     `KawaiDefaultsConfig`, the token types), `provideKawaiDefaults()`, the `KAWAI_*` constants,
-    the selectors and the inputs and outputs don't change.
+    the selectors and the inputs and outputs don't change with it (a few inputs are renamed:
+    below).
+- **Breaking** **Breadcrumbs**, **Button**, **Number stepper**, **Progress bar**,
+  **Range slider**, **Switch**, **Text field**: the inputs and `provideKawaiDefaults()` keys for
+  library text are one `strings` input and `<component>.strings` key each (see Added). Move the
+  texts into it:
+  - Breadcrumbs: `labels` is `strings` (same `path` and `more`).
+  - Button: `statusLabels` is `strings.status` (`[strings]="{ status: { loading: 'Lädt' } }"`).
+  - Number stepper: `decreaseLabel` and `increaseLabel` are `strings.decrease` and
+    `strings.increase`.
+  - Progress bar: `statusLabels`, `checkpointLabels` and `announceLabels` are `strings.status`,
+    `strings.checkpoint` and `strings.announce`.
+  - Range slider: `startHandleLabel` and `endHandleLabel` are `strings.startHandle` and
+    `strings.endHandle`.
+  - Switch: `stateLabels` is `strings.on` and `strings.off`, and `statusLabels.loading`
+    `strings.status.loading`.
+  - Text field: `clearLabel`, `counterLabels` and `passwordLabels` are `strings.clear`,
+    `strings.counter` and `strings.password`.
 - **Breaking** **Button**: `secondary` is now a button filled with the secondary color. The
   outlined look it had is `primary-hollow`, the new default: replace `variant="secondary"` with
   `variant="primary-hollow"`, or leave it out. `primary` and `tertiary` look as before. The host
@@ -90,6 +126,12 @@ changes are marked **Breaking**, each with what to change in your app.
   own in `button.sizes` needs
   `declare module 'kawai-ui' { interface KawaiButtonSizeRegistry { xl: true } }`, or `size="xl"`
   no longer compiles.
+- **Breaking** **Button**: the status `default` is now `idle` (`KawaiButtonStatus`): replace
+  `status="default"` and `status.set('default')` with `idle`, or leave `status` out.
+- **Breaking** **Info panel**: `titleLevel` is `headingLevel`, as on the accordion, for the input
+  and the `infoPanel` key of `provideKawaiDefaults()`.
+- **Breaking** **Slider**, **Range slider**: `readonlyStyle: 'outlined'` (the default) is
+  `'hollow'`, as on the switch. Only apps that set `outlined` change it.
 - **Breaking** **Spinner**: its shape is now `shape`; `variant` is its color (see Added). Replace
   `variant="comet"` with `shape="comet"`, and `provideKawaiDefaults({ spinner: { variant } })`
   with `{ spinner: { shape } }`. The types are now `KawaiSpinnerShape` and
@@ -107,6 +149,14 @@ changes are marked **Breaking**, each with what to change in your app.
   they took the size of the text around them. In an app whose text isn't 14px they change size.
   To keep taking it, set `--kawai-comp-<component>-font-size: 1em`
   (`--kawai-comp-info-panel-font-size: 1em`).
+- **Accordion**: a bound `[expanded]` decides. When your `(expandedChange)` handler doesn't
+  bind the new value (to keep one section of a group open, say), the accordion goes back to your
+  value once your page has rendered, and emits it in `expandedChange`, so ignore a change equal
+  to your own value. A handler that ignores `$event` and refuses a press is called twice.
+- **All components and directives**: smaller in an app's bundle. Each component's code no longer
+  carries the defaults of the others: `provideKawaiDefaults()` alone went from 20.4 kB to 1.1 kB
+  minified, and each component is about 18 kB smaller (the spinner 40 to 21 kB). `KAWAI_TOKENS`
+  drops out of apps that don't read it.
 - **All components and directives**: their private members are renamed, each now starting with
   `_`, so code that reads one anyway no longer compiles or finds it (a number stepper's
   `stepper['clamp']` is now `stepper['_clamp']`). They were never public API, and may change in

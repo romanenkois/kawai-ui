@@ -111,7 +111,7 @@ declare module 'kawai-ui' {
 })
 export class ButtonPage {
   protected readonly count = signal<number>(0);
-  protected readonly status = signal<KawaiButtonStatus>('default');
+  protected readonly status = signal<KawaiButtonStatus>('idle');
   protected readonly failed = computed<boolean>(() => this.status() === 'error');
   private failNext = false;
   /** The pending reset after a success: a new save during it must not be cut short. */
@@ -124,7 +124,7 @@ export class ButtonPage {
       const fail = this.failNext;
       this.failNext = !fail;
       this.status.set(fail ? 'error' : 'success');
-      if (!fail) this.reset = setTimeout(() => this.status.set('default'), 2000);
+      if (!fail) this.reset = setTimeout(() => this.status.set('idle'), 2000);
     }, 2000);
   }
 }

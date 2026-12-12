@@ -50,7 +50,7 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  * `false`.
  *
  * `linksOverflow` sets how wide link lists behave for every field that doesn't set its own,
- * `titleLevel` the heading level of titles, and `truncatedTabStops` whether cut-off text is a tab
+ * `headingLevel` the heading level of titles, and `truncatedTabStops` whether cut-off text is a tab
  * stop; left out, they come from `provideKawaiDefaults()` levels, then
  * `KAWAI_INFO_PANEL_DEFAULTS`.
  */
@@ -77,7 +77,7 @@ export class KawaiInfoPanelComponent<T = string | null> {
    * Level of the heading element `title` items render: `3` renders `<h3>`. Set it to fit the
    * page outline where the panel sits. Default `3`.
    */
-  readonly titleLevel = input<KawaiHeadingLevel>();
+  readonly headingLevel = input<KawaiHeadingLevel>();
   /**
    * Whether cut-off text (titles, text, field labels and values, table cells) becomes a tab stop
    * so the keyboard can open its tooltip. Default `true`. `false` saves a Tab press per cut-off
@@ -157,13 +157,13 @@ export class KawaiInfoPanelComponent<T = string | null> {
       fallback: KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
     }),
   );
-  protected readonly titleLevelValue = computed<KawaiHeadingLevel>(() =>
+  protected readonly headingLevelValue = computed<KawaiHeadingLevel>(() =>
     resolveValueChain({
       levels: [
-        ...this._defaultLevels().map((level) => level.infoPanel?.titleLevel),
-        this.titleLevel(),
+        ...this._defaultLevels().map((level) => level.infoPanel?.headingLevel),
+        this.headingLevel(),
       ],
-      fallback: KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.headingLevel,
     }),
   );
 

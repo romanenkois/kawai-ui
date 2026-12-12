@@ -55,7 +55,7 @@ declare module './button.model' {
     <kawai-button
       id="sized"
       [size]="size()"
-      [statusLabels]="{ error: 'Nicht gespeichert' }"
+      [strings]="{ status: { error: 'Nicht gespeichert' } }"
       [status]="status()"
     >
       Sized
@@ -107,7 +107,7 @@ declare module './button.model' {
 class HostComponent {
   clicks = 0;
   submits = 0;
-  readonly status = signal<KawaiButtonStatus>('default');
+  readonly status = signal<KawaiButtonStatus>('idle');
   readonly disabled = signal<boolean>(false);
   readonly size = signal<KawaiButtonSize>('sm');
   readonly width = signal<KawaiButtonWidth>('12rem');
@@ -310,7 +310,7 @@ describe('KawaiButtonComponent', () => {
           variant="primary"
           width="content"
           status="loading"
-          [statusLabels]="{ loading: 'Bitte warten' }"
+          [strings]="{ status: { loading: 'Bitte warten' } }"
         >
           Own
         </kawai-button>
@@ -318,7 +318,7 @@ describe('KawaiButtonComponent', () => {
       imports: [KawaiButtonComponent],
       providers: [
         provideKawaiDefaults({
-          button: { variant: 'tertiary', width: 'full', statusLabels: { loading: 'Lädt' } },
+          button: { variant: 'tertiary', width: 'full', strings: { status: { loading: 'Lädt' } } },
         }),
       ],
     })
@@ -336,7 +336,11 @@ describe('KawaiButtonComponent', () => {
 
     it('overrides the app level field by field', () => {
       appDefaults.set({
-        button: { variant: 'secondary', width: '12rem', statusLabels: { success: 'App done' } },
+        button: {
+          variant: 'secondary',
+          width: '12rem',
+          strings: { status: { success: 'App done' } },
+        },
       });
       const element = local('local');
       expect(element.style.getPropertyValue('--_kawai-button-variant-border-color')).toBe(
@@ -600,7 +604,7 @@ describe('KawaiButtonComponent', () => {
         expect(overlay('own')?.querySelector('svg.mark, kawai-spinner')).toBeNull();
       }
       await set(() => {
-        fixture.componentInstance.status.set('default');
+        fixture.componentInstance.status.set('idle');
       });
       expect(overlay('own')).toBeNull();
       expect(host('own').textContent).not.toContain('Not saved');
@@ -623,7 +627,7 @@ describe('KawaiButtonComponent', () => {
       });
       expect(statusRegion('own').textContent.trim()).toBe('Loading');
       await set(() => {
-        appDefaults.set({ button: { statusLabels: { success: 'Gespeichert' } } });
+        appDefaults.set({ button: { strings: { status: { success: 'Gespeichert' } } } });
         fixture.componentInstance.status.set('success');
       });
       expect(statusRegion('own').textContent.trim()).toBe('Gespeichert'); // app level
@@ -790,7 +794,7 @@ describe('KawaiButtonComponent', () => {
       })
       class TruncateComponent {
         readonly text = signal<string>('Open the quarterly report');
-        readonly status = signal<KawaiButtonStatus>('default');
+        readonly status = signal<KawaiButtonStatus>('idle');
       }
       const cut = TestBed.createComponent(TruncateComponent);
       await cut.whenStable();

@@ -69,7 +69,7 @@ let nextId = 0;
  * `optionAlign` places each option's text: centred in a row, at the start in a column, unless
  * set. `aria-describedby` (e.g. the id of the app's error message)
  * reaches the group. Configuration left out (`label` options, `semantics`, `arrowKeys`,
- * `optionAlign`) comes
+ * `orientation`, `optionAlign`) comes
  * from `provideKawaiDefaults()` levels, then `KAWAI_SEGMENTED_CONTROL_DEFAULTS`. Option labels
  * stay on one line, with a tooltip on hover and keyboard focus when truncated.
  */
@@ -82,10 +82,10 @@ let nextId = 0;
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
-    '[class.vertical]': "orientation() === 'vertical'",
+    '[class.vertical]': "orientationValue() === 'vertical'",
     // The rows a column of options spans beside a start label (at least one, for the label).
     '[style.--_kawai-segmented-control-option-count]':
-      "orientation() === 'vertical' ? options().length || 1 : null",
+      "orientationValue() === 'vertical' ? options().length || 1 : null",
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },
@@ -104,7 +104,8 @@ export class KawaiSegmentedControlComponent<T extends string> {
    * The selected option's value, or `null` for none: then no option is selected. Two-way:
    * `[(value)]`. Selecting emits `valueChange`: the selected option, or `null` when
    * `deselectable` and the user pressed the selected one. A value set from outside (a binding or
-   * a form) doesn't emit.
+   * a form) doesn't emit. A one-way `[value]` with no handler doesn't hold what is shown: the
+   * user's choice still shows.
    */
   readonly value = model<T | null>(null);
   /**
@@ -125,11 +126,10 @@ export class KawaiSegmentedControlComponent<T extends string> {
    */
   readonly arrowKeys = input<KawaiSegmentedControlArrowKeys>();
   /**
-   * `horizontal` (default): the options in a row; `vertical`: in a column. Set on the instance
-   * only, not through `provideKawaiDefaults()`: it follows the layout around one control. See
+   * `horizontal` (default): the options in a row; `vertical`: in a column. See
    * {@link KawaiSegmentedControlOrientation}.
    */
-  readonly orientation = input<KawaiSegmentedControlOrientation>('horizontal');
+  readonly orientation = input<KawaiSegmentedControlOrientation>();
   /**
    * Where each option's text sits: `start`, `center` or `end`. Default `center`, or `start` in
    * a `vertical` control; a level of `provideKawaiDefaults()` that sets it wins over that. See
@@ -235,6 +235,15 @@ export class KawaiSegmentedControlComponent<T extends string> {
       fallback: KAWAI_SEGMENTED_CONTROL_DEFAULTS.arrowKeys,
     }),
   );
+  protected readonly orientationValue = computed<KawaiSegmentedControlOrientation>(() =>
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.segmentedControl?.orientation),
+        this.orientation(),
+      ],
+      fallback: KAWAI_SEGMENTED_CONTROL_DEFAULTS.orientation,
+    }),
+  );
   protected readonly optionAlignValue = computed<KawaiSegmentedControlOptionAlign>(() =>
     resolveValueChain({
       levels: [
@@ -243,7 +252,9 @@ export class KawaiSegmentedControlComponent<T extends string> {
       ],
       // Depends on the instance: a column reads like a list.
       fallback:
-        this.orientation() === 'vertical' ? 'start' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.optionAlign,
+        this.orientationValue() === 'vertical'
+          ? 'start'
+          : KAWAI_SEGMENTED_CONTROL_DEFAULTS.optionAlign,
     }),
   );
   /** The option that is the group's one Tab stop with radio semantics: the selected, else the first. */
@@ -344,7 +355,7 @@ export class KawaiSegmentedControlComponent<T extends string> {
     }
 
     const forward = getComputedStyle(current).direction === 'rtl' ? -1 : 1;
-    const vertical = this.orientation() === 'vertical';
+    const vertical = this.orientationValue() === 'vertical';
 
     let step: number;
     let from = index;

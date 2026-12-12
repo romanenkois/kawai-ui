@@ -304,8 +304,12 @@ export type KawaiSysToken = (typeof KAWAI_SYS_TOKENS)[number];
 export type KawaiCompToken = (typeof KAWAI_COMP_TOKENS)[number];
 export type KawaiToken = KawaiRefToken | KawaiSysToken | KawaiCompToken;
 
-export const KAWAI_TOKENS: readonly KawaiToken[] = [
+/**
+ * Every token, ref, sys and comp. Built in a function marked pure, so bundlers drop the whole
+ * list from apps that never read it (a spread array alone would always be kept).
+ */
+export const KAWAI_TOKENS: readonly KawaiToken[] = /* @__PURE__ */ ((): readonly KawaiToken[] => [
   ...KAWAI_REF_TOKENS,
   ...KAWAI_SYS_TOKENS,
   ...KAWAI_COMP_TOKENS,
-];
+])();

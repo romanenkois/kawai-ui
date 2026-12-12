@@ -883,6 +883,19 @@ describe('KawaiSegmentedControlComponent vertical', () => {
     expect(aligns('own-align')).toEqual(['center', 'center', 'center']); // instance still wins
   });
 
+  it('takes its orientation from the defaults chain, the instance winning', async () => {
+    appDefaults.set({ segmentedControl: { orientation: 'vertical' } });
+    await fixture.whenStable();
+    expect(find('#row').classList).toContain('vertical'); // app level
+    expect(find('#row .options').getAttribute('aria-orientation')).toBe('vertical');
+    expect(aligns('row')).toEqual(['start', 'start', 'start']); // a column's text alignment
+
+    appDefaults.set({ segmentedControl: { orientation: 'horizontal' } });
+    await fixture.whenStable();
+    expect(find('#row').classList).not.toContain('vertical');
+    expect(find('#column').classList).toContain('vertical'); // instance
+  });
+
   it('has no axe violations', async () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });

@@ -1,4 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
+import { BUTTON_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiButtonDefaults } from './button.model';
 
 /**
@@ -289,5 +290,5 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   },
   width: 'content',
   overflow: 'wrap',
-  statusLabels: { loading: 'Loading', success: 'Done', error: 'Failed' },
+  strings: BUTTON_STRINGS_EN,
 };

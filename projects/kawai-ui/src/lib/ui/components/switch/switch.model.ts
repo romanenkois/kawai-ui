@@ -1,3 +1,4 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
@@ -6,7 +7,7 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * What shows the switch's state besides colour and the thumb's position: `icons` (a check when
- * on, a dash when off, on the thumb), `text` (`stateLabels` after the track) or `both`. `null`
+ * on, a dash when off, on the thumb), `text` (`strings.on` / `strings.off` after the track) or `both`. `null`
  * in the input and the defaults shows nothing.
  */
 export type KawaiSwitchIndicator = 'icons' | 'text' | 'both';
@@ -20,8 +21,8 @@ export type KawaiSwitchIndicator = 'icons' | 'text' | 'both';
  */
 export type KawaiSwitchReadonlyStyle = 'hollow' | 'filled';
 
-/** What screen readers hear for each status, for translation. */
-export interface KawaiSwitchStatusLabels {
+/** What screen readers hear about the app's work on the switch. */
+export interface KawaiSwitchStatusStrings {
   /**
    * Heard once while `loading`, after `statusAnnounceDelay`. `{label}` is replaced with the label
    * text, so a translation can put it anywhere: `'{label} wird angewendet'`.
@@ -29,12 +30,20 @@ export interface KawaiSwitchStatusLabels {
   loading: string;
 }
 
-/** The indicator text for each state, for translation. */
-export interface KawaiSwitchStateLabels {
-  /** Shown while the switch is on. */
+/**
+ * The text the switch writes itself. Translated through `strings`, `switch.strings` or the shared
+ * `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiSwitchStrings {
+  /**
+   * The indicator text while the switch is on; shown only with `indicator` `text` or `both`. The
+   * space of the longer of `on` and `off` is kept, so nothing moves on a toggle.
+   */
   on: string;
-  /** Shown while the switch is off. */
+  /** The indicator text while the switch is off. */
   off: string;
+  /** What screen readers hear about the app's work on the switch. */
+  status: KawaiSwitchStatusStrings;
 }
 
 /**
@@ -164,17 +173,11 @@ export interface KawaiSwitchDefaults {
    * from screen readers, which hear the state from the switch itself.
    */
   indicator: KawaiSwitchIndicator | null;
-  /**
-   * The indicator text; shown only with `indicator` `text` or `both`. The space of the longer
-   * one is kept, so nothing moves on a toggle.
-   */
-  stateLabels: KawaiSwitchStateLabels;
   /** How a read-only switch stands apart from one that can be used. */
   readonlyStyle: KawaiSwitchReadonlyStyle;
-  /** What screen readers hear for each status. */
-  statusLabels: KawaiSwitchStatusLabels;
+  strings: KawaiSwitchStrings;
   /**
-   * How long `loading` must last, in milliseconds, before `statusLabels.loading` is announced, so
+   * How long `loading` must last, in milliseconds, before `strings.status.loading` is announced, so
    * a quick change says nothing. `0` announces it once the switch has rendered.
    */
   statusAnnounceDelay: number;
@@ -198,8 +201,8 @@ export interface KawaiSwitchDefaultsConfig {
   sizes?: Partial<Record<KawaiSwitchSize, Partial<KawaiSwitchSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
   indicator?: KawaiSwitchIndicator | null;
-  stateLabels?: Partial<KawaiSwitchStateLabels>;
   readonlyStyle?: KawaiSwitchReadonlyStyle;
-  statusLabels?: Partial<KawaiSwitchStatusLabels>;
+  /** Beats the shared `strings.switch`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiSwitchStrings>;
   statusAnnounceDelay?: number;
 }

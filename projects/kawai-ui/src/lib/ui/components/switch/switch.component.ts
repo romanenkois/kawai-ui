@@ -19,7 +19,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -27,6 +27,7 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import { KAWAI_SWITCH_DEFAULTS } from './switch.constant';
 import {
@@ -35,13 +36,12 @@ import {
   KawaiSwitchReadonlyStyle,
   KawaiSwitchSize,
   KawaiSwitchSizeOptions,
-  KawaiSwitchStateLabels,
-  KawaiSwitchStatusLabels,
+  KawaiSwitchStrings,
   KawaiSwitchVariant,
   KawaiSwitchVariantValues,
 } from './switch.model';
 
-/** Stands for the label text in `statusLabels.loading`. */
+/** Stands for the label text in `strings.status.loading`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the switch takes as inputs and hands to its input. */
@@ -67,12 +67,12 @@ let nextId = 0;
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
  * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a hollow thumb by default),
  * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
- * says `statusLabels.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
+ * says `strings.status.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
  * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the switch, or beside it with
  * `position: 'start'`, and its text never changes with the state. `indicator` shows the state
- * besides colour: icons on the thumb, `stateLabels` text after the track (cut off with an
+ * besides colour: icons on the thumb, `strings.on` / `strings.off` text after the track (cut off with an
  * ellipsis and a tooltip when there is no room), or both; screen readers don't hear it, they hear
  * the state itself. `aria-describedby` (e.g. the id of the app's error
  * message) reaches the switch. Configuration left out comes from `provideKawaiDefaults()` levels,
@@ -107,7 +107,8 @@ export class KawaiSwitchComponent implements OnChanges {
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * Whether the switch is on. Two-way: `[(value)]`. A toggle by the user emits `valueChange`; a
-   * value set from outside (a binding or a form) doesn't.
+   * value set from outside (a binding or a form) doesn't. A one-way `[value]` with no handler
+   * doesn't hold what is shown: the user's toggle still shows.
    *
    * A one-way `[value]` that the parent only sets once a slow apply succeeds works too: when
    * `loading` ends and the bound value still differs from the shown one (the apply failed), the
@@ -118,7 +119,7 @@ export class KawaiSwitchComponent implements OnChanges {
   /**
    * The app is applying a change: a spinner sits on the thumb, and nothing toggles the switch.
    * It stays focusable and isn't announced as disabled; screen readers hear
-   * `statusLabels.loading` once it has lasted `statusAnnounceDelay`. The parent sets it back to
+   * `strings.status.loading` once it has lasted `statusAnnounceDelay`. The parent sets it back to
    * `false`; if the bound `value` then differs from the shown one, the switch goes back to it
    * (see `value`).
    */
@@ -153,12 +154,10 @@ export class KawaiSwitchComponent implements OnChanges {
    */
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
-   * What shows the state besides colour: `icons`, `text` (`stateLabels`), `both`, or `null` for
+   * What shows the state besides colour: `icons`, `text` (`strings.on` / `strings.off`), `both`, or `null` for
    * nothing. Default `icons`.
    */
   readonly indicator = input<KawaiSwitchIndicator | null>();
-  /** The indicator text, for translation. Default `On` and `Off`. */
-  readonly stateLabels = input<KawaiDeepPartial<KawaiSwitchStateLabels>>();
   /**
    * How a read-only switch stands apart: `hollow` (its thumb is a ring) or `filled` (every other
    * off track gets a faint fill, so only the read-only one is outlined). Default `hollow`. Best
@@ -166,12 +165,14 @@ export class KawaiSwitchComponent implements OnChanges {
    */
   readonly readonlyStyle = input<KawaiSwitchReadonlyStyle>();
   /**
-   * What screen readers hear for each status, for translation; in `loading`, `{label}` is
-   * replaced with the label text. Default `{ loading: 'Applying {label}' }`.
+   * The text the switch writes itself, for translation ({@link KawaiSwitchStrings}): the indicator
+   * text `on` and `off`, and `status.loading`, what screen readers hear while loading, where
+   * `{label}` is replaced with the label text. Default
+   * `{ on: 'On', off: 'Off', status: { loading: 'Applying {label}' } }`.
    */
-  readonly statusLabels = input<KawaiDeepPartial<KawaiSwitchStatusLabels>>();
+  readonly strings = input<KawaiDeepPartial<KawaiSwitchStrings>>();
   /**
-   * Milliseconds `loading` must last before `statusLabels.loading` is announced; `0` announces it
+   * Milliseconds `loading` must last before `strings.status.loading` is announced; `0` announces it
    * once the switch has rendered. Default `2000`.
    */
   readonly statusAnnounceDelay = input<number>();
@@ -266,31 +267,26 @@ export class KawaiSwitchComponent implements OnChanges {
       fallback: KAWAI_SWITCH_DEFAULTS.readonlyStyle,
     }),
   );
-  protected readonly stateLabelsValue = computed<KawaiSwitchStateLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.stateLabels), this.stateLabels()],
-      defaults: KAWAI_SWITCH_DEFAULTS.stateLabels,
-      shorthandKey: 'on',
+  protected readonly stringsValue = computed<KawaiSwitchStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'switch',
+      own: (level) => level.switch?.strings,
+      input: this.strings(),
+      defaults: KAWAI_SWITCH_DEFAULTS.strings,
     }),
   );
   /** The state text shown now, for its tooltip when it is cut off. */
   protected readonly stateText = computed<string>(() => {
-    const labels = this.stateLabelsValue();
-    return this.value() ? labels.on : labels.off;
+    const strings = this.stringsValue();
+    return this.value() ? strings.on : strings.off;
   });
   protected readonly stateTooltip = computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
     text: this.stateText(),
     onlyWhenTruncated: true,
   }));
-  private readonly _statusLabelsValue = computed<KawaiSwitchStatusLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      defaults: KAWAI_SWITCH_DEFAULTS.statusLabels,
-      shorthandKey: 'loading',
-    }),
-  );
   private readonly _loadingMessage = computed<string>(() =>
-    this._statusLabelsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this.stringsValue().status.loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   private readonly _announceDelay = computed<number>(() =>
     resolveValueChain({

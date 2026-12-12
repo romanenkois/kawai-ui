@@ -53,8 +53,11 @@ export interface KawaiBreadcrumbsLinkClick<T = string | null> {
   event: MouseEvent;
 }
 
-/** Text the library writes for screen readers. */
-export interface KawaiBreadcrumbsLabels {
+/**
+ * The text the breadcrumbs write themselves, for screen readers. Translated through `strings`,
+ * `breadcrumbs.strings` or the shared `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiBreadcrumbsStrings {
   /** Name of the whole path, unless it has its own `aria-label`. */
   path: string;
   /** Name of the `…` button; `{count}` is the number of hidden crumbs. */
@@ -153,7 +156,7 @@ export interface KawaiBreadcrumbsDefaults {
   sizes: Record<KawaiBreadcrumbsBuiltInSize, KawaiBreadcrumbsSizeOptions>;
   overflow: KawaiBreadcrumbsOverflow;
   separator: string;
-  labels: KawaiBreadcrumbsLabels;
+  strings: KawaiBreadcrumbsStrings;
 }
 
 /**
@@ -174,5 +177,6 @@ export interface KawaiBreadcrumbsDefaultsConfig {
   sizes?: Partial<Record<KawaiBreadcrumbsSize, Partial<KawaiBreadcrumbsSizeOptions>>>;
   overflow?: KawaiBreadcrumbsOverflow;
   separator?: string;
-  labels?: KawaiDeepPartial<KawaiBreadcrumbsLabels>;
+  /** Beats the shared `strings.breadcrumbs`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiBreadcrumbsStrings>;
 }

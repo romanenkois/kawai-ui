@@ -135,14 +135,14 @@
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'success' }"
       />
-      <span class="display-text" [attr.data-text]="statusLabelsValue().success"></span>
+      <span class="display-text" [attr.data-text]="statusStrings().success"></span>
     </span>
     <span class="display-space">
       <ng-container
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'error' }"
       />
-      <span class="display-text" [attr.data-text]="statusLabelsValue().error"></span>
+      <span class="display-text" [attr.data-text]="statusStrings().error"></span>
     </span>
   </span>
 </div>

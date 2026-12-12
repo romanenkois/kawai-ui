@@ -41,18 +41,18 @@ interface Args extends LabelArgs {
   /** `display.position`; `none` is `display: null`. */
   displayPosition: KawaiProgressBarDisplayPosition | 'none';
   displayAlign: KawaiProgressBarDisplayAlign;
-  /** `statusLabels.success`. */
+  /** `strings.status.success`. */
   statusSuccess: string;
-  /** `statusLabels.error`. */
+  /** `strings.status.error`. */
   statusError: string;
   announceStart: boolean;
   /** `announce.every`; 0 is `null`. */
   announceEvery: number;
   announceEnd: boolean;
   announceCheckpoints: boolean;
-  /** `announceLabels.progress`. */
+  /** `strings.announce.progress`. */
   announceProgressLabel: string;
-  /** `announceLabels.end`. */
+  /** `strings.announce.end`. */
   announceEndLabel: string;
   endMark: boolean;
   /** Story only: `--kawai-comp-progress-bar-label-width`. */
@@ -145,8 +145,8 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['start', 'center', 'end'],
     },
-    statusSuccess: { description: '`statusLabels.success`. Empty keeps the default (`Done`).' },
-    statusError: { description: '`statusLabels.error`. Empty keeps the default (`Failed`).' },
+    statusSuccess: { description: '`strings.status.success`. Empty keeps the default (`Done`).' },
+    statusError: { description: '`strings.status.error`. Empty keeps the default (`Failed`).' },
     announceStart: { description: '`announce.start`: say the label when the task starts.' },
     announceEvery: {
       description: '`announce.every`: percent between announced values. 0 is `null`: none.',
@@ -154,9 +154,9 @@ const meta: Meta<Args> = {
     announceEnd: { description: '`announce.end`: say the status text when the task ends.' },
     announceCheckpoints: { description: '`announce.checkpoints`: say each reached checkpoint.' },
     announceProgressLabel: {
-      description: '`announceLabels.progress`: how a milestone or reached checkpoint is said.',
+      description: '`strings.announce.progress`: how a milestone or reached checkpoint is said.',
     },
-    announceEndLabel: { description: '`announceLabels.end`: how the end is said.' },
+    announceEndLabel: { description: '`strings.announce.end`: how the end is said.' },
     endMark: { description: '`endMark`: a dot where "full" is.' },
     labelWidth: {
       description:
@@ -171,9 +171,15 @@ const meta: Meta<Args> = {
         args.displayPosition === 'none'
           ? null
           : { position: args.displayPosition, align: args.displayAlign },
-      statusLabelsOption: {
-        ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
-        ...(args.statusError ? { error: args.statusError } : {}),
+      stringsOption: {
+        status: {
+          ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
+          ...(args.statusError ? { error: args.statusError } : {}),
+        },
+        announce: {
+          progress: args.announceProgressLabel,
+          end: args.announceEndLabel,
+        },
       },
       checkpointStyleOption: {
         shape: args.checkpointShape,
@@ -184,10 +190,6 @@ const meta: Meta<Args> = {
         every: args.announceEvery || null,
         end: args.announceEnd,
         checkpoints: args.announceCheckpoints,
-      },
-      announceLabelsOption: {
-        progress: args.announceProgressLabel,
-        end: args.announceEndLabel,
       },
     },
     template: `
@@ -204,9 +206,8 @@ const meta: Meta<Args> = {
         [checkpoints]="checkpoints"
         [checkpointStyle]="checkpointStyleOption"
         [display]="displayOption"
-        [statusLabels]="statusLabelsOption"
+        [strings]="stringsOption"
         [announce]="announceOption"
-        [announceLabels]="announceLabelsOption"
         [endMark]="endMark"
       />
     `,
@@ -215,7 +216,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['screenshot'] };
 
 /**
  * `indeterminate`: a moving stripe while the amount done isn't known. With reduced motion it
@@ -348,7 +349,7 @@ export const IndeterminateSegments: Story = { args: { segments: 5, indeterminate
  * `checkpoints`: points with a text in a tooltip, on hover and keyboard focus. Passed ones fill,
  * and are announced once.
  */
-export const Checkpoints: Story = { args: { checkpoints: STAGES } };
+export const Checkpoints: Story = { tags: ['modes'], args: { checkpoints: STAGES } };
 
 /**
  * Where segments meet, the track opens around a checkpoint (`checkpointStyle.onSegments: 'gap'`,
@@ -504,7 +505,7 @@ export const LongValueText: Story = {
 };
 
 /** `label.position: 'start'` puts the label beside the bar, in the same line. */
-export const LabelAtStart: Story = { args: { labelPosition: 'start' } };
+export const LabelAtStart: Story = { tags: ['modes'], args: { labelPosition: 'start' } };
 
 /** A fixed label width lines up several bars; `label.align` aligns the text within it. */
 export const LabelAtStartAligned: Story = {
@@ -544,8 +545,10 @@ export const AppDefaults: Story = {
           progressBar: {
             display: { position: 'top' },
             endMark: true,
-            statusLabels: { success: 'Fertig', error: 'Fehlgeschlagen' },
-            checkpointLabels: { reached: '{label} erreicht' },
+            strings: {
+              status: { success: 'Fertig', error: 'Fehlgeschlagen' },
+              checkpoint: { reached: '{label} erreicht' },
+            },
           },
         }),
       ],

@@ -89,7 +89,7 @@ const meta: Meta<Args> = {
     },
     orientation: {
       description:
-        '`orientation`: `horizontal` (the default: a row) or `vertical` (a column; Up/Down move between options). Set on the instance only.',
+        '`orientation`: `horizontal` (the default: a row) or `vertical` (a column; Up/Down move between options). Also `segmentedControl.orientation` in `provideKawaiDefaults()`.',
       control: 'inline-radio',
       options: ['horizontal', 'vertical'],
     },
@@ -145,7 +145,7 @@ type Story = StoryObj<Args>;
  * Radio buttons in a radio group, one Tab stop: screen readers say "List, radio button, selected,
  * 1 of 3". Left/Right (and Up/Down) and Home/End move to an option and select it.
  */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say
@@ -256,13 +256,26 @@ export const OptionAlign: Story = {
 
 /**
  * Option text at the start in every segmented control of an app, set once with
- * `provideKawaiDefaults()`; `orientation` is set on each control.
+ * `provideKawaiDefaults()`.
  */
 export const AppOptionAlign: Story = {
   args: { optionAlign: undefined },
   decorators: [
     applicationConfig({
       providers: [provideKawaiDefaults({ segmentedControl: { optionAlign: 'start' } })],
+    }),
+  ],
+};
+
+/**
+ * Every segmented control of an app in a column, set once with `provideKawaiDefaults()`, like the
+ * sliders' `orientation`. A control's own `orientation` still wins.
+ */
+export const AppOrientation: Story = {
+  args: { orientation: undefined },
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ segmentedControl: { orientation: 'vertical' } })],
     }),
   ],
 };
@@ -344,6 +357,7 @@ export const AlignedLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the control, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 

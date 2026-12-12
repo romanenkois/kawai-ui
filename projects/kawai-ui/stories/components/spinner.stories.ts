@@ -147,7 +147,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /** On its own, with an `aria-label`: a `progressbar` named "Loading results". */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** Every built-in style: on its own, then with `ghost`. */
 export const Shapes: Story = {

@@ -1,4 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
+import { TEXT_FIELD_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiTextFieldDefaults } from './text-field.model';
 
 /**
@@ -103,14 +104,7 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
   overflow: { mode: 'scroll', minLines: 1, maxLines: null },
   atMaxLength: 'allow',
   counter: 0,
-  counterLabels: { left: 'Characters left: {count}', over: 'Characters over the limit: {count}' },
   clearButton: false,
   passwordButton: true,
-  clearLabel: 'Clear {label}',
-  passwordLabels: {
-    show: 'Show {label}',
-    hide: 'Hide {label}',
-    shown: '{label} is visible',
-    hidden: '{label} is hidden',
-  },
+  strings: TEXT_FIELD_STRINGS_EN,
 };

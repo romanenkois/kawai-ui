@@ -47,7 +47,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /** The label of an app's own field: a real `<label for>`, with the text written by the directive. */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** The shorthand: just the text, every other option at its default. */
 export const Shorthand: Story = {

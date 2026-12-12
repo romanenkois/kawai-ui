@@ -29,9 +29,11 @@ interface Args extends LabelArgs {
   readonlyStyle: KawaiSwitchReadonlyStyle;
   /** `indicator`; `none` is `null`. */
   indicator: KawaiSwitchIndicator | 'none';
+  /** `strings.on`. */
   stateOn: string;
+  /** `strings.off`. */
   stateOff: string;
-  /** `statusLabels.loading`. */
+  /** `strings.status.loading`. */
   statusLoading: string;
   statusAnnounceDelay: number | undefined;
   /** Story only: `--kawai-comp-switch-label-width`. */
@@ -89,18 +91,18 @@ const meta: Meta<Args> = {
       options: ['icons', 'text', 'both', 'none'],
     },
     stateOn: {
-      description: '`stateLabels.on`: the text while on. Empty keeps the default (`On`).',
+      description: '`strings.on`: the text while on. Empty keeps the default (`On`).',
     },
     stateOff: {
-      description: '`stateLabels.off`: the text while off. Empty keeps the default (`Off`).',
+      description: '`strings.off`: the text while off. Empty keeps the default (`Off`).',
     },
     statusLoading: {
       description:
-        '`statusLabels.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
+        '`strings.status.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
     },
     statusAnnounceDelay: {
       description:
-        '`statusAnnounceDelay`: milliseconds of loading before `statusLabels.loading` is announced. Left out: 2000.',
+        '`statusAnnounceDelay`: milliseconds of loading before `strings.status.loading` is announced. Left out: 2000.',
       control: 'number',
     },
     labelWidth: {
@@ -114,11 +116,11 @@ const meta: Meta<Args> = {
       ...args,
       label: labelOptions(args),
       indicatorOption: args.indicator === 'none' ? null : args.indicator,
-      stateLabelsOption: {
+      stringsOption: {
         ...(args.stateOn ? { on: args.stateOn } : {}),
         ...(args.stateOff ? { off: args.stateOff } : {}),
+        ...(args.statusLoading ? { status: { loading: args.statusLoading } } : {}),
       },
-      statusLabelsOption: args.statusLoading ? { loading: args.statusLoading } : undefined,
     },
     template: `
       <kawai-switch
@@ -130,8 +132,7 @@ const meta: Meta<Args> = {
         [readonly]="readonly"
         [readonlyStyle]="readonlyStyle"
         [indicator]="indicatorOption"
-        [stateLabels]="stateLabelsOption"
-        [statusLabels]="statusLabelsOption"
+        [strings]="stringsOption"
         [statusAnnounceDelay]="statusAnnounceDelay"
         (valueChange)="value = $event; valueChange($event)"
       />
@@ -141,13 +142,13 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 export const Checked: Story = { args: { value: true } };
 
 /**
- * `indicator` shows the state besides colour: icons on the thumb (the default), `stateLabels`
- * text after the track, both, or nothing. The text keeps the space of the longer word, so
+ * `indicator` shows the state besides colour: icons on the thumb (the default), `strings.on`
+ * and `strings.off` text after the track, both, or nothing. The text keeps the space of the longer word, so
  * nothing moves on a toggle.
  */
 export const Indicators: Story = {
@@ -179,7 +180,7 @@ export const LongStateText: Story = {
           id="long-state"
           [label]="{ text: 'Rahmen', position: 'start' }"
           indicator="text"
-          [stateLabels]="{ on: 'Eingeschaltet und angewendet', off: 'Ausgeschaltet' }"
+          [strings]="{ on: 'Eingeschaltet und angewendet', off: 'Ausgeschaltet' }"
           [value]="true"
         />
       </div>
@@ -189,17 +190,16 @@ export const LongStateText: Story = {
 
 /**
  * The state text is translatable, once for the whole app with `provideKawaiDefaults()`, or per
- * instance with `stateLabels`.
+ * instance with `strings`.
  */
-export const TranslatedStateLabels: Story = {
+export const TranslatedStrings: Story = {
   args: { labelText: 'Drahtgitter', indicator: 'text' },
   decorators: [
     applicationConfig({
       providers: [
         provideKawaiDefaults({
           switch: {
-            stateLabels: { on: 'An', off: 'Aus' },
-            statusLabels: { loading: '{label} wird angewendet' },
+            strings: { on: 'An', off: 'Aus', status: { loading: '{label} wird angewendet' } },
           },
         }),
       ],
@@ -277,7 +277,7 @@ export const ReadOnlyFilled: Story = {
 /**
  * `loading`: the app is applying the change. A spinner sits on the thumb and nothing toggles it;
  * after `statusAnnounceDelay` (here 0: once it has rendered) screen readers hear
- * `statusLabels.loading` once.
+ * `strings.status.loading` once.
  */
 export const Loading: Story = {
   args: { loading: true, value: true, statusAnnounceDelay: 0, labelText: 'Rebuild chunks' },
@@ -347,6 +347,7 @@ export const LongLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the switch, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 

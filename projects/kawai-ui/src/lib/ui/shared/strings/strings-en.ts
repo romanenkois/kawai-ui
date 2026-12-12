@@ -1,0 +1,54 @@
+import type { KawaiBreadcrumbsStrings } from '../../components/breadcrumbs/breadcrumbs.model';
+import type { KawaiButtonStrings } from '../../components/button/button.model';
+import type { KawaiNumberStepperStrings } from '../../components/number-stepper/number-stepper.model';
+import type { KawaiProgressBarStrings } from '../../components/progress-bar/progress-bar.model';
+import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
+import type { KawaiSwitchStrings } from '../../components/switch/switch.model';
+import type { KawaiTextFieldStrings } from '../../components/text-field/text-field.model';
+
+// The library's own English, every text in one place, one constant per component. Internal: each
+// component's defaults import their own part, and `KAWAI_STRINGS_EN` (the public pack) is made
+// of them all. Plain constants, never read as `KAWAI_STRINGS_EN.button`: bundlers keep any
+// top-level value built from a property read, so every app would carry every component's defaults.
+
+export const BREADCRUMBS_STRINGS_EN: Readonly<KawaiBreadcrumbsStrings> = {
+  path: 'Breadcrumbs',
+  more: 'Show {count} more',
+};
+
+export const BUTTON_STRINGS_EN: Readonly<KawaiButtonStrings> = {
+  status: { loading: 'Loading', success: 'Done', error: 'Failed' },
+};
+
+export const NUMBER_STEPPER_STRINGS_EN: Readonly<KawaiNumberStepperStrings> = {
+  decrease: 'Decrease {label}',
+  increase: 'Increase {label}',
+};
+
+export const PROGRESS_BAR_STRINGS_EN: Readonly<KawaiProgressBarStrings> = {
+  status: { success: 'Done', error: 'Failed' },
+  checkpoint: { pending: '{label}', reached: '{label}, reached' },
+  announce: { progress: '{label}: {value}', end: '{label}: {status}' },
+};
+
+export const RANGE_SLIDER_STRINGS_EN: Readonly<KawaiRangeSliderStrings> = {
+  startHandle: 'Minimum {label}',
+  endHandle: 'Maximum {label}',
+};
+
+export const SWITCH_STRINGS_EN: Readonly<KawaiSwitchStrings> = {
+  on: 'On',
+  off: 'Off',
+  status: { loading: 'Applying {label}' },
+};
+
+export const TEXT_FIELD_STRINGS_EN: Readonly<KawaiTextFieldStrings> = {
+  clear: 'Clear {label}',
+  counter: { left: 'Characters left: {count}', over: 'Characters over the limit: {count}' },
+  password: {
+    show: 'Show {label}',
+    hide: 'Hide {label}',
+    shown: '{label} is visible',
+    hidden: '{label} is hidden',
+  },
+};

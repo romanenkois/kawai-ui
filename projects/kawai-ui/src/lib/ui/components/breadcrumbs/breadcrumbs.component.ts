@@ -23,8 +23,9 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import {
   KawaiBreadcrumbsIconDirective,
   KawaiBreadcrumbsSeparatorDirective,
@@ -36,12 +37,12 @@ import {
   KawaiBreadcrumbsDefaultsConfig,
   KawaiBreadcrumbsIconTemplateContext,
   KawaiBreadcrumbsItem,
-  KawaiBreadcrumbsLabels,
   KawaiBreadcrumbsLinkClick,
   KawaiBreadcrumbsLinkItem,
   KawaiBreadcrumbsOverflow,
   KawaiBreadcrumbsSize,
   KawaiBreadcrumbsSizeOptions,
+  KawaiBreadcrumbsStrings,
   KawaiBreadcrumbsVariant,
   KawaiBreadcrumbsVariantValues,
 } from './breadcrumbs.model';
@@ -122,11 +123,11 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
    */
   readonly separator = input<string>();
   /**
-   * Text for screen readers, for translation ({@link KawaiBreadcrumbsLabels}). Default
-   * `{ path: 'Breadcrumbs', more: 'Show {count} more' }`.
+   * The text the breadcrumbs write themselves, for screen readers and translation
+   * ({@link KawaiBreadcrumbsStrings}). Default `{ path: 'Breadcrumbs', more: 'Show {count} more' }`.
    */
-  readonly labels = input<KawaiDeepPartial<KawaiBreadcrumbsLabels>>();
-  /** Accessible name of this path. Left out or empty: `labels.path`. */
+  readonly strings = input<KawaiDeepPartial<KawaiBreadcrumbsStrings>>();
+  /** Accessible name of this path. Left out or empty: `strings.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
    * The look: a name from `breadcrumbs.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
@@ -209,11 +210,13 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
       fallback: KAWAI_BREADCRUMBS_DEFAULTS.separator,
     }),
   );
-  private readonly _labelsValue = computed<KawaiBreadcrumbsLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.labels), this.labels()],
-      defaults: KAWAI_BREADCRUMBS_DEFAULTS.labels,
-      shorthandKey: 'path',
+  private readonly _stringsValue = computed<KawaiBreadcrumbsStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'breadcrumbs',
+      own: (level) => level.breadcrumbs?.strings,
+      input: this.strings(),
+      defaults: KAWAI_BREADCRUMBS_DEFAULTS.strings,
     }),
   );
   private readonly _iconsByName = computed<
@@ -240,10 +243,10 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
     if (own) {
       return own;
     }
-    return this._labelsValue().path.trim();
+    return this._stringsValue().path.trim();
   });
   protected readonly moreName = computed<string>(() =>
-    this._labelsValue().more.replaceAll('{count}', String(this.hiddenCount())),
+    this._stringsValue().more.replaceAll('{count}', String(this.hiddenCount())),
   );
   /** `items`, but only a new value when the path itself changed ({@link samePath}). */
   private readonly _changedPath = computed<readonly KawaiBreadcrumbsItem<T>[]>(() => this.items(), {
@@ -597,7 +600,7 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
           return;
         }
         console.warn(
-          'kawai-breadcrumbs: `aria-label` and `labels.path` are empty, so the path has no ' +
+          'kawai-breadcrumbs: `aria-label` and `strings.path` are empty, so the path has no ' +
             'accessible name.',
         );
       });

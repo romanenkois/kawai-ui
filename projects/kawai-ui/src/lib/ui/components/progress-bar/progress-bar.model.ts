@@ -78,14 +78,14 @@ export interface KawaiProgressBarDisplayOptions {
   align: KawaiProgressBarDisplayAlign;
 }
 
-/** The text shown and announced when the task ends, for translation. */
-export interface KawaiProgressBarStatusLabels {
+/** The text shown and announced when the task ends. */
+export interface KawaiProgressBarStatusStrings {
   success: string;
   error: string;
 }
 
 /** Accessible name of a checkpoint by state; `{label}` is replaced with its text. */
-export interface KawaiProgressBarCheckpointLabels {
+export interface KawaiProgressBarCheckpointStrings {
   /** Before the progress gets there. */
   pending: string;
   /** Once it got there; also what is announced then. */
@@ -105,9 +105,9 @@ export interface KawaiProgressBarAnnounceOptions {
    * `indeterminate`.
    */
   every: number | null;
-  /** The `statusLabels` text, when `status` becomes `success` or `error`. */
+  /** The `strings.status` text, when `status` becomes `success` or `error`. */
   end: boolean;
-  /** `checkpointLabels.reached`, once, when `value` first gets to a checkpoint. */
+  /** `strings.checkpoint.reached`, once, when `value` first gets to a checkpoint. */
   checkpoints: boolean;
 }
 
@@ -115,11 +115,24 @@ export interface KawaiProgressBarAnnounceOptions {
  * How announcements are worded; `{label}` is the bar's label. Without it, the announcements of
  * several bars on a page can't be told apart.
  */
-export interface KawaiProgressBarAnnounceLabels {
+export interface KawaiProgressBarAnnounceStrings {
   /** A milestone, reached checkpoints, or both: `{value}` is their text. */
   progress: string;
-  /** The end of the task: `{status}` is the `statusLabels` text. */
+  /** The end of the task: `{status}` is the `strings.status` text. */
   end: string;
+}
+
+/**
+ * The text the progress bar writes itself, for translation through `strings`,
+ * `progressBar.strings` or the shared `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiProgressBarStrings {
+  /** Shown and announced when the task ends. */
+  status: KawaiProgressBarStatusStrings;
+  /** The accessible name of a checkpoint. */
+  checkpoint: KawaiProgressBarCheckpointStrings;
+  /** How announcements are worded. */
+  announce: KawaiProgressBarAnnounceStrings;
 }
 
 /**
@@ -270,12 +283,10 @@ export interface KawaiProgressBarDefaults {
   format: KawaiProgressBarFormat;
   /** The value text. `null` at a level turns it off. */
   display: KawaiProgressBarDisplayOptions;
-  statusLabels: KawaiProgressBarStatusLabels;
-  checkpointLabels: KawaiProgressBarCheckpointLabels;
+  strings: KawaiProgressBarStrings;
   checkpointStyle: KawaiProgressBarCheckpointStyle;
   /** What is announced. `null` at a level silences the bar. */
   announce: KawaiProgressBarAnnounceOptions;
-  announceLabels: KawaiProgressBarAnnounceLabels;
   /** A dot at the track's end, showing where "full" is. */
   endMark: boolean;
 }
@@ -300,11 +311,10 @@ export interface KawaiProgressBarDefaultsConfig {
   format?: KawaiProgressBarFormat;
   display?:
     KawaiProgressBarDisplayPosition | KawaiDeepPartial<KawaiProgressBarDisplayOptions> | null;
-  statusLabels?: KawaiDeepPartial<KawaiProgressBarStatusLabels>;
-  checkpointLabels?: KawaiDeepPartial<KawaiProgressBarCheckpointLabels>;
+  /** Beats the shared `strings.progressBar`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiProgressBarStrings>;
   checkpointStyle?:
     KawaiProgressBarCheckpointShape | KawaiDeepPartial<KawaiProgressBarCheckpointStyle>;
   announce?: number | KawaiDeepPartial<KawaiProgressBarAnnounceOptions> | null;
-  announceLabels?: KawaiDeepPartial<KawaiProgressBarAnnounceLabels>;
   endMark?: boolean;
 }
