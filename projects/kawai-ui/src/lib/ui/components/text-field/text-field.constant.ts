@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { TEXT_FIELD_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiTextFieldDefaults } from './text-field.model';
 
 /**
@@ -106,5 +106,5 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
   counter: 0,
   clearButton: false,
   passwordButton: true,
-  strings: KAWAI_STRINGS_EN.textField,
+  strings: TEXT_FIELD_STRINGS_EN,
 };

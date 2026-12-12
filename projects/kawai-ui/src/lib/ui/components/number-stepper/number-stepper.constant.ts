@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { NUMBER_STEPPER_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiNumberStepperDefaults } from './number-stepper.model';
 
 /**
@@ -61,5 +61,5 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
     },
   },
   label: KAWAI_LABEL_DEFAULTS,
-  strings: KAWAI_STRINGS_EN.numberStepper,
+  strings: NUMBER_STEPPER_STRINGS_EN,
 };

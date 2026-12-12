@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { PROGRESS_BAR_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiProgressBarDefaults } from './progress-bar.model';
 
 /**
@@ -84,7 +84,7 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
   format: (value, min, max) =>
     `${max > min ? Math.round(((value - min) / (max - min)) * 100) : 0} %`,
   display: { position: 'end', align: 'end' },
-  strings: KAWAI_STRINGS_EN.progressBar,
+  strings: PROGRESS_BAR_STRINGS_EN,
   checkpointStyle: { shape: 'circle', onSegments: 'gap' },
   announce: { start: true, every: 25, end: true, checkpoints: true },
   endMark: false,

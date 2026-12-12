@@ -1,4 +1,4 @@
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { BREADCRUMBS_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiBreadcrumbsDefaults } from './breadcrumbs.model';
 
 /**
@@ -48,5 +48,5 @@ export const KAWAI_BREADCRUMBS_DEFAULTS: Readonly<KawaiBreadcrumbsDefaults> = {
   },
   overflow: 'scroll',
   separator: '›',
-  strings: KAWAI_STRINGS_EN.breadcrumbs,
+  strings: BREADCRUMBS_STRINGS_EN,
 };

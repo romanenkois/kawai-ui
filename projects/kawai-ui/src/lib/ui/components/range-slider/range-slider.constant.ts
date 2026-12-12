@@ -1,6 +1,6 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
 import type { KawaiSliderTickOptions } from '../../shared/slider/slider.model';
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { RANGE_SLIDER_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiRangeSliderDefaults } from './range-slider.model';
 
 /**
@@ -91,7 +91,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
     },
   },
   label: KAWAI_LABEL_DEFAULTS,
-  strings: KAWAI_STRINGS_EN.rangeSlider,
+  strings: RANGE_SLIDER_STRINGS_EN,
   display: { kind: 'text', position: 'end', align: 'end' },
   tooltip: false,
   ticks: null,

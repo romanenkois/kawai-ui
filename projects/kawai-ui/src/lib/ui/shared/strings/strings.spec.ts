@@ -19,7 +19,9 @@ import { KAWAI_STRINGS_EN } from './strings.constant';
     <kawai-number-stepper id="own" label="Speed" [value]="1" [strings]="{ decrease: 'Own −' }" />
   `,
   imports: [KawaiNumberStepperComponent],
-  providers: [provideKawaiDefaults({ strings: { numberStepper: { increase: 'Local + {label}' } } })],
+  providers: [
+    provideKawaiDefaults({ strings: { numberStepper: { increase: 'Local + {label}' } } }),
+  ],
 })
 class HostComponent {}
 

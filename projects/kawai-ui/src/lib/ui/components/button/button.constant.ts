@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
+import { BUTTON_STRINGS_EN } from '../../shared/strings/strings-en';
 import type { KawaiButtonDefaults } from './button.model';
 
 /**
@@ -290,5 +290,5 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   },
   width: 'content',
   overflow: 'wrap',
-  strings: KAWAI_STRINGS_EN.button,
+  strings: BUTTON_STRINGS_EN,
 };
