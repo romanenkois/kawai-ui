@@ -87,6 +87,19 @@ const CONSTANT_EXPORTS = [
   },
 ];
 
+/**
+ * Files a barrel exports: every exported class, interface and type starts with `Kawai`
+ * (component-guide.md §2). `check:theme` also checks it goes on with the folder's full name.
+ */
+const PUBLIC_NAMES = [
+  {
+    selector:
+      'ExportNamedDeclaration > :matches(ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name!=/^Kawai/]',
+    message:
+      'Public names start with `Kawai` and the full name of their component or directive (`KawaiButtonSize`).',
+  },
+];
+
 /** Specs: nothing focused or skipped is committed. */
 const FOCUSED_TESTS = [
   {
@@ -345,6 +358,26 @@ module.exports = defineConfig([
         LIBRARY_ONLY,
         DEV_MODE_CONSOLE,
         MODEL_EXPORTS,
+        PUBLIC_NAMES,
+      ),
+    },
+  },
+  {
+    files: [
+      ...inLibrarySource('lib/ui/components/*/*.component.ts'),
+      ...inLibrarySource('lib/ui/components/*/*-templates.directive.ts'),
+      ...inLibrarySource('lib/ui/directives/*/*.directive.ts'),
+      ...inLibrarySource('lib/defaults/kawai-defaults.ts'),
+      ...inLibrarySource('lib/theme/tokens.ts'),
+    ],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': restricted(
+        TYPE_ARGUMENTS,
+        COMPONENT_METADATA,
+        LIBRARY_ONLY,
+        DEV_MODE_CONSOLE,
+        PUBLIC_NAMES,
       ),
     },
   },

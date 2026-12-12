@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { KawaiSliderTickOptions } from '../slider/slider.model';
+import type { KawaiSliderTickOptions } from '../../shared/slider/slider.model';
 import type { KawaiRangeSliderDefaults } from './range-slider.model';
 
 /**

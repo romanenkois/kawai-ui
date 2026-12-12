@@ -1,4 +1,4 @@
-import type { KawaiSliderFormat, KawaiSliderTickOptions } from '../slider/slider.model';
+import type { KawaiSliderFormat, KawaiSliderTickOptions } from '../../shared/slider/slider.model';
 
 /** The range slider's bounds (`floor`, `ceiling`) and step, as resolved from its inputs. */
 export interface RangeSliderScale {

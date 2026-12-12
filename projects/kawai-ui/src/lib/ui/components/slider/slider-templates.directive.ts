@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { KawaiSliderHandleContext } from './slider.model';
+import { KawaiSliderHandleContext } from '../../shared/slider/slider.model';
 
 /**
  * Replaces the drawn handle: `<ng-template kawaiSliderHandle let-text="text">…</ng-template>`.

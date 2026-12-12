@@ -5,9 +5,9 @@ import { FormField, disabled, form, max, min, readonly } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { KawaiSliderFormat } from '../../shared/slider/slider.model';
 import { KawaiSliderHandleDirective } from './slider-templates.directive';
 import { KawaiSliderComponent } from './slider.component';
-import { KawaiSliderFormat } from './slider.model';
 import { ticksOf } from './slider.util';
 
 // jsdom has no pointer capture; browsers do.

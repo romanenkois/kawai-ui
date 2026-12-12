@@ -23,10 +23,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { KawaiSliderHandleDirective } from './slider-templates.directive';
-import { KAWAI_SLIDER_DEFAULTS, KAWAI_SLIDER_TICK_DEFAULTS } from './slider.constant';
 import {
-  KawaiSliderDefaultsConfig,
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
   KawaiSliderEndLabels,
@@ -35,9 +32,14 @@ import {
   KawaiSliderHandleShape,
   KawaiSliderOrientation,
   KawaiSliderReadonlyStyle,
+  KawaiSliderTickOptions,
+} from '../../shared/slider/slider.model';
+import { KawaiSliderHandleDirective } from './slider-templates.directive';
+import { KAWAI_SLIDER_DEFAULTS, KAWAI_SLIDER_TICK_DEFAULTS } from './slider.constant';
+import {
+  KawaiSliderDefaultsConfig,
   KawaiSliderSize,
   KawaiSliderSizeOptions,
-  KawaiSliderTickOptions,
   KawaiSliderVariant,
   KawaiSliderVariantValues,
 } from './slider.model';

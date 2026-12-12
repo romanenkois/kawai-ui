@@ -32,7 +32,7 @@ import {
   KawaiSliderOrientation,
   KawaiSliderReadonlyStyle,
   KawaiSliderTickOptions,
-} from '../slider/slider.model';
+} from '../../shared/slider/slider.model';
 import { KawaiRangeSliderHandleDirective } from './range-slider-templates.directive';
 import {
   KAWAI_RANGE_SLIDER_DEFAULTS,

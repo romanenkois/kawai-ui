@@ -1,5 +1,6 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { KawaiSliderDefaults, KawaiSliderTickOptions } from './slider.model';
+import type { KawaiSliderTickOptions } from '../../shared/slider/slider.model';
+import type { KawaiSliderDefaults } from './slider.model';
 
 /**
  * Library defaults for every slider configuration input: the bottom of the chain

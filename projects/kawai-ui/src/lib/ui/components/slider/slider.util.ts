@@ -1,4 +1,4 @@
-import type { KawaiSliderFormat, KawaiSliderTickOptions } from './slider.model';
+import type { KawaiSliderFormat, KawaiSliderTickOptions } from '../../shared/slider/slider.model';
 
 /** The slider's bounds and step, as resolved from its inputs. */
 export interface SliderScale {

@@ -3,7 +3,6 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 import type {
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
@@ -14,7 +13,8 @@ import type {
   KawaiSliderOrientation,
   KawaiSliderReadonlyStyle,
   KawaiSliderTickOptions,
-} from '../slider/slider.model';
+} from '../../shared/slider/slider.model';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** The range slider's value: its start (lower) and end (upper) handle. `start <= end` always. */
 export interface KawaiRangeSliderValue {
