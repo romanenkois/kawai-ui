@@ -91,6 +91,12 @@ let nextId = 0;
   },
 })
 export class SegmentedControlComponent<T extends string> {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the group of options. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   readonly options = input.required<SegmentedOption<T>[]>();
@@ -166,6 +172,28 @@ export class SegmentedControlComponent<T extends string> {
    * See {@link KawaiSegmentedControlSizes}.
    */
   readonly size = input<SegmentedControlSize>();
+  /**
+   * Focus has left the whole control (not just moved between its options). Forms listen to it to
+   * mark the control touched.
+   */
+  readonly touch = output<void>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _buttons = viewChildren<ElementRef<HTMLButtonElement>>('optionButton');
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  protected readonly labelId = `kawai-segmented-control-${nextId++}-label`;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<
     SegmentedControlVariantValues,
@@ -177,18 +205,9 @@ export class SegmentedControlComponent<T extends string> {
     size: this.size,
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
-  /**
-   * Focus has left the whole control (not just moved between its options). Forms listen to it to
-   * mark the control touched.
-   */
-  readonly touch = output<void>();
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  private readonly defaultLevels = injectKawaiDefaults();
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.segmentedControl?.label,
       this.label(),
       KAWAI_SEGMENTED_CONTROL_DEFAULTS.label,
@@ -198,7 +217,7 @@ export class SegmentedControlComponent<T extends string> {
     () =>
       resolveValueChain(
         [
-          ...this.defaultLevels().map((level) => level.segmentedControl?.semantics),
+          ...this._defaultLevels().map((level) => level.segmentedControl?.semantics),
           this.semantics(),
         ],
         // Depends on the instance: only a toggle button promises to unpress.
@@ -207,16 +226,19 @@ export class SegmentedControlComponent<T extends string> {
   );
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-  private readonly arrowKeysValue = computed<SegmentedControlArrowKeys>(() =>
+  private readonly _arrowKeysValue = computed<SegmentedControlArrowKeys>(() =>
     resolveValueChain(
-      [...this.defaultLevels().map((level) => level.segmentedControl?.arrowKeys), this.arrowKeys()],
+      [
+        ...this._defaultLevels().map((level) => level.segmentedControl?.arrowKeys),
+        this.arrowKeys(),
+      ],
       KAWAI_SEGMENTED_CONTROL_DEFAULTS.arrowKeys,
     ),
   );
   protected readonly optionAlignValue = computed<SegmentedControlOptionAlign>(() =>
     resolveValueChain(
       [
-        ...this.defaultLevels().map((level) => level.segmentedControl?.optionAlign),
+        ...this._defaultLevels().map((level) => level.segmentedControl?.optionAlign),
         this.optionAlign(),
       ],
       // Depends on the instance: a column reads like a list.
@@ -231,13 +253,13 @@ export class SegmentedControlComponent<T extends string> {
     ),
   );
 
-  private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('optionButton');
+  // #endregion Derived state
 
-  protected readonly labelId = `kawai-segmented-control-${nextId++}-label`;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) {
       host.removeAttribute(name);
     }
@@ -255,16 +277,24 @@ export class SegmentedControlComponent<T extends string> {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /**
    * Moves focus to the selected option, else the first: e.g. to the first invalid field after a
    * failed submit.
    */
   focus(options?: FocusOptions): void {
-    this.buttons().at(this.tabStop())?.nativeElement.focus(options);
+    this._buttons().at(this.tabStop())?.nativeElement.focus(options);
   }
 
+  // #endregion Public methods
+
+  // #region Template methods
+
   protected choose(option: SegmentedOption<T>): void {
-    touchAfterClick(this.host.nativeElement, this.touch);
+    touchAfterClick(this._elementRef.nativeElement, this.touch);
     if (this.disabled() || option.disabled) {
       return;
     }
@@ -278,7 +308,7 @@ export class SegmentedControlComponent<T extends string> {
   /** Touched once focus leaves the whole control, not when it moves between options. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
     this.touch.emit();
@@ -295,7 +325,7 @@ export class SegmentedControlComponent<T extends string> {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
-    const buttons = this.buttons().map((button) => button.nativeElement);
+    const buttons = this._buttons().map((button) => button.nativeElement);
     const current = buttons.at(index);
     if (!current) {
       return;
@@ -342,7 +372,7 @@ export class SegmentedControlComponent<T extends string> {
     }
     // Also at the ends, so the page doesn't scroll instead.
     event.preventDefault();
-    const selects = this.arrowKeysValue() === 'select' && !this.disabled();
+    const selects = this._arrowKeysValue() === 'select' && !this.disabled();
     const options = this.options();
     let target = from + step;
     // Selecting skips options that can't be selected.
@@ -358,4 +388,6 @@ export class SegmentedControlComponent<T extends string> {
       this.value.set(option.value);
     }
   }
+
+  // #endregion Template methods
 }

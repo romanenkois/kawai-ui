@@ -99,6 +99,14 @@ interface Crumb<T> {
   },
 })
 export class BreadcrumbsComponent<T = string | null> {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _document = inject(DOCUMENT);
+  private readonly _changeDetectorRef = inject(ChangeDetectorRef);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /**
    * The path, root first and the current item last. Type it as `BreadcrumbItem<T>[]` to type the
    * values the outputs emit. Empty: nothing is rendered. A path counts as changed, and scrolls to
@@ -120,7 +128,6 @@ export class BreadcrumbsComponent<T = string | null> {
   readonly labels = input<KawaiDeepPartial<BreadcrumbsLabels>>();
   /** Accessible name of this path. Left out or empty: `labels.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
-
   /**
    * The look: a name from `breadcrumbs.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
    * {@link KawaiBreadcrumbsVariants}.
@@ -131,6 +138,49 @@ export class BreadcrumbsComponent<T = string | null> {
    * See {@link KawaiBreadcrumbsSizes}.
    */
   readonly size = input<BreadcrumbsSize>();
+  /** A button crumb was activated. Never for links. */
+  readonly itemClicked = output<BreadcrumbButtonItem<T>>();
+  /**
+   * A link crumb was clicked plainly, or activated with Enter. `event.preventDefault()` keeps the
+   * browser from following it. Not emitted with Ctrl, Cmd, Shift or Alt, or the middle button.
+   */
+  readonly linkClicked = output<BreadcrumbLinkClick<T>>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _iconTemplates =
+    contentChildren<BreadcrumbsIconDirective>(BreadcrumbsIconDirective);
+  protected readonly separatorTemplate = contentChild<BreadcrumbsSeparatorDirective>(
+    BreadcrumbsSeparatorDirective,
+  );
+  private readonly _list = viewChild<ElementRef<HTMLElement>>('list');
+  private readonly _more = viewChild<ElementRef<HTMLElement>>('more');
+  private readonly _listItems = viewChildren<ElementRef<HTMLElement>>('listItem');
+  private readonly _tooltips = viewChildren<BreadcrumbsTooltipDirective>(
+    BreadcrumbsTooltipDirective,
+  );
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  /** How many crumbs had to be hidden when the row was last measured. */
+  private readonly _measuredHidden = signal<number>(0);
+  /** What had focus inside the breadcrumbs just before they rendered a change, or went empty. */
+  private _focusedBefore: HTMLElement | null = null;
+  /** What had focus in the row when the window lost it: the browser focuses it again later. */
+  private _focusedInWindow: EventTarget | null = null;
+  /** `scroll`: the row stays at its end, the current crumb, until the user scrolls away. */
+  private _atEnd = true;
+  /** Focus moved within this frame, so a scroll event now comes from that. */
+  private _focusMoved = false;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<BreadcrumbsVariantValues, BreadcrumbsSizeOptions>(
     {
@@ -141,52 +191,36 @@ export class BreadcrumbsComponent<T = string | null> {
       defaults: KAWAI_BREADCRUMBS_DEFAULTS,
     },
   );
-  /** A button crumb was activated. Never for links. */
-  readonly itemClicked = output<BreadcrumbButtonItem<T>>();
-  /**
-   * A link crumb was clicked plainly, or activated with Enter. `event.preventDefault()` keeps the
-   * browser from following it. Not emitted with Ctrl, Cmd, Shift or Alt, or the middle button.
-   */
-  readonly linkClicked = output<BreadcrumbLinkClick<T>>();
-
-  private readonly iconTemplates =
-    contentChildren<BreadcrumbsIconDirective>(BreadcrumbsIconDirective);
-  protected readonly separatorTemplate = contentChild<BreadcrumbsSeparatorDirective>(
-    BreadcrumbsSeparatorDirective,
-  );
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above these breadcrumbs, app level first. */
-  private readonly defaults = computed<readonly (BreadcrumbsDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.breadcrumbs),
+  private readonly _defaults = computed<readonly (BreadcrumbsDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.breadcrumbs),
   );
-  private readonly overflowValue = computed<BreadcrumbsOverflow>(() =>
+  private readonly _overflowValue = computed<BreadcrumbsOverflow>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.overflow), this.overflow()],
+      [...this._defaults().map((level) => level?.overflow), this.overflow()],
       KAWAI_BREADCRUMBS_DEFAULTS.overflow,
     ),
   );
   protected readonly separatorValue = computed<string>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.separator), this.separator()],
+      [...this._defaults().map((level) => level?.separator), this.separator()],
       KAWAI_BREADCRUMBS_DEFAULTS.separator,
     ),
   );
-  private readonly labelsValue = computed<BreadcrumbsLabels>(() =>
+  private readonly _labelsValue = computed<BreadcrumbsLabels>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.labels), this.labels()],
+      [...this._defaults().map((level) => level?.labels), this.labels()],
       KAWAI_BREADCRUMBS_DEFAULTS.labels,
       'path',
     ),
   );
-
-  private readonly iconsByName = computed<
+  private readonly _iconsByName = computed<
     ReadonlyMap<string, TemplateRef<BreadcrumbsIconTemplateContext>>
-  >(() => new Map(this.iconTemplates().map((icon) => [icon.name(), icon.template])));
+  >(() => new Map(this._iconTemplates().map((icon) => [icon.name(), icon.template])));
   protected readonly crumbs = computed<Crumb<T>[]>(() => {
     const items = this.items();
     return items.map((item, index) => {
-      const icon = this.iconsByName().get(item.icon ?? '') ?? null;
+      const icon = this._iconsByName().get(item.icon ?? '') ?? null;
       return {
         item: item,
         icon: icon,
@@ -204,89 +238,80 @@ export class BreadcrumbsComponent<T = string | null> {
     if (own) {
       return own;
     }
-    return this.labelsValue().path.trim();
+    return this._labelsValue().path.trim();
   });
   protected readonly moreName = computed<string>(() =>
-    this.labelsValue().more.replaceAll('{count}', String(this.hiddenCount())),
+    this._labelsValue().more.replaceAll('{count}', String(this.hiddenCount())),
   );
-
   /** `items`, but only a new value when the path itself changed ({@link samePath}). */
-  private readonly changedPath = computed<readonly BreadcrumbItem<T>[]>(() => this.items(), {
+  private readonly _changedPath = computed<readonly BreadcrumbItem<T>[]>(() => this.items(), {
     equal: samePath,
-  });
-  /** The `…` was used: every crumb shows, until the path changes. */
-  protected readonly expanded = linkedSignal<readonly BreadcrumbItem<T>[], boolean>({
-    source: this.changedPath,
-    computation: () => false,
   });
   /** How the row is laid out now: an expanded path wraps. */
   protected readonly layout = computed<BreadcrumbsOverflow>(() => {
-    const overflow = this.overflowValue();
+    const overflow = this._overflowValue();
     return overflow === 'expand' && this.expanded() ? 'wrap' : overflow;
   });
-  /** How many crumbs had to be hidden when the row was last measured. */
-  private readonly measuredHidden = signal<number>(0);
   /** How many crumbs after the first are hidden behind the `…`. */
   protected readonly hiddenCount = computed<number>(() =>
     this.layout() === 'expand'
-      ? Math.min(this.measuredHidden(), Math.max(0, this.items().length - 2))
+      ? Math.min(this._measuredHidden(), Math.max(0, this.items().length - 2))
       : 0,
   );
+  /** The `…` was used: every crumb shows, until the path changes. */
+  protected readonly expanded = linkedSignal<readonly BreadcrumbItem<T>[], boolean>({
+    source: this._changedPath,
+    computation: () => false,
+  });
 
-  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
-  private readonly more = viewChild<ElementRef<HTMLElement>>('more');
-  private readonly listItems = viewChildren<ElementRef<HTMLElement>>('listItem');
-  private readonly tooltips = viewChildren<BreadcrumbsTooltipDirective>(
-    BreadcrumbsTooltipDirective,
-  );
+  // #endregion Derived state
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly document = inject(DOCUMENT);
-  private readonly changeDetector = inject(ChangeDetectorRef);
-  /** What had focus inside the breadcrumbs just before they rendered a change, or went empty. */
-  private focusedBefore: HTMLElement | null = null;
-  /** What had focus in the row when the window lost it: the browser focuses it again later. */
-  private focusedInWindow: EventTarget | null = null;
-  /** `scroll`: the row stays at its end, the current crumb, until the user scrolls away. */
-  private atEnd = true;
-  /** Focus moved within this frame, so a scroll event now comes from that. */
-  private focusMoved = false;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     for (const name of NATIVE_ATTRIBUTES) {
-      this.host.removeAttribute(name);
+      this._elementRef.nativeElement.removeAttribute(name);
     }
 
     // An effect runs before the component's own template updates: the focused crumb is still there.
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
       effect(() => {
-        this.trackView();
-        this.rememberFocus();
+        this._trackView();
+        this._rememberFocus();
       });
     }
     afterRenderEffect({
       mixedReadWrite: () => {
-        this.changedPath();
-        this.atEnd = true;
+        this._changedPath();
+        this._atEnd = true;
       },
     });
     afterRenderEffect({
       mixedReadWrite: () => {
-        this.trackView();
+        this._trackView();
         untracked(() => {
-          this.layOut();
-          this.restoreFocus();
+          this._layOut();
+          this._restoreFocus();
         });
       },
     });
-    this.watchRow();
+    this._watchRow();
 
-    this.warnAboutItems();
+    this._warnAboutItems();
     if (isDevMode()) {
-      warnAboutHostAria(this.host, 'kawai-breadcrumbs', NATIVE_ATTRIBUTES, 'path');
+      warnAboutHostAria(
+        this._elementRef.nativeElement,
+        'kawai-breadcrumbs',
+        NATIVE_ATTRIBUTES,
+        'path',
+      );
     }
   }
+
+  // #endregion Lifecycle
+
+  // #region Template methods
 
   protected clickLink(item: BreadcrumbLinkItem<T>, event: MouseEvent): void {
     // The browser opens these in a new tab or window, or downloads the page.
@@ -296,8 +321,12 @@ export class BreadcrumbsComponent<T = string | null> {
     this.linkClicked.emit({ item: item, event: event });
   }
 
+  // #endregion Template methods
+
+  // #region Private methods
+
   /** Reads every signal that can change which crumbs are rendered, or how wide they are. */
-  private trackView(): void {
+  private _trackView(): void {
     this.crumbs();
     this.layout();
     this.hiddenCount();
@@ -306,28 +335,28 @@ export class BreadcrumbsComponent<T = string | null> {
   }
 
   /** Follows the row's size, its crumbs' sizes (late fonts, icons) and its scrolling. */
-  private watchRow(): void {
+  private _watchRow(): void {
     afterRenderEffect({
       mixedReadWrite: (onCleanup) => {
-        const list = this.list()?.nativeElement;
+        const list = this._list()?.nativeElement;
         if (!list) {
           return;
         }
         const onScroll = (): void => {
-          this.atEnd = hiddenAfter(list) <= SCROLL_ROUNDING_PX;
-          this.updateFade(list);
-          if (this.focusMoved) {
-            this.reopenTooltip();
+          this._atEnd = hiddenAfter(list) <= SCROLL_ROUNDING_PX;
+          this._updateFade(list);
+          if (this._focusMoved) {
+            this._reopenTooltip();
           }
         };
         const onFocus = ({ target }: FocusEvent): void => {
-          const returned = target === this.focusedInWindow;
-          this.focusedInWindow = null;
+          const returned = target === this._focusedInWindow;
+          this._focusedInWindow = null;
           // The user came back to the window: what they had scrolled to stays.
           if (returned) {
             return;
           }
-          this.focusMoved = true;
+          this._focusMoved = true;
           // Not for the mouse: the crumb would move away from under the click.
           if (
             this.layout() === 'scroll' &&
@@ -338,12 +367,12 @@ export class BreadcrumbsComponent<T = string | null> {
           }
           // Scroll events come before animation frame callbacks.
           requestAnimationFrame(() => {
-            this.focusMoved = false;
+            this._focusMoved = false;
           });
         };
         const onBlur = ({ target }: FocusEvent): void => {
           // Only when the window loses focus is the element still the active one here.
-          this.focusedInWindow = this.focusedInside() === target ? target : null;
+          this._focusedInWindow = this._focusedInside() === target ? target : null;
         };
         list.addEventListener('scroll', onScroll, { passive: true });
         list.addEventListener('focusin', onFocus);
@@ -357,12 +386,12 @@ export class BreadcrumbsComponent<T = string | null> {
     });
     afterRenderEffect({
       mixedReadWrite: (onCleanup) => {
-        const elements = [this.list(), this.more(), ...this.listItems()];
+        const elements = [this._list(), this._more(), ...this._listItems()];
         if (typeof ResizeObserver !== 'function') {
           return;
         }
         const observer = new ResizeObserver(() => {
-          this.onResize();
+          this._onResize();
         });
         for (const element of elements) {
           if (element) {
@@ -377,33 +406,33 @@ export class BreadcrumbsComponent<T = string | null> {
   }
 
   /** Renders a change at once, so no frame shows a path that doesn't fit. */
-  private onResize(): void {
+  private _onResize(): void {
     const hidden = this.hiddenCount();
-    this.layOut();
+    this._layOut();
     if (this.hiddenCount() === hidden) {
       return;
     }
-    this.rememberFocus();
-    this.changeDetector.detectChanges();
-    this.restoreFocus();
+    this._rememberFocus();
+    this._changeDetectorRef.detectChanges();
+    this._restoreFocus();
   }
 
   /** Does what CSS can't for the current layout. Nothing while the row isn't displayed. */
-  private layOut(): void {
-    const list = this.list()?.nativeElement;
+  private _layOut(): void {
+    const list = this._list()?.nativeElement;
     if (!list?.offsetWidth) {
       return;
     }
     const layout = this.layout();
     if (layout === 'expand') {
-      this.collapse(list);
+      this._collapse(list);
     }
     if (layout === 'scroll') {
-      this.limitCrumbs(list);
-      if (this.atEnd) {
+      this._limitCrumbs(list);
+      if (this._atEnd) {
         list.scrollLeft = list.scrollWidth * (isRightToLeft(list) ? -1 : 1);
       }
-      this.updateFade(list);
+      this._updateFade(list);
     }
   }
 
@@ -411,7 +440,7 @@ export class BreadcrumbsComponent<T = string | null> {
    * Shortens crumbs to fit between the faded edges, only in a path too long for its row. Measured
    * without the limits, so the answer can't flip back and forth.
    */
-  private limitCrumbs(list: HTMLElement): void {
+  private _limitCrumbs(list: HTMLElement): void {
     list.classList.remove('limited');
     const tooLong = list.scrollWidth - list.clientWidth > SCROLL_ROUNDING_PX;
     list.classList.toggle('limited', tooLong);
@@ -422,16 +451,16 @@ export class BreadcrumbsComponent<T = string | null> {
    * keeps those two from shrinking, so every crumb has the same width whether the path is collapsed
    * or not, and the answer can't flip back and forth.
    */
-  private collapse(list: HTMLElement): void {
+  private _collapse(list: HTMLElement): void {
     const width = (element: HTMLElement): number => element.getBoundingClientRect().width;
     list.classList.add('measuring');
-    const crumbs = this.listItems().map(({ nativeElement }) => width(nativeElement));
-    const moreItem = this.more()?.nativeElement;
+    const crumbs = this._listItems().map(({ nativeElement }) => width(nativeElement));
+    const moreItem = this._more()?.nativeElement;
     const more = moreItem ? width(moreItem) : 0;
     const row = width(list);
-    const first = this.listItems().at(0)?.nativeElement.querySelector<HTMLElement>('.control');
+    const first = this._listItems().at(0)?.nativeElement.querySelector<HTMLElement>('.control');
     const separator = first ? crumbs[0] - width(first) : 0;
-    this.measuredHidden.set(crumbsToHide({ crumbs: crumbs, more: more, row: row }));
+    this._measuredHidden.set(crumbsToHide({ crumbs: crumbs, more: more, row: row }));
     list.classList.remove('measuring');
 
     const last = crumbs.length - 1;
@@ -440,7 +469,7 @@ export class BreadcrumbsComponent<T = string | null> {
       last > 0 && hidden === last - 1
         ? crumbsToCut({ first: crumbs[0], current: crumbs[last], room: row - (hidden && more) })
         : { first: false, current: false };
-    this.listItems().forEach(({ nativeElement }, index) => {
+    this._listItems().forEach(({ nativeElement }, index) => {
       const isCut = (index === 0 && cut.first) || (index === last && cut.current);
       nativeElement.classList.toggle('cut', isCut);
     });
@@ -453,13 +482,13 @@ export class BreadcrumbsComponent<T = string | null> {
     const unscaled = parseFloat(getComputedStyle(list).width);
     const ratio = Math.abs(unscaled - row) < ROUNDING_PX ? 1 : unscaled / row;
     const total = crumbs.reduce((sum, crumb) => sum + crumb, 0) * ratio;
-    const { style } = this.host;
+    const { style } = this._elementRef.nativeElement;
     style.setProperty('--_kawai-breadcrumbs-length', `${total + ROUNDING_PX}px`);
     style.setProperty('--_kawai-breadcrumbs-separator', `${Math.floor(separator * ratio)}px`);
   }
 
   /** Tells the stylesheet how much of the row is scrolled out of view at each side. */
-  private updateFade(list: HTMLElement): void {
+  private _updateFade(list: HTMLElement): void {
     const after = hiddenAfter(list);
     const before = list.scrollWidth - list.clientWidth - after;
     const [left, right] = isRightToLeft(list) ? [after, before] : [before, after];
@@ -473,24 +502,26 @@ export class BreadcrumbsComponent<T = string | null> {
   }
 
   /** Scrolling closes tooltips, also when it only brought the newly focused crumb into view. */
-  private reopenTooltip(): void {
-    const focused = this.focusedInside();
-    this.tooltips()
+  private _reopenTooltip(): void {
+    const focused = this._focusedInside();
+    this._tooltips()
       .find(({ element }) => focused?.contains(element))
       ?.tooltip.showOnFocus();
   }
 
-  private focusedInside(): HTMLElement | null {
-    const root = this.host.getRootNode();
+  private _focusedInside(): HTMLElement | null {
+    const root = this._elementRef.nativeElement.getRootNode();
     const focused =
       root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
-    return focused instanceof HTMLElement && this.host.contains(focused) ? focused : null;
+    return focused instanceof HTMLElement && this._elementRef.nativeElement.contains(focused)
+      ? focused
+      : null;
   }
 
   /** An empty path has nothing to focus: what had focus before it went empty stays remembered. */
-  private rememberFocus(): void {
-    if (untracked(this.list)) {
-      this.focusedBefore = this.focusedInside();
+  private _rememberFocus(): void {
+    if (untracked(this._list)) {
+      this._focusedBefore = this._focusedInside();
     }
   }
 
@@ -498,22 +529,22 @@ export class BreadcrumbsComponent<T = string | null> {
    * Moves focus on when the element that had it was removed or hidden by the last render. Focus the
    * app moved elsewhere stays there. The page doesn't scroll: the user may have moved on.
    */
-  private restoreFocus(): void {
-    const before = this.focusedBefore;
-    this.focusedBefore = null;
+  private _restoreFocus(): void {
+    const before = this._focusedBefore;
+    this._focusedBefore = null;
     if (!before || (before.isConnected && !before.closest('li.hidden'))) {
       return;
     }
-    const { activeElement, body } = this.document;
-    if (activeElement && activeElement !== body && this.focusedInside() !== before) {
+    const { activeElement, body } = this._document;
+    if (activeElement && activeElement !== body && this._focusedInside() !== before) {
       return;
     }
-    if (!this.list()) {
-      this.focusedBefore = before;
+    if (!this._list()) {
+      this._focusedBefore = before;
       return;
     }
 
-    const crumbs = this.listItems().map(({ nativeElement }) => nativeElement);
+    const crumbs = this._listItems().map(({ nativeElement }) => nativeElement);
     const control = (element?: HTMLElement): HTMLElement | null =>
       element?.querySelector<HTMLElement>('.control') ?? null;
     let target: HTMLElement | null = null;
@@ -523,14 +554,14 @@ export class BreadcrumbsComponent<T = string | null> {
         target = control(crumbs.at(1));
       }
     } else if (before.isConnected) {
-      target = control(this.more()?.nativeElement);
+      target = control(this._more()?.nativeElement);
     }
     target ??= crumbs.at(-1)?.querySelector<HTMLElement>('.current') ?? null;
     target?.focus({ preventScroll: true });
   }
 
   /** Dev mode: a path or crumbs without a name, and icons that can't be shown. */
-  private warnAboutItems(): void {
+  private _warnAboutItems(): void {
     if (isDevMode()) {
       effect(() => {
         if (!this.items().length || this.name()) {
@@ -549,7 +580,7 @@ export class BreadcrumbsComponent<T = string | null> {
       });
       effect(() => {
         const names = this.items().flatMap(({ icon }) => (icon ? [icon] : []));
-        const missing = [...new Set(names)].filter((name) => !this.iconsByName().has(name));
+        const missing = [...new Set(names)].filter((name) => !this._iconsByName().has(name));
         if (!missing.length) {
           return;
         }
@@ -567,6 +598,8 @@ export class BreadcrumbsComponent<T = string | null> {
       });
     }
   }
+
+  // #endregion Private methods
 }
 
 function isRightToLeft(element: HTMLElement): boolean {

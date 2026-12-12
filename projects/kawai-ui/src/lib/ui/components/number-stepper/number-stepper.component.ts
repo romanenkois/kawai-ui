@@ -74,6 +74,12 @@ let nextId = 0;
   },
 })
 export class NumberStepperComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the field and buttons. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
@@ -140,6 +146,28 @@ export class NumberStepperComponent {
    * See {@link KawaiNumberStepperSizes}.
    */
   readonly size = input<NumberStepperSize>();
+  /**
+   * Focus has left the whole control (not just moved between its parts). Forms listen to it to
+   * mark the control touched.
+   */
+  readonly touch = output<void>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _field = viewChild<ElementRef<HTMLInputElement>>('field');
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  protected readonly inputId = `kawai-number-stepper-${nextId++}`;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<
     NumberStepperVariantValues,
@@ -151,33 +179,23 @@ export class NumberStepperComponent {
     size: this.size,
     defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
   });
-  /**
-   * Focus has left the whole control (not just moved between its parts). Forms listen to it to
-   * mark the control touched.
-   */
-  readonly touch = output<void>();
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-  private readonly lower = computed<number>(() => this.min() ?? -Infinity);
-  private readonly upper = computed<number>(() => this.max() ?? Infinity);
+  private readonly _lower = computed<number>(() => this.min() ?? -Infinity);
+  private readonly _upper = computed<number>(() => this.max() ?? Infinity);
   protected readonly atMin = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value <= this.lower();
+    return value !== null && value <= this._lower();
   });
   protected readonly atMax = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value >= this.upper();
+    return value !== null && value >= this._upper();
   });
-
-  private readonly defaultLevels = injectKawaiDefaults();
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.numberStepper?.label,
       this.label(),
       KAWAI_NUMBER_STEPPER_DEFAULTS.label,
@@ -186,7 +204,7 @@ export class NumberStepperComponent {
   protected readonly decreaseName = computed<string>(() =>
     resolveValueChain(
       [
-        ...this.defaultLevels().map((level) => level.numberStepper?.decreaseLabel),
+        ...this._defaultLevels().map((level) => level.numberStepper?.decreaseLabel),
         this.decreaseLabel(),
       ],
       KAWAI_NUMBER_STEPPER_DEFAULTS.decreaseLabel,
@@ -195,18 +213,20 @@ export class NumberStepperComponent {
   protected readonly increaseName = computed<string>(() =>
     resolveValueChain(
       [
-        ...this.defaultLevels().map((level) => level.numberStepper?.increaseLabel),
+        ...this._defaultLevels().map((level) => level.numberStepper?.increaseLabel),
         this.increaseLabel(),
       ],
       KAWAI_NUMBER_STEPPER_DEFAULTS.increaseLabel,
     ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
 
-  protected readonly inputId = `kawai-number-stepper-${nextId++}`;
+  // #endregion Derived state
+
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) {
       host.removeAttribute(name);
     }
@@ -225,10 +245,18 @@ export class NumberStepperComponent {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the field: e.g. to the first invalid field after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.field()?.nativeElement.focus(options);
+    this._field()?.nativeElement.focus(options);
   }
+
+  // #endregion Public methods
+
+  // #region Template methods
 
   protected step(delta: number): void {
     if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
@@ -243,7 +271,7 @@ export class NumberStepperComponent {
     } else {
       next = delta > 0 ? Math.ceil(value) : Math.floor(value);
     }
-    this.commit(this.clamp(next));
+    this._commit(this._clamp(next));
   }
 
   protected typed(field: HTMLInputElement): void {
@@ -251,7 +279,7 @@ export class NumberStepperComponent {
     if (field.validity.badInput) {
       return;
     }
-    this.commit(field.value === '' ? null : field.valueAsNumber);
+    this._commit(field.value === '' ? null : field.valueAsNumber);
   }
 
   protected restore(field: HTMLInputElement): void {
@@ -261,7 +289,7 @@ export class NumberStepperComponent {
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
     this.touch.emit();
@@ -269,24 +297,30 @@ export class NumberStepperComponent {
 
   /** A click of − or +: see {@link touchAfterClick}. */
   protected clicked(): void {
-    touchAfterClick(this.host.nativeElement, this.touch);
+    touchAfterClick(this._elementRef.nativeElement, this.touch);
   }
+
+  // #endregion Template methods
+
+  // #region Private methods
 
   /** The nearest whole number within the limits. */
-  private clamp(value: number): number {
-    return Math.min(Math.max(value, Math.ceil(this.lower())), Math.floor(this.upper()));
+  private _clamp(value: number): number {
+    return Math.min(Math.max(value, Math.ceil(this._lower())), Math.floor(this._upper()));
   }
 
-  private commit(value: number | null): void {
+  private _commit(value: number | null): void {
     if (this.blocked() || value === this.value()) {
       return;
     }
     if (
       value !== null &&
-      !(Number.isInteger(value) && value >= this.lower() && value <= this.upper())
+      !(Number.isInteger(value) && value >= this._lower() && value <= this._upper())
     ) {
       return;
     }
     this.value.set(value);
   }
+
+  // #endregion Private methods
 }

@@ -41,9 +41,18 @@ import { TooltipOptions } from './tooltip.model';
   },
 })
 export class TooltipDirective {
+  // #region Inputs
+
   readonly options = input.required<string | KawaiDeepPartial<TooltipOptions> | null>({
     alias: 'kawaiTooltip',
   });
+
+  // #endregion Inputs
+
+  // #region Internal state
+
   /** The behaviour itself, shared with other directives that show a tooltip on their host. */
   protected readonly tooltip = new TooltipController(this.options);
+
+  // #endregion Internal state
 }

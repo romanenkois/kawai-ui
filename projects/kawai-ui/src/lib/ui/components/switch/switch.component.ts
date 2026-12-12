@@ -96,6 +96,13 @@ let nextId = 0;
   },
 })
 export class SwitchComponent implements OnChanges {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _platformId = inject(PLATFORM_ID);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the switch. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
@@ -180,6 +187,37 @@ export class SwitchComponent implements OnChanges {
    * See {@link KawaiSwitchSizes}.
    */
   readonly size = input<SwitchSize>();
+  /**
+   * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
+   * control touched.
+   */
+  readonly touch = output<void>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _field = viewChild<ElementRef<HTMLInputElement>>('field');
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  private readonly _browser = isPlatformBrowser(this._platformId);
+  /** Whether loading has lasted the announce delay, so its message goes in the status region. */
+  private readonly _loadingHeard = signal<boolean>(false);
+  private readonly _id = nextId++;
+  protected readonly inputId = `kawai-switch-${this._id}`;
+  protected readonly labelId = `kawai-switch-${this._id}-label`;
+  /** The value last written from outside (a binding or a form); `undefined` while none was. */
+  private _boundValue: boolean | undefined;
+  /** `loading` as of the last change of inputs, to see it end. */
+  private _wasLoading = false;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<SwitchVariantValues, SwitchSizeOptions>({
     component: 'switch',
@@ -188,58 +226,47 @@ export class SwitchComponent implements OnChanges {
     size: this.size,
     defaults: KAWAI_SWITCH_DEFAULTS,
   });
-  /**
-   * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
-   * control touched.
-   */
-  readonly touch = output<void>();
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
   /** `disabled`, `readonly` or `loading`: nothing may change the value. */
-  private readonly blocked = computed<boolean>(
+  private readonly _blocked = computed<boolean>(
     () => this.disabled() || this.readonly() || this.loading(),
   );
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above this switch, app level first. */
-  private readonly defaults = computed<readonly (SwitchDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.switch),
+  private readonly _defaults = computed<readonly (SwitchDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.switch),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.switch?.label,
       this.label(),
       KAWAI_SWITCH_DEFAULTS.label,
     ),
   );
-  private readonly indicatorValue = computed<SwitchIndicator | null>(() =>
+  private readonly _indicatorValue = computed<SwitchIndicator | null>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.indicator), this.indicator()],
+      [...this._defaults().map((level) => level?.indicator), this.indicator()],
       KAWAI_SWITCH_DEFAULTS.indicator,
     ),
   );
   protected readonly showIcons = computed<boolean>(() => {
-    const indicator = this.indicatorValue();
+    const indicator = this._indicatorValue();
     return indicator === 'icons' || indicator === 'both';
   });
   protected readonly showText = computed<boolean>(() => {
-    const indicator = this.indicatorValue();
+    const indicator = this._indicatorValue();
     return indicator === 'text' || indicator === 'both';
   });
   protected readonly readonlyStyleValue = computed<SwitchReadonlyStyle>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
       KAWAI_SWITCH_DEFAULTS.readonlyStyle,
     ),
   );
   protected readonly stateLabelsValue = computed<SwitchStateLabels>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.stateLabels), this.stateLabels()],
+      [...this._defaults().map((level) => level?.stateLabels), this.stateLabels()],
       KAWAI_SWITCH_DEFAULTS.stateLabels,
       'on',
     ),
@@ -253,41 +280,34 @@ export class SwitchComponent implements OnChanges {
     text: this.stateText(),
     onlyWhenTruncated: true,
   }));
-  private readonly statusLabelsValue = computed<SwitchStatusLabels>(() =>
+  private readonly _statusLabelsValue = computed<SwitchStatusLabels>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
       KAWAI_SWITCH_DEFAULTS.statusLabels,
       'loading',
     ),
   );
-  private readonly loadingMessage = computed<string>(() =>
-    this.statusLabelsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+  private readonly _loadingMessage = computed<string>(() =>
+    this._statusLabelsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
-  private readonly announceDelay = computed<number>(() =>
+  private readonly _announceDelay = computed<number>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.statusAnnounceDelay), this.statusAnnounceDelay()],
+      [...this._defaults().map((level) => level?.statusAnnounceDelay), this.statusAnnounceDelay()],
       KAWAI_SWITCH_DEFAULTS.statusAnnounceDelay,
     ),
   );
-  /** Whether loading has lasted the announce delay, so its message goes in the status region. */
-  private readonly loadingHeard = signal<boolean>(false);
   /** The text of the status region: announced once when it fills. */
   protected readonly statusMessage = computed<string>(() =>
-    this.loading() && this.loadingHeard() ? this.loadingMessage() : '',
+    this.loading() && this._loadingHeard() ? this._loadingMessage() : '',
   );
 
-  private readonly id = nextId++;
-  protected readonly inputId = `kawai-switch-${this.id}`;
-  protected readonly labelId = `kawai-switch-${this.id}-label`;
+  // #endregion Derived state
 
-  /** The value last written from outside (a binding or a form); `undefined` while none was. */
-  private boundValue: boolean | undefined;
-  /** `loading` as of the last change of inputs, to see it end. */
-  private wasLoading = false;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) {
       host.removeAttribute(name);
     }
@@ -297,15 +317,15 @@ export class SwitchComponent implements OnChanges {
     // the page, where screen readers notice the change. Never on the server, where nothing is
     // announced and a pending timer would only hold up the render.
     effect((onCleanup) => {
-      this.loadingHeard.set(false);
-      if (!this.loading() || !this.browser) {
+      this._loadingHeard.set(false);
+      if (!this.loading() || !this._browser) {
         return;
       }
       const timer = setTimeout(
         () => {
-          this.loadingHeard.set(true);
+          this._loadingHeard.set(true);
         },
-        Math.max(0, this.announceDelay()),
+        Math.max(0, this._announceDelay()),
       );
       onCleanup(() => {
         clearTimeout(timer);
@@ -330,32 +350,40 @@ export class SwitchComponent implements OnChanges {
    */
   ngOnChanges(changes: SimpleChanges): void {
     if ('value' in changes) {
-      this.boundValue = this.value();
+      this._boundValue = this.value();
     }
     const loading = this.loading();
-    const ended = this.wasLoading && !loading;
-    this.wasLoading = loading;
-    if (ended && this.boundValue !== undefined && this.value() !== this.boundValue) {
-      this.value.set(this.boundValue);
+    const ended = this._wasLoading && !loading;
+    this._wasLoading = loading;
+    if (ended && this._boundValue !== undefined && this.value() !== this._boundValue) {
+      this.value.set(this._boundValue);
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the switch: e.g. to the first invalid field after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.field()?.nativeElement.focus(options);
+    this._field()?.nativeElement.focus(options);
   }
+
+  // #endregion Public methods
+
+  // #region Template methods
 
   /**
    * Every toggle comes through here: a click on the switch or its label, Space, and Enter. A
    * blocked one is cancelled, which puts the checkbox back as it was.
    */
   protected clicked(event: MouseEvent, field: HTMLInputElement): void {
-    if (this.blocked()) {
+    if (this._blocked()) {
       event.preventDefault();
     } else {
       this.value.set(field.checked);
     }
-    touchAfterClick(this.host.nativeElement, this.touch);
+    touchAfterClick(this._elementRef.nativeElement, this.touch);
   }
 
   /** Enter toggles like Space, instead of submitting a surrounding form; held down, only once. */
@@ -370,9 +398,11 @@ export class SwitchComponent implements OnChanges {
   /** Touched once focus leaves the switch. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
     this.touch.emit();
   }
+
+  // #endregion Template methods
 }

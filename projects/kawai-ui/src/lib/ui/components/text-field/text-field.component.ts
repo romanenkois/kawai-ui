@@ -145,6 +145,15 @@ let nextId = 0;
   },
 })
 export class TextFieldComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _document = inject(DOCUMENT);
+  private readonly _changeDetectorRef = inject(ChangeDetectorRef);
+
+  // Configuration, through the defaults chain.
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /**
    * Label text, or {@link KawaiLabelOptions}. Its text also names the field and its buttons.
    * `position: 'border'` puts it in the top border, always on one line.
@@ -282,6 +291,56 @@ export class TextFieldComponent {
    * See {@link KawaiTextFieldSizes}.
    */
   readonly size = input<TextFieldSize>();
+  /**
+   * Focus has left the whole control (not just moved between its parts). Forms listen to it to
+   * mark the control touched.
+   */
+  readonly touch = output<void>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  protected readonly prefix = contentChild<TextFieldPrefixDirective>(TextFieldPrefixDirective);
+  protected readonly suffix = contentChild<TextFieldSuffixDirective>(TextFieldSuffixDirective);
+  private readonly _field = viewChild<ElementRef<NativeField>>('field');
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  /**
+   * Whether the password is readable. Back to hidden whenever the button that shows it goes or
+   * the field is disabled.
+   */
+  protected readonly passwordVisible = linkedSignal<boolean, boolean>({
+    source: () => this.hasPasswordButton() && !this.disabled(),
+    computation: () => false,
+  });
+  /** Whether the user is typing: from a key press until the pause after it. */
+  private readonly _typing = signal<boolean>(false);
+  /** {@link _counterText} in the field's description: it stands still while the user types. */
+  protected readonly counterDescription = linkedSignal<{ typing: boolean; text: string }, string>({
+    source: () => ({ typing: this._typing(), text: this._counterText() }),
+    computation: ({ typing, text }, previous) => (typing && previous ? previous.value : text),
+  });
+  private readonly _idBase = `kawai-text-field-${nextId++}`;
+  protected readonly inputId = `${this._idBase}-input`;
+  protected readonly hintId = `${this._idBase}-hint`;
+  protected readonly errorId = `${this._idBase}-error`;
+  protected readonly counterId = `${this._idBase}-counter`;
+  // Announcements, only while focus is in the field.
+  /** The text of the live region. */
+  protected readonly announcement = signal<string>('');
+  private _focusInside = false;
+  /** The error the user has heard, announced or with the field on entering it. */
+  private _heardError = '';
+  private _pauseTimer?: ReturnType<typeof setTimeout>;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<TextFieldVariantValues, TextFieldSizeOptions>({
     component: 'text-field',
@@ -290,30 +349,13 @@ export class TextFieldComponent {
     size: this.size,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
-  /**
-   * Focus has left the whole control (not just moved between its parts). Forms listen to it to
-   * mark the control touched.
-   */
-  readonly touch = output<void>();
-
-  protected readonly prefix = contentChild<TextFieldPrefixDirective>(TextFieldPrefixDirective);
-  protected readonly suffix = contentChild<TextFieldSuffixDirective>(TextFieldSuffixDirective);
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly document = inject(DOCUMENT);
-  private readonly changeDetector = inject(ChangeDetectorRef);
-  private readonly field = viewChild<ElementRef<NativeField>>('field');
-
-  // Configuration, through the defaults chain.
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above this field, app level first. */
-  private readonly defaults = computed<readonly (TextFieldDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.textField),
+  private readonly _defaults = computed<readonly (TextFieldDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.textField),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() => {
     const label = resolveLabelChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.textField?.label,
       this.label(),
       KAWAI_TEXT_FIELD_DEFAULTS.label,
@@ -324,53 +366,53 @@ export class TextFieldComponent {
   protected readonly hintInBorder = computed<boolean>(
     () =>
       resolveValueChain(
-        [...this.defaults().map((level) => level?.hintPosition), this.hintPosition()],
+        [...this._defaults().map((level) => level?.hintPosition), this.hintPosition()],
         KAWAI_TEXT_FIELD_DEFAULTS.hintPosition,
       ) === 'border',
   );
   protected readonly errorInBorder = computed<boolean>(
     () =>
       resolveValueChain(
-        [...this.defaults().map((level) => level?.errorPosition), this.errorPosition()],
+        [...this._defaults().map((level) => level?.errorPosition), this.errorPosition()],
         KAWAI_TEXT_FIELD_DEFAULTS.errorPosition,
       ) === 'border',
   );
   protected readonly overflowOptions = computed<TextFieldOverflowOptions>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.overflow), this.overflow()],
+      [...this._defaults().map((level) => level?.overflow), this.overflow()],
       KAWAI_TEXT_FIELD_DEFAULTS.overflow,
       'mode',
     ),
   );
-  private readonly atMaxLengthValue = computed<TextFieldAtMaxLength>(() =>
+  private readonly _atMaxLengthValue = computed<TextFieldAtMaxLength>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
+      [...this._defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
       KAWAI_TEXT_FIELD_DEFAULTS.atMaxLength,
     ),
   );
-  private readonly counterValue = computed<TextFieldCounter | null>(() =>
+  private readonly _counterValue = computed<TextFieldCounter | null>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.counter), this.counter()],
+      [...this._defaults().map((level) => level?.counter), this.counter()],
       KAWAI_TEXT_FIELD_DEFAULTS.counter,
     ),
   );
-  private readonly counterLabelsValue = computed<TextFieldCounterLabels>(() =>
+  private readonly _counterLabelsValue = computed<TextFieldCounterLabels>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.counterLabels), this.counterLabels()],
+      [...this._defaults().map((level) => level?.counterLabels), this.counterLabels()],
       KAWAI_TEXT_FIELD_DEFAULTS.counterLabels,
       'left',
     ),
   );
   protected readonly hasClearButton = computed<boolean>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.clearButton), this.clearButton()],
+      [...this._defaults().map((level) => level?.clearButton), this.clearButton()],
       KAWAI_TEXT_FIELD_DEFAULTS.clearButton,
     ),
   );
   protected readonly clearName = computed<string>(() =>
-    this.withLabel(
+    this._withLabel(
       resolveValueChain(
-        [...this.defaults().map((level) => level?.clearLabel), this.clearLabel()],
+        [...this._defaults().map((level) => level?.clearLabel), this.clearLabel()],
         KAWAI_TEXT_FIELD_DEFAULTS.clearLabel,
       ),
     ),
@@ -379,20 +421,18 @@ export class TextFieldComponent {
     () =>
       this.type() === 'password' &&
       resolveValueChain(
-        [...this.defaults().map((level) => level?.passwordButton), this.passwordButton()],
+        [...this._defaults().map((level) => level?.passwordButton), this.passwordButton()],
         KAWAI_TEXT_FIELD_DEFAULTS.passwordButton,
       ),
   );
-  private readonly passwordLabelsValue = computed<TextFieldPasswordLabels>(() =>
+  private readonly _passwordLabelsValue = computed<TextFieldPasswordLabels>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
+      [...this._defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
       KAWAI_TEXT_FIELD_DEFAULTS.passwordLabels,
       'show',
     ),
   );
-
   // The native element.
-
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** Whether the native element is a `<textarea>`. Follows the settings, never the text. */
@@ -400,10 +440,10 @@ export class TextFieldComponent {
     () => this.type() === 'text' && (this.lineBreaks() || this.overflowOptions().mode === 'grow'),
   );
   /** The value as text: forms write `null` on a reset. */
-  private readonly text = computed<string>(() => textOrEmpty(this.value()));
+  private readonly _text = computed<string>(() => textOrEmpty(this.value()));
   /** What the native element holds. Without `lineBreaks` a growing field shows none. */
   protected readonly shownText = computed<string>(() =>
-    this.multiline() && !this.lineBreaks() ? withoutLineBreaks(this.text()) : this.text(),
+    this.multiline() && !this.lineBreaks() ? withoutLineBreaks(this._text()) : this._text(),
   );
   /**
    * The invisible copy that gives a growing field its height. The zero-width space keeps the
@@ -412,19 +452,11 @@ export class TextFieldComponent {
   protected readonly copyText = computed<string>(
     () => `${this.shownText() || (this.placeholder() ?? '')}\u200b`,
   );
-  /**
-   * Whether the password is readable. Back to hidden whenever the button that shows it goes or
-   * the field is disabled.
-   */
-  protected readonly passwordVisible = linkedSignal<boolean, boolean>({
-    source: () => this.hasPasswordButton() && !this.disabled(),
-    computation: () => false,
-  });
   protected readonly nativeType = computed<TextFieldType>(() =>
     this.passwordVisible() ? 'text' : this.type(),
   );
   protected readonly nativeMaxLength = computed<number | null>(() =>
-    this.atMaxLengthValue() === 'stop' ? (this.maxLength() ?? null) : null,
+    this._atMaxLengthValue() === 'stop' ? (this.maxLength() ?? null) : null,
   );
   protected readonly autocapitalizeValue = computed<string | null>(
     () => this.autocapitalize() ?? (this.type() === 'password' ? 'off' : null),
@@ -432,49 +464,39 @@ export class TextFieldComponent {
   protected readonly spellcheckValue = computed<boolean | null>(
     () => this.spellcheck() ?? (this.type() === 'password' ? false : null),
   );
-  protected readonly canClear = computed<boolean>(() => !this.blocked() && this.text() !== '');
+  protected readonly canClear = computed<boolean>(() => !this.blocked() && this._text() !== '');
   protected readonly passwordButtonName = computed<string>(() => {
-    const { show, hide } = this.passwordLabelsValue();
-    return this.withLabel(this.passwordVisible() ? hide : show);
+    const { show, hide } = this._passwordLabelsValue();
+    return this._withLabel(this.passwordVisible() ? hide : show);
   });
   protected readonly context = computed<TextFieldTemplateContext>(() => ({
-    $implicit: this.text(),
-    value: this.text(),
+    $implicit: this._text(),
+    value: this._text(),
     disabled: this.disabled(),
     readonly: this.readonly(),
   }));
-
   // Counter, hint and error.
-
-  protected readonly length = computed<number>(() => this.text().length);
+  protected readonly length = computed<number>(() => this._text().length);
   protected readonly tooLong = computed<boolean>(
     () => this.length() > (this.maxLength() ?? Infinity),
   );
   protected readonly counterShown = computed<boolean>(() => {
     const maxLength = this.maxLength();
-    const counter = this.counterValue();
+    const counter = this._counterValue();
     if (maxLength === undefined || counter === null) {
       return false;
     }
     return this.tooLong() || this.length() >= counterThreshold(counter, maxLength);
   });
   /** What screen readers hear for the counter; empty while it isn't shown. */
-  private readonly counterText = computed<string>(() => {
+  private readonly _counterText = computed<string>(() => {
     if (!this.counterShown()) {
       return '';
     }
-    const { left, over } = this.counterLabelsValue();
+    const { left, over } = this._counterLabelsValue();
     const count = (this.maxLength() ?? 0) - this.length();
     return (count < 0 ? over : left).replaceAll(COUNT_PLACEHOLDER, `${Math.abs(count)}`);
   });
-  /** Whether the user is typing: from a key press until the pause after it. */
-  private readonly typing = signal<boolean>(false);
-  /** {@link counterText} in the field's description: it stands still while the user types. */
-  protected readonly counterDescription = linkedSignal<{ typing: boolean; text: string }, string>({
-    source: () => ({ typing: this.typing(), text: this.counterText() }),
-    computation: ({ typing, text }, previous) => (typing && previous ? previous.value : text),
-  });
-
   /** Invalid, as seen and heard: once `touched`. */
   protected readonly invalidShown = computed<boolean>(
     () => this.touched() && (this.invalid() || !!this.error() || this.tooLong()),
@@ -502,14 +524,8 @@ export class TextFieldComponent {
     () =>
       this.hintInBorder() ||
       this.errorInBorder() ||
-      (this.maxLength() !== undefined && this.counterValue() !== null),
+      (this.maxLength() !== undefined && this._counterValue() !== null),
   );
-
-  private readonly idBase = `kawai-text-field-${nextId++}`;
-  protected readonly inputId = `${this.idBase}-input`;
-  protected readonly hintId = `${this.idBase}-hint`;
-  protected readonly errorId = `${this.idBase}-error`;
-  protected readonly counterId = `${this.idBase}-counter`;
   protected readonly describedBy = computed<string | null>(
     () =>
       [
@@ -522,25 +538,20 @@ export class TextFieldComponent {
         .join(' ') || null,
   );
 
-  // Announcements, only while focus is in the field.
+  // #endregion Derived state
 
-  /** The text of the live region. */
-  protected readonly announcement = signal<string>('');
-  private focusInside = false;
-  /** The error the user has heard, announced or with the field on entering it. */
-  private heardError = '';
-  private pauseTimer?: ReturnType<typeof setTimeout>;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) {
       host.removeAttribute(name);
     }
 
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => {
-      clearTimeout(this.pauseTimer);
+      clearTimeout(this._pauseTimer);
     });
 
     // An error that appears or changes while the user is in the field.
@@ -550,14 +561,14 @@ export class TextFieldComponent {
         if (!error) {
           // Emptied, so the same error is announced again when it comes back. Any other message
           // (the password's) stays.
-          if (this.heardError && this.announcement().startsWith(this.heardError)) {
+          if (this._heardError && this.announcement().startsWith(this._heardError)) {
             this.announcement.set('');
           }
-          this.heardError = '';
+          this._heardError = '';
           return;
         }
-        if (this.focusInside && error !== this.heardError) {
-          this.announceAfterPause();
+        if (this._focusInside && error !== this._heardError) {
+          this._announceAfterPause();
         }
       });
     });
@@ -567,32 +578,32 @@ export class TextFieldComponent {
     afterRenderEffect({
       write: () => {
         this.value();
-        this.syncNative();
+        this._syncNative();
       },
     });
 
     afterNextRender(() => {
       const root = host.getRootNode();
-      const view = this.document.defaultView;
+      const view = this._document.defaultView;
       const onSubmit = (event: Event): void => {
-        if (this.isOwnForm(event)) {
-          this.setPasswordVisible(false);
+        if (this._isOwnForm(event)) {
+          this._setPasswordVisible(false);
         }
       };
       const onReset = (event: Event): void => {
-        if (!this.isOwnForm(event)) {
+        if (!this._isOwnForm(event)) {
           return;
         }
-        this.setPasswordVisible(false);
+        this._setPasswordVisible(false);
         // The browser empties the native element after this event: show `value` again. (Not a
         // `value` attribute, as it would put passwords in the markup.)
         setTimeout(() => {
-          this.syncNative();
+          this._syncNative();
         });
       };
       const onPageShow = (event: PageTransitionEvent): void => {
         if (event.persisted) {
-          this.setPasswordVisible(false);
+          this._setPasswordVisible(false);
         }
       };
       // Captured, so the password is hidden before the app and the browser handle the event, and
@@ -640,9 +651,13 @@ export class TextFieldComponent {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the native field: e.g. to the first invalid one after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.field()?.nativeElement.focus(options);
+    this._field()?.nativeElement.focus(options);
   }
 
   /**
@@ -651,8 +666,12 @@ export class TextFieldComponent {
    */
   select(options?: FocusOptions): void {
     this.focus(options);
-    this.field()?.nativeElement.select();
+    this._field()?.nativeElement.select();
   }
+
+  // #endregion Public methods
+
+  // #region Template methods
 
   /** Every change by the user: typing, pasting, dropping, autofill, undo. */
   protected typed(field: NativeField): void {
@@ -668,11 +687,11 @@ export class TextFieldComponent {
     if (field.value === this.value()) {
       return;
     }
-    this.typing.set(true);
+    this._typing.set(true);
     this.value.set(field.value);
     // Emptied, so the same count is announced again after the pause.
     this.announcement.set('');
-    this.announceAfterPause();
+    this._announceAfterPause();
   }
 
   /**
@@ -699,7 +718,7 @@ export class TextFieldComponent {
     event.preventDefault();
     // Deprecated, but the only way to insert text that Undo takes back.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
-    this.document.execCommand('insertText', false, pastedOnOneLine(pasted));
+    this._document.execCommand('insertText', false, pastedOnOneLine(pasted));
   }
 
   /** A `<textarea>` that can't be edited gets no `beforeinput`, but Enter in an `<input>` submits. */
@@ -740,64 +759,68 @@ export class TextFieldComponent {
   }
 
   protected togglePassword(event: MouseEvent): void {
-    const field = this.field()?.nativeElement;
+    const field = this._field()?.nativeElement;
     if (!field || this.disabled()) {
       return;
     }
     const { selectionStart, selectionEnd } = field;
     const visible = !this.passwordVisible();
-    this.setPasswordVisible(visible);
-    const { shown, hidden } = this.passwordLabelsValue();
+    this._setPasswordVisible(visible);
+    const { shown, hidden } = this._passwordLabelsValue();
     // The keyboard (a click with no `detail`) stays on the button.
     if (event.detail > 0) {
       field.focus();
       field.setSelectionRange(selectionStart, selectionEnd);
     }
-    this.announcement.set(this.withLabel(visible ? shown : hidden));
+    this.announcement.set(this._withLabel(visible ? shown : hidden));
   }
 
   protected enter(): void {
-    if (this.focusInside) {
+    if (this._focusInside) {
       return;
     }
-    this.focusInside = true;
+    this._focusInside = true;
     // Heard now, as part of the field's description.
-    this.heardError = this.errorText();
+    this._heardError = this.errorText();
   }
 
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
-    this.focusInside = false;
-    clearTimeout(this.pauseTimer);
-    this.typing.set(false);
+    this._focusInside = false;
+    clearTimeout(this._pauseTimer);
+    this._typing.set(false);
     this.announcement.set('');
     this.touch.emit();
   }
 
+  // #endregion Template methods
+
+  // #region Private methods
+
   /** One message after a pause in typing: a new error first, then the count if the user typed. */
-  private announceAfterPause(): void {
-    clearTimeout(this.pauseTimer);
-    this.pauseTimer = setTimeout(() => {
+  private _announceAfterPause(): void {
+    clearTimeout(this._pauseTimer);
+    this._pauseTimer = setTimeout(() => {
       const error = this.errorText();
       const messages = [
-        error === this.heardError ? '' : error,
-        this.typing() ? this.counterText() : '',
+        error === this._heardError ? '' : error,
+        this._typing() ? this._counterText() : '',
       ].filter(Boolean);
-      this.heardError = error;
-      this.typing.set(false);
-      if (this.focusInside && messages.length) {
+      this._heardError = error;
+      this._typing.set(false);
+      if (this._focusInside && messages.length) {
         this.announcement.set(joinMessages(messages));
       }
     }, TYPING_PAUSE_MS);
   }
 
   /** Makes the native element show `value`, with the caret as far from the end as it was. */
-  private syncNative(): void {
-    const field = this.field()?.nativeElement;
+  private _syncNative(): void {
+    const field = this._field()?.nativeElement;
     const text = this.shownText();
     if (!field || field.value === text) {
       return;
@@ -814,20 +837,22 @@ export class TextFieldComponent {
   }
 
   /** Renders at once: the selection and a form being submitted can't wait for the new type. */
-  private setPasswordVisible(visible: boolean): void {
+  private _setPasswordVisible(visible: boolean): void {
     if (visible === this.passwordVisible()) {
       return;
     }
     this.passwordVisible.set(visible);
-    this.changeDetector.detectChanges();
+    this._changeDetectorRef.detectChanges();
   }
 
-  private isOwnForm(event: Event): boolean {
-    const form = this.field()?.nativeElement.form;
+  private _isOwnForm(event: Event): boolean {
+    const form = this._field()?.nativeElement.form;
     return !!form && event.target === form;
   }
 
-  private withLabel(template: string): string {
+  private _withLabel(template: string): string {
     return template.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text);
   }
+
+  // #endregion Private methods
 }

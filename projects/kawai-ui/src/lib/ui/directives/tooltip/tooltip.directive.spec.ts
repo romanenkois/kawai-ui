@@ -103,9 +103,11 @@ class FakeResizeObserver {
   observe(): void {
     // Nothing to watch in jsdom.
   }
+
   unobserve(): void {
     // Nothing to watch in jsdom.
   }
+
   disconnect(): void {
     // Nothing to watch in jsdom.
   }

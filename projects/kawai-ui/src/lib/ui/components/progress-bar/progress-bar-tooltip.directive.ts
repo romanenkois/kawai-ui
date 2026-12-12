@@ -20,12 +20,18 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class ProgressBarTooltipDirective {
+  // #region Inputs
+
   readonly text = input.required<string>({ alias: 'kawaiProgressBarTooltip' });
   /** Only open while the host clips its text. */
   readonly onlyWhenTruncated = input<boolean, unknown>(false, {
     alias: 'kawaiProgressBarTooltipOnlyWhenTruncated',
     transform: booleanAttribute,
   });
+
+  // #endregion Inputs
+
+  // #region Internal state
 
   protected readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions>>(() => ({
@@ -35,4 +41,6 @@ export class ProgressBarTooltipDirective {
     signal<boolean>(false).asReadonly(),
     false,
   );
+
+  // #endregion Internal state
 }

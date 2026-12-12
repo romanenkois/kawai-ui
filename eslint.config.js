@@ -194,6 +194,51 @@ module.exports = defineConfig([
         },
       ],
       '@angular-eslint/sort-lifecycle-methods': 'error',
+      // Private members start with `_`, and only they do (typescript.md, angular.md).
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: 'memberLike',
+          modifiers: ['private'],
+          format: null,
+          leadingUnderscore: 'require',
+        },
+        {
+          selector: ['classProperty', 'classMethod', 'accessor', 'parameterProperty'],
+          modifiers: ['public'],
+          format: null,
+          leadingUnderscore: 'forbid',
+        },
+        {
+          selector: ['classProperty', 'classMethod', 'accessor', 'parameterProperty'],
+          modifiers: ['protected'],
+          format: null,
+          leadingUnderscore: 'forbid',
+        },
+      ],
+      // Fields, the constructor, then methods: public, protected, private (angular.md). The rule
+      // can't tell injections, inputs and signals apart, so the order of fields is a review matter,
+      // apart from injections, which `inject-at-top` keeps first.
+      '@typescript-eslint/member-ordering': [
+        'error',
+        {
+          default: [
+            'signature',
+            'call-signature',
+            'field',
+            'static-initialization',
+            'constructor',
+            ['get', 'set'],
+            'public-method',
+            'protected-method',
+            'private-method',
+          ],
+        },
+      ],
+      '@angular-eslint/inject-at-top': [
+        'error',
+        { additionalInjectFunctions: ['injectKawaiDefaults'] },
+      ],
 
       // Types are written out, never left to defaults or inference:
       // signal factories always take explicit type arguments, even when equal to the default.

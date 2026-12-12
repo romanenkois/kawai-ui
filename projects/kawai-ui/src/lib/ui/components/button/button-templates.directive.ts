@@ -12,12 +12,16 @@ import { ButtonStatusTemplateContext } from './button.model';
 export class ButtonLoadingDirective {
   readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: ButtonLoadingDirective,
     _context: unknown,
   ): _context is ButtonStatusTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -28,12 +32,16 @@ export class ButtonLoadingDirective {
 export class ButtonSuccessDirective {
   readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: ButtonSuccessDirective,
     _context: unknown,
   ): _context is ButtonStatusTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -45,10 +53,14 @@ export class ButtonSuccessDirective {
 export class ButtonErrorDirective {
   readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: ButtonErrorDirective,
     _context: unknown,
   ): _context is ButtonStatusTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

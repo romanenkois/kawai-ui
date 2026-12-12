@@ -10,12 +10,16 @@ import { AccordionTemplateContext } from './accordion.model';
 export class AccordionBodyDirective {
   readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: AccordionBodyDirective,
     _context: unknown,
   ): _context is AccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -27,12 +31,16 @@ export class AccordionBodyDirective {
 export class AccordionHeadingDirective {
   readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: AccordionHeadingDirective,
     _context: unknown,
   ): _context is AccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -43,10 +51,14 @@ export class AccordionHeadingDirective {
 export class AccordionIndicatorDirective {
   readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: AccordionIndicatorDirective,
     _context: unknown,
   ): _context is AccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

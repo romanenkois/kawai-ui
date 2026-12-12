@@ -73,6 +73,10 @@ let nextId = 0;
   },
 })
 export class AccordionComponent {
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Heading text, or {@link AccordionHeadingOptions}. Optional with a heading template. */
   readonly heading = input<string | KawaiDeepPartial<AccordionHeadingOptions>>();
   /**
@@ -113,16 +117,12 @@ export class AccordionComponent {
    * See {@link KawaiAccordionSizes}.
    */
   readonly size = input<AccordionSize>();
-  /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<AccordionVariantValues, AccordionSizeOptions>({
-    component: 'accordion',
-    key: (level) => level.accordion,
-    variant: this.variant,
-    size: this.size,
-    defaults: KAWAI_ACCORDION_DEFAULTS,
-  });
   /** The value `expanded` should take after a press of the header button. */
   readonly expandedChange = output<boolean>();
+
+  // #endregion Inputs
+
+  // #region Queries
 
   protected readonly bodyTemplate =
     contentChild.required<AccordionBodyDirective>(AccordionBodyDirective);
@@ -131,16 +131,39 @@ export class AccordionComponent {
   protected readonly indicatorTemplate = contentChild<AccordionIndicatorDirective>(
     AccordionIndicatorDirective,
   );
+  private readonly _label = viewChild.required<ElementRef<HTMLElement>>('label');
 
-  private readonly defaultLevels = injectKawaiDefaults();
+  // #endregion Queries
+
+  // #region Internal state
+
+  /** False until the first expand, then stays true so collapsing can animate. */
+  protected readonly bodyRendered = linkedSignal<boolean, boolean>({
+    source: this.expanded,
+    computation: (expanded, previous) => expanded || (previous?.value ?? false),
+  });
+  protected readonly buttonId = `kawai-accordion-${nextId}-button`;
+  protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<AccordionVariantValues, AccordionSizeOptions>({
+    component: 'accordion',
+    key: (level) => level.accordion,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_ACCORDION_DEFAULTS,
+  });
   /** `provideKawaiDefaults()` levels above this accordion, app level first. */
-  private readonly defaults = computed<readonly (AccordionDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.accordion),
+  private readonly _defaults = computed<readonly (AccordionDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.accordion),
   );
-
   protected readonly headingOptions = computed<AccordionHeadingOptions>(() =>
     resolveHeadingChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.accordion?.heading,
       this.heading(),
       KAWAI_ACCORDION_DEFAULTS.heading,
@@ -148,13 +171,13 @@ export class AccordionComponent {
   );
   protected readonly headingLevelValue = computed<KawaiHeadingLevel>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.headingLevel), this.headingLevel()],
+      [...this._defaults().map((level) => level?.headingLevel), this.headingLevel()],
       KAWAI_ACCORDION_DEFAULTS.headingLevel,
     ),
   );
   protected readonly indicatorOptions = computed<AccordionIndicatorOptions | null>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.indicator), this.indicator()],
+      [...this._defaults().map((level) => level?.indicator), this.indicator()],
       // A custom indicator isn't rotated unless some level sets `rotate`.
       { ...KAWAI_ACCORDION_DEFAULTS.indicator, rotate: !this.indicatorTemplate() },
       'position',
@@ -162,21 +185,21 @@ export class AccordionComponent {
   );
   protected readonly layoutOptions = computed<AccordionLayoutOptions>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.layout), this.layout()],
+      [...this._defaults().map((level) => level?.layout), this.layout()],
       KAWAI_ACCORDION_DEFAULTS.layout,
       'body',
     ),
   );
   protected readonly overflowValue = computed<AccordionOverflow>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.overflow), this.overflow()],
+      [...this._defaults().map((level) => level?.overflow), this.overflow()],
       KAWAI_ACCORDION_DEFAULTS.overflow,
     ),
   );
   protected readonly bodyScrolls = computed<boolean>(() => this.overflowValue() === 'scroll');
-  private readonly regionValue = computed<boolean>(() =>
+  private readonly _regionValue = computed<boolean>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.region), this.region()],
+      [...this._defaults().map((level) => level?.region), this.region()],
       KAWAI_ACCORDION_DEFAULTS.region,
     ),
   );
@@ -185,7 +208,7 @@ export class AccordionComponent {
    * while it scrolls, since a scrolling body is a tab stop and needs a name. Named by the button.
    */
   protected readonly bodyRole = computed<'region' | 'group' | null>(() => {
-    if (this.expanded() && this.regionValue()) {
+    if (this.expanded() && this._regionValue()) {
       return 'region';
     }
     return this.bodyScrolls() ? 'group' : null;
@@ -199,21 +222,15 @@ export class AccordionComponent {
     $implicit: this.expanded(),
     expanded: this.expanded(),
   }));
-  /** False until the first expand, then stays true so collapsing can animate. */
-  protected readonly bodyRendered = linkedSignal<boolean, boolean>({
-    source: this.expanded,
-    computation: (expanded, previous) => expanded || (previous?.value ?? false),
-  });
 
-  protected readonly buttonId = `kawai-accordion-${nextId}-button`;
-  protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
+  // #endregion Derived state
 
-  private readonly label = viewChild.required<ElementRef<HTMLElement>>('label');
+  // #region Lifecycle
 
   constructor() {
     if (isDevMode()) {
       afterRenderEffect(() => {
-        if (this.buttonLabel() || this.label().nativeElement.textContent.trim()) {
+        if (this.buttonLabel() || this._label().nativeElement.textContent.trim()) {
           return;
         }
         console.warn(
@@ -224,10 +241,16 @@ export class AccordionComponent {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Template methods
+
   protected toggle(): void {
     if (this.disabled()) {
       return;
     }
     this.expandedChange.emit(!this.expanded());
   }
+
+  // #endregion Template methods
 }

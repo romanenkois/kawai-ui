@@ -177,6 +177,12 @@ let nextId = 0;
   },
 })
 export class RangeSliderComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Names the group, and each handle through its name. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
@@ -285,6 +291,46 @@ export class RangeSliderComponent {
    * See {@link KawaiRangeSliderSizes}.
    */
   readonly size = input<RangeSliderSize>();
+  /** Focus has left the whole control. Forms listen to it to mark the control touched. */
+  readonly touch = output<void>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _startInput = viewChild<ElementRef<HTMLInputElement>>('startInput');
+  private readonly _endInput = viewChild<ElementRef<HTMLInputElement>>('endInput');
+  protected readonly handleTemplate = contentChild<RangeSliderHandleDirective>(
+    RangeSliderHandleDirective,
+  );
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  /** The handle being dragged (`both` while it isn't decided yet), or `null`. */
+  protected readonly dragging = signal<Handle | 'both' | null>(null);
+  /** A handle was sent to a pressed point on the track: that move animates. */
+  protected readonly jumping = signal<boolean>(false);
+  /**
+   * A press focused the handle: no focus ring or tooltip until a key is pressed. Browsers count a
+   * handle focused from code during a press as keyboard focus (`:focus-visible`).
+   */
+  protected readonly pointerFocus = signal<boolean>(false);
+  /** Escape hid the tooltips, until the next key or press, or focus leaves the handle. */
+  protected readonly tooltipDismissed = signal<boolean>(false);
+  private _gesture: Gesture | null = null;
+  /** `value` before a change a screen reader made through a native input, until `change`. */
+  private _assistStart: { value: SliderRange } | null = null;
+  private readonly _id = nextId++;
+  protected readonly startId = `kawai-range-slider-${this._id}-start`;
+  protected readonly endId = `kawai-range-slider-${this._id}-end`;
+  protected readonly labelId = `kawai-range-slider-${this._id}-label`;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<RangeSliderVariantValues, RangeSliderSizeOptions>(
     {
@@ -295,18 +341,10 @@ export class RangeSliderComponent {
       defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
     },
   );
-  /** Focus has left the whole control. Forms listen to it to mark the control touched. */
-  readonly touch = output<void>();
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly startInput = viewChild<ElementRef<HTMLInputElement>>('startInput');
-  private readonly endInput = viewChild<ElementRef<HTMLInputElement>>('endInput');
-
   /** `disabled` or `readonly`: nothing may change the value. */
-  private readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
+  private readonly _blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-
   protected readonly scale = computed<RangeSliderScale>(() => {
     const floor = this.floor() ?? DEFAULT_FLOOR;
     const ceiling = Math.max(this.ceiling() ?? DEFAULT_CEILING, floor);
@@ -315,7 +353,7 @@ export class RangeSliderComponent {
   });
   /** The largest value a handle reaches: `ceiling`, or the last step below it. */
   protected readonly top = computed<number>(() => gridTop(this.scale()));
-  private readonly gap = computed<number>(() => Math.max(0, this.minGap() ?? 0));
+  private readonly _gap = computed<number>(() => Math.max(0, this.minGap() ?? 0));
   /** The range the handles show: `value`, on the scale and in order. */
   protected readonly shown = computed<SliderRange>(() => {
     const value = this.value() as SliderRange | null;
@@ -328,23 +366,21 @@ export class RangeSliderComponent {
   protected readonly endAt = computed<number>(() => fractionOf(this.shown().end, this.scale()));
   /** The limits of each native handle: the other handle's value (`block`) or the bounds (`push`). */
   protected readonly limits = computed<Limits>(() =>
-    this.limitsWith(this.collisionValue() === 'push'),
+    this._limitsWith(this._collisionValue() === 'push'),
   );
   /** The limits of each typed field: a typed number always pushes. */
-  protected readonly fieldLimits = computed<Limits>(() => this.limitsWith(true));
-  private readonly largeStepValue = computed<number>(() => {
+  protected readonly fieldLimits = computed<Limits>(() => this._limitsWith(true));
+  private readonly _largeStepValue = computed<number>(() => {
     const largeStep = this.largeStep();
     return largeStep !== undefined && largeStep > 0 ? largeStep : defaultLargeStep(this.scale());
   });
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above this range slider, app level first. */
-  private readonly defaults = computed<readonly (RangeSliderDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.rangeSlider),
+  private readonly _defaults = computed<readonly (RangeSliderDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.rangeSlider),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain(
-      this.defaultLevels(),
+      this._defaultLevels(),
       (level) => level.rangeSlider?.label,
       this.label(),
       KAWAI_RANGE_SLIDER_DEFAULTS.label,
@@ -352,34 +388,34 @@ export class RangeSliderComponent {
   );
   protected readonly startName = computed<string>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.startHandleLabel), this.startHandleLabel()],
+      [...this._defaults().map((level) => level?.startHandleLabel), this.startHandleLabel()],
       KAWAI_RANGE_SLIDER_DEFAULTS.startHandleLabel,
     ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly endName = computed<string>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.endHandleLabel), this.endHandleLabel()],
+      [...this._defaults().map((level) => level?.endHandleLabel), this.endHandleLabel()],
       KAWAI_RANGE_SLIDER_DEFAULTS.endHandleLabel,
     ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly displayOptions = computed<SliderDisplayOptions | null>(() =>
     resolveOptionsChain(
-      [...this.defaults().map((level) => level?.display), this.display()],
+      [...this._defaults().map((level) => level?.display), this.display()],
       KAWAI_RANGE_SLIDER_DEFAULTS.display,
       'kind',
     ),
   );
   protected readonly tooltipValue = computed<boolean>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.tooltip), this.tooltip()],
+      [...this._defaults().map((level) => level?.tooltip), this.tooltip()],
       KAWAI_RANGE_SLIDER_DEFAULTS.tooltip,
     ),
   );
-  private readonly tickOptions = computed<SliderTickOptions | null>(() =>
+  private readonly _tickOptions = computed<SliderTickOptions | null>(() =>
     resolveOptionsChain(
       [
         KAWAI_RANGE_SLIDER_DEFAULTS.ticks,
-        ...this.defaults().map((level) => level?.ticks),
+        ...this._defaults().map((level) => level?.ticks),
         this.ticks(),
       ],
       KAWAI_RANGE_SLIDER_TICK_DEFAULTS,
@@ -388,16 +424,13 @@ export class RangeSliderComponent {
   );
   protected readonly endLabelsValue = computed<SliderEndLabels | null>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.endLabels), this.endLabels()],
+      [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
       KAWAI_RANGE_SLIDER_DEFAULTS.endLabels,
     ),
   );
-  protected readonly handleTemplate = contentChild<RangeSliderHandleDirective>(
-    RangeSliderHandleDirective,
-  );
   protected readonly handleShape = computed<SliderHandleShape>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.handle), this.handle()],
+      [...this._defaults().map((level) => level?.handle), this.handle()],
       KAWAI_RANGE_SLIDER_DEFAULTS.handle,
     ),
   );
@@ -443,40 +476,41 @@ export class RangeSliderComponent {
   });
   protected readonly readonlyStyleValue = computed<SliderReadonlyStyle>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
       KAWAI_RANGE_SLIDER_DEFAULTS.readonlyStyle,
     ),
   );
   protected readonly orientationValue = computed<SliderOrientation>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.orientation), this.orientation()],
+      [...this._defaults().map((level) => level?.orientation), this.orientation()],
       KAWAI_RANGE_SLIDER_DEFAULTS.orientation,
     ),
   );
-  private readonly collisionValue = computed<RangeSliderCollision>(() =>
+  private readonly _collisionValue = computed<RangeSliderCollision>(() =>
     resolveValueChain(
-      [...this.defaults().map((level) => level?.collision), this.collision()],
+      [...this._defaults().map((level) => level?.collision), this.collision()],
       KAWAI_RANGE_SLIDER_DEFAULTS.collision,
     ),
   );
-  private readonly formatValue = computed<SliderFormat>(
+  private readonly _formatValue = computed<SliderFormat>(
     () =>
       resolveValueChain(
-        [...this.defaults().map((level) => level?.format), this.format()],
+        [...this._defaults().map((level) => level?.format), this.format()],
         KAWAI_RANGE_SLIDER_DEFAULTS.format,
       ) ?? decimalFormat(this.scale()),
   );
-
-  protected readonly startText = computed<string>(() => this.formatValue()(this.shown().start));
-  protected readonly endText = computed<string>(() => this.formatValue()(this.shown().end));
-  protected readonly floorText = computed<string>(() => this.formatValue()(this.scale().floor));
-  protected readonly ceilingText = computed<string>(() => this.formatValue()(this.scale().ceiling));
+  protected readonly startText = computed<string>(() => this._formatValue()(this.shown().start));
+  protected readonly endText = computed<string>(() => this._formatValue()(this.shown().end));
+  protected readonly floorText = computed<string>(() => this._formatValue()(this.scale().floor));
+  protected readonly ceilingText = computed<string>(() =>
+    this._formatValue()(this.scale().ceiling),
+  );
   protected readonly ticksShown = computed<ShownTick[]>(() => {
-    const options = this.tickOptions();
+    const options = this._tickOptions();
     if (!options) {
       return [];
     }
-    const format = this.formatValue();
+    const format = this._formatValue();
     const { start, end } = this.shown();
     return ticksOf(options, this.scale()).map((tick) => ({
       ...tick,
@@ -484,7 +518,7 @@ export class RangeSliderComponent {
       reached: tick.value >= start && tick.value <= end,
     }));
   });
-  protected readonly tickLabels = computed<boolean>(() => this.tickOptions()?.labels ?? false);
+  protected readonly tickLabels = computed<boolean>(() => this._tickOptions()?.labels ?? false);
   /** Each typed field's width in characters: the longest raw value on the scale. */
   protected readonly fieldChars = computed<number>(() => {
     const decimals = scaleDecimals(this.scale());
@@ -493,29 +527,13 @@ export class RangeSliderComponent {
     );
   });
 
-  /** The handle being dragged (`both` while it isn't decided yet), or `null`. */
-  protected readonly dragging = signal<Handle | 'both' | null>(null);
-  /** A handle was sent to a pressed point on the track: that move animates. */
-  protected readonly jumping = signal<boolean>(false);
-  /**
-   * A press focused the handle: no focus ring or tooltip until a key is pressed. Browsers count a
-   * handle focused from code during a press as keyboard focus (`:focus-visible`).
-   */
-  protected readonly pointerFocus = signal<boolean>(false);
-  /** Escape hid the tooltips, until the next key or press, or focus leaves the handle. */
-  protected readonly tooltipDismissed = signal<boolean>(false);
-  private gesture: Gesture | null = null;
-  /** `value` before a change a screen reader made through a native input, until `change`. */
-  private assistStart: { value: SliderRange } | null = null;
+  // #endregion Derived state
 
-  private readonly id = nextId++;
-  protected readonly startId = `kawai-range-slider-${this.id}-start`;
-  protected readonly endId = `kawai-range-slider-${this.id}-end`;
-  protected readonly labelId = `kawai-range-slider-${this.id}-label`;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     for (const name of NATIVE_ATTRIBUTES) {
       host.removeAttribute(name);
     }
@@ -534,10 +552,18 @@ export class RangeSliderComponent {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the start handle: e.g. to the first invalid field after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.startInput()?.nativeElement.focus(options);
+    this._startInput()?.nativeElement.focus(options);
   }
+
+  // #endregion Public methods
+
+  // #region Template methods
 
   /**
    * A press on the track or a handle: focus that handle (on the track, the nearer one) and, on the
@@ -548,10 +574,10 @@ export class RangeSliderComponent {
       return;
     }
     // One pointer at a time: a second finger never takes over a drag.
-    if (this.gesture && this.gesture.pointerId !== event.pointerId) {
+    if (this._gesture && this._gesture.pointerId !== event.pointerId) {
       return;
     }
-    const start = this.startInput()?.nativeElement;
+    const start = this._startInput()?.nativeElement;
     // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
     if (!start || start.matches(':disabled')) {
       return;
@@ -559,19 +585,19 @@ export class RangeSliderComponent {
     event.preventDefault();
     this.tooltipDismissed.set(false);
 
-    const place = this.placeOf(event, rail);
-    const grabbed = this.grabbedAt(event.target, place);
+    const place = this._placeOf(event, rail);
+    const grabbed = this._grabbedAt(event.target, place);
     const value = place && valueAt(place.at, this.scale());
     const { start: low, end: high } = this.shown();
     let handle: Handle | null;
     if (grabbed) {
       handle = low === high ? null : grabbed;
     } else {
-      handle = value === null ? 'start' : this.nearest(value);
+      handle = value === null ? 'start' : this._nearest(value);
     }
-    this.inputOf(handle ?? grabbed ?? 'start')?.focus({ preventScroll: true });
+    this._inputOf(handle ?? grabbed ?? 'start')?.focus({ preventScroll: true });
     this.pointerFocus.set(true);
-    if (this.blocked()) {
+    if (this._blocked()) {
       return;
     }
 
@@ -581,7 +607,7 @@ export class RangeSliderComponent {
       zone.setPointerCapture(event.pointerId);
     }
     const grabbedPlace = grabbed === 'end' ? this.endAt() : this.startAt();
-    this.gesture = {
+    this._gesture = {
       pointerId: event.pointerId,
       handle: handle,
       start: this.value(),
@@ -597,30 +623,30 @@ export class RangeSliderComponent {
     this.dragging.set(handle ?? 'both');
     if (!grabbed && handle && value !== null) {
       this.jumping.set(true);
-      this.move(handle, value);
+      this._move(handle, value);
     }
   }
 
   protected moved(event: PointerEvent, rail: HTMLElement): void {
-    const gesture = this.gestureOf(event);
+    const gesture = this._gestureOf(event);
     if (!gesture) {
       return;
     }
-    const place = this.placeOf(event, rail);
+    const place = this._placeOf(event, rail);
     if (!place) {
       return;
     }
     const value = valueAt(place.at - gesture.offset, this.scale());
     if (gesture.waiting) {
-      const { along, across } = this.travelOf(event, gesture);
+      const { along, across } = this._travelOf(event, gesture);
       if (along <= DRAG_SLOP || along <= across) {
         return;
       }
       gesture.waiting = false;
       if (!gesture.onHandle) {
         // A touch on the track drags the nearer handle.
-        gesture.handle = this.nearest(value);
-        this.inputOf(gesture.handle)?.focus({ preventScroll: true });
+        gesture.handle = this._nearest(value);
+        this._inputOf(gesture.handle)?.focus({ preventScroll: true });
         this.pointerFocus.set(true);
       }
     }
@@ -631,52 +657,52 @@ export class RangeSliderComponent {
         return;
       }
       gesture.handle = value < start ? 'start' : 'end';
-      this.inputOf(gesture.handle)?.focus({ preventScroll: true });
+      this._inputOf(gesture.handle)?.focus({ preventScroll: true });
       this.pointerFocus.set(true);
     }
     this.dragging.set(gesture.handle);
     this.jumping.set(false);
-    this.move(gesture.handle, value);
+    this._move(gesture.handle, value);
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
   protected released(event: PointerEvent, rail: HTMLElement): void {
-    const gesture = this.gestureOf(event);
+    const gesture = this._gestureOf(event);
     if (!gesture) {
       return;
     }
-    const tapped = this.travelOf(event, gesture).across <= TAP_SLOP;
+    const tapped = this._travelOf(event, gesture).across <= TAP_SLOP;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the nearer handle goes there.
-      const place = this.placeOf(event, rail);
+      const place = this._placeOf(event, rail);
       if (place) {
         const value = valueAt(place.at, this.scale());
-        const handle = this.nearest(value);
-        this.inputOf(handle)?.focus({ preventScroll: true });
+        const handle = this._nearest(value);
+        this._inputOf(handle)?.focus({ preventScroll: true });
         this.pointerFocus.set(true);
         this.jumping.set(true);
-        this.move(handle, value);
+        this._move(handle, value);
       }
     }
-    this.endGesture();
+    this._endGesture();
   }
 
   /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
   protected cancelled(event: PointerEvent): void {
-    const gesture = this.gestureOf(event);
+    const gesture = this._gestureOf(event);
     if (!gesture) {
       return;
     }
-    if (!this.blocked() && !sameRange(gesture.start, this.value())) {
+    if (!this._blocked() && !sameRange(gesture.start, this.value())) {
       this.value.set(gesture.start);
     }
-    this.endGesture();
+    this._endGesture();
   }
 
   /** Capture was lost some other way: what was dragged so far counts. */
   protected captureLost(event: PointerEvent): void {
-    if (this.gestureOf(event)) {
-      this.endGesture();
+    if (this._gestureOf(event)) {
+      this._endGesture();
     }
   }
 
@@ -694,7 +720,7 @@ export class RangeSliderComponent {
       return;
     }
     const { step } = this.scale();
-    const large = this.largeStepValue();
+    const large = this._largeStepValue();
     const by = event.shiftKey ? large : step;
     const vertical = this.orientationValue() === 'vertical';
     const forward = !vertical && getComputedStyle(input).direction === 'rtl' ? -1 : 1;
@@ -734,10 +760,10 @@ export class RangeSliderComponent {
     this.jumping.set(false);
     this.tooltipDismissed.set(false);
     this.pointerFocus.set(false);
-    if (this.blocked()) {
+    if (this._blocked()) {
       return;
     }
-    const placed = this.move(handle, next);
+    const placed = this._move(handle, next);
     if (placed) {
       this.valueCommit.emit(placed);
     }
@@ -748,18 +774,18 @@ export class RangeSliderComponent {
    * is put back.
    */
   protected assisted(handle: Handle, input: HTMLInputElement): void {
-    if (this.blocked()) {
+    if (this._blocked()) {
       input.value = `${this.shown()[handle]}`;
       return;
     }
-    this.assistStart ??= { value: this.value() };
-    this.move(handle, input.valueAsNumber);
+    this._assistStart ??= { value: this.value() };
+    this._move(handle, input.valueAsNumber);
   }
 
   /** The end of a screen reader's adjustment. */
   protected assistedEnd(): void {
-    const start = this.assistStart;
-    this.assistStart = null;
+    const start = this._assistStart;
+    this._assistStart = null;
     if (start && !sameRange(start.value, this.value())) {
       this.valueCommit.emit(this.shown());
     }
@@ -774,7 +800,7 @@ export class RangeSliderComponent {
   protected typed(handle: Handle, field: HTMLInputElement): void {
     const typedValue = field.valueAsNumber;
     if (Number.isFinite(typedValue) && typedValue !== this.shown()[handle]) {
-      const placed = this.move(handle, typedValue, true);
+      const placed = this._move(handle, typedValue, true);
       if (placed) {
         this.valueCommit.emit(placed);
       }
@@ -787,27 +813,31 @@ export class RangeSliderComponent {
     this.pointerFocus.set(false);
     this.tooltipDismissed.set(false);
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
     this.touch.emit();
   }
 
+  // #endregion Template methods
+
+  // #region Private methods
+
   /**
    * Moves one handle towards `target`: stopped `minGap` from the other, or pushing it along with
    * `push` (by default what `collision` says). Returns the new range when it changed.
    */
-  private move(
+  private _move(
     handle: Handle,
     target: number,
-    push = this.collisionValue() === 'push',
+    push = this._collisionValue() === 'push',
   ): SliderRange | null {
-    if (this.blocked()) {
+    if (this._blocked()) {
       return null;
     }
     const scale = this.scale();
     const top = this.top();
-    const gap = this.gap();
+    const gap = this._gap();
     let { start, end } = this.shown();
     const wanted = snapToScale(target, scale);
     if (handle === 'start') {
@@ -838,7 +868,7 @@ export class RangeSliderComponent {
   }
 
   /** The handle nearer to `value`; past either end, that end's handle. */
-  private nearest(value: number): Handle {
+  private _nearest(value: number): Handle {
     const { start, end } = this.shown();
     if (value <= start) {
       return 'start';
@@ -854,11 +884,11 @@ export class RangeSliderComponent {
    * grid of steps, as a native input counts its steps from its `min`; and never past the value
    * shown, or the input would hold another one.
    */
-  private limitsWith(push: boolean): Limits {
+  private _limitsWith(push: boolean): Limits {
     const scale = this.scale();
     const { floor, ceiling } = scale;
     const { start, end } = this.shown();
-    const gap = this.gap();
+    const gap = this._gap();
     const startMax = gridAtOrBelow((push ? this.top() : end) - gap, scale);
     const endMin = gridAtOrAbove((push ? floor : start) + gap, scale);
     return {
@@ -868,7 +898,7 @@ export class RangeSliderComponent {
   }
 
   /** Where the pointer is along the rail (0 at its start) and the rail's length; `null` without one. */
-  private placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
+  private _placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
     const box = rail.getBoundingClientRect();
     if (this.orientationValue() === 'vertical') {
       if (box.height <= 0) {
@@ -885,7 +915,7 @@ export class RangeSliderComponent {
   }
 
   /** How far a gesture has moved from where it began, along the track and across it, in px. */
-  private travelOf(event: PointerEvent, gesture: Gesture): { along: number; across: number } {
+  private _travelOf(event: PointerEvent, gesture: Gesture): { along: number; across: number } {
     const x = Math.abs(event.clientX - gesture.x);
     const y = Math.abs(event.clientY - gesture.y);
     return this.orientationValue() === 'vertical'
@@ -897,11 +927,11 @@ export class RangeSliderComponent {
    * The handle a press is on, if any: the nearer one when it is on a drawn handle or within reach
    * of one's centre. A template may draw its handle anywhere, so there the one drawn counts.
    */
-  private grabbedAt(
+  private _grabbedAt(
     target: EventTarget | null,
     place: { at: number; length: number } | null,
   ): Handle | null {
-    const drawn = this.handleOf(target);
+    const drawn = this._handleOf(target);
     if (!place || (drawn && this.handleTemplate())) {
       return drawn;
     }
@@ -917,7 +947,7 @@ export class RangeSliderComponent {
   }
 
   /** Which handle an event target is on, if any. */
-  private handleOf(target: EventTarget | null): Handle | null {
+  private _handleOf(target: EventTarget | null): Handle | null {
     if (!(target instanceof Element)) {
       return null;
     }
@@ -925,23 +955,25 @@ export class RangeSliderComponent {
     return handle === 'start' || handle === 'end' ? handle : null;
   }
 
-  private inputOf(handle: Handle): HTMLInputElement | undefined {
-    return (handle === 'start' ? this.startInput() : this.endInput())?.nativeElement;
+  private _inputOf(handle: Handle): HTMLInputElement | undefined {
+    return (handle === 'start' ? this._startInput() : this._endInput())?.nativeElement;
   }
 
   /** The drag or press this pointer event belongs to, if any. */
-  private gestureOf(event: PointerEvent): Gesture | null {
-    return this.gesture?.pointerId === event.pointerId ? this.gesture : null;
+  private _gestureOf(event: PointerEvent): Gesture | null {
+    return this._gesture?.pointerId === event.pointerId ? this._gesture : null;
   }
 
-  private endGesture(): void {
-    const gesture = this.gesture;
-    this.gesture = null;
+  private _endGesture(): void {
+    const gesture = this._gesture;
+    this._gesture = null;
     this.dragging.set(null);
     if (gesture && !sameRange(gesture.start, this.value())) {
       this.valueCommit.emit(this.shown());
     }
   }
+
+  // #endregion Private methods
 }
 
 /** Whether two values are the same range. A form may write `null`. */

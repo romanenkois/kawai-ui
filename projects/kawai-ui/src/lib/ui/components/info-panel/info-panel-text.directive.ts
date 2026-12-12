@@ -20,10 +20,16 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class InfoPanelTextDirective {
+  // #region Inputs
+
   /** The full text, shown in the tooltip while the host clips it. */
   readonly text = input.required<string | number>({ alias: 'kawaiInfoPanelText' });
   /** Whether the host becomes a tab stop while clipped. */
   readonly tabStop = input<boolean>(true, { alias: 'kawaiInfoPanelTextTabStop' });
+
+  // #endregion Inputs
+
+  // #region Internal state
 
   protected readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions>>(() => ({
@@ -32,4 +38,6 @@ export class InfoPanelTextDirective {
     })),
     this.tabStop,
   );
+
+  // #endregion Internal state
 }

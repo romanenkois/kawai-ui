@@ -127,17 +127,17 @@ describe('BreadcrumbsComponent', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        private readonly callback: () => void;
+        private readonly _callback: () => void;
         constructor(callback: () => void) {
-          this.callback = callback;
+          this._callback = callback;
         }
         observe(element: Element): void {
           if (element.localName === 'ol') {
-            resized.push(this.callback);
+            resized.push(this._callback);
           }
         }
         disconnect(): void {
-          resized = resized.filter((each) => each !== this.callback);
+          resized = resized.filter((each) => each !== this._callback);
         }
       },
     );

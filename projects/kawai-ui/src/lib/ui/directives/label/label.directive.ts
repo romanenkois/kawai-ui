@@ -44,21 +44,35 @@ import { labelTooltip } from './label.util';
   },
 })
 export class LabelDirective {
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. */
   readonly options = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>({
     alias: 'kawaiLabel',
   });
 
-  private readonly defaultLevels = injectKawaiDefaults();
-  protected readonly resolved = computed<KawaiLabelOptions>(() =>
-    resolveOptionsChain(
-      [...this.defaultLevels().map((level) => level.label), this.options()],
-      KAWAI_LABEL_DEFAULTS,
-      'text',
-    ),
-  );
+  // #endregion Inputs
+
+  // #region Internal state
+
   /** Full text while truncated. */
   protected readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions> | null>(() => labelTooltip(this.resolved())),
   );
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  protected readonly resolved = computed<KawaiLabelOptions>(() =>
+    resolveOptionsChain(
+      [...this._defaultLevels().map((level) => level.label), this.options()],
+      KAWAI_LABEL_DEFAULTS,
+      'text',
+    ),
+  );
+
+  // #endregion Derived state
 }

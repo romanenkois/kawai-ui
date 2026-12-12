@@ -19,6 +19,10 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class BreadcrumbsTooltipDirective {
+  readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  // #region Inputs
+
   readonly text = input.required<string>({ alias: 'kawaiBreadcrumbsTooltip' });
   /** Opens whether or not the host cuts its text off. */
   readonly always = input<boolean, unknown>(false, {
@@ -26,7 +30,10 @@ export class BreadcrumbsTooltipDirective {
     transform: booleanAttribute,
   });
 
-  readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  // #endregion Inputs
+
+  // #region Internal state
+
   readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: this.text(),
@@ -35,4 +42,6 @@ export class BreadcrumbsTooltipDirective {
     undefined,
     false,
   );
+
+  // #endregion Internal state
 }

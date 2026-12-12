@@ -19,10 +19,16 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class TextFieldMessageDirective {
+  // #region Inputs
+
   /** The whole message. */
   readonly text = input.required<string>({ alias: 'kawaiTextFieldMessage' });
   /** The field's box: focus inside it opens the tooltip. */
   readonly box = input.required<HTMLElement>({ alias: 'kawaiTextFieldMessageBox' });
+
+  // #endregion Inputs
+
+  // #region Internal state
 
   protected readonly tooltip = new TooltipController(
     computed<KawaiDeepPartial<TooltipOptions>>(() => ({
@@ -33,6 +39,10 @@ export class TextFieldMessageDirective {
     undefined,
     this.box,
   );
+
+  // #endregion Internal state
+
+  // #region Lifecycle
 
   constructor() {
     // A text that is new while the user is in the field: no focus event will open its tooltip,
@@ -48,4 +58,6 @@ export class TextFieldMessageDirective {
       });
     });
   }
+
+  // #endregion Lifecycle
 }

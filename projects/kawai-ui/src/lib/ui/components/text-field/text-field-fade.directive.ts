@@ -31,6 +31,10 @@ const FADE_CLASS = 'fade';
  */
 @Directive({ selector: '[kawaiTextFieldFade]' })
 export class TextFieldFadeDirective {
+  private readonly _elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
+
+  // #region Inputs
+
   /** The text in the input, to measure again when the app changes it. */
   readonly text = input.required<string>({ alias: 'kawaiTextFieldFade' });
   /**
@@ -39,43 +43,54 @@ export class TextFieldFadeDirective {
    */
   readonly type = input.required<TextFieldType>({ alias: 'kawaiTextFieldFadeType' });
 
-  private readonly field = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
-  private canvas: CanvasRenderingContext2D | null = null;
+  // #endregion Inputs
+
+  // #region Internal state
+
+  private _canvas: CanvasRenderingContext2D | null = null;
+
+  // #endregion Internal state
+
+  // #region Lifecycle
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     const update = (): void => {
-      this.update();
+      this._update();
     };
     afterRenderEffect({
       mixedReadWrite: () => {
         this.text();
         this.type();
-        this.update();
+        this._update();
       },
     });
     afterNextRender(() => {
       for (const event of EVENTS) {
-        this.field.addEventListener(event, update);
+        this._elementRef.nativeElement.addEventListener(event, update);
       }
       destroyRef.onDestroy(() => {
         for (const event of EVENTS) {
-          this.field.removeEventListener(event, update);
+          this._elementRef.nativeElement.removeEventListener(event, update);
         }
       });
       if (typeof ResizeObserver !== 'function') {
         return;
       }
       const observer = new ResizeObserver(update);
-      observer.observe(this.field);
+      observer.observe(this._elementRef.nativeElement);
       destroyRef.onDestroy(() => {
         observer.disconnect();
       });
     });
   }
 
-  private update(): void {
-    const { field } = this;
+  // #endregion Lifecycle
+
+  // #region Private methods
+
+  private _update(): void {
+    const field = this._elementRef.nativeElement;
     const { clientWidth, scrollWidth } = field;
     const overflow = scrollWidth - clientWidth;
     if (overflow <= ROUNDING_PX) {
@@ -87,13 +102,13 @@ export class TextFieldFadeDirective {
     // From the start of the text: negative in right-to-left fields.
     const scrolled = Math.abs(field.scrollLeft);
     const left = rtl ? overflow - scrolled : scrolled;
-    this.set('hidden-left', left - ROUNDING_PX);
-    this.set('hidden-right', overflow - left - ROUNDING_PX);
+    this._set('hidden-left', left - ROUNDING_PX);
+    this._set('hidden-right', overflow - left - ROUNDING_PX);
 
     let caretLeft: number | null = null;
     let caretRight: number | null = null;
     if (field.matches(':focus')) {
-      const caret = this.caret(scrollWidth, style);
+      const caret = this._caret(scrollWidth, style);
       if (caret === null) {
         // Unknown (`type="email"`): it may be at either side.
         caretLeft = 0;
@@ -107,8 +122,8 @@ export class TextFieldFadeDirective {
         }
       }
     }
-    this.set('caret-left', caretLeft);
-    this.set('caret-right', caretRight);
+    this._set('caret-left', caretLeft);
+    this._set('caret-right', caretRight);
     field.classList.add(FADE_CLASS);
   }
 
@@ -116,8 +131,9 @@ export class TextFieldFadeDirective {
    * Where the caret is, from the start of the text; `null` when the browser doesn't tell. Browsers
    * give only its index, so this is the share of the text before it, close enough for a fade.
    */
-  private caret(scrollWidth: number, style: CSSStyleDeclaration): number | null {
-    const { selectionDirection, selectionEnd, selectionStart, value } = this.field;
+  private _caret(scrollWidth: number, style: CSSStyleDeclaration): number | null {
+    const { selectionDirection, selectionEnd, selectionStart, value } =
+      this._elementRef.nativeElement;
     const index = selectionDirection === 'backward' ? selectionStart : selectionEnd;
     if (index === null) {
       return null;
@@ -125,21 +141,25 @@ export class TextFieldFadeDirective {
     if (this.type() === 'password') {
       return (index / value.length) * scrollWidth;
     }
-    this.canvas ??= this.field.ownerDocument.createElement('canvas').getContext('2d');
-    if (!this.canvas) {
+    this._canvas ??= this._elementRef.nativeElement.ownerDocument
+      .createElement('canvas')
+      .getContext('2d');
+    if (!this._canvas) {
       return null;
     }
-    this.canvas.font = style.font;
-    const before = this.canvas.measureText(value.slice(0, index)).width;
-    return (before / this.canvas.measureText(value).width) * scrollWidth;
+    this._canvas.font = style.font;
+    const before = this._canvas.measureText(value.slice(0, index)).width;
+    return (before / this._canvas.measureText(value).width) * scrollWidth;
   }
 
-  private set(name: string, pixels: number | null): void {
+  private _set(name: string, pixels: number | null): void {
     const property = `--_kawai-text-field-${name}`;
     if (pixels === null) {
-      this.field.style.removeProperty(property);
+      this._elementRef.nativeElement.style.removeProperty(property);
     } else {
-      this.field.style.setProperty(property, `${Math.max(0, pixels)}px`);
+      this._elementRef.nativeElement.style.setProperty(property, `${Math.max(0, pixels)}px`);
     }
   }
+
+  // #endregion Private methods
 }

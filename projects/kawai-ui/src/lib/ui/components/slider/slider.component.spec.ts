@@ -517,8 +517,8 @@ describe('SliderComponent display', () => {
     readonly value = signal<number>(64);
     readonly display = signal<'text' | 'field'>('text');
     readonly ticks = signal<'steps' | { at: 'steps'; max: number }>('steps');
-    readonly format: SliderFormat = (value) => `${value} MB`;
     readonly commits: number[] = [];
+    readonly format: SliderFormat = (value) => `${value} MB`;
   }
 
   let fixture: ComponentFixture<DisplayComponent>;

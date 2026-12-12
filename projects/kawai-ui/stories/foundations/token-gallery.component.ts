@@ -148,22 +148,31 @@ const isColor = (name: string, value: string): boolean =>
   `,
 })
 export class TokenGalleryComponent {
-  private readonly document = inject(DOCUMENT);
+  private readonly _document = inject(DOCUMENT);
+
+  // #region Internal state
+
   protected readonly groups = signal<TokenGroup[]>([]);
+
+  // #endregion Internal state
+
+  // #region Lifecycle
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const view = this.document.defaultView;
+      const view = this._document.defaultView;
       if (!view) {
         return;
       }
-      this.read(view);
+      this._read(view);
       const refresh = (): void => {
-        this.read(view);
+        this._read(view);
       };
       const observer = new MutationObserver(refresh);
-      observer.observe(this.document.documentElement, { attributeFilter: [KAWAI_THEME_ATTRIBUTE] });
+      observer.observe(this._document.documentElement, {
+        attributeFilter: [KAWAI_THEME_ATTRIBUTE],
+      });
       const scheme = view.matchMedia('(prefers-color-scheme: dark)');
       scheme.addEventListener('change', refresh);
       destroyRef.onDestroy(() => {
@@ -173,8 +182,12 @@ export class TokenGalleryComponent {
     });
   }
 
-  private read(view: Window): void {
-    const style = view.getComputedStyle(this.document.documentElement);
+  // #endregion Lifecycle
+
+  // #region Private methods
+
+  private _read(view: Window): void {
+    const style = view.getComputedStyle(this._document.documentElement);
     this.groups.set(
       GROUPS.map(({ title, description, tokens }) => ({
         title: title,
@@ -186,4 +199,6 @@ export class TokenGalleryComponent {
       })),
     );
   }
+
+  // #endregion Private methods
 }
