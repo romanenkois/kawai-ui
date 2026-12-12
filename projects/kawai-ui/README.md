@@ -208,6 +208,22 @@ Switching, persisting the choice and any toggle UI are up to your app. In a temp
 with `[attr.kawai-theme]="theme()"`. The `KAWAI_THEME_ATTRIBUTE` constant and the
 `KawaiBuiltInTheme` type are exported for this.
 
+To fade from one theme to the other instead of snapping, switch it with `injectKawaiTheme()`. It
+sets the attribute inside a view transition: a crossfade of the page, or with `from` a circle
+growing out of the control that was pressed. It doesn't fade on the server, in browsers without
+view transitions, under reduced motion or with `motion: 'none'` (below).
+
+```ts
+private readonly _theme = injectKawaiTheme(); // in a field initializer
+
+toggle(event: MouseEvent): void {
+  void this._theme.set(this.dark() ? 'light' : 'dark', { from: event.currentTarget as Element });
+}
+```
+
+`target` sets it on another element than `<html>`. Which theme, and remembering it, stays your
+app's job.
+
 ### Tokens
 
 All tokens are prefixed by tier, so names never collide:
@@ -317,6 +333,27 @@ declare module 'kawai-ui' {
 A name that is registered but given no values at any level warns in dev mode and falls back to
 the name a farther level chose, then to the component's default. The shared `size` key takes only
 names every component has.
+
+### Motion
+
+Every component (and `kawaiTooltip`) takes `motion`: `subtle` (the default, the motion it always
+had), `expressive` or `none`.
+
+- **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
+  the text field's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
+  control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
+  button's success check drawing itself and a shake on error, and the number stepper's value
+  rolling after − and +.
+- **`none`** stops everything, the spinner and the progress bar's running stripe included.
+
+```ts
+provideKawaiDefaults({ motion: 'expressive' }); // every component below
+provideKawaiDefaults({ button: { motion: 'none' } }); // only buttons; beats the shared key at any level
+```
+
+Under `prefers-reduced-motion: reduce` the animations are off whatever `motion` says; the spinner
+and the running stripe keep a calmer reduced form there. Durations come from the
+`--kawai-comp-<component>-motion-duration` and `-motion-easing` tokens.
 
 ### Custom themes
 

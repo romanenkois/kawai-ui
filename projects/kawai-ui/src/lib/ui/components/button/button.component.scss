@@ -1,5 +1,7 @@
 $duration: var(--kawai-comp-button-motion-duration, var(--kawai-sys-motion-duration-sm));
 $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-standard));
+/* The status marks' own motion (`expressive`): slow enough to see the check drawn. */
+$mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-motion-duration-lg));
 
 /*
  * Private custom properties (`--_kawai-button-*`, not tokens):
@@ -276,10 +278,101 @@ $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-st
   }
 }
 
+/*
+ * `motion: 'expressive'`. Press feedback: the face shrinks a little while pressed. Its `::after`
+ * reaches as far past the face as the shrink pulls the face in, so a press near the edge still
+ * ends on the button and counts as a click.
+ */
+:host(.kawai-motion-expressive) .button,
+:host(a.kawai-motion-expressive) {
+  position: relative;
+  transition:
+    color $duration $easing,
+    background-color $duration $easing,
+    border-color $duration $easing,
+    scale $duration $easing;
+}
+
+:host(.kawai-motion-expressive) .button::after,
+:host(a.kawai-motion-expressive)::after {
+  content: '';
+  position: absolute;
+  inset: -2%;
+}
+
+:host(.kawai-motion-expressive) .button:active:not([aria-disabled='true'], :disabled),
+:host(a.kawai-motion-expressive:active:not([aria-disabled='true'])) {
+  scale: 0.97;
+}
+
+/* The success check draws itself (`pathLength="1"` makes the dash the path's whole length). */
+:host(.kawai-motion-expressive) .mark.success path {
+  stroke-dasharray: 1;
+  animation: kawai-button-draw $mark-duration $easing both;
+}
+
+/* A short shake, once, when an error starts. */
+:host(.kawai-motion-expressive.kawai-button-error) .button {
+  animation: kawai-button-shake $mark-duration $easing;
+}
+
+@keyframes kawai-button-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* An eighth of the font size (2px at 16px), two cycles, the second smaller. */
+@keyframes kawai-button-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+
+  20% {
+    translate: -0.125em;
+  }
+
+  40% {
+    translate: 0.125em;
+  }
+
+  60% {
+    translate: -0.0625em;
+  }
+
+  80% {
+    translate: 0.0625em;
+  }
+}
+
+/* `motion: 'none'`: colors and states change at once. */
+:host(.kawai-motion-none) .button,
+:host(a.kawai-motion-none),
+:host(.kawai-motion-none) .content {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button,
   :host(a),
   .content {
     transition: none;
+  }
+
+  :host(.kawai-motion-expressive) .button,
+  :host(a.kawai-motion-expressive),
+  :host(.kawai-motion-expressive) .mark.success path {
+    transition: none;
+    animation: none;
+  }
+
+  :host(.kawai-motion-expressive) .button:active:not([aria-disabled='true'], :disabled),
+  :host(a.kawai-motion-expressive:active:not([aria-disabled='true'])) {
+    scale: none;
   }
 }

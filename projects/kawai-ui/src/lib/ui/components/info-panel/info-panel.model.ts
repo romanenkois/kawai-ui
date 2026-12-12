@@ -1,4 +1,5 @@
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** How a list of links too wide for its field behaves: wrap onto more lines, or scroll on one. */
@@ -195,6 +196,7 @@ export interface KawaiInfoPanelDefaults {
   variants: Record<KawaiInfoPanelBuiltInVariant, KawaiInfoPanelVariantValues>;
   size: KawaiInfoPanelSize;
   sizes: Record<KawaiInfoPanelBuiltInSize, KawaiInfoPanelSizeOptions>;
+  motion: KawaiMotion;
   linksOverflow: KawaiInfoPanelLinksOverflow;
   headingLevel: KawaiHeadingLevel;
   truncatedTabStops: boolean;
@@ -216,6 +218,11 @@ export interface KawaiInfoPanelDefaultsConfig {
   size?: KawaiInfoPanelSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiInfoPanelSize, Partial<KawaiInfoPanelSizeOptions>>>;
+  /**
+   * How much the info panel moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   linksOverflow?: KawaiInfoPanelLinksOverflow;
   headingLevel?: KawaiHeadingLevel;
   /**

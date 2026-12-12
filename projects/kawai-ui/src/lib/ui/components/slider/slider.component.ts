@@ -23,6 +23,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
@@ -129,7 +130,7 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
@@ -277,6 +278,12 @@ export class KawaiSliderComponent {
    */
   readonly size = input<KawaiSliderSize>();
   /**
+   * How much the slider moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `slider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
@@ -324,6 +331,7 @@ export class KawaiSliderComponent {
       key: (level) => level.slider,
       variant: this.variant,
       size: this.size,
+      motion: this.motion,
       defaults: KAWAI_SLIDER_DEFAULTS,
     },
   );

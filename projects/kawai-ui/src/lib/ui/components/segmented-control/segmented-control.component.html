@@ -13,6 +13,10 @@
   [attr.aria-required]="(radio() && required()) || null"
   [attr.aria-invalid]="invalidHeard() || null"
 >
+  @if (styling.motion() === 'expressive') {
+    <!-- The checked look, sliding from option to option. Before them, so they paint over it. -->
+    <div class="highlight" aria-hidden="true"></div>
+  }
   @for (option of options(); track option.value) {
     <button
       #optionButton

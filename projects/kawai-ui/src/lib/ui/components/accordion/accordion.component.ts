@@ -25,6 +25,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { resolveHeadingChain } from '../../directives/label/label.util';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiAccordionBodyDirective,
   KawaiAccordionHeadingDirective,
@@ -71,7 +72,7 @@ let nextId = 0;
   imports: [NgTemplateOutlet, KawaiLabelDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.expanded]': 'expanded()',
     '[class.disabled]': 'disabled()',
     '[class.bordered]': 'layoutOptions().border',
@@ -137,6 +138,12 @@ export class KawaiAccordionComponent implements OnChanges {
    * See {@link KawaiAccordionSizeRegistry}.
    */
   readonly size = input<KawaiAccordionSize>();
+  /**
+   * How much the accordion moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `accordion.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
 
   // #endregion Inputs
 
@@ -183,6 +190,7 @@ export class KawaiAccordionComponent implements OnChanges {
     key: (level) => level.accordion,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_ACCORDION_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this accordion, app level first. */

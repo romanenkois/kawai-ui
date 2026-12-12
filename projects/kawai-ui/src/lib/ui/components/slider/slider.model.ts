@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
@@ -139,6 +140,7 @@ export interface KawaiSliderDefaults {
   variants: Record<KawaiSliderBuiltInVariant, KawaiSliderVariantValues>;
   size: KawaiSliderSize;
   sizes: Record<KawaiSliderBuiltInSize, KawaiSliderSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   /** The value display. `null` at a level turns it off. */
   display: KawaiSliderDisplayOptions;
@@ -176,6 +178,11 @@ export interface KawaiSliderDefaultsConfig {
   size?: KawaiSliderSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiSliderSize, Partial<KawaiSliderSizeOptions>>>;
+  /**
+   * How much the slider moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   display?: KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null;
   tooltip?: boolean;

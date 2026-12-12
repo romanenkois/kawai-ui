@@ -27,6 +27,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiProgressBarCheckpointDirective } from './progress-bar-templates.directive';
 import { ProgressBarTooltipDirective } from './progress-bar-tooltip.directive';
@@ -132,7 +133,7 @@ interface CheckpointView {
   imports: [KawaiLabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.indeterminate]': 'unknown()',
     '[class.success]': "status() === 'success'",
@@ -234,6 +235,12 @@ export class KawaiProgressBarComponent {
    * See {@link KawaiProgressBarSizeRegistry}.
    */
   readonly size = input<KawaiProgressBarSize>();
+  /**
+   * How much the progress bar moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `progressBar.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
 
   // #endregion Inputs
 
@@ -276,6 +283,7 @@ export class KawaiProgressBarComponent {
     key: (level) => level.progressBar,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_PROGRESS_BAR_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this bar, app level first. */

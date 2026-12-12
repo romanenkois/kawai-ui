@@ -41,6 +41,8 @@ export const KAWAI_INFO_PANEL_DEFAULTS: Readonly<KawaiInfoPanelDefaults> = {
       cellPaddingX: 'var(--kawai-sys-space-md)',
     },
   },
+  motion: 'subtle',
+
   linksOverflow: 'wrap',
   headingLevel: 3,
   truncatedTabStops: true,

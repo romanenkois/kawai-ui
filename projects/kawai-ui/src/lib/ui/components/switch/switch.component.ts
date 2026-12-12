@@ -27,6 +27,7 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import { KAWAI_SWITCH_DEFAULTS } from './switch.constant';
@@ -85,7 +86,7 @@ let nextId = 0;
   imports: [KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.checked]': 'value()',
     '[class.disabled]': 'disabled()',
@@ -189,6 +190,12 @@ export class KawaiSwitchComponent implements OnChanges {
    */
   readonly size = input<KawaiSwitchSize>();
   /**
+   * How much the switch moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `switch.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
    * control touched.
    */
@@ -226,6 +233,7 @@ export class KawaiSwitchComponent implements OnChanges {
       key: (level) => level.switch,
       variant: this.variant,
       size: this.size,
+      motion: this.motion,
       defaults: KAWAI_SWITCH_DEFAULTS,
     },
   );

@@ -25,6 +25,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import {
   KawaiBreadcrumbsIconDirective,
@@ -96,7 +97,7 @@ interface Crumb<T> {
   imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
   },
 })
 export class KawaiBreadcrumbsComponent<T = string | null> {
@@ -139,6 +140,12 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
    * See {@link KawaiBreadcrumbsSizeRegistry}.
    */
   readonly size = input<KawaiBreadcrumbsSize>();
+  /**
+   * How much the breadcrumbs moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `breadcrumbs.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
   /** A button crumb was activated. Never for links. */
   readonly itemClicked = output<KawaiBreadcrumbsButtonItem<T>>();
   /**
@@ -192,6 +199,7 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
     key: (level) => level.breadcrumbs,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_BREADCRUMBS_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above these breadcrumbs, app level first. */
@@ -268,6 +276,14 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
     source: this._changedPath,
     computation: () => false,
   });
+  /**
+   * How many crumbs the `…` hid when it was used, which then fade in (`motion: 'expressive'`);
+   * 0 again when the path changes.
+   */
+  protected readonly revealedCount = linkedSignal<readonly KawaiBreadcrumbsItem<T>[], number>({
+    source: this._changedPath,
+    computation: () => 0,
+  });
 
   // #endregion Derived state
 
@@ -317,6 +333,12 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
   // #endregion Lifecycle
 
   // #region Template methods
+
+  /** The `…`: shows every crumb. */
+  protected expand(): void {
+    this.revealedCount.set(this.hiddenCount());
+    this.expanded.set(true);
+  }
 
   protected clickLink(params: { item: KawaiBreadcrumbsLinkItem<T>; event: MouseEvent }): void {
     const { item, event } = params;

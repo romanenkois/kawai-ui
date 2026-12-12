@@ -1,3 +1,6 @@
+$duration: var(--kawai-comp-number-stepper-motion-duration, var(--kawai-sys-motion-duration-md));
+$easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-easing-standard));
+
 /* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
   position: relative;
@@ -50,9 +53,16 @@ button {
   font: inherit;
 }
 
-input {
+/* The field's box: the field fills it, and the value's roll sits over it. */
+.value {
+  position: relative;
+  display: flex;
   flex: 1 1 0;
   min-inline-size: 0;
+}
+
+input,
+.roll > span {
   padding: var(
     --kawai-comp-number-stepper-input-padding,
     var(--kawai-comp-number-stepper-input-padding-y, 0)
@@ -61,10 +71,15 @@ input {
         var(--_kawai-number-stepper-size-input-padding-x)
       )
   );
-  border-inline-width: 0;
   color: var(--_kawai-number-stepper-variant-input-color);
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+input {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  border-inline-width: 0;
   appearance: textfield;
 }
 
@@ -133,6 +148,85 @@ button:focus-visible {
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
+/* The sign, scaled while pressed with `expressive`; the button, the hit area, keeps its size. */
+.glyph {
+  display: inline-block;
+}
+
+/*
+ * `motion: 'expressive'`. Press feedback on − and +, and the value's roll after a step: the old
+ * number leaves the field's box on one side as the new one comes in from the other (up when the
+ * value grows), while the field's own text waits, see-through, under the picture.
+ */
+:host(.kawai-motion-expressive) .glyph {
+  transition: scale $duration $easing;
+}
+
+:host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) .glyph {
+  scale: 0.85;
+}
+
+.roll {
+  position: absolute;
+  inset: var(--kawai-sys-border-width) 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.roll > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: $duration $easing both;
+}
+
+.roll .from {
+  animation-name: kawai-number-stepper-out-down;
+}
+
+.roll .to {
+  animation-name: kawai-number-stepper-in-down;
+}
+
+.roll.up .from {
+  animation-name: kawai-number-stepper-out-up;
+}
+
+.roll.up .to {
+  animation-name: kawai-number-stepper-in-up;
+}
+
+:host(.rolling) input {
+  color: transparent;
+}
+
+@keyframes kawai-number-stepper-out-up {
+  to {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes kawai-number-stepper-in-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes kawai-number-stepper-out-down {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes kawai-number-stepper-in-down {
+  from {
+    translate: 0 -100%;
+  }
+}
+
 /* Forced colors replace the muted color, so disabled parts use the system's own. */
 @media (forced-colors: active) {
   :host(.disabled) .label,
@@ -142,5 +236,24 @@ button:focus-visible {
   button[aria-disabled='true'],
   button:disabled {
     color: GrayText;
+  }
+}
+
+/* No roll starts here; one already running when the setting changes just ends. */
+@media (prefers-reduced-motion: reduce) {
+  :host(.kawai-motion-expressive) .glyph {
+    transition: none;
+  }
+
+  :host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) .glyph {
+    scale: none;
+  }
+
+  .roll {
+    display: none;
+  }
+
+  :host(.rolling) input {
+    color: var(--_kawai-number-stepper-variant-input-color);
   }
 }

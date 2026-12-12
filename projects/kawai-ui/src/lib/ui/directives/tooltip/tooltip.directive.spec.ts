@@ -239,6 +239,70 @@ describe('KawaiTooltipDirective', () => {
     leave(button);
   });
 
+  it("fades in and out with motion 'expressive', giving its id up while it fades", async () => {
+    @Component({
+      template: `<button
+        id="lively"
+        type="button"
+        [kawaiTooltip]="{ text: 'Lively', showDelay: 0, hideDelay: 0, motion: 'expressive' }"
+      >
+        Go
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class LivelyComponent {}
+    const lively = TestBed.createComponent(LivelyComponent);
+    await lively.whenStable();
+    const button = (lively.nativeElement as HTMLElement).querySelector<HTMLElement>('#lively');
+    if (!button) {
+      throw new Error('#lively not rendered');
+    }
+
+    let endFade: () => void = () => undefined;
+    const fade = {
+      finished: new Promise<void>((resolve) => {
+        endFade = resolve;
+      }),
+    };
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+      configurable: true,
+      value: () => [fade],
+    });
+
+    try {
+      hover(button);
+      const open = openTooltip();
+      expect(open.classList).toContain('kawai-motion-expressive');
+      const id = open.id;
+
+      leave(button);
+      expect(open.isConnected).toBe(true);
+      expect(open.classList).toContain('kawai-tooltip-closing');
+      expect(open.hasAttribute('id')).toBe(false);
+      expect(open.getAttribute('aria-hidden')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toBeNull();
+
+      hover(button); // opens anew while the old one fades
+      expect(document.querySelectorAll(`#${id}`)).toHaveLength(1);
+
+      endFade();
+      await fade.finished;
+      await Promise.resolve();
+      expect(open.isConnected).toBe(false);
+      leave(button);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+    }
+  });
+
+  it('has no motion class by default, and closes at once', () => {
+    hover(element('instant'));
+    const open = openTooltip();
+    expect(open.className).toBe('kawai-tooltip');
+    element('instant').dispatchEvent(new FocusEvent('focusout'));
+    expect(open.isConnected).toBe(false);
+  });
+
   it('does not open when the pointer leaves before the show delay', () => {
     vi.useFakeTimers();
     hover(element('plain'));

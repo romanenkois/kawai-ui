@@ -27,6 +27,7 @@ import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constan
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import {
@@ -120,7 +121,7 @@ const NATIVE_ATTRIBUTES = [
   imports: [NgTemplateOutlet, KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.kawai-button-size-none]': "styling.sizeName() === 'none'",
     '[class.kawai-button-disabled]': 'disabled()',
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
@@ -176,6 +177,12 @@ export class KawaiButtonComponent {
    * built in. See {@link KawaiButtonSizeRegistry}.
    */
   readonly size = input<KawaiButtonSize>();
+  /**
+   * How much the button moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `button.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
   /**
    * `content` (default), `full` or a CSS width such as `12rem`. Never wider than the container.
    * See {@link KawaiButtonWidth}.
@@ -272,6 +279,7 @@ export class KawaiButtonComponent {
       key: (level) => level.button,
       variant: this.variant,
       size: this.size,
+      motion: this.motion,
       defaults: KAWAI_BUTTON_DEFAULTS,
     },
   );

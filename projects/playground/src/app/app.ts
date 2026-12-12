@@ -1,12 +1,15 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   KAWAI_THEME_ATTRIBUTE,
   KawaiBuiltInTheme,
+  KawaiMotion,
   KawaiSegmentedControlComponent,
   KawaiSegmentedControlOption,
+  injectKawaiTheme,
 } from 'kawai-ui';
+import { playgroundDefaults } from './playground-defaults';
 
 interface NavLink {
   path: string;
@@ -44,16 +47,30 @@ export class App {
     { value: 'auto', label: 'Auto' },
   ];
   protected readonly theme = signal<KawaiBuiltInTheme>('auto');
+  protected readonly motions: KawaiSegmentedControlOption<KawaiMotion>[] = [
+    { value: 'none', label: 'None' },
+    { value: 'subtle', label: 'Subtle' },
+    { value: 'expressive', label: 'Expressive' },
+  ];
+  protected readonly motion = signal<KawaiMotion>('subtle');
 
-  /** The switcher isn't `deselectable`, so it never emits `null`; the type still allows it. */
+  /** Crossfades the page, unless motion is `none` or reduced. */
+  private readonly themeSwitch = injectKawaiTheme();
+
+  /** The switchers aren't `deselectable`, so they never emit `null`; the type still allows it. */
   protected setTheme(theme: KawaiBuiltInTheme | null): void {
-    if (theme) this.theme.set(theme);
+    if (!theme) return;
+    this.theme.set(theme);
+    void this.themeSwitch.set(theme);
+  }
+
+  protected setMotion(motion: KawaiMotion | null): void {
+    if (!motion) return;
+    this.motion.set(motion);
+    playgroundDefaults.set({ motion: motion });
   }
 
   constructor() {
-    const root = inject(DOCUMENT).documentElement;
-    effect(() => {
-      root.setAttribute(KAWAI_THEME_ATTRIBUTE, this.theme());
-    });
+    inject(DOCUMENT).documentElement.setAttribute(KAWAI_THEME_ATTRIBUTE, this.theme());
   }
 }

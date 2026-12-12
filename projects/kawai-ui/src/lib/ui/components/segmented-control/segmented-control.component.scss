@@ -1,3 +1,6 @@
+$duration: var(--kawai-comp-segmented-control-motion-duration, var(--kawai-sys-motion-duration-md));
+$easing: var(--kawai-comp-segmented-control-motion-easing, var(--kawai-sys-motion-easing-standard));
+
 /* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
   position: relative;
@@ -161,14 +164,77 @@ button:focus-visible {
 }
 
 /*
+ * `motion: 'expressive'`. Press feedback: the option's look shrinks a little while pressed; the
+ * button around it, the hit area, keeps its size.
+ */
+:host(.kawai-motion-expressive) button span {
+  transition: scale $duration $easing;
+}
+
+:host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) span {
+  scale: 0.97;
+}
+
+/* Rendered only with `expressive`, and shown only where anchor positioning works. */
+.highlight {
+  display: none;
+}
+
+/*
+ * The sliding highlight: one element drawn under the checked option's look (anchored to it), which
+ * moves to the newly checked one. Logical sides, so rows, columns and right to left all follow,
+ * and the browser keeps it in place on any resize. Without a checked option it is out of sight.
+ * Browsers without anchor positioning keep the checked option's own background, which jumps.
+ */
+@supports (anchor-name: --a) {
+  :host(.kawai-motion-expressive) .options,
+  :host(.kawai-motion-expressive) button {
+    position: relative;
+  }
+
+  :host(.kawai-motion-expressive) button[aria-pressed='true'] span,
+  :host(.kawai-motion-expressive) button[aria-checked='true'] span {
+    background: none;
+    anchor-name: var(--_kawai-segmented-control-anchor);
+  }
+
+  :host(.kawai-motion-expressive) .highlight {
+    position: absolute;
+    position-anchor: var(--_kawai-segmented-control-anchor);
+    inset-block-start: anchor(start);
+    inset-block-end: anchor(end);
+    inset-inline-start: anchor(start);
+    inset-inline-end: anchor(end);
+    display: block;
+    background: var(--_kawai-segmented-control-variant-option-background-checked);
+    transition-property: inset-block-start, inset-block-end, inset-inline-start, inset-inline-end;
+    transition-duration: $duration;
+    transition-timing-function: $easing;
+  }
+
+  :host(.kawai-motion-expressive)
+    .options:not(:has([aria-pressed='true'], [aria-checked='true']))
+    .highlight {
+    visibility: hidden;
+  }
+}
+
+/*
  * Forced colors drop backgrounds and replace the muted color: the selected option gets the
  * system's highlight, disabled ones its gray.
  */
 @media (forced-colors: active) {
   button[aria-pressed='true'] span,
-  button[aria-checked='true'] span {
+  button[aria-checked='true'] span,
+  :host(.kawai-motion-expressive) button[aria-pressed='true'] span,
+  :host(.kawai-motion-expressive) button[aria-checked='true'] span {
     background: Highlight;
     color: HighlightText;
+  }
+
+  /* The checked option is marked by its own system colors; a highlight would be forced away. */
+  :host(.kawai-motion-expressive) .highlight {
+    display: none;
   }
 
   :host(.disabled) .label,
@@ -176,5 +242,16 @@ button:focus-visible {
   button[aria-disabled='true'] span,
   button:disabled span {
     color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.kawai-motion-expressive) button span,
+  :host(.kawai-motion-expressive) .highlight {
+    transition: none;
+  }
+
+  :host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) span {
+    scale: none;
   }
 }

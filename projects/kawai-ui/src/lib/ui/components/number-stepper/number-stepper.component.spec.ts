@@ -557,3 +557,98 @@ describe('KawaiNumberStepperComponent limits and state', () => {
     expect(document.activeElement).toBe(field);
   });
 });
+
+@Component({
+  template: `
+    <kawai-number-stepper label="Seats" motion="expressive" [(value)]="value" />
+    <kawai-number-stepper id="subtle" label="Rooms" [value]="1" />
+  `,
+  imports: [KawaiNumberStepperComponent],
+})
+class RollHostComponent {
+  readonly value = signal<number | null>(2);
+}
+
+describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
+  let fixture: ComponentFixture<RollHostComponent>;
+  let reducedMotion: boolean;
+
+  function roll(root: ParentNode = fixture.nativeElement as HTMLElement): HTMLElement | null {
+    return root.querySelector<HTMLElement>('.roll');
+  }
+  /** The numbers a roll shows: the old one, then the new one. */
+  function rolled(): string[] {
+    return Array.from(roll()?.children ?? [], (part) => part.textContent.trim());
+  }
+
+  beforeEach(async () => {
+    reducedMotion = false;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string): { matches: boolean } => ({
+        matches: query.includes('reduce') && reducedMotion,
+      }),
+    });
+    fixture = TestBed.createComponent(RollHostComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('rolls the old value out and the new one in after − and +, as a picture only', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const [decrease, increase] = Array.from(root.querySelectorAll('button'));
+
+    increase.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).toContain('up');
+    expect(roll()?.getAttribute('aria-hidden')).toBe('true');
+    expect(rolled()).toEqual(['2', '3']);
+    expect(root.querySelector('kawai-number-stepper')?.classList).toContain('rolling');
+
+    decrease.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).not.toContain('up');
+
+    roll()?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+    expect(root.querySelector('kawai-number-stepper')?.classList).not.toContain('rolling');
+  });
+
+  it('rolls after an arrow key, but not while the user types', async () => {
+    const field = (fixture.nativeElement as HTMLElement).querySelector('input');
+    if (!field) {
+      throw new Error('input not rendered');
+    }
+
+    field.value = '7';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: '7' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe(7);
+    expect(roll()).toBeNull();
+
+    field.value = '8';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(rolled()).toEqual(['7', '8']);
+  });
+
+  it("doesn't roll under reduced motion, nor with another motion level", async () => {
+    reducedMotion = true;
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    reducedMotion = false;
+    const subtle = root.querySelector('#subtle');
+    subtle?.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(subtle ? roll(subtle) : null).toBeNull();
+  });
+});

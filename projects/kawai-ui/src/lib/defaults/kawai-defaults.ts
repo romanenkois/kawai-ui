@@ -61,6 +61,7 @@ import type {
   KawaiTooltipDefaultsConfig,
   KawaiTooltipSize,
 } from '../ui/directives/tooltip/tooltip.model';
+import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
 
 /**
@@ -97,6 +98,13 @@ export interface KawaiDefaultsConfig {
    * level either is set at.
    */
   label?: KawaiLabelDefaultsConfig;
+  /**
+   * How much every component and tooltip below this level moves: `none`, `subtle` (the default)
+   * or `expressive` (see {@link KawaiMotion}). A component's own key (`button.motion`) beats this
+   * one, whichever level either is set at. `injectKawaiTheme()` reads it too: `none` switches the
+   * theme without a fade.
+   */
+  motion?: KawaiMotion;
   numberStepper?: KawaiNumberStepperDefaultsConfig;
   progressBar?: KawaiProgressBarDefaultsConfig;
   rangeSlider?: KawaiRangeSliderDefaultsConfig;
@@ -112,7 +120,7 @@ export interface KawaiDefaultsConfig {
   /**
    * Every `kawai-spinner`. The ones in a loading `kawai-button` and `kawai-switch` follow `shape`
    * and `ghost` too, but always use the `current` variant and the `md` size, so they take their
-   * host's text color and font size.
+   * host's text color and font size, and their host's `motion`.
    */
   spinner?: KawaiSpinnerDefaultsConfig;
   /**

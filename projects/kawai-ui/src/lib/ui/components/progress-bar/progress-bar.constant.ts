@@ -80,6 +80,8 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
       checkpointNumberSize: 'calc(6 * var(--kawai-sys-space-xs))',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   format: (value, min, max) =>
     `${max > min ? Math.round(((value - min) / (max - min)) * 100) : 0} %`,

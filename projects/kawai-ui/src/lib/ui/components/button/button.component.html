@@ -40,7 +40,7 @@
                 [ngTemplateOutletContext]="context()"
               />
             } @else {
-              <kawai-spinner variant="current" size="md" />
+              <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
             }
           }
           @case ('success') {
@@ -50,8 +50,8 @@
                 [ngTemplateOutletContext]="context()"
               />
             } @else {
-              <svg class="mark" viewBox="0 0 16 16" focusable="false">
-                <path d="M3 8.5l3.5 3.5 6.5-7.5" />
+              <svg class="mark success" viewBox="0 0 16 16" focusable="false">
+                <path d="M3 8.5l3.5 3.5 6.5-7.5" pathLength="1" />
               </svg>
             }
           }

@@ -29,6 +29,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
 import { TextFieldMessageDirective } from './text-field-message.directive';
@@ -137,12 +138,13 @@ let nextId = 0;
   ],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
     '[class.invalid]': 'invalidShown()',
     '[class.grow]': 'multiline()',
+    '[class.rendered]': 'rendered()',
     '[style.--_kawai-text-field-min-lines]': 'multiline() ? overflowOptions().minLines : null',
     '[style.--_kawai-text-field-max-lines]': 'multiline() ? overflowOptions().maxLines : null',
     '(focusin)': 'enter()',
@@ -295,6 +297,12 @@ export class KawaiTextFieldComponent {
    */
   readonly size = input<KawaiTextFieldSize>();
   /**
+   * How much the text field moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `textField.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
@@ -324,6 +332,11 @@ export class KawaiTextFieldComponent {
     source: () => this.hasPasswordButton() && !this.disabled(),
     computation: () => false,
   });
+  /**
+   * True after the first render, so only messages that appear later fade in
+   * (`motion: 'expressive'`), not the ones there from the start.
+   */
+  protected readonly rendered = signal<boolean>(false);
   /** Whether the user is typing: from a key press until the pause after it. */
   private readonly _typing = signal<boolean>(false);
   /** {@link _counterText} in the field's description: it stands still while the user types. */
@@ -358,6 +371,7 @@ export class KawaiTextFieldComponent {
     key: (level) => level.textField,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this field, app level first. */
@@ -587,6 +601,8 @@ export class KawaiTextFieldComponent {
     });
 
     afterNextRender(() => {
+      this.rendered.set(true);
+
       const root = host.getRootNode();
       const view = this._document.defaultView;
 

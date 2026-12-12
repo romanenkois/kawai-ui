@@ -299,6 +299,12 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   white-space: nowrap;
 }
 
+/* `motion: 'none'`: the thumb and colors change at once. */
+:host(.kawai-motion-none) .track,
+:host(.kawai-motion-none) .thumb {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .track,
   .thumb {

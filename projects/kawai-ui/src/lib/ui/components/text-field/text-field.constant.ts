@@ -98,6 +98,8 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
       counterFontSize: 'var(--kawai-sys-font-size-md)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   hintPosition: 'border',
   errorPosition: 'border',

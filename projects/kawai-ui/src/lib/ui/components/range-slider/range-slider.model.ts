@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
@@ -172,6 +173,7 @@ export interface KawaiRangeSliderDefaults {
   variants: Record<KawaiRangeSliderBuiltInVariant, KawaiRangeSliderVariantValues>;
   size: KawaiRangeSliderSize;
   sizes: Record<KawaiRangeSliderBuiltInSize, KawaiRangeSliderSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   strings: KawaiRangeSliderStrings;
   /** The value display. `null` at a level turns it off. */
@@ -212,6 +214,11 @@ export interface KawaiRangeSliderDefaultsConfig {
   size?: KawaiRangeSliderSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiRangeSliderSize, Partial<KawaiRangeSliderSizeOptions>>>;
+  /**
+   * How much the range slider moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.rangeSlider`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiRangeSliderStrings>;

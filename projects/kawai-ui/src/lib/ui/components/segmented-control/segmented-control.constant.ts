@@ -55,6 +55,8 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
       optionMinSize: 'var(--kawai-sys-size-control-md)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   /** `toggle` instead on a `deselectable` control, unless a level sets it. */
   semantics: 'radio',

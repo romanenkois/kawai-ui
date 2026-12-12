@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -167,6 +168,7 @@ export interface KawaiSwitchDefaults {
   variants: Record<KawaiSwitchBuiltInVariant, KawaiSwitchVariantValues>;
   size: KawaiSwitchSize;
   sizes: Record<KawaiSwitchBuiltInSize, KawaiSwitchSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   /**
    * What shows the state besides colour and the thumb's position, or `null` for nothing. Hidden
@@ -199,6 +201,11 @@ export interface KawaiSwitchDefaultsConfig {
   size?: KawaiSwitchSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiSwitchSize, Partial<KawaiSwitchSizeOptions>>>;
+  /**
+   * How much the switch moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   indicator?: KawaiSwitchIndicator | null;
   readonlyStyle?: KawaiSwitchReadonlyStyle;

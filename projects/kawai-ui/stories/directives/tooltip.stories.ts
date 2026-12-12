@@ -89,3 +89,20 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `motion`: with `expressive` the tooltip fades and grows in, and fades out; with `subtle` (the
+ * default) and `none` it appears and goes at once. Its text is announced from the start either
+ * way.
+ */
+export const Motion: Story = {
+  render: () => ({
+    props: {},
+    template: `
+      <div style="display: grid; gap: 1rem; justify-items: start">
+        <button id="motion-subtle" type="button" [kawaiTooltip]="{ text: 'Appears at once', motion: 'subtle' }">Subtle</button>
+        <button id="motion-expressive" type="button" [kawaiTooltip]="{ text: 'Fades in and out', motion: 'expressive' }">Expressive</button>
+      </div>
+    `,
+  }),
+};

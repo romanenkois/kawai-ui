@@ -1,4 +1,5 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 export type KawaiTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
@@ -110,14 +111,21 @@ export interface KawaiTooltipOptions {
    * in. See {@link KawaiTooltipSizeRegistry}.
    */
   size: KawaiTooltipSize;
+  /**
+   * How much the tooltip moves: `none`, `subtle` (default: it appears and goes at once) or
+   * `expressive` (it fades and grows in, and fades out). Beats the shared `motion` key at any
+   * level. See {@link KawaiMotion}.
+   */
+  motion: KawaiMotion;
 }
 
-/** The variant and size registries the tooltip's library defaults hold. */
+/** The variant and size registries and the motion the tooltip's library defaults hold. */
 export interface KawaiTooltipStyleDefaults {
   variant: KawaiTooltipVariant;
   variants: Record<KawaiTooltipBuiltInVariant, KawaiTooltipVariantValues>;
   size: KawaiTooltipSize;
   sizes: Record<KawaiTooltipBuiltInSize, KawaiTooltipSizeOptions>;
+  motion: KawaiMotion;
 }
 
 /**

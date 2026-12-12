@@ -84,6 +84,8 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
       stateFontSize: 'var(--kawai-sys-font-size-lg)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',
   readonlyStyle: 'hollow',

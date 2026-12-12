@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -9,6 +10,7 @@ import {
   isDevMode,
   model,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 
@@ -20,6 +22,7 @@ import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
 import {
@@ -37,6 +40,15 @@ const LABEL_PLACEHOLDER = '{label}';
 const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
 
 let nextId = 0;
+
+/** One roll of the shown value, from the old number to the new one. */
+interface NumberStepperRoll {
+  id: number;
+  from: number;
+  to: number;
+  /** The value went up: the new one rolls in from below. */
+  up: boolean;
+}
 
 /**
  * A labelled integer field with − and + buttons. A form control: bind `[(value)]`, or use it
@@ -69,14 +81,16 @@ let nextId = 0;
   imports: [KawaiLabelDirective],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
+    '[class.rolling]': 'rolls().length > 0',
     '(focusout)': 'leave($event)',
   },
 })
 export class KawaiNumberStepperComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _document = inject(DOCUMENT);
 
   private readonly _defaultLevels = injectKawaiDefaults();
 
@@ -146,6 +160,12 @@ export class KawaiNumberStepperComponent {
    */
   readonly size = input<KawaiNumberStepperSize>();
   /**
+   * How much the number stepper moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `numberStepper.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
@@ -162,6 +182,13 @@ export class KawaiNumberStepperComponent {
   // #region Internal state
 
   protected readonly inputId = `kawai-number-stepper-${nextId++}`;
+  /** The value's roll while it runs (`motion: 'expressive'`), else `null`. */
+  protected readonly roll = signal<NumberStepperRoll | null>(null);
+
+  /** Counts the rolls, so a new one is a new element and its animation starts over. */
+  private _rollCount = 0;
+  /** The key last pressed in the field was an arrow, so the change it makes is a step. */
+  private _arrowKey = false;
 
   // #endregion Internal state
 
@@ -176,7 +203,13 @@ export class KawaiNumberStepperComponent {
     key: (level) => level.numberStepper,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
+  });
+  /** The running roll as a list, so each new one renders anew. */
+  protected readonly rolls = computed<readonly NumberStepperRoll[]>(() => {
+    const roll = this.roll();
+    return roll && this.styling.motion() === 'expressive' ? [roll] : [];
   });
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
@@ -275,14 +308,35 @@ export class KawaiNumberStepperComponent {
     }
 
     this._commit(this._clamp(next));
+    this._roll({ from: value, to: this.value() });
+  }
+
+  /** Arrow keys step the native field; see {@link typed}. */
+  protected keyed(event: KeyboardEvent): void {
+    this._arrowKey = event.key === 'ArrowUp' || event.key === 'ArrowDown';
   }
 
   protected typed(field: HTMLInputElement): void {
+    const arrowKey = this._arrowKey;
+    this._arrowKey = false;
+
     // A partly typed number (`-`) reads as an empty value too; wait for the rest.
     if (field.validity.badInput) {
       return;
     }
+
+    const previous = this.value();
     this._commit(field.value === '' ? null : field.valueAsNumber);
+    if (arrowKey) {
+      this._roll({ from: previous, to: this.value() });
+    }
+  }
+
+  /** A roll ended; a newer one may already run. */
+  protected rolled(id: number): void {
+    if (this.roll()?.id === id) {
+      this.roll.set(null);
+    }
   }
 
   protected restore(field: HTMLInputElement): void {
@@ -306,6 +360,29 @@ export class KawaiNumberStepperComponent {
   // #endregion Template methods
 
   // #region Private methods
+
+  /**
+   * Starts the value's roll after a step by the buttons or the arrow keys, never while the user
+   * types. Only with `motion: 'expressive'` and without reduced motion, where it would never end.
+   */
+  private _roll(params: { from: number | null; to: number | null }): void {
+    const { from, to } = params;
+    if (from === null || to === null || from === to || this.styling.motion() !== 'expressive') {
+      return;
+    }
+
+    // `matchMedia` is missing on the server and in jsdom.
+    const view = this._document.defaultView;
+    if (
+      !view ||
+      typeof view.matchMedia !== 'function' ||
+      view.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    this.roll.set({ id: ++this._rollCount, from: from, to: to, up: to > from });
+  }
 
   /** The nearest whole number within the limits. */
   private _clamp(value: number): number {

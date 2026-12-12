@@ -1,5 +1,6 @@
 import type { Type } from '@angular/core';
 
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -111,6 +112,7 @@ export interface KawaiSpinnerDefaults {
   variants: Record<KawaiSpinnerBuiltInVariant, KawaiSpinnerVariantValues>;
   size: KawaiSpinnerSize;
   sizes: Record<KawaiSpinnerBuiltInSize, KawaiSpinnerSizeOptions>;
+  motion: KawaiMotion;
   shape: KawaiSpinnerShape;
   ghost: boolean;
 }
@@ -131,6 +133,11 @@ export interface KawaiSpinnerDefaultsConfig {
   size?: KawaiSpinnerSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiSpinnerSize, Partial<KawaiSpinnerSizeOptions>>>;
+  /**
+   * How much the spinner moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   /** The style, or an app component, see {@link KawaiSpinnerShape}. */
   shape?: KawaiSpinnerShape;
   /** A faint copy of a built-in style's shape behind it. An app component ignores it. */

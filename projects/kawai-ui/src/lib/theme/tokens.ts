@@ -134,6 +134,8 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-breadcrumbs-font-size',
   '--kawai-comp-breadcrumbs-min-size',
   '--kawai-comp-breadcrumbs-fade-size',
+  '--kawai-comp-breadcrumbs-motion-duration',
+  '--kawai-comp-breadcrumbs-motion-easing',
 
   '--kawai-comp-button-gap',
   '--kawai-comp-button-label-width',
@@ -147,6 +149,8 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-button-border-width',
   '--kawai-comp-button-motion-duration',
   '--kawai-comp-button-motion-easing',
+  /** The status marks' own motion (`expressive`): the check drawing itself, the shake on error. */
+  '--kawai-comp-button-mark-motion-duration',
 
   '--kawai-comp-info-panel-field-gap',
   '--kawai-comp-info-panel-cell-padding-x',
@@ -163,6 +167,8 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-number-stepper-button-padding-x',
   '--kawai-comp-number-stepper-min-size',
   '--kawai-comp-number-stepper-font-size',
+  '--kawai-comp-number-stepper-motion-duration',
+  '--kawai-comp-number-stepper-motion-easing',
 
   '--kawai-comp-progress-bar-gap',
   '--kawai-comp-progress-bar-label-width',
@@ -230,6 +236,8 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-segmented-control-option-padding-x',
   '--kawai-comp-segmented-control-option-min-size',
   '--kawai-comp-segmented-control-font-size',
+  '--kawai-comp-segmented-control-motion-duration',
+  '--kawai-comp-segmented-control-motion-easing',
 
   '--kawai-comp-slider-gap',
   '--kawai-comp-slider-label-width',
@@ -291,12 +299,16 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-text-field-error-font-size',
   '--kawai-comp-text-field-counter-font-size',
   '--kawai-comp-text-field-font-size',
+  '--kawai-comp-text-field-motion-duration',
+  '--kawai-comp-text-field-motion-easing',
 
   '--kawai-comp-tooltip-radius',
   '--kawai-comp-tooltip-padding',
   '--kawai-comp-tooltip-padding-y',
   '--kawai-comp-tooltip-padding-x',
   '--kawai-comp-tooltip-font-size',
+  '--kawai-comp-tooltip-motion-duration',
+  '--kawai-comp-tooltip-motion-easing',
 ] as const;
 
 export type KawaiRefToken = (typeof KAWAI_REF_TOKENS)[number];

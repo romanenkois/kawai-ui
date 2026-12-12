@@ -110,6 +110,10 @@ describe('KawaiBreadcrumbsComponent', () => {
     const crumbs = (fixture.nativeElement as HTMLElement).querySelectorAll('.crumb.hidden .text');
     return Array.from(crumbs, (each) => each.textContent.trim());
   }
+  function revealed(): string[] {
+    const crumbs = (fixture.nativeElement as HTMLElement).querySelectorAll('.crumb.revealed .text');
+    return Array.from(crumbs, (each) => each.textContent.trim());
+  }
 
   async function show(params: {
     items: KawaiBreadcrumbsItem<number>[];
@@ -548,6 +552,20 @@ describe('KawaiBreadcrumbsComponent', () => {
       expect(find({ selector: 'ol' }).classList).toContain('wrap');
       await show({ items: tiles(6), overflow: 'expand' });
       expect(hidden()).toEqual(['Tile 1', 'Tile 2', 'Tile 3', 'Tile 4']);
+    });
+
+    it('marks the crumbs the … showed, for their entrance, until the path changes', async () => {
+      rowWidth = 3 * CRUMB_WIDTH;
+      await show({ items: tiles(5), overflow: 'expand' });
+      expect(revealed()).toEqual([]);
+      const before = hidden();
+
+      find({ selector: '.more' }).click();
+      await fixture.whenStable();
+      expect(revealed()).toEqual(before);
+
+      await show({ items: tiles(6), overflow: 'expand' });
+      expect(revealed()).toEqual([]);
     });
 
     it('moves focus to the … when a resize hides the focused crumb', async () => {

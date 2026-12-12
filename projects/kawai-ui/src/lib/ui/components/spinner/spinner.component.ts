@@ -5,6 +5,7 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SPINNER_DEFAULTS } from './spinner.constant';
 import {
   KawaiSpinnerBuiltInShape,
@@ -51,7 +52,7 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
   imports: [NgComponentOutlet],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[attr.role]': "name() ? 'progressbar' : null",
     '[attr.aria-label]': 'name() || null',
     '[attr.aria-hidden]': "name() ? null : 'true'",
@@ -96,6 +97,12 @@ export class KawaiSpinnerComponent {
    * See {@link KawaiSpinnerSizeRegistry}.
    */
   readonly size = input<KawaiSpinnerSize>();
+  /**
+   * How much the spinner moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `spinner.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
 
   // #endregion Inputs
 
@@ -128,6 +135,7 @@ export class KawaiSpinnerComponent {
     key: (level) => level.spinner,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_SPINNER_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this spinner, app level first. */

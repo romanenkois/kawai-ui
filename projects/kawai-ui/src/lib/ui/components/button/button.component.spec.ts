@@ -1104,3 +1104,24 @@ describe('KawaiButtonComponent on a link', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
+
+@Component({
+  template: `
+    <kawai-button id="still" motion="none" status="loading">Save</kawai-button>
+    <kawai-button id="lively" motion="expressive" status="success">Save</kawai-button>
+  `,
+  imports: [KawaiButtonComponent],
+})
+class MotionHostComponent {}
+
+describe('KawaiButtonComponent motion', () => {
+  it('gives its motion to its spinner, and a success check that can draw itself', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#still kawai-spinner')?.classList).toContain('kawai-motion-none');
+    expect(root.querySelector('#lively')?.classList).toContain('kawai-motion-expressive');
+    expect(root.querySelector('#lively .mark.success path')?.getAttribute('pathLength')).toBe('1');
+  });
+});

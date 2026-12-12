@@ -288,6 +288,8 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
       radius: 'var(--kawai-sys-radius-sm)',
     },
   },
+  motion: 'subtle',
+
   width: 'content',
   overflow: 'wrap',
   strings: BUTTON_STRINGS_EN,

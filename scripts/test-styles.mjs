@@ -1290,6 +1290,33 @@ const CHECKS = [
       `options ${options.left}-${options.right}, first ${first.left}-${first.right}, ` +
         `second ${second.left}-${second.right}`,
   },
+  ...['ltr', 'rtl'].map((dir) => ({
+    story: 'components-segmented-control--motion',
+    dir: dir,
+    name: `Segmented control: the expressive highlight covers the checked option, in a row and a column (${dir})`,
+    elements: {
+      row: '#motion-expressive .highlight',
+      rowChecked: '#motion-expressive :is([aria-pressed="true"], [aria-checked="true"]) span',
+      column: '#motion-column .highlight',
+      columnChecked: '#motion-column :is([aria-pressed="true"], [aria-checked="true"]) span',
+    },
+    verify: ({ row, rowChecked, column, columnChecked }) =>
+      [
+        [row, rowChecked],
+        [column, columnChecked],
+      ].every(
+        ([highlight, checked]) =>
+          near(highlight.left, checked.left) &&
+          near(highlight.right, checked.right) &&
+          near(highlight.top, checked.top) &&
+          near(highlight.bottom, checked.bottom) &&
+          // The checked option's own background gives way to the highlight under it.
+          checked.background === 'rgba(0, 0, 0, 0)',
+      ) ||
+      `row ${row.left}-${row.right} over ${rowChecked.left}-${rowChecked.right}, column ` +
+        `${column.top}-${column.bottom} over ${columnChecked.top}-${columnChecked.bottom}, ` +
+        `checked background ${rowChecked.background}`,
+  })),
   {
     story: 'components-number-stepper--default',
     dir: 'rtl',

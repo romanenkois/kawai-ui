@@ -486,3 +486,19 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `motion: 'expressive'`: a hint or error that appears later fades and slides in, and the clear
+ * button fades in and out as the text fills and empties. Type, then empty the field.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: '', expressive: '' } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-text-field id="motion-subtle" motion="subtle" label="Subtle" clearButton [value]="values.subtle" [error]="values.subtle.length > 5 ? 'At most 5 letters' : undefined" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-text-field id="motion-expressive" motion="expressive" label="Expressive" clearButton [value]="values.expressive" [error]="values.expressive.length > 5 ? 'At most 5 letters' : undefined" (valueChange)="values.expressive = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};
