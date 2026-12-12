@@ -4,7 +4,7 @@
 // (`npm run test:a11y` builds it). Exits 1 on any failed check or story that fails to render.
 import { chromium } from 'playwright';
 
-import { openStory, serveStorybook, readStories } from './storybook-browser.mjs';
+import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
@@ -1302,15 +1302,25 @@ const failures = [];
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
   const page = await browser.newPage();
+  // The preview loads once; later checks switch stories inside it, and checks of the story already
+  // shown measure it again as it is (measuring changes nothing).
+  let loaded = false;
+  let shown = null;
   for (const check of CHECKS) {
     if (!known.has(check.story)) {
       failures.push(`${check.name}: story ${check.story} not found`);
       continue;
     }
-    const problem = await openStory(page, server.origin, check.story, 'light');
-    if (problem) {
-      failures.push(`${check.name}: ${problem}`);
-      continue;
+    if (check.story !== shown) {
+      const problem = loaded
+        ? await switchStory(page, check.story)
+        : await openStory(page, server.origin, check.story, 'light');
+      loaded = true;
+      shown = problem ? null : check.story;
+      if (problem) {
+        failures.push(`${check.name}: ${problem}`);
+        continue;
+      }
     }
     const measured = await page.evaluate(measure, check.elements);
     const missing = Object.keys(measured).filter((name) => measured[name] === null);
