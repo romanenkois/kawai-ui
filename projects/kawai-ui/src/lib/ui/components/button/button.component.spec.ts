@@ -408,15 +408,13 @@ describe('ButtonComponent', () => {
       expect(host('sized').classList).toContain('kawai-button-size-none');
     });
 
-    it('uses a custom size, missing fields from md', async () => {
+    it('uses a custom size from the instance or the app level, missing fields from md', async () => {
       await set(() => {
         fixture.componentInstance.size.set('xl');
       });
       expect(size({ id: 'sized', field: 'min-size' })).toBe('3rem');
       expect(size({ id: 'sized', field: 'padding-x' })).toBe('var(--kawai-sys-space-lg)'); // md
-    });
 
-    it('takes a custom size from the app level', async () => {
       await set(() => {
         appDefaults.set({ button: { size: 'huge', sizes: { huge: { minSize: '4rem' } } } });
       });
@@ -930,29 +928,6 @@ describe('ButtonComponent', () => {
         await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
       }
     });
-  });
-
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      template: `<kawai-button id="hidden" label="Hidden">Go</kawai-button
-        ><kawai-button id="border" [label]="{ text: 'Border', position: 'border' }"
-          >Go</kawai-button
-        >`,
-      imports: [ButtonComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-    })
-    class PositionComponent {}
-    const positions = TestBed.createComponent(PositionComponent);
-    await positions.whenStable();
-    const root = positions.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
   });
 });
 

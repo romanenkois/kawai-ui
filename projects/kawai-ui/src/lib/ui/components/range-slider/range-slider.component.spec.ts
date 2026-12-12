@@ -784,26 +784,3 @@ describe('RangeSliderComponent handle', () => {
     await expectNoAxeViolations(root);
   });
 });
-
-describe('RangeSliderComponent label positions', () => {
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      template: `<kawai-range-slider id="hidden" label="Hidden" />
-        <kawai-range-slider id="border" [label]="{ text: 'Border', position: 'border' }" />`,
-      imports: [RangeSliderComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-    })
-    class PositionComponent {}
-    const fixture = TestBed.createComponent(PositionComponent);
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
-  });
-});

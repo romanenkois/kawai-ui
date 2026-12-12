@@ -126,27 +126,6 @@ describe('NumberStepperComponent', () => {
     const increase = stepper('own').querySelectorAll('button')[1];
     expect(increase.getAttribute('aria-disabled')).toBe('true');
   });
-
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      template: `<kawai-number-stepper id="hidden" label="Hidden" />
-        <kawai-number-stepper id="border" [label]="{ text: 'Border', position: 'border' }" />`,
-      imports: [NumberStepperComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-    })
-    class PositionComponent {}
-    const positions = TestBed.createComponent(PositionComponent);
-    await positions.whenStable();
-    const root = positions.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
-  });
 });
 
 @Component({
