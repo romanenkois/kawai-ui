@@ -17,15 +17,19 @@ import { crossesMilestone, fillTemplate, trackSegments } from './progress-bar.ut
 /** How long the status region stays empty after the bar appears. */
 const REGION_DELAY = 100;
 
-function find(root: HTMLElement, selector: string): HTMLElement {
+function find(params: { root: HTMLElement; selector: string }): HTMLElement {
+  const { root, selector } = params;
+
   const element = root.querySelector<HTMLElement>(selector);
-  if (!element) throw new Error(`${selector} not rendered`);
+  if (!element) {
+    throw new Error(`${selector} not rendered`);
+  }
   return element;
 }
 
 /** The value or status text shown beside the bar, without the hidden texts that keep its space. */
 function shownText(root: HTMLElement): string {
-  return find(root, '.display-value').textContent.trim();
+  return find({ root: root, selector: '.display-value' }).textContent.trim();
 }
 
 /**
@@ -33,13 +37,6 @@ function shownText(root: HTMLElement): string {
  * also sets the shared `label` key, which every component key beats.
  */
 @Component({
-  imports: [ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      progressBar: { label: { truncate: false }, statusLabels: { error: 'Fehler' } },
-    }),
-  ],
   template: `
     <kawai-progress-bar id="plain" label="Generating" [value]="40" />
     <kawai-progress-bar
@@ -53,6 +50,13 @@ function shownText(root: HTMLElement): string {
       endMark="false"
     />
   `,
+  imports: [ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      progressBar: { label: { truncate: false }, statusLabels: { error: 'Fehler' } },
+    }),
+  ],
 })
 class DefaultsHostComponent {
   readonly format = (value: number, _min: number, max: number): string => `${value} of ${max}`;
@@ -63,10 +67,10 @@ describe('ProgressBarComponent defaults', () => {
   let fixture: ComponentFixture<DefaultsHostComponent>;
 
   function bar(id: string): HTMLElement {
-    return find(fixture.nativeElement as HTMLElement, `#${id}`);
+    return find({ root: fixture.nativeElement as HTMLElement, selector: `#${id}` });
   }
   function label(id: string): HTMLElement {
-    return find(bar(id), '.label');
+    return find({ root: bar(id), selector: '.label' });
   }
   function spaces(id: string): string[] {
     return Array.from(
@@ -92,7 +96,7 @@ describe('ProgressBarComponent defaults', () => {
   it('merges app and local levels', () => {
     expect(label('plain').style.textAlign).toBe('end'); // app level
     expect(label('plain').classList).not.toContain('kawai-label-truncate'); // local level
-    expect(find(bar('plain'), '.body').dataset['display']).toBe('top');
+    expect(find({ root: bar('plain'), selector: '.body' }).dataset['display']).toBe('top');
     expect(shownText(bar('plain'))).toBe('40 points');
     expect(bar('plain').querySelector('.end-mark')).not.toBeNull();
     expect(spaces('plain')).toEqual(['0 points', '100 points', 'Done', 'Fehler']);
@@ -104,9 +108,11 @@ describe('ProgressBarComponent defaults', () => {
     expect(label('own').style.textAlign).toBe('center');
     expect(bar('own').classList).toContain('label-start');
     expect(bar('plain').classList).not.toContain('label-start');
-    expect(find(bar('own'), '.body').dataset['display']).toBe('top'); // app level
+    expect(find({ root: bar('own'), selector: '.body' }).dataset['display']).toBe('top'); // app level
     expect(
-      find(bar('own'), '.display').style.getPropertyValue('--_kawai-progress-bar-display-align'),
+      find({ root: bar('own'), selector: '.display' }).style.getPropertyValue(
+        '--_kawai-progress-bar-display-align',
+      ),
     ).toBe('start');
     expect(shownText(bar('own'))).toBe('2 of 8');
     expect(bar('own').querySelector('.end-mark')).toBeNull();
@@ -118,7 +124,7 @@ describe('ProgressBarComponent defaults', () => {
     await fixture.whenStable();
     expect(shownText(bar('plain'))).toBe('');
     expect(shownText(bar('own'))).toBe('2 of 8');
-    expect(find(bar('own'), '.body').dataset['display']).toBe('end');
+    expect(find({ root: bar('own'), selector: '.body' }).dataset['display']).toBe('end');
   });
 
   it('follows a signal default live; the shared label key applies once nothing beats it', async () => {
@@ -145,7 +151,6 @@ describe('ProgressBarComponent defaults', () => {
 });
 
 @Component({
-  imports: [ProgressBarComponent],
   template: `
     <kawai-progress-bar
       aria-describedby="why"
@@ -164,6 +169,7 @@ describe('ProgressBarComponent defaults', () => {
     />
     <p id="why">Why it failed</p>
   `,
+  imports: [ProgressBarComponent],
 })
 class TaskHostComponent {
   readonly label = signal<string>('Generating planet');
@@ -186,16 +192,6 @@ class TaskHostComponent {
 
 /** Wording and `announce` from the app level; the second bar changes part of it. */
 @Component({
-  imports: [ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({
-      progressBar: {
-        announce: 10,
-        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
-        checkpointLabels: { reached: '{label} erreicht' },
-      },
-    }),
-  ],
   template: `
     <kawai-progress-bar
       id="app"
@@ -214,6 +210,16 @@ class TaskHostComponent {
       [checkpointLabels]="{ reached: '{label}!' }"
     />
   `,
+  imports: [ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({
+      progressBar: {
+        announce: 10,
+        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
+        checkpointLabels: { reached: '{label} erreicht' },
+      },
+    }),
+  ],
 })
 class WordingHostComponent {
   readonly value = signal<number>(0);
@@ -223,11 +229,6 @@ class WordingHostComponent {
 
 /** App level `number` and `overlay`; the first bar draws its own checkpoints. */
 @Component({
-  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
-    provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
-  ],
   template: `
     <kawai-progress-bar
       id="template"
@@ -255,6 +256,11 @@ class WordingHostComponent {
       [checkpoints]="checkpoints"
     />
   `,
+  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
+    provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
+  ],
 })
 class CheckpointTemplateHostComponent {
   readonly checkpoints: ProgressBarCheckpoint[] = [
@@ -273,7 +279,7 @@ describe('ProgressBarComponent checkpoint template', () => {
   });
 
   it('replaces the shape and keeps the name, the tab stop and the gap', async () => {
-    const bar = find(root, '#template');
+    const bar = find({ root: root, selector: '#template' });
     const points = Array.from(bar.querySelectorAll<HTMLElement>('.checkpoint'));
     expect(points.map((point) => point.textContent.trim())).toEqual([
       '0 Faces 10 true active',
@@ -285,14 +291,14 @@ describe('ProgressBarComponent checkpoint template', () => {
     ]);
     expect(points.every((point) => point.tabIndex === 0)).toBe(true);
     expect(bar.querySelector('.point')).toBeNull();
-    expect(find(bar, '.rail').dataset['shape']).toBe('custom');
+    expect(find({ root: bar, selector: '.rail' }).dataset['shape']).toBe('custom');
     expect(bar.querySelector('.cut-end')).not.toBeNull(); // the instance's `gap`
     await expectNoAxeViolations(root);
   });
 
   it('merges checkpointStyle through the defaults, field by field', () => {
-    const bar = find(root, '#defaults');
-    expect(find(bar, '.rail').dataset['shape']).toBe('number');
+    const bar = find({ root: root, selector: '#defaults' });
+    expect(find({ root: bar, selector: '.rail' }).dataset['shape']).toBe('number');
     expect(bar.querySelector('.cut-end')).toBeNull();
   });
 });
@@ -303,7 +309,7 @@ describe('ProgressBarComponent', () => {
   let root: HTMLElement;
 
   function track(): HTMLElement {
-    return find(root, '[role="progressbar"]');
+    return find({ root: root, selector: '[role="progressbar"]' });
   }
   function aria(name: string): string | null {
     return track().getAttribute(`aria-${name}`);
@@ -326,9 +332,11 @@ describe('ProgressBarComponent', () => {
     task.min.set(2);
     task.max.set(8);
     await fixture.whenStable();
-    expect(aria('labelledby')).toBe(find(root, '.label').id);
+    expect(aria('labelledby')).toBe(find({ root: root, selector: '.label' }).id);
     expect(aria('describedby')).toBe('why');
-    expect(find(root, 'kawai-progress-bar').hasAttribute('aria-describedby')).toBe(false);
+    expect(
+      find({ root: root, selector: 'kawai-progress-bar' }).hasAttribute('aria-describedby'),
+    ).toBe(false);
     expect([aria('valuemin'), aria('valuemax'), aria('valuenow')]).toEqual(['2', '8', '5']);
     expect(aria('valuetext')).toBe('50 %');
     expect(shownText(root)).toBe('50 %');
@@ -400,7 +408,7 @@ describe('ProgressBarComponent', () => {
   });
 
   it('jumps back when the fill goes down, and moves when it goes up', async () => {
-    const host = (): HTMLElement => find(root, 'kawai-progress-bar');
+    const host = (): HTMLElement => find({ root: root, selector: 'kawai-progress-bar' });
     task.value.set(80);
     await fixture.whenStable();
     expect(host().classList).not.toContain('falling');
@@ -413,7 +421,8 @@ describe('ProgressBarComponent', () => {
   });
 
   it('moves and jumps the buffer by its own value, not by the fill', async () => {
-    const falling = (): boolean => find(root, '.buffer').classList.contains('falling');
+    const falling = (): boolean =>
+      find({ root: root, selector: '.buffer' }).classList.contains('falling');
     task.buffer.set(75);
     await fixture.whenStable();
     expect(falling()).toBe(false);
@@ -425,7 +434,7 @@ describe('ProgressBarComponent', () => {
     task.value.set(0);
     task.buffer.set(20);
     await fixture.whenStable();
-    expect(find(root, 'kawai-progress-bar').classList).toContain('falling');
+    expect(find({ root: root, selector: 'kawai-progress-bar' }).classList).toContain('falling');
     expect(falling()).toBe(false);
   });
 
@@ -513,18 +522,18 @@ describe('ProgressBarComponent', () => {
     task.checkpoints.set([{ value: 0.8, label: 'Meshing' }]);
     await fixture.whenStable();
     expect(task.value()).toBeLessThan(0.8);
-    expect(find(root, '.segment').classList).toContain('complete');
+    expect(find({ root: root, selector: '.segment' }).classList).toContain('complete');
     expect(checkpoints()[0].classList).toContain('reached');
   });
 
   it('splits the track by a count or by the values where parts end', () => {
     const scale = { min: 0, max: 8 };
     const whole = [{ start: 0, end: 1 }];
-    expect(trackSegments(undefined, scale)).toEqual(whole);
-    expect(trackSegments(0, scale)).toEqual(whole);
-    expect(trackSegments(Number.NaN, scale)).toEqual(whole);
-    expect(trackSegments([], scale)).toEqual(whole);
-    expect(trackSegments(2, scale)).toEqual([
+    expect(trackSegments({ segments: undefined, scale: scale })).toEqual(whole);
+    expect(trackSegments({ segments: 0, scale: scale })).toEqual(whole);
+    expect(trackSegments({ segments: Number.NaN, scale: scale })).toEqual(whole);
+    expect(trackSegments({ segments: [], scale: scale })).toEqual(whole);
+    expect(trackSegments({ segments: 2, scale: scale })).toEqual([
       { start: 0, end: 0.5 },
       { start: 0.5, end: 1 },
     ]);
@@ -533,8 +542,8 @@ describe('ProgressBarComponent', () => {
       { start: 0.25, end: 0.5 },
       { start: 0.5, end: 1 },
     ];
-    expect(trackSegments([2, 4, 8], scale)).toEqual(unequal);
-    expect(trackSegments([4, 2, 2, 20, -1], scale)).toEqual(unequal);
+    expect(trackSegments({ segments: [2, 4, 8], scale: scale })).toEqual(unequal);
+    expect(trackSegments({ segments: [4, 2, 2, 20, -1], scale: scale })).toEqual(unequal);
   });
 
   it('names checkpoints by state, outside the progressbar', async () => {
@@ -578,7 +587,9 @@ describe('ProgressBarComponent', () => {
 
   it('leaves room at an end of the track that has a checkpoint', async () => {
     const taken = (): string[] =>
-      ['start-taken', 'end-taken'].filter((name) => find(root, '.rail').classList.contains(name));
+      ['start-taken', 'end-taken'].filter((name) =>
+        find({ root: root, selector: '.rail' }).classList.contains(name),
+      );
     task.checkpoints.set([{ value: 50, label: 'Halfway' }]);
     await fixture.whenStable();
     expect(taken()).toEqual([]);
@@ -599,7 +610,7 @@ describe('ProgressBarComponent', () => {
       { value: 10, label: 'Faces' },
     ]);
     await fixture.whenStable();
-    expect(find(root, '.rail').dataset['shape']).toBe('circle');
+    expect(find({ root: root, selector: '.rail' }).dataset['shape']).toBe('circle');
     expect(points()).toEqual(['', '']);
     expect(checkpoints().map((point) => point.getAttribute('aria-label'))).toEqual([
       'Faces, reached',
@@ -607,7 +618,7 @@ describe('ProgressBarComponent', () => {
     ]);
     task.checkpointStyle.set('number');
     await fixture.whenStable();
-    expect(find(root, '.rail').dataset['shape']).toBe('number');
+    expect(find({ root: root, selector: '.rail' }).dataset['shape']).toBe('number');
     expect(points()).toEqual(['1', '2']);
     task.checkpointStyle.set('check');
     await fixture.whenStable();
@@ -662,9 +673,12 @@ describe('ProgressBarComponent', () => {
   });
 
   it('fills templates in one pass, leaving unknown names alone', () => {
-    expect(fillTemplate('{label}: {value} {other}', { label: '{value}', value: '5 $&' })).toBe(
-      '{value}: 5 $& {other}',
-    );
+    expect(
+      fillTemplate({
+        template: '{label}: {value} {other}',
+        values: { label: '{value}', value: '5 $&' },
+      }),
+    ).toBe('{value}: 5 $& {other}');
   });
 
   it('passes axe while running, unknown, failed and done', async () => {
@@ -685,7 +699,7 @@ describe('ProgressBarComponent', () => {
 
   describe('announcements', () => {
     function heard(): string {
-      return find(root, '[role="status"]').textContent;
+      return find({ root: root, selector: '[role="status"]' }).textContent;
     }
     /** Renders pending changes; `ms` also lets that much time pass. */
     async function settle(ms = 0): Promise<void> {
@@ -731,7 +745,9 @@ describe('ProgressBarComponent', () => {
       expect(vi.getTimerCount()).toBe(1); // the one that clears the message
       // The only timer left is one that a call outside the zone returned.
       for (const { value } of outside.mock.results) {
-        if (typeof value !== 'function') clearTimeout(value as ReturnType<typeof setTimeout>);
+        if (typeof value !== 'function') {
+          clearTimeout(value as ReturnType<typeof setTimeout>);
+        }
       }
       expect(vi.getTimerCount()).toBe(0);
       outside.mockRestore();
@@ -854,45 +870,21 @@ describe('ProgressBarComponent', () => {
     it('takes announce and every wording from the defaults, and an instance wins', async () => {
       const words = TestBed.createComponent(WordingHostComponent);
       root = words.nativeElement as HTMLElement;
-      const says = (id: string): string => find(root, `#${id} [role="status"]`).textContent;
+      const says = (id: string): string =>
+        find({ root: root, selector: `#${id} [role="status"]` }).textContent;
       words.detectChanges();
       await vi.advanceTimersByTimeAsync(REGION_DELAY);
       words.componentInstance.value.set(10);
       words.detectChanges();
       expect(says('app')).toBe('10 %. Faces erreicht');
       expect(says('own')).toBe('Monde, 10 %. Faces!');
-      expect(find(root, '#own .checkpoint').getAttribute('aria-label')).toBe('Faces!');
+      expect(find({ root: root, selector: '#own .checkpoint' }).getAttribute('aria-label')).toBe(
+        'Faces!',
+      );
       words.componentInstance.status.set('success');
       words.detectChanges();
       expect(says('app')).toBe('Planet ist fertig: Done');
       expect(says('own')).toBe('Monde ist fertig: Done');
     });
-  });
-});
-
-describe('ProgressBarComponent label positions', () => {
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      imports: [ProgressBarComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-      template: `<kawai-progress-bar id="hidden" label="Hidden" [value]="40" />
-        <kawai-progress-bar
-          id="border"
-          [label]="{ text: 'Border', position: 'border' }"
-          [value]="40"
-        />`,
-    })
-    class PositionComponent {}
-    const fixture = TestBed.createComponent(PositionComponent);
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
   });
 });

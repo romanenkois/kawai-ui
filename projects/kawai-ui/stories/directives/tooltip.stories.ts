@@ -1,4 +1,4 @@
-import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
 
 import { TooltipDirective, type TooltipPosition } from '../../src/public-api';
 
@@ -42,7 +42,7 @@ type Story = StoryObj<Args>;
 export const Default: Story = {
   render: (args) => ({
     props: args,
-    template: `<button type="button" [kawaiTooltip]="{ text, position, showDelay, hideDelay }">Save</button>`,
+    template: `<button type="button" [kawaiTooltip]="{ text: text, position: position, showDelay: showDelay, hideDelay: hideDelay }">Save</button>`,
   }),
 };
 
@@ -66,7 +66,7 @@ export const OnlyWhenTruncated: Story = {
     ],
     template: `
       <p [kawaiTooltip]="{ text: 'Short text', onlyWhenTruncated: true }">Short text</p>
-      <p [kawaiTooltip]="{ text: long, position, onlyWhenTruncated: true }">{{ long }}</p>
+      <p [kawaiTooltip]="{ text: long, position: position, onlyWhenTruncated: true }">{{ long }}</p>
     `,
   }),
 };

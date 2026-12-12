@@ -23,8 +23,8 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constant';
+import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 import { SpinnerComponent } from '../spinner/spinner.component';
@@ -114,6 +114,8 @@ const NATIVE_ATTRIBUTES = [
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep
   // working without the library depending on the router (button plan, "Links").
   selector: 'kawai-button, a[kawai-button]',
+  styleUrl: './button.component.scss',
+  templateUrl: './button.component.html',
   imports: [NgTemplateOutlet, LabelDirective, SpinnerComponent, TooltipDirective],
   host: {
     '[style]': 'styling.style()',
@@ -132,10 +134,19 @@ const NATIVE_ATTRIBUTES = [
     // No host bindings for the native attributes: a constant one would also own the attribute,
     // and wipe what the app binds on a link with `[attr.aria-*]`. See the constructor.
   },
-  templateUrl: './button.component.html',
-  styleUrl: './button.component.scss',
 })
 export class ButtonComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** The app's own `kawaiTooltip` on this button, if any: it replaces the full-text one. */
+  private readonly _tooltipDirective = inject<TooltipDirective>(TooltipDirective, {
+    self: true,
+    optional: true,
+  });
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /**
    * Optional field label above or beside the button: its text, or {@link KawaiLabelOptions}. It
    * joins the button's accessible name before the content ("Avatar, Upload file"). Not on a link.
@@ -202,36 +213,49 @@ export class ButtonComponent {
    */
   readonly clicked = output<void>();
 
+  // #endregion Inputs
+
+  // #region Queries
+
   protected readonly loadingTemplate = contentChild<ButtonLoadingDirective>(ButtonLoadingDirective);
   protected readonly successTemplate = contentChild<ButtonSuccessDirective>(ButtonSuccessDirective);
   protected readonly errorTemplate = contentChild<ButtonErrorDirective>(ButtonErrorDirective);
+  private readonly _button = viewChild<ElementRef<HTMLButtonElement>>('button');
+  private readonly _content = viewChild<ElementRef<HTMLElement>>('content');
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** The app's own `kawaiTooltip` on this button, if any: it replaces the full-text one. */
-  private readonly hostTooltip = inject<TooltipDirective>(TooltipDirective, {
-    self: true,
-    optional: true,
-  });
+  // #endregion Queries
+
+  // #region Internal state
+
   /** On the app's own `<a>`: no label, no status, the content goes straight into the link. */
-  protected readonly isLink = this.host.nativeElement.localName === 'a';
-  private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
+  protected readonly isLink = this._elementRef.nativeElement.localName === 'a';
+  private readonly _idBase = `kawai-button-${nextId++}`;
+  protected readonly labelId = `${this._idBase}-label`;
+  protected readonly contentId = `${this._idBase}-content`;
+  protected readonly buttonId = `${this._idBase}-button`;
+  /** The content's text, read after each render while it may be cut off, for its tooltip. */
+  private readonly _contentText = signal<string>('');
 
-  private readonly defaultLevels = injectKawaiDefaults();
+  // #endregion Internal state
+
+  // #region Derived state
+
   /** `provideKawaiDefaults()` levels above this button, app level first. */
-  private readonly defaults = computed<readonly (ButtonDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.button),
+  private readonly _defaults = computed<readonly (ButtonDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.button),
   );
-
   /** The field label, or `null` when there is none (or on a link). */
   protected readonly labelOptions = computed<KawaiLabelOptions | null>(() => {
     const label = this.label();
-    if (this.isLink || label === undefined) return null;
-    const options = resolveLabelChain(
-      this.defaultLevels(),
-      (level) => level.button?.label,
-      label,
-      KAWAI_BUTTON_DEFAULTS.label,
-    );
+    if (this.isLink || label === undefined) {
+      return null;
+    }
+    const options = resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.button?.label,
+      input: label,
+      defaults: KAWAI_BUTTON_DEFAULTS.label,
+    });
     return options.text ? options : null;
   });
   /** The variant's colors and the size's lengths, as private properties on the host. */
@@ -243,21 +267,23 @@ export class ButtonComponent {
     defaults: KAWAI_BUTTON_DEFAULTS,
   });
   protected readonly widthValue = computed<ButtonWidth>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.width), this.width()],
-      KAWAI_BUTTON_DEFAULTS.width,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.width), this.width()],
+      fallback: KAWAI_BUTTON_DEFAULTS.width,
+    }),
   );
-  private readonly overflowValue = computed<ButtonOverflow>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_BUTTON_DEFAULTS.overflow,
-    ),
+  private readonly _overflowValue = computed<ButtonOverflow>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      fallback: KAWAI_BUTTON_DEFAULTS.overflow,
+    }),
   );
   /** How many lines the content may take, or `null` to wrap freely (and on a link). */
   protected readonly overflowLines = computed<number | null>(() => {
-    if (this.isLink) return null;
-    return buttonOverflowLines(this.overflowValue());
+    if (this.isLink) {
+      return null;
+    }
+    return buttonOverflowLines(this._overflowValue());
   });
   /** More than one line: the line count of the clamp; `null` for one line or none. */
   protected readonly clampLines = computed<number | null>(() => {
@@ -271,23 +297,25 @@ export class ButtonComponent {
    */
   protected readonly spansRow = computed<boolean>(() => {
     const width = this.widthValue();
-    if (width === 'full') return true;
+    if (width === 'full') {
+      return true;
+    }
     return !this.isLink && width.includes('%') && isValidButtonWidth(width);
   });
   protected readonly statusValue = computed<ButtonStatus>(() =>
     this.isLink ? 'default' : (this.status() ?? 'default'),
   );
-  private readonly statusLabelsValue = computed<ButtonStatusLabels>(() =>
-    resolveOptionsChain(
-      [...this.defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      KAWAI_BUTTON_DEFAULTS.statusLabels,
-      'loading',
-    ),
+  private readonly _statusLabelsValue = computed<ButtonStatusLabels>(() =>
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      defaults: KAWAI_BUTTON_DEFAULTS.statusLabels,
+      shorthandKey: 'loading',
+    }),
   );
   /** The text of the status region: announced once each time the status changes. */
   protected readonly statusMessage = computed<string>(() => {
     const status = this.statusValue();
-    return status === 'default' ? '' : this.statusLabelsValue()[status];
+    return status === 'default' ? '' : this._statusLabelsValue()[status];
   });
   /** Disabled and loading block activation; success and error don't. */
   protected readonly blocked = computed<boolean>(
@@ -297,28 +325,27 @@ export class ButtonComponent {
   /** The `aria-label`, or `null` when it's empty. */
   protected readonly ariaLabelValue = computed<string | null>(() => {
     const label = this.ariaLabel()?.trim();
-    if (!label) return null;
+    if (!label) {
+      return null;
+    }
     return label;
   });
   protected readonly context = computed<ButtonStatusTemplateContext>(() => ({
     $implicit: this.statusValue(),
     status: this.statusValue(),
   }));
-
-  private readonly idBase = `kawai-button-${nextId++}`;
-  protected readonly labelId = `${this.idBase}-label`;
-  protected readonly contentId = `${this.idBase}-content`;
-  protected readonly buttonId = `${this.idBase}-button`;
   /**
    * With a field label, the label and then the content name the button. With `aria-label` too,
    * the button itself stands for the content: a reference to itself reads its `aria-label`.
    */
   protected readonly labelledBy = computed<string | null>(() => {
-    if (!this.labelOptions()) return null;
+    if (!this.labelOptions()) {
+      return null;
+    }
     return `${this.labelId} ${this.ariaLabelValue() ? this.buttonId : this.contentId}`;
   });
   /** What a link writes back onto itself; `null` leaves the app's own attribute alone. */
-  private readonly linkAttributes = computed<Readonly<Record<string, string | null>>>(() => {
+  private readonly _linkAttributes = computed<Readonly<Record<string, string | null>>>(() => {
     const haspopup = this.ariaHaspopup();
     const expanded = this.ariaExpanded();
     return {
@@ -330,21 +357,22 @@ export class ButtonComponent {
       'aria-disabled': this.disabled() ? 'true' : null,
     };
   });
-
-  private readonly content = viewChild<ElementRef<HTMLElement>>('content');
-  /** The content's text, read after each render while it may be cut off, for its tooltip. */
-  private readonly contentText = signal<string>('');
   /**
    * Whether the app's own `kawaiTooltip` opens on this button, resolved as the directive does: a
    * truncation-only one never does, since the host itself is never cut off.
    */
-  private readonly hostTooltipShows = computed<boolean>(() => {
-    if (!this.hostTooltip) return false;
-    const own = resolveOptionsChain(
-      [...this.defaultLevels().map((level) => level.tooltip), this.hostTooltip.options()],
-      KAWAI_TOOLTIP_DEFAULTS,
-      'text',
-    );
+  private readonly _hostTooltipShows = computed<boolean>(() => {
+    if (!this._tooltipDirective) {
+      return false;
+    }
+    const own = resolveOptionsChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.tooltip),
+        this._tooltipDirective.options(),
+      ],
+      defaults: KAWAI_TOOLTIP_DEFAULTS,
+      shorthandKey: 'text',
+    });
     return !!own?.text && !own.onlyWhenTruncated;
   });
   /**
@@ -356,20 +384,26 @@ export class ButtonComponent {
     if (
       this.overflowLines() === null ||
       this.statusValue() !== 'default' ||
-      this.hostTooltipShows()
+      this._hostTooltipShows()
     ) {
       return null;
     }
-    return { text: this.contentText(), onlyWhenTruncated: true };
+    return { text: this._contentText(), onlyWhenTruncated: true };
   });
 
+  // #endregion Derived state
+
+  // #region Lifecycle
+
   constructor() {
-    const host = this.host.nativeElement;
+    const host = this._elementRef.nativeElement;
     if (this.isLink) {
       // Capture phase on the link itself runs before RouterLink's own click listener, so a
       // disabled link neither navigates nor routes. Other keys and focus are left alone.
       const block = (event: MouseEvent): void => {
-        if (!this.disabled()) return;
+        if (!this.disabled()) {
+          return;
+        }
         event.preventDefault();
         event.stopImmediatePropagation();
       };
@@ -381,7 +415,7 @@ export class ButtonComponent {
       host.removeAttribute('disabled');
       const written = new Set<string>();
       effect(() => {
-        for (const [name, value] of Object.entries(this.linkAttributes())) {
+        for (const [name, value] of Object.entries(this._linkAttributes())) {
           if (value !== null) {
             host.setAttribute(name, value);
             written.add(name);
@@ -392,22 +426,30 @@ export class ButtonComponent {
       });
     } else {
       // Static attributes are already on the host here; their inputs keep the values.
-      for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+      for (const name of NATIVE_ATTRIBUTES) {
+        host.removeAttribute(name);
+      }
     }
 
     // Projected content changes without a signal, so its text is read after every render.
     afterEveryRender({
       read: () => {
-        if (this.overflowLines() === null) return;
-        const text = this.content()?.nativeElement.textContent.trim() ?? '';
-        if (text !== this.contentText()) this.contentText.set(text);
+        if (this.overflowLines() === null) {
+          return;
+        }
+        const text = this._content()?.nativeElement.textContent.trim() ?? '';
+        if (text !== this._contentText()) {
+          this._contentText.set(text);
+        }
       },
     });
 
     if (isDevMode()) {
       effect(() => {
-        const overflow = this.overflowValue();
-        if (typeof overflow === 'string' || buttonOverflowLines(overflow) !== null) return;
+        const overflow = this._overflowValue();
+        if (typeof overflow === 'string' || buttonOverflowLines(overflow) !== null) {
+          return;
+        }
         console.warn(
           `kawai-button: overflow \`{ lines: ${String(overflow.lines)} }\` needs a whole number ` +
             'of 1 or more; using `wrap`.',
@@ -415,7 +457,9 @@ export class ButtonComponent {
       });
       effect(() => {
         const width = this.widthValue();
-        if (isValidButtonWidth(width)) return;
+        if (isValidButtonWidth(width)) {
+          return;
+        }
         console.warn(
           `kawai-button: width \`${width}\` is not \`content\`, \`full\` or a CSS width; ` +
             'using `content`.',
@@ -430,7 +474,9 @@ export class ButtonComponent {
             this.type() !== undefined && '`type`',
             this.overflow() !== undefined && '`overflow`',
           ].filter(Boolean);
-          if (!unused.length) return;
+          if (!unused.length) {
+            return;
+          }
           console.warn(
             `kawai-button: ${unused.join(', ')} do nothing on <a kawai-button>; only ` +
               '`variant`, `size`, `width`, `disabled` and the ARIA inputs apply to a link.',
@@ -442,8 +488,12 @@ export class ButtonComponent {
         afterEveryRender({
           read: () => {
             for (const { name, value } of Array.from(host.attributes)) {
-              if (!name.startsWith('aria-') || warned.has(name)) continue;
-              if (name === 'aria-describedby' && isTooltipDescription(value)) continue;
+              if (!name.startsWith('aria-') || warned.has(name)) {
+                continue;
+              }
+              if (name === 'aria-describedby' && isTooltipDescription(value)) {
+                continue;
+              }
               warned.add(name);
               console.warn(hostAriaWarning(name));
             }
@@ -451,9 +501,13 @@ export class ButtonComponent {
         });
       }
       afterRenderEffect(() => {
-        if (this.ariaLabelValue()) return;
-        const element = this.isLink ? host : this.content()?.nativeElement;
-        if (!element || hasNamingContent(element)) return;
+        if (this.ariaLabelValue()) {
+          return;
+        }
+        const element = this.isLink ? host : this._content()?.nativeElement;
+        if (!element || hasNamingContent(element)) {
+          return;
+        }
         console.warn(
           'kawai-button: the button has no text (or `aria-label`, or `alt` or `aria-label` ' +
             'inside), so it has no accessible name.',
@@ -462,13 +516,21 @@ export class ButtonComponent {
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /**
    * Moves focus to the inner button, or to the link itself: e.g. back to the trigger of a menu or
    * dialog once it closes.
    */
   focus(options?: FocusOptions): void {
-    (this.isLink ? this.host.nativeElement : this.button()?.nativeElement)?.focus(options);
+    (this.isLink ? this._elementRef.nativeElement : this._button()?.nativeElement)?.focus(options);
   }
+
+  // #endregion Public methods
+
+  // #region Template methods
 
   protected activate(event: MouseEvent): void {
     if (this.blocked()) {
@@ -479,6 +541,8 @@ export class ButtonComponent {
     }
     this.clicked.emit();
   }
+
+  // #endregion Template methods
 }
 
 /** Whether every id in `aria-describedby` is a `kawaiTooltip` describing the host while open. */

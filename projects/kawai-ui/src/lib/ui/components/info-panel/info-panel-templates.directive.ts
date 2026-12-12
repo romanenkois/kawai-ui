@@ -10,9 +10,16 @@ import { InfoPanelCellTemplateContext } from './info-panel.model';
  */
 @Directive({ selector: 'ng-template[kawaiInfoPanelCell]' })
 export class InfoPanelCellDirective {
+  readonly template = inject<TemplateRef<InfoPanelCellTemplateContext>>(TemplateRef);
+
+  // #region Inputs
+
   /** The name columns refer to with `template`. */
   readonly name = input.required<string>({ alias: 'kawaiInfoPanelCell' });
-  readonly template = inject<TemplateRef<InfoPanelCellTemplateContext>>(TemplateRef);
+
+  // #endregion Inputs
+
+  // #region Template type checking
 
   static ngTemplateContextGuard(
     _directive: InfoPanelCellDirective,
@@ -20,4 +27,6 @@ export class InfoPanelCellDirective {
   ): _context is InfoPanelCellTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

@@ -2,9 +2,15 @@ import type { ButtonHaspopup, ButtonOverflow, ButtonWidth } from './button.model
 
 /** Input transform for `aria-haspopup`: the strings `true` and `false` become booleans. */
 export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
-  if (value === undefined || value === null) return undefined;
-  if (value === true || value === 'true' || value === '') return true;
-  if (value === false || value === 'false') return false;
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (value === true || value === 'true' || value === '') {
+    return true;
+  }
+  if (value === false || value === 'false') {
+    return false;
+  }
   return value as ButtonHaspopup;
 }
 
@@ -13,8 +19,12 @@ export function haspopupAttribute(value: unknown): ButtonHaspopup | undefined {
  * `lines` that isn't a whole number of 1 or more), 1 for `truncate`.
  */
 export function buttonOverflowLines(overflow: ButtonOverflow): number | null {
-  if (overflow === 'wrap') return null;
-  if (overflow === 'truncate') return 1;
+  if (overflow === 'wrap') {
+    return null;
+  }
+  if (overflow === 'truncate') {
+    return 1;
+  }
   const { lines } = overflow;
   return Number.isInteger(lines) && lines >= 1 ? lines : null;
 }
@@ -24,7 +34,9 @@ export function buttonOverflowLines(overflow: ButtonOverflow): number | null {
  * `100%` for `full`, the value itself otherwise.
  */
 export function buttonWidthValue(width: ButtonWidth): string | null {
-  if (width === 'content') return null;
+  if (width === 'content') {
+    return null;
+  }
   return width === 'full' ? '100%' : width;
 }
 
@@ -33,8 +45,12 @@ export function buttonWidthValue(width: ButtonWidth): string | null {
  * value passes.
  */
 export function isValidButtonWidth(width: ButtonWidth): boolean {
-  if (width === 'content' || width === 'full') return true;
-  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return true;
+  if (width === 'content' || width === 'full') {
+    return true;
+  }
+  if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') {
+    return true;
+  }
   return CSS.supports('inline-size', width);
 }
 
@@ -51,6 +67,8 @@ const SELF_NAMED = [
  * approximation for the dev-mode warning, not the browser's naming rules.
  */
 export function hasNamingContent(element: HTMLElement): boolean {
-  if (element.textContent.trim()) return true;
+  if (element.textContent.trim()) {
+    return true;
+  }
   return element.matches(SELF_NAMED) || element.querySelector(SELF_NAMED) !== null;
 }

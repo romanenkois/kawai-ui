@@ -1,5 +1,5 @@
-import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
@@ -46,6 +46,8 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
  */
 @Component({
   selector: 'kawai-spinner',
+  styleUrl: './spinner.component.scss',
+  templateUrl: './spinner.component.html',
   imports: [NgComponentOutlet],
   host: {
     '[style]': 'styling.style()',
@@ -56,10 +58,16 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
     '[class.breathing]': "builtIn() === 'breathing'",
     '[class.comet]': "builtIn() === 'comet'",
   },
-  templateUrl: './spinner.component.html',
-  styleUrl: './spinner.component.scss',
 })
 export class SpinnerComponent {
+  private readonly _injector = inject(Injector);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+  /** Whether this spinner sits inside an app component another spinner draws. */
+  private readonly _insideAppSpinner = inject(INSIDE_APP_SPINNER, { optional: true }) ?? false;
+
+  // #region Inputs
+
   /**
    * Native `aria-label`: the accessible name when the spinner stands on its own ("Loading
    * results"). Never shown. Leave it out where the surrounding control announces the busy state;
@@ -78,7 +86,6 @@ export class SpinnerComponent {
   readonly ghost = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
-
   /**
    * The look: a name from `spinner.variants` in `provideKawaiDefaults()`. Default `current`. See
    * {@link KawaiSpinnerVariants}.
@@ -89,61 +96,16 @@ export class SpinnerComponent {
    * See {@link KawaiSpinnerSizes}.
    */
   readonly size = input<SpinnerSize>();
-  /** The variant's colors and the size's lengths, as private properties on the host. */
-  protected readonly styling = injectKawaiStyling<SpinnerVariantValues, SpinnerSizeOptions>({
-    component: 'spinner',
-    key: (level) => level.spinner,
-    variant: this.variant,
-    size: this.size,
-    defaults: KAWAI_SPINNER_DEFAULTS,
-  });
-  private readonly defaultLevels = injectKawaiDefaults();
-  /** Whether this spinner sits inside an app component another spinner draws. */
-  private readonly insideAppSpinner = inject(INSIDE_APP_SPINNER, { optional: true }) ?? false;
+
+  // #endregion Inputs
+
+  // #region Internal state
+
   /** The injector an app component is created with: this spinner's, plus the marker above. */
   protected readonly appComponentInjector = Injector.create({
-    parent: inject(Injector),
+    parent: this._injector,
     providers: [{ provide: INSIDE_APP_SPINNER, useValue: true }],
   });
-  /** `provideKawaiDefaults()` levels above this spinner, app level first. */
-  private readonly defaults = computed<readonly (SpinnerDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.spinner),
-  );
-
-  /** The name, or `''` when there is none (blank counts as none). */
-  protected readonly name = computed<string>(() => this.ariaLabel()?.trim() ?? '');
-  /**
-   * Inside an app component another spinner draws, app components from the defaults levels are
-   * skipped, so the nearest built-in style above applies (an instance input still wins).
-   */
-  private readonly shapeValue = computed<SpinnerShape>(() =>
-    resolveValueChain(
-      [
-        ...this.defaults().map((level) =>
-          this.insideAppSpinner && typeof level?.shape !== 'string' ? undefined : level?.shape,
-        ),
-        this.shape(),
-      ],
-      KAWAI_SPINNER_DEFAULTS.shape,
-    ),
-  );
-  /** The built-in style, or `null` while an app component is drawn instead. */
-  protected readonly builtIn = computed<SpinnerBuiltInShape | null>(() => {
-    const shape = this.shapeValue();
-    return typeof shape === 'string' ? shape : null;
-  });
-  /** The app component drawn instead of a built-in style, or `null`. */
-  protected readonly custom = computed<Type<unknown> | null>(() => {
-    const shape = this.shapeValue();
-    return typeof shape === 'string' ? null : shape;
-  });
-  protected readonly ghostValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.ghost), this.ghost()],
-      KAWAI_SPINNER_DEFAULTS.ghost,
-    ),
-  );
-
   /** The three dots or bars, each a step later than the one before. */
   protected readonly threeSteps: readonly number[] = [0, 1, 2];
   /** The 3×3 grid's cells, row by row, each holding its diagonal (row + column). */
@@ -153,8 +115,64 @@ export class SpinnerComponent {
   /** The ripple's two rings, the second half a ripple later. */
   protected readonly rippleSteps: readonly number[] = [0, 1];
 
+  // #endregion Internal state
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<SpinnerVariantValues, SpinnerSizeOptions>({
+    component: 'spinner',
+    key: (level) => level.spinner,
+    variant: this.variant,
+    size: this.size,
+    defaults: KAWAI_SPINNER_DEFAULTS,
+  });
+  /** `provideKawaiDefaults()` levels above this spinner, app level first. */
+  private readonly _defaults = computed<readonly (SpinnerDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.spinner),
+  );
+  /** The name, or `''` when there is none (blank counts as none). */
+  protected readonly name = computed<string>(() => this.ariaLabel()?.trim() ?? '');
+  /**
+   * Inside an app component another spinner draws, app components from the defaults levels are
+   * skipped, so the nearest built-in style above applies (an instance input still wins).
+   */
+  private readonly _shapeValue = computed<SpinnerShape>(() =>
+    resolveValueChain({
+      levels: [
+        ...this._defaults().map((level) =>
+          this._insideAppSpinner && typeof level?.shape !== 'string' ? undefined : level?.shape,
+        ),
+        this.shape(),
+      ],
+      fallback: KAWAI_SPINNER_DEFAULTS.shape,
+    }),
+  );
+  /** The built-in style, or `null` while an app component is drawn instead. */
+  protected readonly builtIn = computed<SpinnerBuiltInShape | null>(() => {
+    const shape = this._shapeValue();
+    return typeof shape === 'string' ? shape : null;
+  });
+  /** The app component drawn instead of a built-in style, or `null`. */
+  protected readonly custom = computed<Type<unknown> | null>(() => {
+    const shape = this._shapeValue();
+    return typeof shape === 'string' ? null : shape;
+  });
+  protected readonly ghostValue = computed<boolean>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.ghost), this.ghost()],
+      fallback: KAWAI_SPINNER_DEFAULTS.ghost,
+    }),
+  );
+
+  // #endregion Derived state
+
+  // #region Template methods
+
   /** A spoke's SVG transform: an eighth of a turn per step, around the center. */
   protected spokeRotation(step: number): string {
     return `rotate(${step * 45} 8 8)`;
   }
+
+  // #endregion Template methods
 }

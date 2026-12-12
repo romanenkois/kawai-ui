@@ -9,7 +9,7 @@ import { TooltipOptions } from './tooltip.model';
  * stays open while the pointer is over the host or the tooltip itself, and hides `hideDelay`
  * after the pointer leaves, and at once on blur, Escape and scroll.
  * Takes the text alone (`kawaiTooltip="Save"`), or {@link TooltipOptions} for position, delays
- * and truncation-only mode (`[kawaiTooltip]="{ text, onlyWhenTruncated: true }"`). `null` or
+ * and truncation-only mode (`[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`). `null` or
  * empty text turns it off. Options left out come from `provideKawaiDefaults()` levels, then
  * `KAWAI_TOOLTIP_DEFAULTS`.
  *
@@ -41,9 +41,18 @@ import { TooltipOptions } from './tooltip.model';
   },
 })
 export class TooltipDirective {
+  // #region Inputs
+
   readonly options = input.required<string | KawaiDeepPartial<TooltipOptions> | null>({
     alias: 'kawaiTooltip',
   });
+
+  // #endregion Inputs
+
+  // #region Internal state
+
   /** The behaviour itself, shared with other directives that show a tooltip on their host. */
-  protected readonly tooltip = new TooltipController(this.options);
+  protected readonly tooltip = new TooltipController({ options: this.options });
+
+  // #endregion Internal state
 }

@@ -1,4 +1,5 @@
 import type { Type } from '@angular/core';
+
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**

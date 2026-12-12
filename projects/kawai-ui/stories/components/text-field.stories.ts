@@ -1,30 +1,30 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
   ButtonComponent,
-  TextFieldComponent,
-  TextFieldPrefixDirective,
-  TextFieldSuffixDirective,
-  provideKawaiDefaults,
   type TextFieldAtMaxLength,
+  TextFieldComponent,
   type TextFieldCounter,
   type TextFieldMessagePosition,
   type TextFieldOverflowMode,
+  TextFieldPrefixDirective,
+  TextFieldSuffixDirective,
   type TextFieldType,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {

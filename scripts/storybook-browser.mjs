@@ -1,10 +1,13 @@
 // Shared by the browser checks (`test-a11y.mjs`, `test-styles.mjs`): serves the static Storybook
-// from `npm run build-storybook` and opens one story at a time in a theme.
+// from `npm run build-storybook`, opens a story in a theme, and switches to the next one in the
+// same preview.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
 const STORYBOOK = join(import.meta.dirname, '../dist/storybook/kawai-ui');
+/** How long a story switched to in a loaded preview may take to render. */
+const SWITCH_TIMEOUT = 15000;
 const MIME = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -60,7 +63,10 @@ export async function serveStorybook() {
  * Resolves to `null`, or to why the story can't be checked.
  */
 export async function openStory(page, origin, id, theme) {
-  await page.goto(`${origin}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`);
+  // `a11y.manual`: the a11y addon doesn't run axe on its own, which `test-a11y.mjs` would wait for.
+  await page.goto(
+    `${origin}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme};a11y.manual:!true`,
+  );
   // Storybook marks <body> once the story has rendered, or failed to.
   await page.waitForFunction(() =>
     ['sb-show-main', 'sb-show-errordisplay', 'sb-show-nopreview'].some((state) =>
@@ -68,7 +74,9 @@ export async function openStory(page, origin, id, theme) {
     ),
   );
   const rendered = await page.evaluate(() => document.body.classList.contains('sb-show-main'));
-  if (!rendered) return 'the story did not render';
+  if (!rendered) {
+    return 'the story did not render';
+  }
   // The theme decorator sets `kawai-theme` on <html> just after the story renders.
   const themed = await page
     .waitForFunction(
@@ -80,9 +88,64 @@ export async function openStory(page, origin, id, theme) {
       () => true,
       () => false,
     );
-  if (!themed) return `kawai-theme="${theme}" was not applied`;
-  // The theme change starts the components' color transitions: halfway through one, text can miss
-  // its contrast. Only transitions: a spinner's animation never ends.
+  if (!themed) {
+    return `kawai-theme="${theme}" was not applied`;
+  }
+  await settleTransitions(page);
+  return null;
+}
+
+/**
+ * Renders story `id` in the preview `openStory()` already loaded on `page`, keeping its theme:
+ * the way the Storybook UI switches stories, with no reload of the preview or of scripts added
+ * to it (axe). Resolves to `null`, or to why the story can't be checked. Storybook tears the
+ * previous story down first, so an error thrown then shows with this story. After a problem the
+ * preview may be stuck, or render the story late, so open the next story with `openStory()`.
+ */
+export async function switchStory(page, id) {
+  const outcome = await page.evaluate(
+    ({ storyId, timeout }) =>
+      new Promise((resolve) => {
+        const channel = window.__STORYBOOK_ADDONS_CHANNEL__;
+        const handlers = [
+          ['storyRendered', null],
+          // Asked for the story it already shows, Storybook keeps that render and says so.
+          ['storyUnchanged', null],
+          ['storyErrored', 'the story did not render'],
+          ['storyThrewException', 'the story did not render'],
+          ['storyMissing', 'the story was not found'],
+        ].map(([event, problem]) => [event, () => finish(problem)]);
+        const timer = setTimeout(
+          () => finish(`the story did not render within ${timeout} ms`),
+          timeout,
+        );
+        function finish(problem) {
+          clearTimeout(timer);
+          for (const [event, handler] of handlers) {
+            channel.off(event, handler);
+          }
+          resolve(problem);
+        }
+        for (const [event, handler] of handlers) {
+          channel.on(event, handler);
+        }
+        channel.emit('setCurrentStory', { storyId: storyId, viewMode: 'story' });
+      }),
+    { storyId: id, timeout: SWITCH_TIMEOUT },
+  );
+  if (outcome) {
+    return outcome;
+  }
+  await settleTransitions(page);
+  return null;
+}
+
+/**
+ * Waits for the running color transitions: a theme change or a new story starts them, and
+ * halfway through one, text can miss its contrast. Only transitions: a spinner's animation never
+ * ends.
+ */
+async function settleTransitions(page) {
   await page.evaluate(async () => {
     const running = () =>
       document
@@ -92,5 +155,4 @@ export async function openStory(page, origin, id, theme) {
       await Promise.allSettled(left.map((each) => each.finished));
     }
   });
-  return null;
 }

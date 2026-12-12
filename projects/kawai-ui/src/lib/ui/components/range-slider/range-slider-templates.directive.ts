@@ -14,10 +14,14 @@ import { RangeSliderHandleContext } from './range-slider.model';
 export class RangeSliderHandleDirective {
   readonly template = inject<TemplateRef<RangeSliderHandleContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: RangeSliderHandleDirective,
     _context: unknown,
   ): _context is RangeSliderHandleContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

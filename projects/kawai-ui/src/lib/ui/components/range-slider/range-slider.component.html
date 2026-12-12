@@ -15,9 +15,9 @@
     -->
     <div
       class="zone"
-      (pointerdown)="pressed($event, rail)"
-      (pointermove)="moved($event, rail)"
-      (pointerup)="released($event, rail)"
+      (pointerdown)="pressed({ event: $event, rail: rail })"
+      (pointermove)="moved({ event: $event, rail: rail })"
+      (pointerup)="released({ event: $event, rail: rail })"
       (pointercancel)="cancelled($event)"
       (lostpointercapture)="captureLost($event)"
     >
@@ -65,8 +65,8 @@
             [attr.aria-readonly]="readonly() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (keydown)="keyed($event, 'start', startInput)"
-            (input)="assisted('start', startInput)"
+            (keydown)="keyed({ event: $event, handle: 'start', input: startInput })"
+            (input)="assisted({ handle: 'start', input: startInput })"
             (change)="assistedEnd()"
           />
           @if (handleTemplate(); as custom) {
@@ -123,8 +123,8 @@
             [attr.aria-readonly]="readonly() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (keydown)="keyed($event, 'end', endInput)"
-            (input)="assisted('end', endInput)"
+            (keydown)="keyed({ event: $event, handle: 'end', input: endInput })"
+            (input)="assisted({ handle: 'end', input: endInput })"
             (change)="assistedEnd()"
           />
           @if (handleTemplate(); as custom) {
@@ -194,8 +194,8 @@
             [attr.aria-disabled]="disabled() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (blur)="typed('start', startField)"
-            (keydown.enter)="typed('start', startField)"
+            (blur)="typed({ handle: 'start', field: startField })"
+            (keydown.enter)="typed({ handle: 'start', field: startField })"
           />
           <span class="dash" aria-hidden="true">–</span>
           <input
@@ -213,8 +213,8 @@
             [attr.aria-disabled]="disabled() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (blur)="typed('end', endField)"
-            (keydown.enter)="typed('end', endField)"
+            (blur)="typed({ handle: 'end', field: endField })"
+            (keydown.enter)="typed({ handle: 'end', field: endField })"
           />
         </span>
       } @else {

@@ -6,7 +6,7 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Info panel internal, not exported: text that truncates to one line, with its full value in a
- * tooltip while cut off. The same as `[kawaiTooltip]="{ text, onlyWhenTruncated: true }"`, except
+ * tooltip while cut off. The same as `[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`, except
  * that whether a clipped host becomes a tab stop follows the panel's `truncatedTabStops`
  * (`kawaiInfoPanelTextTabStop`).
  */
@@ -20,16 +20,24 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class InfoPanelTextDirective {
+  // #region Inputs
+
   /** The full text, shown in the tooltip while the host clips it. */
   readonly text = input.required<string | number>({ alias: 'kawaiInfoPanelText' });
   /** Whether the host becomes a tab stop while clipped. */
   readonly tabStop = input<boolean>(true, { alias: 'kawaiInfoPanelTextTabStop' });
 
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  // #endregion Inputs
+
+  // #region Internal state
+
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: String(this.text()),
       onlyWhenTruncated: true,
     })),
-    this.tabStop,
-  );
+    tabStop: this.tabStop,
+  });
+
+  // #endregion Internal state
 }

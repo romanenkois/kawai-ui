@@ -2,9 +2,25 @@
 // layout, no `var()`) can't see in the unit tests. Each check opens a story, measures the
 // elements it names and compares. Needs the static Storybook from `npm run build-storybook`
 // (`npm run test:a11y` builds it). Exits 1 on any failed check or story that fails to render.
+// Several pages measure at once (`--pages <n>`); the checks of one story stay on one page.
+import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
-import { openStory, serveStorybook, readStories } from './storybook-browser.mjs';
+import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
+
+/** Pages measuring at once, as in `test-a11y.mjs`: 1.5 per CPU core, up to 8. */
+const PAGES_PER_CORE = 1.5;
+const MAX_DEFAULT_PAGES = 8;
+
+/** `--pages <n>`, else PAGES_PER_CORE pages per CPU core, up to MAX_DEFAULT_PAGES. */
+function pageCount() {
+  const index = process.argv.indexOf('--pages');
+  const asked = index === -1 ? NaN : Number(process.argv[index + 1]);
+  if (Number.isInteger(asked) && asked > 0) {
+    return asked;
+  }
+  return Math.min(MAX_DEFAULT_PAGES, Math.ceil(availableParallelism() * PAGES_PER_CORE));
+}
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
@@ -1238,7 +1254,7 @@ const CHECKS = [
   ].map(([story, title, host, control]) => ({
     story: `components-${story}--hidden-label`,
     name: `${title}: a hidden label leaves no gap`,
-    elements: { host, control, label: '.label' },
+    elements: { host: host, control: control, label: '.label' },
     verify: ({ host, control, label }) =>
       (near(host.height, control.height) && near(host.top, control.top) && label.width <= 1) ||
       `host ${host.height}px at ${host.top}, control ${control.height}px at ${control.top}, ` +
@@ -1252,7 +1268,9 @@ function measure(elements) {
   return Object.fromEntries(
     Object.entries(elements).map(([name, selector]) => {
       const element = root?.querySelector(selector);
-      if (!element) return [name, null];
+      if (!element) {
+        return [name, null];
+      }
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
       const box = element.getBoundingClientRect();
@@ -1296,38 +1314,98 @@ function measure(elements) {
 }
 
 const known = new Set(readStories().map((story) => story.id));
+/**
+ * The checks of each story, wherever they are in the table, measured together on one page from
+ * one render. So no page is ever asked to switch to the story it already shows.
+ */
+const checksByStory = new Map();
+CHECKS.forEach((check, index) => {
+  const checks = checksByStory.get(check.story) ?? [];
+  checks.push({ check: check, index: index });
+  checksByStory.set(check.story, checks);
+});
+const groups = [...checksByStory].map(([story, checks]) => ({ story: story, checks: checks }));
+const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
-const failures = [];
+/** Failures by check, so they print in table order. */
+const results = CHECKS.map(() => []);
+let next = 0;
+
+/**
+ * Shows `story` on `page` and measures each of its checks, into `results`. The preview loads
+ * once, later stories switch inside it (measuring changes nothing); after any problem, or a
+ * throw, the next story loads it afresh, since it may be stuck or still rendering this one.
+ * Resolves to whether the preview is still loaded.
+ */
+async function measureStory(params) {
+  const { page, loaded, story, checks } = params;
+
+  const failAll = (problem) => {
+    for (const { check, index } of checks) {
+      results[index].push(`${check.name}: ${problem}`);
+    }
+  };
+  try {
+    const problem = loaded
+      ? await switchStory(page, story)
+      : await openStory(page, server.origin, story, 'light');
+    if (problem) {
+      failAll(problem);
+      return false;
+    }
+    for (const { check, index } of checks) {
+      await runCheck({ page: page, check: check, index: index });
+    }
+    return true;
+  } catch (error) {
+    failAll(String(error).split('\n')[0]);
+    return false;
+  }
+}
+
+/** Measures one check on the story `page` shows, into `results`. */
+async function runCheck(params) {
+  const { page, check, index } = params;
+  const measured = await page.evaluate(measure, check.elements);
+  const missing = Object.keys(measured).filter((name) => measured[name] === null);
+  if (missing.length) {
+    results[index].push(
+      `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
+    );
+    return;
+  }
+  const result = check.verify(measured);
+  if (result !== true) {
+    results[index].push(`${check.name}: ${result}`);
+  }
+}
+
 // With scrollbars, which headless Chromium hides: they take space from the text beside them.
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
-  const page = await browser.newPage();
-  for (const check of CHECKS) {
-    if (!known.has(check.story)) {
-      failures.push(`${check.name}: story ${check.story} not found`);
-      continue;
-    }
-    const problem = await openStory(page, server.origin, check.story, 'light');
-    if (problem) {
-      failures.push(`${check.name}: ${problem}`);
-      continue;
-    }
-    const measured = await page.evaluate(measure, check.elements);
-    const missing = Object.keys(measured).filter((name) => measured[name] === null);
-    if (missing.length) {
-      failures.push(
-        `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
-      );
-      continue;
-    }
-    const result = check.verify(measured);
-    if (result !== true) failures.push(`${check.name}: ${result}`);
-  }
+  await Promise.all(
+    Array.from({ length: pages }, async () => {
+      const page = await browser.newPage();
+      let loaded = false;
+      while (next < groups.length) {
+        const { story, checks } = groups[next++];
+        if (!known.has(story)) {
+          for (const { check, index } of checks) {
+            results[index].push(`${check.name}: story ${story} not found`);
+          }
+          continue;
+        }
+        loaded = await measureStory({ page: page, loaded: loaded, story: story, checks: checks });
+      }
+      await page.close();
+    }),
+  );
 } finally {
   await browser.close();
   server.close();
 }
 
+const failures = results.flat();
 if (failures.length) {
   console.error(failures.map((failure) => `✗ ${failure}`).join('\n'));
   process.exit(1);

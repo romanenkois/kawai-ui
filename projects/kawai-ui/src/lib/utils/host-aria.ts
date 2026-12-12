@@ -8,18 +8,24 @@ import { TOOLTIP_ID_PREFIX } from '../ui/directives/tooltip/tooltip.controller';
  * `[aria-describedby]` input). A `kawaiTooltip` on the host describing it is fine. Call it in an
  * injection context, such as a constructor.
  */
-export function warnAboutHostAria(
-  host: HTMLElement,
-  selector: string,
-  inputs: readonly string[],
-  target: string,
-): void {
+export function warnAboutHostAria(params: {
+  host: HTMLElement;
+  selector: string;
+  inputs: readonly string[];
+  target: string;
+}): void {
+  const { host, selector, inputs, target } = params;
+
   const warned = new Set<string>();
   afterEveryRender({
     read: () => {
       for (const { name, value } of Array.from(host.attributes)) {
-        if (!name.startsWith('aria-') || warned.has(name)) continue;
-        if (name === 'aria-describedby' && isTooltipDescription(value)) continue;
+        if (!name.startsWith('aria-') || warned.has(name)) {
+          continue;
+        }
+        if (name === 'aria-describedby' && isTooltipDescription(value)) {
+          continue;
+        }
         warned.add(name);
         if (isDevMode()) {
           console.warn(

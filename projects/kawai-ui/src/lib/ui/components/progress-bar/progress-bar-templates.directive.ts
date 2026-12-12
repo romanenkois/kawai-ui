@@ -20,10 +20,14 @@ import { ProgressBarCheckpointTemplateContext } from './progress-bar.model';
 export class ProgressBarCheckpointDirective {
   readonly template = inject<TemplateRef<ProgressBarCheckpointTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: ProgressBarCheckpointDirective,
     _context: unknown,
   ): _context is ProgressBarCheckpointTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

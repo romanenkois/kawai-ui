@@ -1,12 +1,12 @@
 import {
-  componentWrapperDecorator,
-  moduleMetadata,
   type Meta,
   type StoryObj,
+  componentWrapperDecorator,
+  moduleMetadata,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { InfoPanelCellDirective, InfoPanelComponent, type InfoItem } from '../../src/public-api';
+import { type InfoItem, InfoPanelCellDirective, InfoPanelComponent } from '../../src/public-api';
 
 const meta: Meta<InfoPanelComponent> = {
   title: 'Components/Info panel',

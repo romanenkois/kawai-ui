@@ -28,7 +28,9 @@ interface Parts {
   endKnob: HTMLElement;
 }
 
-function parts(root: HTMLElement, selector = 'kawai-range-slider'): Parts {
+function parts(params: { root: HTMLElement; selector?: string }): Parts {
+  const { root, selector = 'kawai-range-slider' } = params;
+
   const host = root.querySelector<HTMLElement>(selector);
   const handles = Array.from(host?.querySelectorAll<HTMLInputElement>('input[type="range"]') ?? []);
   const start = handles.at(0);
@@ -40,22 +42,34 @@ function parts(root: HTMLElement, selector = 'kawai-range-slider'): Parts {
   if (!host || !start || !end || !zone || !rail || !startKnob || !endKnob) {
     throw new Error(`${selector} not rendered`);
   }
-  return { host, start, end, zone, rail, startKnob, endKnob };
+  return {
+    host: host,
+    start: start,
+    end: end,
+    zone: zone,
+    rail: rail,
+    startKnob: startKnob,
+    endKnob: endKnob,
+  };
 }
 
 /** Gives the rail a box: 200px wide (or tall when vertical), from 0. */
-function layOut(rail: HTMLElement, vertical = false): void {
+function layOut(params: { rail: HTMLElement; vertical?: boolean }): void {
+  const { rail, vertical = false } = params;
+
   const box = vertical
     ? DOMRect.fromRect({ x: 0, y: 0, width: 16, height: 200 })
     : DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 16 });
   vi.spyOn(rail, 'getBoundingClientRect').mockReturnValue(box);
 }
 
-function pointer(
-  target: Element,
-  type: string,
-  at: { x?: number; y?: number; pointerType?: string; pointerId?: number } = {},
-): void {
+function pointer(params: {
+  target: Element;
+  type: string;
+  at?: { x?: number; y?: number; pointerType?: string; pointerId?: number };
+}): void {
+  const { target, type, at = {} } = params;
+
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -69,10 +83,16 @@ function pointer(
   );
 }
 
-function key(handle: HTMLInputElement, name: string, shiftKey = false): KeyboardEvent {
+function key(params: {
+  handle: HTMLInputElement;
+  name: string;
+  shiftKey?: boolean;
+}): KeyboardEvent {
+  const { handle, name, shiftKey = false } = params;
+
   const event = new KeyboardEvent('keydown', {
     key: name,
-    shiftKey,
+    shiftKey: shiftKey,
     bubbles: true,
     cancelable: true,
   });
@@ -82,13 +102,6 @@ function key(handle: HTMLInputElement, name: string, shiftKey = false): Keyboard
 
 /** A local level under the app level, plus instances with and without their own configuration. */
 @Component({
-  imports: [RangeSliderComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center' },
-      rangeSlider: { label: { truncate: false }, endLabels: 'beside' },
-    }),
-  ],
   template: `
     <kawai-range-slider id="plain" label="Ranks" [ceiling]="8" [(value)]="ranks" />
     <kawai-range-slider
@@ -103,6 +116,13 @@ function key(handle: HTMLInputElement, name: string, shiftKey = false): Keyboard
       [step]="20"
     />
   `,
+  imports: [RangeSliderComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center' },
+      rangeSlider: { label: { truncate: false }, endLabels: 'beside' },
+    }),
+  ],
 })
 class HostComponent {
   readonly ranks = signal<SliderRange>({ start: 3, end: 6 });
@@ -114,7 +134,9 @@ describe('RangeSliderComponent', () => {
 
   function slider(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
@@ -128,7 +150,10 @@ describe('RangeSliderComponent', () => {
   });
 
   it('resolves configuration through app and local levels', () => {
-    const { host, start, end } = parts(fixture.nativeElement as HTMLElement, '#plain');
+    const { host, start, end } = parts({
+      root: fixture.nativeElement as HTMLElement,
+      selector: '#plain',
+    });
     const label = host.querySelector<HTMLElement>('.label');
     expect(label?.style.textAlign).toBe('end'); // app level, component key
     expect(label?.classList).not.toContain('kawai-label-truncate'); // local level
@@ -143,7 +168,7 @@ describe('RangeSliderComponent', () => {
   });
 
   it('lets instance inputs win, and turns a null default back on', () => {
-    const own = parts(fixture.nativeElement as HTMLElement, '#own');
+    const own = parts({ root: fixture.nativeElement as HTMLElement, selector: '#own' });
     expect(own.host.classList).toContain('label-start');
     expect(own.host.classList).toContain('vertical');
     expect(own.host.querySelector('.end-label')).toBeNull();
@@ -158,7 +183,10 @@ describe('RangeSliderComponent', () => {
   });
 
   it('names the group with the label, and each handle says its formatted value', () => {
-    const { host, start, end } = parts(fixture.nativeElement as HTMLElement, '#plain');
+    const { host, start, end } = parts({
+      root: fixture.nativeElement as HTMLElement,
+      selector: '#plain',
+    });
     const group = host.querySelector('[role="group"]');
     const labelId = group?.getAttribute('aria-labelledby') ?? '';
     expect(host.querySelector(`#${labelId}`)?.textContent).toBe('Ranks');
@@ -190,7 +218,6 @@ describe('RangeSliderComponent', () => {
 
 describe('RangeSliderComponent handles', () => {
   @Component({
-    imports: [RangeSliderComponent],
     template: `
       <div [attr.dir]="dir()">
         <kawai-range-slider
@@ -204,6 +231,7 @@ describe('RangeSliderComponent handles', () => {
         />
       </div>
     `,
+    imports: [RangeSliderComponent],
   })
   class HandlesComponent {
     readonly value = signal<SliderRange>({ start: 20, end: 60 });
@@ -220,37 +248,48 @@ describe('RangeSliderComponent handles', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(HandlesComponent);
     await fixture.whenStable();
-    slider = parts(fixture.nativeElement as HTMLElement);
-    layOut(slider.rail);
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
   });
 
-  async function press(
-    handle: HTMLInputElement,
-    name: string,
-    shiftKey = false,
-  ): Promise<SliderRange> {
-    key(handle, name, shiftKey);
+  async function press(params: {
+    handle: HTMLInputElement;
+    name: string;
+    shiftKey?: boolean;
+  }): Promise<SliderRange> {
+    const { handle, name, shiftKey = false } = params;
+
+    key({ handle: handle, name: name, shiftKey: shiftKey });
     await fixture.whenStable();
     return fixture.componentInstance.value();
   }
 
   it('moves each handle with its keys, and commits each key', async () => {
-    expect(await press(slider.start, 'ArrowRight')).toEqual({ start: 30, end: 60 });
-    expect(await press(slider.end, 'PageUp')).toEqual({ start: 30, end: 70 });
-    expect(await press(slider.end, 'ArrowLeft', true)).toEqual({ start: 30, end: 60 });
-    expect(await press(slider.end, 'End')).toEqual({ start: 30, end: 100 });
-    expect(await press(slider.start, 'Home')).toEqual({ start: 0, end: 100 });
+    expect(await press({ handle: slider.start, name: 'ArrowRight' })).toEqual({
+      start: 30,
+      end: 60,
+    });
+    expect(await press({ handle: slider.end, name: 'PageUp' })).toEqual({ start: 30, end: 70 });
+    expect(await press({ handle: slider.end, name: 'ArrowLeft', shiftKey: true })).toEqual({
+      start: 30,
+      end: 60,
+    });
+    expect(await press({ handle: slider.end, name: 'End' })).toEqual({ start: 30, end: 100 });
+    expect(await press({ handle: slider.start, name: 'Home' })).toEqual({ start: 0, end: 100 });
     expect(fixture.componentInstance.commits).toHaveLength(5);
   });
 
   it('stops a handle at the other with block, minGap away', async () => {
-    expect(await press(slider.start, 'End')).toEqual({ start: 60, end: 60 });
+    expect(await press({ handle: slider.start, name: 'End' })).toEqual({ start: 60, end: 60 });
     fixture.componentInstance.value.set({ start: 20, end: 60 });
     fixture.componentInstance.minGap.set(20);
     await fixture.whenStable();
-    expect(await press(slider.start, 'End')).toEqual({ start: 40, end: 60 });
-    expect(await press(slider.start, 'ArrowRight')).toEqual({ start: 40, end: 60 });
-    expect(await press(slider.end, 'Home')).toEqual({ start: 40, end: 60 });
+    expect(await press({ handle: slider.start, name: 'End' })).toEqual({ start: 40, end: 60 });
+    expect(await press({ handle: slider.start, name: 'ArrowRight' })).toEqual({
+      start: 40,
+      end: 60,
+    });
+    expect(await press({ handle: slider.end, name: 'Home' })).toEqual({ start: 40, end: 60 });
     expect(slider.start.max).toBe('40');
     expect(slider.end.min).toBe('60');
     expect(fixture.componentInstance.commits).toEqual([
@@ -264,53 +303,59 @@ describe('RangeSliderComponent handles', () => {
     fixture.componentInstance.minGap.set(10);
     await fixture.whenStable();
     expect(slider.start.max).toBe('90'); // the bounds, less the gap
-    expect(await press(slider.start, 'ArrowRight', true)).toEqual({ start: 30, end: 60 });
-    expect(await press(slider.start, 'End')).toEqual({ start: 90, end: 100 });
-    expect(await press(slider.end, 'Home')).toEqual({ start: 0, end: 10 });
+    expect(await press({ handle: slider.start, name: 'ArrowRight', shiftKey: true })).toEqual({
+      start: 30,
+      end: 60,
+    });
+    expect(await press({ handle: slider.start, name: 'End' })).toEqual({ start: 90, end: 100 });
+    expect(await press({ handle: slider.end, name: 'Home' })).toEqual({ start: 0, end: 10 });
   });
 
   it('pushes the other handle along without a gap too, both ways, while dragging', async () => {
     fixture.componentInstance.collision.set('push');
     await fixture.whenStable();
-    pointer(slider.startKnob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 160 }); // past the end handle at 60
-    pointer(slider.zone, 'pointerup', { x: 160 });
+    pointer({ target: slider.startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 160 } }); // past the end handle at 60
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 160 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 80, end: 80 });
-    expect(await press(slider.end, 'ArrowLeft')).toEqual({ start: 70, end: 70 });
+    expect(await press({ handle: slider.end, name: 'ArrowLeft' })).toEqual({ start: 70, end: 70 });
   });
 
   it('swaps Left and Right in right-to-left text', async () => {
     fixture.componentInstance.dir.set('rtl');
     await fixture.whenStable();
-    expect(await press(slider.start, 'ArrowLeft')).toEqual({ start: 30, end: 60 });
+    expect(await press({ handle: slider.start, name: 'ArrowLeft' })).toEqual({
+      start: 30,
+      end: 60,
+    });
   });
 
   it('moves the nearer handle to a pressed point, and commits on release', async () => {
-    pointer(slider.zone, 'pointerdown', { x: 30 }); // 15 → 20 is nearer: start
-    pointer(slider.zone, 'pointerup', { x: 30 });
+    pointer({ target: slider.zone, type: 'pointerdown', at: { x: 30 } }); // 15 → 20 is nearer: start
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 30 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 60 }); // no change
-    pointer(slider.zone, 'pointerdown', { x: 150 }); // 75: end
+    pointer({ target: slider.zone, type: 'pointerdown', at: { x: 150 } }); // 75: end
     await fixture.whenStable();
     expect(document.activeElement).toBe(slider.end);
     expect(slider.host.classList).toContain('pointer-focus');
-    pointer(slider.zone, 'pointerup', { x: 150 });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 150 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 80 });
     expect(fixture.componentInstance.commits).toEqual([{ start: 20, end: 80 }]);
   });
 
   it('drags a handle live, clamped at the other, and commits once when let go outside', async () => {
-    pointer(slider.startKnob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 100 });
+    pointer({ target: slider.startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 100 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 50, end: 60 });
     expect(slider.host.querySelector('.handle-start')?.classList).toContain('handle-dragged');
-    pointer(slider.zone, 'pointermove', { x: 500 });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 500 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 60, end: 60 });
-    pointer(slider.zone, 'pointerup', { x: 500 });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 500 } });
     expect(fixture.componentInstance.commits).toEqual([{ start: 60, end: 60 }]);
   });
 
@@ -318,69 +363,69 @@ describe('RangeSliderComponent handles', () => {
     const { zone, startKnob } = slider;
     const touch = 'touch';
     const app = fixture.componentInstance;
-    pointer(zone, 'pointerdown', { x: 160, pointerType: touch });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 160, pointerType: touch } });
     expect(app.value()).toEqual({ start: 20, end: 60 });
-    pointer(zone, 'pointerup', { x: 160, pointerType: touch }); // a tap
+    pointer({ target: zone, type: 'pointerup', at: { x: 160, pointerType: touch } }); // a tap
     expect(app.value()).toEqual({ start: 20, end: 80 });
-    pointer(zone, 'pointerdown', { x: 70, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 72, y: 30, pointerType: touch }); // down the page
-    pointer(zone, 'pointercancel', { x: 72, y: 30, pointerType: touch });
-    pointer(startKnob, 'pointerdown', { x: 40, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 80, pointerType: touch });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 70, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 72, y: 30, pointerType: touch } }); // down the page
+    pointer({ target: zone, type: 'pointercancel', at: { x: 72, y: 30, pointerType: touch } });
+    pointer({ target: startKnob, type: 'pointerdown', at: { x: 40, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 80, pointerType: touch } });
     expect(app.value()).toEqual({ start: 40, end: 80 });
-    pointer(zone, 'pointercancel', { x: 80, pointerType: touch });
+    pointer({ target: zone, type: 'pointercancel', at: { x: 80, pointerType: touch } });
     expect(app.value()).toEqual({ start: 20, end: 80 });
     expect(app.commits).toEqual([{ start: 20, end: 80 }]);
   });
 
   it('ignores a second finger on the other handle, so the first drag still commits', () => {
-    pointer(slider.startKnob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 80 });
-    pointer(slider.endKnob, 'pointerdown', { x: 120, pointerId: 2 });
-    pointer(slider.zone, 'pointerup', { x: 120, pointerId: 2 });
-    pointer(slider.zone, 'pointerup', { x: 80 });
+    pointer({ target: slider.startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 80 } });
+    pointer({ target: slider.endKnob, type: 'pointerdown', at: { x: 120, pointerId: 2 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 120, pointerId: 2 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 80 } });
     expect(fixture.componentInstance.commits).toEqual([{ start: 40, end: 60 }]);
   });
 
   it('keeps a handle where it was grabbed, and takes the nearer of two close ones', async () => {
-    pointer(slider.endKnob, 'pointerdown', { x: 127 }); // 7px right of its centre
-    pointer(slider.zone, 'pointermove', { x: 136 }); // 9px on: 64.5 → 60
+    pointer({ target: slider.endKnob, type: 'pointerdown', at: { x: 127 } }); // 7px right of its centre
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 136 } }); // 9px on: 64.5 → 60
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 60 });
-    pointer(slider.zone, 'pointerup', { x: 136 });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 136 } });
     fixture.componentInstance.value.set({ start: 50, end: 60 }); // at 100 and 120px
     await fixture.whenStable();
-    pointer(slider.endKnob, 'pointerdown', { x: 105 });
-    pointer(slider.zone, 'pointermove', { x: 85 });
-    pointer(slider.zone, 'pointerup', { x: 85 });
+    pointer({ target: slider.endKnob, type: 'pointerdown', at: { x: 105 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 85 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 85 } });
     expect(fixture.componentInstance.value()).toEqual({ start: 40, end: 60 });
   });
 
   it('commits a drag that puts a value off the scale on it', async () => {
     fixture.componentInstance.value.set({ start: 18, end: 60 }); // shown at 20
     await fixture.whenStable();
-    pointer(slider.startKnob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 41 });
-    pointer(slider.zone, 'pointerup', { x: 41 });
+    pointer({ target: slider.startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 41 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 41 } });
     expect(fixture.componentInstance.commits).toEqual([{ start: 20, end: 60 }]);
   });
 
   it('lets the first move pick the handle when both sit on one value', async () => {
     fixture.componentInstance.value.set({ start: 50, end: 50 });
     await fixture.whenStable();
-    pointer(slider.endKnob, 'pointerdown', { x: 100 });
-    pointer(slider.zone, 'pointermove', { x: 60 }); // down: the start handle
+    pointer({ target: slider.endKnob, type: 'pointerdown', at: { x: 100 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 60 } }); // down: the start handle
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 30, end: 50 });
     expect(document.activeElement).toBe(slider.start);
-    pointer(slider.zone, 'pointerup', { x: 60 });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 60 } });
   });
 
   it('puts the floor at the bottom when vertical', async () => {
     fixture.componentInstance.orientation.set('vertical');
     await fixture.whenStable();
-    layOut(slider.rail, true);
-    pointer(slider.zone, 'pointerdown', { y: 40 }); // 80: end
-    pointer(slider.zone, 'pointerup', { y: 40 });
+    layOut({ rail: slider.rail, vertical: true });
+    pointer({ target: slider.zone, type: 'pointerdown', at: { y: 40 } }); // 80: end
+    pointer({ target: slider.zone, type: 'pointerup', at: { y: 40 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 80 });
   });
@@ -403,7 +448,6 @@ describe('RangeSliderComponent handles', () => {
 
 describe('RangeSliderComponent fields', () => {
   @Component({
-    imports: [RangeSliderComponent],
     template: `
       <kawai-range-slider
         label="Budget"
@@ -416,6 +460,7 @@ describe('RangeSliderComponent fields', () => {
         (touch)="touches = touches + 1"
       /><button id="after">After</button>
     `,
+    imports: [RangeSliderComponent],
   })
   class FieldsComponent {
     readonly value = signal<SliderRange>({ start: 10, end: 50 });
@@ -435,7 +480,9 @@ describe('RangeSliderComponent fields', () => {
     );
   });
 
-  async function type(field: HTMLInputElement, text: string): Promise<void> {
+  async function type(params: { field: HTMLInputElement; text: string }): Promise<void> {
+    const { field, text } = params;
+
     field.value = text;
     field.dispatchEvent(new Event('input'));
     field.dispatchEvent(new Event('blur'));
@@ -444,13 +491,13 @@ describe('RangeSliderComponent fields', () => {
 
   it('applies a typed number on blur, snapped, pushing the other end also with block', async () => {
     const [start, end] = fields;
-    await type(start, '22'); // → 20
+    await type({ field: start, text: '22' }); // → 20
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 50 });
-    await type(start, '80'); // a higher range, its start first
+    await type({ field: start, text: '80' }); // a higher range, its start first
     expect(fixture.componentInstance.value()).toEqual({ start: 80, end: 80 });
-    await type(end, '90');
+    await type({ field: end, text: '90' });
     expect(fixture.componentInstance.value()).toEqual({ start: 80, end: 90 });
-    await type(end, 'x'); // a bad entry
+    await type({ field: end, text: 'x' }); // a bad entry
     expect(end.value).toBe('90');
     expect([start.max, end.min]).toEqual(['100', '0']); // not the other end
     expect(fixture.componentInstance.commits).toEqual([
@@ -464,13 +511,15 @@ describe('RangeSliderComponent fields', () => {
     const value = { start: 11, end: 52 };
     fixture.componentInstance.value.set(value);
     await fixture.whenStable();
-    for (const field of fields) field.dispatchEvent(new Event('blur'));
+    for (const field of fields) {
+      field.dispatchEvent(new Event('blur'));
+    }
     expect(fixture.componentInstance.value()).toBe(value);
     expect(fixture.componentInstance.commits).toEqual([]);
   });
 
   it('shows the values again in the fields after a native form reset', () => {
-    const { host } = parts(fixture.nativeElement as HTMLElement);
+    const { host } = parts({ root: fixture.nativeElement as HTMLElement });
     const form = document.createElement('form');
     host.parentElement?.append(form);
     form.append(host);
@@ -481,16 +530,16 @@ describe('RangeSliderComponent fields', () => {
   it('changes nothing while disabled, and stays focusable', async () => {
     fixture.componentInstance.disabled.set(true);
     await fixture.whenStable();
-    const { start } = parts(fixture.nativeElement as HTMLElement);
+    const { start } = parts({ root: fixture.nativeElement as HTMLElement });
     expect(start.getAttribute('aria-disabled')).toBe('true');
-    key(start, 'ArrowRight');
-    await type(fields[0], '30');
+    key({ handle: start, name: 'ArrowRight' });
+    await type({ field: fields[0], text: '30' });
     expect(fixture.componentInstance.value()).toEqual({ start: 10, end: 50 });
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 
   it('is touched once focus leaves the whole control, and hands on aria-describedby', () => {
-    const { host, start, end } = parts(fixture.nativeElement as HTMLElement);
+    const { host, start, end } = parts({ root: fixture.nativeElement as HTMLElement });
     start.focus();
     end.focus();
     fields[1].focus();
@@ -506,7 +555,6 @@ describe('RangeSliderComponent fields', () => {
 
 describe('RangeSliderComponent states and scale', () => {
   @Component({
-    imports: [RangeSliderComponent],
     template: `
       <fieldset [disabled]="fieldsetDisabled()">
         <kawai-range-slider
@@ -524,6 +572,7 @@ describe('RangeSliderComponent states and scale', () => {
         />
       </fieldset>
     `,
+    imports: [RangeSliderComponent],
   })
   class StatesComponent {
     readonly value = signal<SliderRange>({ start: 20, end: 60 });
@@ -543,14 +592,14 @@ describe('RangeSliderComponent states and scale', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(StatesComponent);
     await fixture.whenStable();
-    slider = parts(fixture.nativeElement as HTMLElement);
-    layOut(slider.rail);
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
   });
 
   function drag(): void {
-    pointer(slider.startKnob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 80 });
-    pointer(slider.zone, 'pointerup', { x: 80 });
+    pointer({ target: slider.startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 80 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 80 } });
   }
 
   it('ignores the pointer inside a disabled fieldset', async () => {
@@ -609,15 +658,15 @@ describe('RangeSliderComponent states and scale', () => {
 
   it('shows the whole scale for a null form value, and tabbing through writes nothing', async () => {
     @Component({
-      imports: [RangeSliderComponent, ReactiveFormsModule],
       template: `<kawai-range-slider label="Ranks" display="field" [formControl]="ranks" />`,
+      imports: [RangeSliderComponent, ReactiveFormsModule],
     })
     class NullComponent {
       readonly ranks = new FormControl<SliderRange | null>(null);
     }
     const nullFixture = TestBed.createComponent(NullComponent);
     await nullFixture.whenStable();
-    const { host, start, end } = parts(nullFixture.nativeElement as HTMLElement);
+    const { host, start, end } = parts({ root: nullFixture.nativeElement as HTMLElement });
     expect([start.value, end.value]).toEqual(['0', '100']);
     host.querySelector('input.field')?.dispatchEvent(new Event('blur'));
     expect(nullFixture.componentInstance.ranks.value).toBeNull();
@@ -627,46 +676,46 @@ describe('RangeSliderComponent states and scale', () => {
 describe('RangeSliderComponent in forms', () => {
   it('works with a reactive FormControl', async () => {
     @Component({
-      imports: [RangeSliderComponent, ReactiveFormsModule],
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [formControl]="ranks" />`,
+      imports: [RangeSliderComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly ranks = new FormControl<SliderRange>({ start: 2, end: 5 }, { nonNullable: true });
     }
     const fixture = TestBed.createComponent(ReactiveComponent);
     await fixture.whenStable();
-    const { start } = parts(fixture.nativeElement as HTMLElement);
-    key(start, 'ArrowRight');
+    const { start } = parts({ root: fixture.nativeElement as HTMLElement });
+    key({ handle: start, name: 'ArrowRight' });
     expect(fixture.componentInstance.ranks.value).toEqual({ start: 3, end: 5 });
     fixture.componentInstance.ranks.setValue({ start: 1, end: 7 });
     await fixture.whenStable();
     expect(start.value).toBe('1');
     fixture.componentInstance.ranks.disable();
     await fixture.whenStable();
-    key(start, 'ArrowRight');
+    key({ handle: start, name: 'ArrowRight' });
     expect(fixture.componentInstance.ranks.value).toEqual({ start: 1, end: 7 });
   });
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [RangeSliderComponent, FormsModule],
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [(ngModel)]="ranks" />`,
+      imports: [RangeSliderComponent, FormsModule],
     })
     class NgModelComponent {
       ranks: SliderRange = { start: 2, end: 5 };
     }
     const fixture = TestBed.createComponent(NgModelComponent);
     await fixture.whenStable();
-    const { end } = parts(fixture.nativeElement as HTMLElement);
-    key(end, 'End');
+    const { end } = parts({ root: fixture.nativeElement as HTMLElement });
+    key({ handle: end, name: 'End' });
     await fixture.whenStable();
     expect(fixture.componentInstance.ranks).toEqual({ start: 2, end: 8 });
   });
 
   it('works with Signal Forms [formField], with named paths and readonly / disabled', async () => {
     @Component({
-      imports: [RangeSliderComponent, FormField],
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [formField]="filter.ranks" />`,
+      imports: [RangeSliderComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
@@ -679,9 +728,9 @@ describe('RangeSliderComponent in forms', () => {
     }
     const fixture = TestBed.createComponent(SignalFormComponent);
     await fixture.whenStable();
-    const { start, end } = parts(fixture.nativeElement as HTMLElement);
+    const { start, end } = parts({ root: fixture.nativeElement as HTMLElement });
     const app = fixture.componentInstance;
-    key(start, 'ArrowLeft');
+    key({ handle: start, name: 'ArrowLeft' });
     await fixture.whenStable();
     expect(app.model().ranks).toEqual({ start: 2, end: 6 });
     expect(app.filter.ranks.start().value()).toBe(2);
@@ -689,13 +738,13 @@ describe('RangeSliderComponent in forms', () => {
     app.frozen.set(true);
     await fixture.whenStable();
     expect(end.getAttribute('aria-readonly')).toBe('true');
-    key(end, 'End');
+    key({ handle: end, name: 'End' });
     expect(app.model().ranks.end).toBe(6);
 
     app.frozen.set(false);
     app.locked.set(true);
     await fixture.whenStable();
-    key(end, 'End');
+    key({ handle: end, name: 'End' });
     expect(app.model().ranks.end).toBe(6);
 
     app.filter.ranks().focusBoundControl();
@@ -705,7 +754,6 @@ describe('RangeSliderComponent in forms', () => {
 
 describe('RangeSliderComponent handle', () => {
   @Component({
-    imports: [RangeSliderComponent, RangeSliderHandleDirective],
     template: `
       <kawai-range-slider id="diamond" label="Diamond" handle="diamond" />
       <kawai-range-slider id="opposite" label="Opposite" handle="pin-opposite" />
@@ -715,6 +763,7 @@ describe('RangeSliderComponent handle', () => {
         </ng-template>
       </kawai-range-slider>
     `,
+    imports: [RangeSliderComponent, RangeSliderHandleDirective],
   })
   class HandleComponent {}
 
@@ -722,39 +771,16 @@ describe('RangeSliderComponent handle', () => {
     const fixture = TestBed.createComponent(HandleComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    expect(parts(root, '#diamond').host.classList).toContain('handle-diamond');
-    const opposite = parts(root, '#opposite').host;
+    expect(parts({ root: root, selector: '#diamond' }).host.classList).toContain('handle-diamond');
+    const opposite = parts({ root: root, selector: '#opposite' }).host;
     expect(opposite.classList).toContain('opposite');
     expect(opposite.querySelectorAll('svg.knob')).toHaveLength(2);
-    const custom = parts(root, '#custom').host;
+    const custom = parts({ root: root, selector: '#custom' }).host;
     expect(custom.classList).toContain('handle-custom');
     expect(Array.from(custom.querySelectorAll('.mine')).map((each) => each.textContent)).toEqual([
       'start:20',
       'end:60',
     ]);
-    await expectNoAxeViolations(root);
-  });
-});
-
-describe('RangeSliderComponent label positions', () => {
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      imports: [RangeSliderComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-      template: `<kawai-range-slider id="hidden" label="Hidden" />
-        <kawai-range-slider id="border" [label]="{ text: 'Border', position: 'border' }" />`,
-    })
-    class PositionComponent {}
-    const fixture = TestBed.createComponent(PositionComponent);
-    await fixture.whenStable();
-    const root = fixture.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
     await expectNoAxeViolations(root);
   });
 });

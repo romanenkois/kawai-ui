@@ -40,38 +40,52 @@ function column(value: string | InfoTableColumn): InfoTableColumn {
  * Resolves a table for rendering: each column's alignment (left out: `start`) and each cell's
  * template from `templates` by name.
  */
-export function tableView(
-  table: InfoTableItem,
-  templates: ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>,
-): InfoPanelTableView {
+export function tableView(params: {
+  table: InfoTableItem;
+  templates: ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>;
+}): InfoPanelTableView {
+  const { table, templates } = params;
+
   const columns = table.columns.map(column);
   const align = (index: number): InfoTableAlign => columns[index]?.align ?? 'start';
-  const cells = (
-    row: InfoTableRow,
-    section: InfoPanelCellTemplateContext['section'],
-    rowIndex: number,
-  ): InfoPanelCellView[] =>
-    [row.header, ...row.cells].map((value, columnIndex) => {
+  const cells = (params: {
+    row: InfoTableRow;
+    section: InfoPanelCellTemplateContext['section'];
+    rowIndex: number;
+  }): InfoPanelCellView[] => {
+    const { row, section, rowIndex } = params;
+
+    return [row.header, ...row.cells].map((value, columnIndex) => {
       const name = columns[columnIndex]?.template;
       return {
-        value,
+        value: value,
         align: align(columnIndex),
         template: name ? (templates.get(name) ?? null) : null,
-        context: { $implicit: value, value, row, columnIndex, section, rowIndex },
+        context: {
+          $implicit: value,
+          value: value,
+          row: row,
+          columnIndex: columnIndex,
+          section: section,
+          rowIndex: rowIndex,
+        },
       };
     });
+  };
   return {
     columns: columns.map((each, index) => ({ label: each.label, align: align(index) })),
-    body: table.rows.map((row, index) => cells(row, 'body', index)),
-    footer: table.footer ? cells(table.footer, 'footer', 0) : null,
+    body: table.rows.map((row, index) => cells({ row: row, section: 'body', rowIndex: index })),
+    footer: table.footer ? cells({ row: table.footer, section: 'footer', rowIndex: 0 }) : null,
   };
 }
 
 /** Template names table columns use that no projected `kawaiInfoPanelCell` has. */
-export function missingCellTemplates(
-  items: readonly InfoItem<unknown>[],
-  names: ReadonlySet<string>,
-): string[] {
+export function missingCellTemplates(params: {
+  items: readonly InfoItem<unknown>[];
+  names: ReadonlySet<string>;
+}): string[] {
+  const { items, names } = params;
+
   // An empty name is no template, as in `tableView`.
   const used = items.flatMap((item) =>
     item.type === 'table'

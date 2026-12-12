@@ -22,13 +22,17 @@ describe('registryEntry', () => {
 
   it('merges the built-in entry with every level, nearest last', () => {
     expect(
-      registryEntry({ name: 'md', builtIns, levels: [{ md: { size: '2rem' } }, undefined] }),
+      registryEntry({
+        name: 'md',
+        builtIns: builtIns,
+        levels: [{ md: { size: '2rem' } }, undefined],
+      }),
     ).toEqual({ size: '2rem', gap: '2px' });
   });
 
   it('is null for a name nothing defines, and never reads the prototype', () => {
-    expect(registryEntry({ name: 'xl', builtIns, levels: [{}] })).toBeNull();
-    expect(registryEntry({ name: 'constructor', builtIns, levels: [] })).toBeNull();
+    expect(registryEntry({ name: 'xl', builtIns: builtIns, levels: [{}] })).toBeNull();
+    expect(registryEntry({ name: 'constructor', builtIns: builtIns, levels: [] })).toBeNull();
   });
 });
 
@@ -38,7 +42,7 @@ describe('resolveVariantEntry', () => {
   it('follows extends, the variant winning over its ancestors', () => {
     const { values, problems } = resolveVariantEntry({
       name: 'child',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }],
     });
     expect(values).toEqual({ color: 'blue', hover: { color: 'darkred' } });
@@ -48,18 +52,18 @@ describe('resolveVariantEntry', () => {
   it('stops at a loop or an unknown name and says so', () => {
     const loop = resolveVariantEntry({
       name: 'a',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }],
     });
     expect(loop.values).toEqual({ color: 'blue' });
     expect(loop.problems[0]).toContain('loops back');
     const unknown = resolveVariantEntry({
       name: 'a',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ a: { extends: 'nowhere' } }],
     });
     expect(unknown.problems[0]).toContain('no level defines');
-    expect(resolveVariantEntry({ name: 'none', builtIns, levels: [] }).values).toBeNull();
+    expect(resolveVariantEntry({ name: 'none', builtIns: builtIns, levels: [] }).values).toBeNull();
   });
 });
 
@@ -72,14 +76,16 @@ describe('fillVariant', () => {
   };
 
   it('fills a missing state from the same value without it, then from the schema', () => {
-    expect(fillVariant({ color: 'green', class: 'x' }, schema)).toEqual({
+    expect(fillVariant({ values: { color: 'green', class: 'x' }, schema: schema })).toEqual({
       color: 'green',
       background: 'white',
       hover: { color: 'green' }, // the variant's own color
       track: { background: 'grey', checked: { background: 'blue' } }, // the schema's
       class: 'x',
     });
-    expect(fillVariant({ track: { background: 'black' } }, schema)['track']).toEqual({
+    expect(
+      fillVariant({ values: { track: { background: 'black' } }, schema: schema })['track'],
+    ).toEqual({
       background: 'black',
       checked: { background: 'black' },
     });
@@ -90,7 +96,7 @@ describe('fillVariant', () => {
       track: { background: 'grey', checked: { background: 'blue', hover: { background: 'navy' } } },
     };
     const values = { track: { background: 'white', checked: { background: 'green' } } };
-    expect(fillVariant(values, nested)).toEqual({
+    expect(fillVariant({ values: values, schema: nested })).toEqual({
       track: {
         background: 'white',
         checked: { background: 'green', hover: { background: 'green' } },
@@ -100,7 +106,10 @@ describe('fillVariant', () => {
 
   it("keeps values the schema doesn't have", () => {
     expect(
-      fillVariant({ color: 'green', reached: { background: 'teal' } }, { color: 'red' }),
+      fillVariant({
+        values: { color: 'green', reached: { background: 'teal' } },
+        schema: { color: 'red' },
+      }),
     ).toEqual({ color: 'green', reached: { background: 'teal' } });
   });
 
@@ -113,7 +122,9 @@ describe('fillVariant', () => {
       hover: { color: 'darkred' },
       checked: { color: 'blue', disabled: { color: 'lightblue' }, hover: { color: 'navy' } },
     };
-    expect(fillVariant({ color: 'green', checked: { color: 'teal' } }, states)).toEqual({
+    expect(
+      fillVariant({ values: { color: 'green', checked: { color: 'teal' } }, schema: states }),
+    ).toEqual({
       color: 'green',
       disabled: { color: 'grey' },
       readonly: { color: 'silver' },
@@ -122,7 +133,9 @@ describe('fillVariant', () => {
       checked: { color: 'teal', disabled: { color: 'lightblue' }, hover: { color: 'teal' } },
     });
     expect(
-      fillVariant({ color: 'green', disabled: { color: 'black' } }, states)['disabled'],
+      fillVariant({ values: { color: 'green', disabled: { color: 'black' } }, schema: states })[
+        'disabled'
+      ],
     ).toEqual({ color: 'black' });
   });
 });
@@ -130,14 +143,17 @@ describe('fillVariant', () => {
 describe('styleProperties', () => {
   it('names a value by its parts, then the value, then its states', () => {
     expect(
-      styleProperties('--_kawai-x-variant', {
-        borderColor: 'red',
-        hover: { borderColor: 'blue' },
-        track: {
-          background: 'grey',
-          checked: { background: 'teal', hover: { background: 'aqua' } },
+      styleProperties({
+        prefix: '--_kawai-x-variant',
+        values: {
+          borderColor: 'red',
+          hover: { borderColor: 'blue' },
+          track: {
+            background: 'grey',
+            checked: { background: 'teal', hover: { background: 'aqua' } },
+          },
+          class: 'ignored',
         },
-        class: 'ignored',
       }),
     ).toEqual({
       '--_kawai-x-variant-border-color': 'red',
@@ -151,21 +167,6 @@ describe('styleProperties', () => {
 
 /** Every component, so each one's variant and size are seen to reach its host. */
 @Component({
-  imports: [
-    AccordionBodyDirective,
-    AccordionComponent,
-    BreadcrumbsComponent,
-    ButtonComponent,
-    InfoPanelComponent,
-    NumberStepperComponent,
-    ProgressBarComponent,
-    RangeSliderComponent,
-    SegmentedControlComponent,
-    SliderComponent,
-    SpinnerComponent,
-    SwitchComponent,
-    TextFieldComponent,
-  ],
   template: `
     <kawai-accordion heading="Details" [expanded]="false"
       ><ng-template kawaiAccordionBody>Body</ng-template></kawai-accordion
@@ -187,6 +188,21 @@ describe('styleProperties', () => {
     <kawai-switch label="Wireframe" [value]="false" />
     <kawai-text-field label="Name" value="" />
   `,
+  imports: [
+    AccordionBodyDirective,
+    AccordionComponent,
+    BreadcrumbsComponent,
+    ButtonComponent,
+    InfoPanelComponent,
+    NumberStepperComponent,
+    ProgressBarComponent,
+    RangeSliderComponent,
+    SegmentedControlComponent,
+    SliderComponent,
+    SpinnerComponent,
+    SwitchComponent,
+    TextFieldComponent,
+  ],
 })
 class EveryComponent {}
 
@@ -210,17 +226,26 @@ describe('every component', () => {
 
   function hostOf(selector: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
   /** The host's private properties of one kind (`variant` or `size`). */
-  function properties(selector: string, kind: 'variant' | 'size'): Record<string, string> {
+  function properties(params: {
+    selector: string;
+    kind: 'variant' | 'size';
+  }): Record<string, string> {
+    const { selector, kind } = params;
+
     const host = hostOf(selector);
     const prefix = `--_${selector}-${kind}-`;
     const found: Record<string, string> = {};
     for (let i = 0; i < host.style.length; i++) {
       const name = host.style.item(i);
-      if (name.startsWith(prefix)) found[name] = host.style.getPropertyValue(name);
+      if (name.startsWith(prefix)) {
+        found[name] = host.style.getPropertyValue(name);
+      }
     }
     return found;
   }
@@ -239,17 +264,23 @@ describe('every component', () => {
 
   it('puts its default variant and md size on its host', () => {
     for (const selector of selectors) {
-      expect(Object.keys(properties(selector, 'variant')).length, selector).toBeGreaterThan(0);
-      expect(Object.keys(properties(selector, 'size')).length, selector).toBeGreaterThan(0);
+      expect(
+        Object.keys(properties({ selector: selector, kind: 'variant' })).length,
+        selector,
+      ).toBeGreaterThan(0);
+      expect(
+        Object.keys(properties({ selector: selector, kind: 'size' })).length,
+        selector,
+      ).toBeGreaterThan(0);
     }
   });
 
   it('follows the shared size key, live', async () => {
-    const medium = selectors.map((selector) => properties(selector, 'size'));
+    const medium = selectors.map((selector) => properties({ selector: selector, kind: 'size' }));
     appDefaults.set({ size: 'sm' });
     await fixture.whenStable();
     selectors.forEach((selector, i) => {
-      expect(properties(selector, 'size'), selector).not.toEqual(medium[i]);
+      expect(properties({ selector: selector, kind: 'size' }), selector).not.toEqual(medium[i]);
     });
   });
 
@@ -263,9 +294,9 @@ describe('every component', () => {
 });
 
 @Component({
+  template: `<kawai-switch label="Wireframe" [value]="false" />`,
   imports: [SwitchComponent],
   providers: [provideKawaiDefaults({ switch: { variant: 'unset', size: 'unset' } })],
-  template: `<kawai-switch label="Wireframe" [value]="false" />`,
 })
 class UnsetSwitchComponent {}
 
@@ -295,7 +326,9 @@ describe('a name no level defines', () => {
     const fixture = TestBed.createComponent(UnsetSwitchComponent);
     await fixture.whenStable();
     const host = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('kawai-switch');
-    if (!host) throw new Error('kawai-switch not rendered');
+    if (!host) {
+      throw new Error('kawai-switch not rendered');
+    }
     expect(host.classList).toContain('quiet');
     expect(host.style.getPropertyValue('--_kawai-switch-size-track-size')).toBe(
       'var(--kawai-sys-size-control-md)',

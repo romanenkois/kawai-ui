@@ -26,7 +26,6 @@ function tiles(count: number): BreadcrumbItem<number>[] {
 
 /** The app owns the path: a clicked crumb becomes the current one. */
 @Component({
-  imports: [BreadcrumbsComponent, BreadcrumbsIconDirective],
   template: `
     <kawai-breadcrumbs
       id="path"
@@ -42,6 +41,7 @@ function tiles(count: number): BreadcrumbItem<number>[] {
     </kawai-breadcrumbs>
     <button id="outside" type="button">Outside</button>
   `,
+  imports: [BreadcrumbsComponent, BreadcrumbsIconDirective],
 })
 class HostComponent {
   readonly items = signal<BreadcrumbItem<number>[]>(tiles(5));
@@ -65,8 +65,6 @@ class HostComponent {
 }
 
 @Component({
-  imports: [BreadcrumbsComponent, BreadcrumbsSeparatorDirective],
-  providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
   template: `
     <kawai-breadcrumbs id="plain" [items]="items" />
     <kawai-breadcrumbs id="own" [items]="items" overflow="scroll" separator="|" aria-label="Own" />
@@ -74,6 +72,8 @@ class HostComponent {
       <ng-template kawaiBreadcrumbsSeparator><b>dot</b></ng-template>
     </kawai-breadcrumbs>
   `,
+  imports: [BreadcrumbsComponent, BreadcrumbsSeparatorDirective],
+  providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
 })
 class DefaultsComponent {
   readonly items = tiles(3);
@@ -85,9 +85,13 @@ describe('BreadcrumbsComponent', () => {
   let rowWidth: number;
   let resized: (() => void)[];
 
-  function find(selector: string, root: ComponentFixture<unknown> = fixture): HTMLElement {
+  function find(params: { selector: string; root?: ComponentFixture<unknown> }): HTMLElement {
+    const { selector, root = fixture } = params;
+
     const element = (root.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
 
@@ -95,7 +99,9 @@ describe('BreadcrumbsComponent', () => {
     const match = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.crumb .control'),
     ).find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === text);
-    if (!match) throw new Error(`crumb ${text} not rendered`);
+    if (!match) {
+      throw new Error(`crumb ${text} not rendered`);
+    }
     return match;
   }
 
@@ -105,10 +111,12 @@ describe('BreadcrumbsComponent', () => {
     return Array.from(crumbs, (each) => each.textContent.trim());
   }
 
-  async function show(
-    items: BreadcrumbItem<number>[],
-    overflow?: BreadcrumbsOverflow,
-  ): Promise<void> {
+  async function show(params: {
+    items: BreadcrumbItem<number>[];
+    overflow?: BreadcrumbsOverflow;
+  }): Promise<void> {
+    const { items, overflow } = params;
+
     fixture.componentInstance.items.set(items);
     fixture.componentInstance.overflow.set(overflow);
     await fixture.whenStable();
@@ -123,15 +131,17 @@ describe('BreadcrumbsComponent', () => {
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        private readonly callback: () => void;
+        private readonly _callback: () => void;
         constructor(callback: () => void) {
-          this.callback = callback;
+          this._callback = callback;
         }
         observe(element: Element): void {
-          if (element.localName === 'ol') resized.push(this.callback);
+          if (element.localName === 'ol') {
+            resized.push(this._callback);
+          }
         }
         disconnect(): void {
-          resized = resized.filter((each) => each !== this.callback);
+          resized = resized.filter((each) => each !== this._callback);
         }
       },
     );
@@ -139,7 +149,9 @@ describe('BreadcrumbsComponent', () => {
 
   function resizeTo(width: number): void {
     rowWidth = width;
-    for (const callback of resized) callback();
+    for (const callback of resized) {
+      callback();
+    }
   }
 
   beforeEach(async () => {
@@ -150,8 +162,12 @@ describe('BreadcrumbsComponent', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ): DOMRect {
-      if (this.localName === 'ol') return new DOMRect(0, 0, rowWidth, 24);
-      if (this.localName !== 'li') return new DOMRect();
+      if (this.localName === 'ol') {
+        return new DOMRect(0, 0, rowWidth, 24);
+      }
+      if (this.localName !== 'li') {
+        return new DOMRect();
+      }
       return new DOMRect(0, 0, this.classList.contains('crumb') ? CRUMB_WIDTH : MORE_WIDTH, 24);
     });
     appDefaults.set({});
@@ -179,59 +195,65 @@ describe('BreadcrumbsComponent', () => {
     });
 
     it('merges app and local levels', () => {
-      expect(find('#plain ol', defaults).classList).toContain('wrap'); // app level
-      expect(find('#plain .separator', defaults).textContent.trim()).toBe('/'); // app level
-      expect(find('#plain .path', defaults).getAttribute('aria-label')).toBe('Pfad'); // local
+      expect(find({ selector: '#plain ol', root: defaults }).classList).toContain('wrap'); // app level
+      expect(find({ selector: '#plain .separator', root: defaults }).textContent.trim()).toBe('/'); // app level
+      expect(find({ selector: '#plain .path', root: defaults }).getAttribute('aria-label')).toBe(
+        'Pfad',
+      ); // local
     });
 
     it('lets instance inputs win', () => {
-      expect(find('#own ol', defaults).classList).toContain('scroll');
-      expect(find('#own .separator', defaults).textContent.trim()).toBe('|');
-      expect(find('#own .path', defaults).getAttribute('aria-label')).toBe('Own');
-      expect(find('#own', defaults).hasAttribute('aria-label')).toBe(false);
+      expect(find({ selector: '#own ol', root: defaults }).classList).toContain('scroll');
+      expect(find({ selector: '#own .separator', root: defaults }).textContent.trim()).toBe('|');
+      expect(find({ selector: '#own .path', root: defaults }).getAttribute('aria-label')).toBe(
+        'Own',
+      );
+      expect(find({ selector: '#own', root: defaults }).hasAttribute('aria-label')).toBe(false);
     });
 
     it('follows a signal default live', async () => {
       appDefaults.set({});
       await defaults.whenStable();
-      expect(find('#plain ol', defaults).classList).toContain('scroll'); // library default
-      expect(find('#plain .separator', defaults).textContent.trim()).toBe('›');
+      expect(find({ selector: '#plain ol', root: defaults }).classList).toContain('scroll'); // library default
+      expect(find({ selector: '#plain .separator', root: defaults }).textContent.trim()).toBe('›');
     });
 
     it('takes a separator template, hidden from screen readers', () => {
-      const separator = find('#custom .separator', defaults);
+      const separator = find({ selector: '#custom .separator', root: defaults });
       expect(separator.textContent.trim()).toBe('dot');
       expect(separator.getAttribute('aria-hidden')).toBe('true');
     });
   });
 
   it('is a group of buttons that ends at the current location', async () => {
-    expect(find('.path').getAttribute('role')).toBe('group');
-    expect(find('.path').getAttribute('aria-label')).toBe('Tile');
+    expect(find({ selector: '.path' }).getAttribute('role')).toBe('group');
+    expect(find({ selector: '.path' }).getAttribute('aria-label')).toBe('Tile');
     expect(control('Tile 1').localName).toBe('button');
-    expect(find('[aria-current="location"]').textContent.trim()).toBe('Tile 4');
+    expect(find({ selector: '[aria-current="location"]' }).textContent.trim()).toBe('Tile 4');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 
   it('is a navigation landmark that ends at the current page once an item has a link', async () => {
-    await show([
-      { text: 'Home', link: '/', icon: 'home', iconOnly: true },
-      { text: 'Here', link: '/here' },
-    ]);
-    expect(find('.path').localName).toBe('nav');
+    await show({
+      items: [
+        { text: 'Home', link: '/', icon: 'home', iconOnly: true },
+        { text: 'Here', link: '/here' },
+      ],
+    });
+    expect(find({ selector: '.path' }).localName).toBe('nav');
     expect(control('Home').getAttribute('href')).toBe('/');
-    expect(find('[aria-current="page"]').textContent.trim()).toBe('Here');
+    expect(find({ selector: '[aria-current="page"]' }).textContent.trim()).toBe('Here');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
 
-    await show([{ text: 'Home', link: '/' }]);
-    expect(find('.path').localName).toBe('nav');
+    await show({ items: [{ text: 'Home', link: '/' }] });
+    expect(find({ selector: '.path' }).localName).toBe('nav');
   });
 
   it('falls back to `labels.path` for an empty `aria-label`, and warns without either', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fixture.componentInstance.name.set(' ');
     await fixture.whenStable();
-    expect(find('.path').getAttribute('aria-label')).toBe('Breadcrumbs');
+    expect(find({ selector: '.path' }).getAttribute('aria-label')).toBe('Breadcrumbs');
     expect(warn).not.toHaveBeenCalled();
     appDefaults.set({ breadcrumbs: { labels: { path: '' } } });
     await fixture.whenStable();
@@ -239,15 +261,17 @@ describe('BreadcrumbsComponent', () => {
   });
 
   it('renders nothing without items', async () => {
-    await show([]);
-    expect(find('#path').childElementCount).toBe(0);
+    await show({ items: [] });
+    expect(find({ selector: '#path' }).childElementCount).toBe(0);
   });
 
   it('emits plain link clicks, which the app can cancel, and no others', async () => {
-    await show([
-      { text: 'Home', link: '#home' },
-      { text: 'Here', link: '#here' },
-    ]);
+    await show({
+      items: [
+        { text: 'Home', link: '#home' },
+        { text: 'Here', link: '#here' },
+      ],
+    });
     const click = (init: MouseEventInit): boolean =>
       control('Home').dispatchEvent(
         new MouseEvent('click', { bubbles: true, cancelable: true, ...init }),
@@ -263,15 +287,17 @@ describe('BreadcrumbsComponent', () => {
 
   describe('icons', () => {
     it('shows an icon alone, named by the text, with a tooltip that is no description', async () => {
-      await show([
-        { text: 'Home', value: 0, icon: 'home', iconOnly: true },
-        { text: 'Here', value: 1, icon: 'home', iconOnly: true },
-      ]);
+      await show({
+        items: [
+          { text: 'Home', value: 0, icon: 'home', iconOnly: true },
+          { text: 'Here', value: 1, icon: 'home', iconOnly: true },
+        ],
+      });
       const home = control('Home');
       expect(home.querySelector('.text')).toBeNull();
       expect(home.textContent.trim()).toBe('Home icon');
       // The current crumb keeps its text.
-      expect(find('.current .text').textContent).toBe('Here');
+      expect(find({ selector: '.current .text' }).textContent).toBe('Here');
 
       // Focus that follows a Tab press matches `:focus-visible`.
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
@@ -283,12 +309,14 @@ describe('BreadcrumbsComponent', () => {
 
     it('warns about items it cannot name or draw', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      await show([
-        { text: '', value: 0 },
-        { text: 'Moon', value: 1, icon: 'moon', iconOnly: true },
-        { text: 'Sun', value: 2, iconOnly: true },
-        { text: 'Here', value: 3 },
-      ]);
+      await show({
+        items: [
+          { text: '', value: 0 },
+          { text: 'Moon', value: 1, icon: 'moon', iconOnly: true },
+          { text: 'Sun', value: 2, iconOnly: true },
+          { text: 'Here', value: 3 },
+        ],
+      });
       const warnings = warn.mock.calls.map(([message]) => String(message));
       expect(warnings).toHaveLength(3);
       expect(warnings[0]).toContain('no `text`');
@@ -305,50 +333,50 @@ describe('BreadcrumbsComponent', () => {
       crumb.click();
       await fixture.whenStable();
       expect(fixture.componentInstance.clicked).toEqual([2]);
-      expect(document.activeElement).toBe(find('.current'));
-      expect(find('.current').textContent.trim()).toBe('Tile 2');
+      expect(document.activeElement).toBe(find({ selector: '.current' }));
+      expect(find({ selector: '.current' }).textContent.trim()).toBe('Tile 2');
     });
 
     it('stays where the app moved it', async () => {
       fixture.componentInstance.afterStep = (): void => {
-        find('#outside').focus();
+        find({ selector: '#outside' }).focus();
       };
       const crumb = control('Tile 2');
       crumb.focus();
       crumb.click();
       await fixture.whenStable();
-      expect(document.activeElement).toBe(find('#outside'));
+      expect(document.activeElement).toBe(find({ selector: '#outside' }));
     });
 
     it('waits while the path is empty, then moves to the current crumb', async () => {
       const focus = vi.spyOn(HTMLElement.prototype, 'focus');
       control('Tile 2').focus();
-      await show([]);
+      await show({ items: [] });
       expect(document.activeElement).toBe(document.body);
-      await show(tiles(3));
-      expect(document.activeElement).toBe(find('.current'));
+      await show({ items: tiles(3) });
+      expect(document.activeElement).toBe(find({ selector: '.current' }));
       expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
     });
 
     it('moves to the current crumb, not a hidden one, when the … went away with its path', async () => {
       rowWidth = 3 * CRUMB_WIDTH;
-      await show(tiles(5), 'expand');
-      find('.more').focus();
-      await show([], 'expand');
-      await show(tiles(6), 'expand');
-      expect(document.activeElement).toBe(find('.current'));
+      await show({ items: tiles(5), overflow: 'expand' });
+      find({ selector: '.more' }).focus();
+      await show({ items: [], overflow: 'expand' });
+      await show({ items: tiles(6), overflow: 'expand' });
+      expect(document.activeElement).toBe(find({ selector: '.current' }));
     });
 
     it('stays where the user moved it while the path was empty', async () => {
       control('Tile 2').focus();
-      await show([]);
-      find('#outside').focus();
-      await show(tiles(3));
-      expect(document.activeElement).toBe(find('#outside'));
+      await show({ items: [] });
+      find({ selector: '#outside' }).focus();
+      await show({ items: tiles(3) });
+      expect(document.activeElement).toBe(find({ selector: '#outside' }));
     });
 
     it('is left alone when it was not in the path', async () => {
-      await show(tiles(2));
+      await show({ items: tiles(2) });
       expect(document.activeElement).toBe(document.body);
     });
   });
@@ -362,7 +390,7 @@ describe('BreadcrumbsComponent', () => {
     /** The user scrolls the row. */
     function scrollTo(left: number): void {
       scrollLeft = left;
-      find('ol').dispatchEvent(new Event('scroll'));
+      find({ selector: 'ol' }).dispatchEvent(new Event('scroll'));
     }
 
     function pressTab(): void {
@@ -400,24 +428,26 @@ describe('BreadcrumbsComponent', () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,
       ): DOMRect {
-        if (this.localName === 'ol') return new DOMRect(0, 0, rowWidth, 24);
+        if (this.localName === 'ol') {
+          return new DOMRect(0, 0, rowWidth, 24);
+        }
         const crumb = this.closest('.crumb');
         const index = crumb ? Array.from(crumb.parentElement?.children ?? []).indexOf(crumb) : 0;
         return new DOMRect(index * CRUMB_WIDTH - scrollLeft, 0, CRUMB_WIDTH, 24);
       });
       mockResizeObserver();
       // Through `expand`, so the mocked observer is used.
-      await show(tiles(5), 'expand');
-      await show(tiles(5), 'scroll');
-      find('ol').style.scrollPaddingLeft = `${FADE}px`;
+      await show({ items: tiles(5), overflow: 'expand' });
+      await show({ items: tiles(5), overflow: 'scroll' });
+      find({ selector: 'ol' }).style.scrollPaddingLeft = `${FADE}px`;
     });
 
     it('limits its crumbs only while the path is too long', () => {
-      expect(find('ol').classList).toContain('limited');
+      expect(find({ selector: 'ol' }).classList).toContain('limited');
       resizeTo(5 * CRUMB_WIDTH);
-      expect(find('ol').classList).not.toContain('limited');
+      expect(find({ selector: 'ol' }).classList).not.toContain('limited');
       resizeTo(5 * CRUMB_WIDTH - 2);
-      expect(find('ol').classList).toContain('limited');
+      expect(find({ selector: 'ol' }).classList).toContain('limited');
     });
 
     it('stays at the current crumb on resize, until the user scrolls away', () => {
@@ -431,12 +461,12 @@ describe('BreadcrumbsComponent', () => {
 
     it('goes to the current crumb of a changed path, not of the same one in a new array', async () => {
       scrollTo(20);
-      await show(tiles(5), 'scroll');
+      await show({ items: tiles(5), overflow: 'scroll' });
       expect(scrollLeft).toBe(20);
-      await show(
-        tiles(5).map((item, index) => ({ ...item, value: index + 10 })),
-        'scroll',
-      );
+      await show({
+        items: tiles(5).map((item, index) => ({ ...item, value: index + 10 })),
+        overflow: 'scroll',
+      });
       expect(scrollLeft).toBe(END);
     });
 
@@ -468,7 +498,7 @@ describe('BreadcrumbsComponent', () => {
       crumb.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       expect(scrollLeft).toBe(0);
 
-      find('#outside').focus();
+      find({ selector: '#outside' }).focus();
       crumb.focus();
       expect(scrollLeft).toBe(2 * CRUMB_WIDTH + FADE);
     });
@@ -487,45 +517,45 @@ describe('BreadcrumbsComponent', () => {
   describe("overflow 'expand'", () => {
     it('hides nothing while the path fits', async () => {
       rowWidth = 5 * CRUMB_WIDTH;
-      await show(tiles(5), 'expand');
+      await show({ items: tiles(5), overflow: 'expand' });
       expect(hidden()).toEqual([]);
-      expect(find('.more').closest('li')?.classList).toContain('hidden');
+      expect(find({ selector: '.more' }).closest('li')?.classList).toContain('hidden');
     });
 
     it('hides as few crumbs after the first as it can', async () => {
       mockResizeObserver();
       rowWidth = 5 * CRUMB_WIDTH - 1;
-      await show(tiles(5), 'expand');
+      await show({ items: tiles(5), overflow: 'expand' });
       expect(hidden()).toEqual(['Tile 1']);
       resizeTo(3 * CRUMB_WIDTH);
       expect(hidden()).toEqual(['Tile 1', 'Tile 2', 'Tile 3']);
-      expect(find('.more').getAttribute('aria-label')).toBe('Show 3 more');
+      expect(find({ selector: '.more' }).getAttribute('aria-label')).toBe('Show 3 more');
       resizeTo(5 * CRUMB_WIDTH);
       expect(hidden()).toEqual([]);
     });
 
     it('expands, focuses the first crumb that was hidden, and collapses on a new path', async () => {
       rowWidth = 3 * CRUMB_WIDTH;
-      await show(tiles(5), 'expand');
-      find('.more').focus();
-      find('.more').click();
+      await show({ items: tiles(5), overflow: 'expand' });
+      find({ selector: '.more' }).focus();
+      find({ selector: '.more' }).click();
       await fixture.whenStable();
       expect(hidden()).toEqual([]);
-      expect(find('ol').classList).toContain('wrap');
+      expect(find({ selector: 'ol' }).classList).toContain('wrap');
       expect(document.activeElement).toBe(control('Tile 1'));
 
-      await show(tiles(5), 'expand'); // the same path in a new array
-      expect(find('ol').classList).toContain('wrap');
-      await show(tiles(6), 'expand');
+      await show({ items: tiles(5), overflow: 'expand' }); // the same path in a new array
+      expect(find({ selector: 'ol' }).classList).toContain('wrap');
+      await show({ items: tiles(6), overflow: 'expand' });
       expect(hidden()).toEqual(['Tile 1', 'Tile 2', 'Tile 3', 'Tile 4']);
     });
 
     it('moves focus to the … when a resize hides the focused crumb', async () => {
       mockResizeObserver();
-      await show(tiles(5), 'expand');
+      await show({ items: tiles(5), overflow: 'expand' });
       control('Tile 2').focus();
       resizeTo(3 * CRUMB_WIDTH);
-      expect(document.activeElement).toBe(find('.more'));
+      expect(document.activeElement).toBe(find({ selector: '.more' }));
       resizeTo(1000);
       expect(document.activeElement).toBe(control('Tile 1'));
     });

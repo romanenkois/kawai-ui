@@ -9,9 +9,16 @@ import { BreadcrumbsIconTemplateContext } from './breadcrumbs.model';
  */
 @Directive({ selector: 'ng-template[kawaiBreadcrumbsIcon]' })
 export class BreadcrumbsIconDirective {
+  readonly template = inject<TemplateRef<BreadcrumbsIconTemplateContext>>(TemplateRef);
+
+  // #region Inputs
+
   /** The name items refer to with `icon`. */
   readonly name = input.required<string>({ alias: 'kawaiBreadcrumbsIcon' });
-  readonly template = inject<TemplateRef<BreadcrumbsIconTemplateContext>>(TemplateRef);
+
+  // #endregion Inputs
+
+  // #region Template type checking
 
   static ngTemplateContextGuard(
     _directive: BreadcrumbsIconDirective,
@@ -19,6 +26,8 @@ export class BreadcrumbsIconDirective {
   ): _context is BreadcrumbsIconTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**

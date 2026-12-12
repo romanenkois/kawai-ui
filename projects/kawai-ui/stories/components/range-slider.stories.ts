@@ -1,19 +1,18 @@
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  provideKawaiDefaults,
-  RangeSliderComponent,
-  RangeSliderHandleDirective,
   type KawaiDeepPartial,
   type RangeSliderCollision,
+  RangeSliderComponent,
+  RangeSliderHandleDirective,
   type SliderDisplayAlign,
   type SliderDisplayKind,
   type SliderDisplayOptions,
@@ -25,12 +24,13 @@ import {
   type SliderRange,
   type SliderReadonlyStyle,
   type SliderTickOptions,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 /**
@@ -65,15 +65,19 @@ interface Args extends LabelArgs {
 }
 
 function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | null {
-  if (args.displayKind === 'none') return null;
+  if (args.displayKind === 'none') {
+    return null;
+  }
   return { kind: args.displayKind, position: args.displayPosition, align: args.displayAlign };
 }
 
 function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
-  if (args.ticksAt === 'none') return null;
+  if (args.ticksAt === 'none') {
+    return null;
+  }
   const { floor, ceiling } = args;
   const at = args.ticksAt === 'steps' ? 'steps' : [floor, (floor + ceiling) / 2, ceiling];
-  return { at, labels: args.ticksLabelled, max: args.tickMax };
+  return { at: at, labels: args.ticksLabelled, max: args.tickMax };
 }
 
 const meta: Meta<Args> = {

@@ -1,27 +1,27 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  provideKawaiDefaults,
-  SegmentedControlComponent,
   type SegmentedControlArrowKeys,
+  SegmentedControlComponent,
   type SegmentedControlOptionAlign,
   type SegmentedControlOrientation,
   type SegmentedControlSemantics,
   type SegmentedOption,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {

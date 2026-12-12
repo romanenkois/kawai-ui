@@ -8,8 +8,6 @@ import { AccordionComponent } from './accordion.component';
 
 /** A local level under the app level, plus instances with and without their own inputs. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
-  providers: [provideKawaiDefaults({ accordion: { layout: { innerCorners: 'square' } } })],
   template: `
     <kawai-accordion id="plain" heading="Plain" [expanded]="true">
       <ng-template kawaiAccordionBody>Body</ng-template>
@@ -34,18 +32,20 @@ import { AccordionComponent } from './accordion.component';
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [AccordionComponent, AccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { layout: { innerCorners: 'square' } } })],
 })
 class HostComponent {}
 
 /** A local level that turns `region` back on under an app level that turned it off. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
-  providers: [provideKawaiDefaults({ accordion: { region: true } })],
   template: `
     <kawai-accordion id="local" heading="Local" [expanded]="true">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [AccordionComponent, AccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { region: true } })],
 })
 class LocalRegionComponent {}
 
@@ -55,7 +55,9 @@ describe('AccordionComponent defaults chain', () => {
 
   function accordion(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
@@ -93,7 +95,9 @@ describe('AccordionComponent defaults chain', () => {
   describe('region', () => {
     function body(id: string): HTMLElement {
       const element = accordion(id).querySelector<HTMLElement>('.body');
-      if (!element) throw new Error(`#${id} .body not rendered`);
+      if (!element) {
+        throw new Error(`#${id} .body not rendered`);
+      }
       return element;
     }
 
@@ -146,12 +150,12 @@ describe('AccordionComponent defaults chain', () => {
 
 /** The parent owns `expanded` through `[(expanded)]`. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
   template: `
     <kawai-accordion heading="Two-way" [(expanded)]="open">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [AccordionComponent, AccordionBodyDirective],
 })
 class TwoWayComponent {
   readonly open = signal<boolean>(false);
@@ -164,7 +168,9 @@ describe('AccordionComponent events', () => {
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'button',
     );
-    if (!button) throw new Error('header button not rendered');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
 
     button.click();
     await fixture.whenStable();
@@ -178,12 +184,12 @@ describe('AccordionComponent events', () => {
 });
 
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
   template: `
     <kawai-accordion heading="Locked" [(expanded)]="open" [disabled]="disabled()">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [AccordionComponent, AccordionBodyDirective],
 })
 class DisabledAccordionComponent {
   readonly open = signal<boolean>(true);
@@ -197,7 +203,9 @@ describe('AccordionComponent disabled', () => {
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'button',
     );
-    if (!button) throw new Error('header button not rendered');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.disabled).toBe(false);
     button.click();

@@ -1,8 +1,8 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
-import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** What shows the value next to the track: the formatted number, or a box to type one into. */

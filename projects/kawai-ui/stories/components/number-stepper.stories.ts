@@ -1,10 +1,10 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
@@ -12,8 +12,8 @@ import { NumberStepperComponent, provideKawaiDefaults } from '../../src/public-a
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {

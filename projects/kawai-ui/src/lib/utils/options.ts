@@ -23,25 +23,33 @@ export type KawaiDeepPartial<T> = { [K in keyof T]?: DeepPartialValue<T[K]> };
  *
  * Always returns a new object; `defaults` is never mutated.
  */
-export function resolveOptions<T extends object, K extends keyof T>(
-  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | undefined,
-  defaults: T,
-  shorthandKey: K,
-): T;
-export function resolveOptions<T extends object, K extends keyof T>(
-  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined,
-  defaults: T,
-  shorthandKey: K,
-): T | null;
-export function resolveOptions<T extends object, K extends keyof T>(
-  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined,
-  defaults: T,
-  shorthandKey: K,
-): T | null {
-  if (value === null) return null;
-  if (value === undefined) return merge(defaults, {});
-  if (isPlainObject(value)) return merge(defaults, value);
-  return merge(defaults, { [shorthandKey]: value });
+export function resolveOptions<T extends object, K extends keyof T>(params: {
+  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | undefined;
+  defaults: T;
+  shorthandKey: K;
+}): T;
+export function resolveOptions<T extends object, K extends keyof T>(params: {
+  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined;
+  defaults: T;
+  shorthandKey: K;
+}): T | null;
+export function resolveOptions<T extends object, K extends keyof T>(params: {
+  value: NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined;
+  defaults: T;
+  shorthandKey: K;
+}): T | null {
+  const { value, defaults, shorthandKey } = params;
+
+  if (value === null) {
+    return null;
+  }
+  if (value === undefined) {
+    return merge({ base: defaults, override: {} });
+  }
+  if (isPlainObject(value)) {
+    return merge({ base: defaults, override: value });
+  }
+  return merge({ base: defaults, override: { [shorthandKey]: value } });
 }
 
 /**
@@ -50,24 +58,28 @@ export function resolveOptions<T extends object, K extends keyof T>(
  * applied like {@link resolveOptions}: `undefined` skips the level, `null` turns the option
  * off, and a later shorthand or object turns it back on, merging over the library defaults.
  */
-export function resolveOptionsChain<T extends object, K extends keyof T>(
-  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | undefined)[],
-  defaults: T,
-  shorthandKey: K,
-): T;
-export function resolveOptionsChain<T extends object, K extends keyof T>(
-  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined)[],
-  defaults: T,
-  shorthandKey: K,
-): T | null;
-export function resolveOptionsChain<T extends object, K extends keyof T>(
-  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined)[],
-  defaults: T,
-  shorthandKey: K,
-): T | null {
+export function resolveOptionsChain<T extends object, K extends keyof T>(params: {
+  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | undefined)[];
+  defaults: T;
+  shorthandKey: K;
+}): T;
+export function resolveOptionsChain<T extends object, K extends keyof T>(params: {
+  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined)[];
+  defaults: T;
+  shorthandKey: K;
+}): T | null;
+export function resolveOptionsChain<T extends object, K extends keyof T>(params: {
+  levels: readonly (NoInfer<T>[K] | KawaiDeepPartial<NoInfer<T>> | null | undefined)[];
+  defaults: T;
+  shorthandKey: K;
+}): T | null {
+  const { levels, defaults, shorthandKey } = params;
+
   let combined: KawaiDeepPartial<T> | null | undefined;
   for (const level of levels) {
-    if (level === undefined) continue;
+    if (level === undefined) {
+      continue;
+    }
     if (level === null) {
       combined = null;
       continue;
@@ -75,16 +87,23 @@ export function resolveOptionsChain<T extends object, K extends keyof T>(
     const partial: KawaiDeepPartial<T> = isPlainObject(level)
       ? level
       : ({ [shorthandKey]: level } as KawaiDeepPartial<T>);
-    combined = combined ? merge(combined, partial) : partial;
+    combined = combined ? merge({ base: combined, override: partial }) : partial;
   }
-  return resolveOptions(combined, defaults, shorthandKey);
+  return resolveOptions({ value: combined, defaults: defaults, shorthandKey: shorthandKey });
 }
 
 /** For plain (non-options) inputs: the nearest level that isn't `undefined`, else `fallback`. */
-export function resolveValueChain<T>(levels: readonly (T | undefined)[], fallback: T): T {
+export function resolveValueChain<T>(params: {
+  levels: readonly (T | undefined)[];
+  fallback: T;
+}): T {
+  const { levels, fallback } = params;
+
   for (let i = levels.length - 1; i >= 0; i--) {
     const level = levels[i];
-    if (level !== undefined) return level;
+    if (level !== undefined) {
+      return level;
+    }
   }
   return fallback;
 }
@@ -93,22 +112,31 @@ export function resolveValueChain<T>(levels: readonly (T | undefined)[], fallbac
  * Deep-merges `override` into a copy of `base`: nested plain objects merge field by field, anything
  * else (arrays, templates, functions) replaces; `undefined` fields are skipped. Library internal.
  */
-export function merge<T extends object>(base: T, override: object): T {
+export function merge<T extends object>(params: { base: T; override: object }): T {
+  const { base, override } = params;
+
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(base)) {
-    result[key] = isPlainObject(value) ? merge(value, {}) : value;
+    result[key] = isPlainObject(value) ? merge({ base: value, override: {} }) : value;
   }
   for (const [key, value] of Object.entries(override)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const current = result[key];
-    result[key] = isPlainObject(value) && isPlainObject(current) ? merge(current, value) : value;
+    result[key] =
+      isPlainObject(value) && isPlainObject(current)
+        ? merge({ base: current, override: value })
+        : value;
   }
   return result as T;
 }
 
 /** A plain object literal (not an array, template, class instance or `null`). Library internal. */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }

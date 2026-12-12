@@ -23,7 +23,7 @@
       [attr.tabindex]="radio() ? ($index === tabStop() ? 0 : -1) : null"
       [attr.aria-disabled]="disabled() || option.disabled || null"
       (click)="choose(option)"
-      (keydown)="moveFocus($event, $index)"
+      (keydown)="moveFocus({ event: $event, index: $index })"
     >
       <span
         [style.text-align]="optionAlignValue()"

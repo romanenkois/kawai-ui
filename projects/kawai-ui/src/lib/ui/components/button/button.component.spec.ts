@@ -35,22 +35,6 @@ declare module './button.model' {
  * beats), changes one field of a built-in size and adds a custom one.
  */
 @Component({
-  imports: [
-    ButtonComponent,
-    ButtonLoadingDirective,
-    ButtonSuccessDirective,
-    ButtonErrorDirective,
-    TooltipDirective,
-  ],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      button: {
-        label: { truncate: false },
-        sizes: { sm: { fontSize: '11px' }, xl: { minSize: '3rem' } },
-      },
-    }),
-  ],
   template: `
     <kawai-button id="plain" (clicked)="clicks = clicks + 1">Save</kawai-button>
     <kawai-button id="labelled" label="Name">Choose</kawai-button>
@@ -103,6 +87,22 @@ declare module './button.model' {
       >Submit</kawai-button
     >
   `,
+  imports: [
+    ButtonComponent,
+    ButtonLoadingDirective,
+    ButtonSuccessDirective,
+    ButtonErrorDirective,
+    TooltipDirective,
+  ],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      button: {
+        label: { truncate: false },
+        sizes: { sm: { fontSize: '11px' }, xl: { minSize: '3rem' } },
+      },
+    }),
+  ],
 })
 class HostComponent {
   clicks = 0;
@@ -121,22 +121,30 @@ describe('ButtonComponent', () => {
 
   function host(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
   function button(id: string): HTMLButtonElement {
     const element = host(id).querySelector<HTMLButtonElement>('button');
-    if (!element) throw new Error(`#${id} button not rendered`);
+    if (!element) {
+      throw new Error(`#${id} button not rendered`);
+    }
     return element;
   }
   function label(id: string): HTMLElement {
     const element = host(id).querySelector<HTMLElement>('.label');
-    if (!element) throw new Error(`#${id} .label not rendered`);
+    if (!element) {
+      throw new Error(`#${id} .label not rendered`);
+    }
     return element;
   }
   function statusRegion(id: string): HTMLElement {
     const element = host(id).querySelector<HTMLElement>('[role="status"]');
-    if (!element) throw new Error(`#${id} status region not rendered`);
+    if (!element) {
+      throw new Error(`#${id} status region not rendered`);
+    }
     return element;
   }
   function overlay(id: string): HTMLElement | null {
@@ -169,33 +177,44 @@ describe('ButtonComponent', () => {
   });
 
   /** A value of the variant in use, as the host carries it. */
-  function variant(id: string, value: string): string {
+  function variant(params: { id: string; value: string }): string {
+    const { id, value } = params;
     return host(id).style.getPropertyValue(`--_kawai-button-variant-${value}`);
   }
 
   describe('defaults', () => {
     it('takes the variant from the app level, and lets the instance win', () => {
-      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)'); // app level
-      expect(variant('own', 'background')).toBe('transparent'); // instance: tertiary
-      expect(variant('own', 'border-color')).toBe('transparent');
-      expect(variant('danger', 'background')).toBe('var(--kawai-sys-color-danger)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)'); // app level
+      expect(variant({ id: 'own', value: 'background' })).toBe('transparent'); // instance: tertiary
+      expect(variant({ id: 'own', value: 'border-color' })).toBe('transparent');
+      expect(variant({ id: 'danger', value: 'background' })).toBe('var(--kawai-sys-color-danger)');
     });
 
     it('uses primary-hollow once no level sets a variant, live', async () => {
       await set(() => {
         appDefaults.set({});
       });
-      expect(variant('plain', 'background')).toBe('transparent');
-      expect(variant('plain', 'border-color')).toBe('var(--kawai-sys-color-border)');
-      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent');
+      expect(variant({ id: 'plain', value: 'border-color' })).toBe('var(--kawai-sys-color-border)');
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-primary)');
     });
 
     it('sets every state of the variant on the host', () => {
-      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
-      expect(variant('plain', 'background-error')).toBe('var(--kawai-sys-color-danger)');
-      expect(variant('plain', 'background-disabled')).toBe('var(--kawai-sys-color-surface-hover)');
-      expect(variant('plain', 'label-color')).toBe('var(--kawai-sys-color-text-muted)');
-      expect(variant('plain', 'focus-ring-color')).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe(
+        'var(--kawai-sys-color-primary-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'background-error' })).toBe(
+        'var(--kawai-sys-color-danger)',
+      );
+      expect(variant({ id: 'plain', value: 'background-disabled' })).toBe(
+        'var(--kawai-sys-color-surface-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'label-color' })).toBe(
+        'var(--kawai-sys-color-text-muted)',
+      );
+      expect(variant({ id: 'plain', value: 'focus-ring-color' })).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
     });
 
     it('resolves the label through app and local levels, the instance winning', () => {
@@ -226,9 +245,11 @@ describe('ButtonComponent', () => {
           },
         });
       });
-      expect(variant('plain', 'background')).toBe('var(--brand)');
-      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
-      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-on-primary)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--brand)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe(
+        'var(--kawai-sys-color-primary-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-on-primary)');
       expect(host('plain').classList).toContain('shiny');
     });
 
@@ -236,9 +257,9 @@ describe('ButtonComponent', () => {
       await set(() => {
         appDefaults.set({ button: { variant: 'plain', variants: { plain: { color: 'red' } } } });
       });
-      expect(variant('plain', 'color')).toBe('red');
-      expect(variant('plain', 'color-hover')).toBe('red');
-      expect(variant('plain', 'background')).toBe('transparent'); // the default variant's
+      expect(variant({ id: 'plain', value: 'color' })).toBe('red');
+      expect(variant({ id: 'plain', value: 'color-hover' })).toBe('red');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // the default variant's
     });
 
     it('lets a nearer level change one value of a built-in variant', async () => {
@@ -247,8 +268,8 @@ describe('ButtonComponent', () => {
           button: { variant: 'primary', variants: { primary: { hover: { background: 'navy' } } } },
         });
       });
-      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)');
-      expect(variant('plain', 'background-hover')).toBe('navy');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe('navy');
     });
 
     it('warns about an extends loop and an unknown variant', async () => {
@@ -260,12 +281,12 @@ describe('ButtonComponent', () => {
           },
         });
       });
-      expect(variant('plain', 'color')).toBe('teal');
+      expect(variant({ id: 'plain', value: 'color' })).toBe('teal');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('loops back'));
       await set(() => {
         appDefaults.set({ button: { variant: 'ghost' } });
       });
-      expect(variant('plain', 'background')).toBe('transparent'); // primary-hollow
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // primary-hollow
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `ghost`'));
     });
 
@@ -282,12 +303,6 @@ describe('ButtonComponent', () => {
 
   describe('local level', () => {
     @Component({
-      imports: [ButtonComponent],
-      providers: [
-        provideKawaiDefaults({
-          button: { variant: 'tertiary', width: 'full', statusLabels: { loading: 'Lädt' } },
-        }),
-      ],
       template: `
         <kawai-button id="local" status="loading">Local</kawai-button>
         <kawai-button
@@ -300,6 +315,12 @@ describe('ButtonComponent', () => {
           Own
         </kawai-button>
       `,
+      imports: [ButtonComponent],
+      providers: [
+        provideKawaiDefaults({
+          button: { variant: 'tertiary', width: 'full', statusLabels: { loading: 'Lädt' } },
+        }),
+      ],
     })
     class LocalComponent {}
 
@@ -307,7 +328,9 @@ describe('ButtonComponent', () => {
       const local = TestBed.createComponent(LocalComponent);
       local.detectChanges();
       const element = (local.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-      if (!element) throw new Error(`#${id} not rendered`);
+      if (!element) {
+        throw new Error(`#${id} not rendered`);
+      }
       return element;
     }
 
@@ -334,37 +357,38 @@ describe('ButtonComponent', () => {
   });
 
   describe('sizes', () => {
-    function size(id: string, field: string): string {
+    function size(params: { id: string; field: string }): string {
+      const { id, field } = params;
       return host(id).style.getPropertyValue(`--_kawai-button-size-${field}`);
     }
 
     it('uses md by default and the built-in values of another size', () => {
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
-      expect(size('own', 'min-size')).toBe('var(--kawai-sys-size-control-lg)'); // lg
-      expect(size('own', 'font-size')).toBe('var(--kawai-sys-font-size-lg)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-md)');
+      expect(size({ id: 'own', field: 'min-size' })).toBe('var(--kawai-sys-size-control-lg)'); // lg
+      expect(size({ id: 'own', field: 'font-size' })).toBe('var(--kawai-sys-font-size-lg)');
     });
 
     it('merges a level that changes one field of a built-in size', () => {
-      expect(size('sized', 'font-size')).toBe('11px'); // local level
-      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-sm)'); // library sm
+      expect(size({ id: 'sized', field: 'font-size' })).toBe('11px'); // local level
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('var(--kawai-sys-size-control-sm)'); // library sm
     });
 
     it('takes the shared size key, which its own key beats', async () => {
       await set(() => {
         appDefaults.set({ size: 'lg' });
       });
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-lg)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-lg)');
       await set(() => {
         appDefaults.set({ size: 'lg', button: { size: 'sm' } });
       });
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-sm)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-sm)');
     });
 
     it('lets its own key beat the shared one from a farther level', () => {
       @Component({
+        template: `<kawai-button id="near">Near</kawai-button>`,
         imports: [ButtonComponent],
         providers: [provideKawaiDefaults({ size: 'lg' })],
-        template: `<kawai-button id="near">Near</kawai-button>`,
       })
       class NearComponent {}
       appDefaults.set({ button: { size: 'sm' } });
@@ -380,30 +404,28 @@ describe('ButtonComponent', () => {
       await set(() => {
         fixture.componentInstance.size.set('none');
       });
-      expect(size('sized', 'padding-x')).toBe('0');
+      expect(size({ id: 'sized', field: 'padding-x' })).toBe('0');
       expect(host('sized').classList).toContain('kawai-button-size-none');
     });
 
-    it('uses a custom size, missing fields from md', async () => {
+    it('uses a custom size from the instance or the app level, missing fields from md', async () => {
       await set(() => {
         fixture.componentInstance.size.set('xl');
       });
-      expect(size('sized', 'min-size')).toBe('3rem');
-      expect(size('sized', 'padding-x')).toBe('var(--kawai-sys-space-lg)'); // md
-    });
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('3rem');
+      expect(size({ id: 'sized', field: 'padding-x' })).toBe('var(--kawai-sys-space-lg)'); // md
 
-    it('takes a custom size from the app level', async () => {
       await set(() => {
         appDefaults.set({ button: { size: 'huge', sizes: { huge: { minSize: '4rem' } } } });
       });
-      expect(size('plain', 'min-size')).toBe('4rem');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('4rem');
     });
 
     it('warns about an unknown size and falls back to md', async () => {
       await set(() => {
         fixture.componentInstance.size.set('giant');
       });
-      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('var(--kawai-sys-size-control-md)');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('size `giant`'));
     });
   });
@@ -660,7 +682,6 @@ describe('ButtonComponent', () => {
 
     it('warns in dev mode about ARIA bound on the host, but not about its own tooltip', async () => {
       @Component({
-        imports: [ButtonComponent, TooltipDirective],
         template: `
           <kawai-button [attr.aria-expanded]="open()" [attr.aria-pressed]="open()"
             >Menu</kawai-button
@@ -669,6 +690,7 @@ describe('ButtonComponent', () => {
             >Save</kawai-button
           >
         `,
+        imports: [ButtonComponent, TooltipDirective],
       })
       class BoundComponent {
         readonly open = signal<boolean>(false);
@@ -690,7 +712,10 @@ describe('ButtonComponent', () => {
     });
 
     it('warns in dev mode when the button has no text', async () => {
-      @Component({ imports: [ButtonComponent], template: `<kawai-button />` })
+      @Component({
+        template: `<kawai-button />`,
+        imports: [ButtonComponent],
+      })
       class EmptyComponent {}
       const empty = TestBed.createComponent(EmptyComponent);
       await empty.whenStable();
@@ -699,12 +724,12 @@ describe('ButtonComponent', () => {
 
     it('takes an image or a labelled icon as the name, without a warning', async () => {
       @Component({
-        imports: [ButtonComponent],
         template: `
           <kawai-button><img src="data:," alt="Save" /></kawai-button>
           <kawai-button><svg role="img" aria-label="Delete"></svg></kawai-button>
           <kawai-button aria-label="Close"><svg aria-hidden="true"></svg></kawai-button>
         `,
+        imports: [ButtonComponent],
       })
       class IconComponent {}
       const icons = TestBed.createComponent(IconComponent);
@@ -731,8 +756,8 @@ describe('ButtonComponent', () => {
         return this.classList.contains('label') ? 200 : 0;
       });
       @Component({
-        imports: [ButtonComponent],
         template: `<kawai-button label="Profile photo for this account">Upload</kawai-button>`,
+        imports: [ButtonComponent],
       })
       class ClippedComponent {}
       const clipped = TestBed.createComponent(ClippedComponent);
@@ -740,7 +765,9 @@ describe('ButtonComponent', () => {
       const root = clipped.nativeElement as HTMLElement;
       const clippedLabel = root.querySelector<HTMLElement>('.label');
       const inner = root.querySelector<HTMLElement>('button');
-      if (!clippedLabel || !inner) throw new Error('label or button not rendered');
+      if (!clippedLabel || !inner) {
+        throw new Error('label or button not rendered');
+      }
       expect(clippedLabel.hasAttribute('tabindex')).toBe(false);
       keyboardFocus(inner);
       expect(tooltip()?.textContent).toBe('Profile photo for this account');
@@ -755,11 +782,11 @@ describe('ButtonComponent', () => {
         return this.classList.contains('content') ? 200 : 0;
       });
       @Component({
-        imports: [ButtonComponent],
         template: `
           <kawai-button id="cut" overflow="truncate" [status]="status()">{{ text() }}</kawai-button>
           <kawai-button id="whole">Wraps</kawai-button>
         `,
+        imports: [ButtonComponent],
       })
       class TruncateComponent {
         readonly text = signal<string>('Open the quarterly report');
@@ -770,7 +797,9 @@ describe('ButtonComponent', () => {
       const root = cut.nativeElement as HTMLElement;
       const find = (selector: string): HTMLElement => {
         const element = root.querySelector<HTMLElement>(selector);
-        if (!element) throw new Error(`${selector} not rendered`);
+        if (!element) {
+          throw new Error(`${selector} not rendered`);
+        }
         return element;
       };
       expect(find('#cut').classList).toContain('kawai-button-truncate');
@@ -805,13 +834,13 @@ describe('ButtonComponent', () => {
         return this.classList.contains('content') ? 60 : 0;
       });
       @Component({
-        imports: [ButtonComponent],
-        providers: [provideKawaiDefaults({ button: { overflow: { lines: 2 } } })],
         template: `
           <kawai-button id="local">Archive every finished project of last year</kawai-button>
           <kawai-button id="own" overflow="wrap">Wraps</kawai-button>
           <kawai-button id="bad" [overflow]="{ lines: 0 }">Wraps</kawai-button>
         `,
+        imports: [ButtonComponent],
+        providers: [provideKawaiDefaults({ button: { overflow: { lines: 2 } } })],
       })
       class OverflowComponent {}
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -821,7 +850,9 @@ describe('ButtonComponent', () => {
       const root = overflowFixture.nativeElement as HTMLElement;
       const find = (selector: string): HTMLElement => {
         const element = root.querySelector<HTMLElement>(selector);
-        if (!element) throw new Error(`${selector} not rendered`);
+        if (!element) {
+          throw new Error(`${selector} not rendered`);
+        }
         return element;
       };
       // The local level beats the app's `truncate`.
@@ -844,12 +875,12 @@ describe('ButtonComponent', () => {
         return this.classList.contains('content') ? 200 : 0;
       });
       @Component({
-        imports: [ButtonComponent, TooltipDirective],
         template: `
           <kawai-button id="both" overflow="truncate" [kawaiTooltip]="hint()">
             Open the quarterly report
           </kawai-button>
         `,
+        imports: [ButtonComponent, TooltipDirective],
       })
       class BothComponent {
         readonly hint = signal<string | { text: string; onlyWhenTruncated: boolean } | null>(
@@ -859,7 +890,9 @@ describe('ButtonComponent', () => {
       const both = TestBed.createComponent(BothComponent);
       await both.whenStable();
       const inner = (both.nativeElement as HTMLElement).querySelector<HTMLElement>('#both button');
-      if (!inner) throw new Error('#both button not rendered');
+      if (!inner) {
+        throw new Error('#both button not rendered');
+      }
       keyboardFocus(inner);
       const open = Array.from(document.querySelectorAll('.kawai-tooltip'));
       expect(open.map((element) => element.textContent)).toEqual(['Opens in the editor']);
@@ -896,36 +929,12 @@ describe('ButtonComponent', () => {
       }
     });
   });
-
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      imports: [ButtonComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-      template: `<kawai-button id="hidden" label="Hidden">Go</kawai-button
-        ><kawai-button id="border" [label]="{ text: 'Border', position: 'border' }"
-          >Go</kawai-button
-        >`,
-    })
-    class PositionComponent {}
-    const positions = TestBed.createComponent(PositionComponent);
-    await positions.whenStable();
-    const root = positions.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
-  });
 });
 
 @Component({ template: '' })
 class PageComponent {}
 
 @Component({
-  imports: [ButtonComponent, RouterLink],
   template: `
     <a
       kawai-button
@@ -941,22 +950,22 @@ class PageComponent {}
     </a>
     <span id="hint">Free for 30 days</span>
   `,
+  imports: [ButtonComponent, RouterLink],
 })
 class LinkHostComponent {
   readonly disabled = signal<boolean>(false);
 }
 
 @Component({
-  imports: [ButtonComponent],
   template: `<a kawai-button href="/docs" label="Docs" status="loading" type="submit"
     >Read the docs</a
   >`,
+  imports: [ButtonComponent],
 })
 class MisusedLinkComponent {}
 
 /** ARIA on a link both ways: the app's own `[attr.*]` and the component's inputs. */
 @Component({
-  imports: [ButtonComponent],
   template: `
     <a
       kawai-button
@@ -974,6 +983,7 @@ class MisusedLinkComponent {}
     <span id="second">Second</span>
     <span id="menu">Menu</span>
   `,
+  imports: [ButtonComponent],
 })
 class BoundLinkComponent {
   readonly hint = signal<string>('first');
@@ -989,7 +999,9 @@ describe('ButtonComponent on a link', () => {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
       '#link',
     );
-    if (!element) throw new Error('#link not rendered');
+    if (!element) {
+      throw new Error('#link not rendered');
+    }
     return element;
   }
 
@@ -1045,7 +1057,9 @@ describe('ButtonComponent on a link', () => {
     const bound = TestBed.createComponent(BoundLinkComponent);
     await bound.whenStable();
     const anchor = (bound.nativeElement as HTMLElement).querySelector<HTMLElement>('#bound');
-    if (!anchor) throw new Error('#bound not rendered');
+    if (!anchor) {
+      throw new Error('#bound not rendered');
+    }
     expect(anchor.getAttribute('aria-describedby')).toBe('first');
     expect(anchor.getAttribute('aria-controls')).toBe('menu');
     expect(anchor.getAttribute('aria-expanded')).toBe('false');

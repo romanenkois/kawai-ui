@@ -1,8 +1,9 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
-import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 import type {
   SliderDisplayKind,
   SliderDisplayOptions,
@@ -14,7 +15,6 @@ import type {
   SliderReadonlyStyle,
   SliderTickOptions,
 } from '../slider/slider.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** The range slider's value: its start (lower) and end (upper) handle. `start <= end` always. */
 export interface SliderRange {

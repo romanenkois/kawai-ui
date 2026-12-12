@@ -1,28 +1,28 @@
 import { signal } from '@angular/core';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 
 import {
-  ProgressBarCheckpointDirective,
-  ProgressBarComponent,
-  provideKawaiDefaults,
   type ProgressBarCheckpoint,
+  ProgressBarCheckpointDirective,
   type ProgressBarCheckpointOnSegments,
   type ProgressBarCheckpointShape,
+  ProgressBarComponent,
   type ProgressBarDisplayAlign,
   type ProgressBarDisplayPosition,
   type ProgressBarStatus,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -271,7 +271,7 @@ export const UnknownThenKnown: Story = {
       timer = setTimeout(tick, 2000);
     };
     return {
-      props: { progress, preparing, result, run },
+      props: { progress: progress, preparing: preparing, result: result, run: run },
       template: `
         <kawai-progress-bar
           label="Generating planet"

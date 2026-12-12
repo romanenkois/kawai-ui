@@ -33,14 +33,21 @@ export function crumbsToHide(params: {
   row: number;
 }): number {
   const { crumbs, more, row } = params;
+
   const most = Math.max(0, crumbs.length - 2);
   let width = crumbs.reduce((sum, crumb) => sum + crumb, 0);
-  if (width <= row + ROUNDING_PX) return 0;
+  if (width <= row + ROUNDING_PX) {
+    return 0;
+  }
+
   width += more;
   for (let hidden = 1; hidden <= most; hidden++) {
     width -= crumbs[hidden];
-    if (width <= row + ROUNDING_PX) return hidden;
+    if (width <= row + ROUNDING_PX) {
+      return hidden;
+    }
   }
+
   return most;
 }
 
@@ -53,6 +60,8 @@ export function crumbsToCut(params: { first: number; current: number; room: numb
   current: boolean;
 } {
   const { first, current, room } = params;
-  if (first + current <= room + ROUNDING_PX) return { first: false, current: false };
+  if (first + current <= room + ROUNDING_PX) {
+    return { first: false, current: false };
+  }
   return { first: first > room / 2, current: current > room / 2 };
 }

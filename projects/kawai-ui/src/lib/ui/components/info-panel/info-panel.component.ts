@@ -56,15 +56,19 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  */
 @Component({
   selector: 'kawai-info-panel',
+  styleUrl: './info-panel.component.scss',
+  templateUrl: './info-panel.component.html',
+  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
   },
-  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
-  templateUrl: './info-panel.component.html',
-  styleUrl: './info-panel.component.scss',
 })
 export class InfoPanelComponent<T = string | null> {
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
   readonly items = input.required<InfoItem<T>[]>();
   /** How link lists too wide for their field behave, unless the field sets its own. */
@@ -93,6 +97,18 @@ export class InfoPanelComponent<T = string | null> {
    * See {@link KawaiInfoPanelSizes}.
    */
   readonly size = input<InfoPanelSize>();
+  readonly linkClicked = output<InfoLink<T>>();
+
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
+
+  // #endregion Queries
+
+  // #region Derived state
+
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<InfoPanelVariantValues, InfoPanelSizeOptions>({
     component: 'info-panel',
@@ -101,54 +117,63 @@ export class InfoPanelComponent<T = string | null> {
     size: this.size,
     defaults: KAWAI_INFO_PANEL_DEFAULTS,
   });
-  readonly linkClicked = output<InfoLink<T>>();
-
-  private readonly cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
-  private readonly templatesByName = computed<
+  private readonly _templatesByName = computed<
     ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>
-  >(() => new Map(this.cellTemplates().map((cell) => [cell.name(), cell.template])));
+  >(() => new Map(this._cellTemplates().map((cell) => [cell.name(), cell.template])));
   /** Every table item, resolved for rendering: column alignment and cell templates. */
   protected readonly tableViews = computed<ReadonlyMap<InfoTableItem, InfoPanelTableView>>(
     () =>
       new Map(
         this.items().flatMap((item) =>
-          item.type === 'table' ? [[item, tableView(item, this.templatesByName())] as const] : [],
+          item.type === 'table'
+            ? [[item, tableView({ table: item, templates: this._templatesByName() })] as const]
+            : [],
         ),
       ),
   );
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** The panel-level links overflow; a field's own `linksOverflow` still wins. */
   protected readonly linksOverflowValue = computed<InfoPanelLinksOverflow>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.infoPanel?.linksOverflow),
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.linksOverflow),
         this.linksOverflow(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
+    }),
   );
   protected readonly truncatedTabStopsValue = computed<boolean>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
         this.truncatedTabStops(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
+    }),
   );
   protected readonly titleLevelValue = computed<KawaiHeadingLevel>(() =>
-    resolveValueChain(
-      [...this.defaultLevels().map((level) => level.infoPanel?.titleLevel), this.titleLevel()],
-      KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
-    ),
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.titleLevel),
+        this.titleLevel(),
+      ],
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
+    }),
   );
+
+  // #endregion Derived state
+
+  // #region Lifecycle
 
   constructor() {
     if (isDevMode()) {
       effect(() => {
-        const missing = missingCellTemplates(this.items(), new Set(this.templatesByName().keys()));
-        if (!missing.length) return;
+        const missing = missingCellTemplates({
+          items: this.items(),
+          names: new Set(this._templatesByName().keys()),
+        });
+        if (!missing.length) {
+          return;
+        }
         console.warn(
           `kawai-info-panel: no <ng-template kawaiInfoPanelCell> named ${missing
             .map((name) => `\`${name}\``)
@@ -157,4 +182,6 @@ export class InfoPanelComponent<T = string | null> {
       });
     }
   }
+
+  // #endregion Lifecycle
 }

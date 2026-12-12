@@ -12,10 +12,14 @@ import { SliderHandleContext } from './slider.model';
 export class SliderHandleDirective {
   readonly template = inject<TemplateRef<SliderHandleContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: SliderHandleDirective,
     _context: unknown,
   ): _context is SliderHandleContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

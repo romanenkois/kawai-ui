@@ -3,6 +3,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { ButtonComponent } from '../../components/button/button.component';
+import { NumberStepperComponent } from '../../components/number-stepper/number-stepper.component';
+import { ProgressBarComponent } from '../../components/progress-bar/progress-bar.component';
+import { RangeSliderComponent } from '../../components/range-slider/range-slider.component';
+import { SegmentedControlComponent } from '../../components/segmented-control/segmented-control.component';
+import { SliderComponent } from '../../components/slider/slider.component';
+import { SwitchComponent } from '../../components/switch/switch.component';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';
 import { LabelDirective } from './label.directive';
 import { resolveHeadingChain, resolveLabelChain } from './label.util';
@@ -12,8 +19,6 @@ import { resolveHeadingChain, resolveLabelChain } from './label.util';
  * a clipped element: its `scrollWidth` is that number while `clientWidth` stays 0.
  */
 @Component({
-  imports: [LabelDirective],
-  providers: [provideKawaiDefaults({ label: { tooltip: { position: 'top' } } })],
   template: `
     <label id="plain" for="email" data-scroll-width="200" [kawaiLabel]="text()"></label>
     <input id="email" />
@@ -23,6 +28,8 @@ import { resolveHeadingChain, resolveLabelChain } from './label.util';
     <span id="silent" data-scroll-width="200" [kawaiLabel]="{ text: 'Quiet', tooltip: null }">
     </span>
   `,
+  imports: [LabelDirective],
+  providers: [provideKawaiDefaults({ label: { tooltip: { position: 'top' } } })],
 })
 class HostComponent {
   readonly text = signal<string>('Email address');
@@ -34,7 +41,9 @@ describe('LabelDirective', () => {
 
   function label(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
   function tooltip(): HTMLElement | null {
@@ -101,7 +110,9 @@ describe('LabelDirective', () => {
     appDefaults.set({});
     await fixture.whenStable();
     const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#email');
-    if (!field) throw new Error('#email not rendered');
+    if (!field) {
+      throw new Error('#email not rendered');
+    }
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     field.focus();
     expect(tooltip()?.textContent).toBe('Email address');
@@ -125,7 +136,93 @@ describe('resolveLabelChain', () => {
   it('turns the tooltip off for a hidden label, but not for a heading', () => {
     const levels = [{ label: { position: 'hidden' as const } }];
     const none = (): undefined => undefined;
-    expect(resolveLabelChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toBeNull();
-    expect(resolveHeadingChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toEqual({});
+    expect(
+      resolveLabelChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
+        .tooltip,
+    ).toBeNull();
+    expect(
+      resolveHeadingChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
+        .tooltip,
+    ).toEqual({});
+  });
+});
+
+/**
+ * Every control with a label beside it, under an app level that hides labels: each binds the
+ * hidden class on its own label element, and lays `border` out as `top` (only the text field
+ * draws a border label; its own spec covers it).
+ */
+@Component({
+  template: `
+    <kawai-button id="button-hidden" label="Hidden">Go</kawai-button>
+    <kawai-button id="button-border" [label]="{ text: 'Border', position: 'border' }">
+      Go
+    </kawai-button>
+    <kawai-number-stepper id="number-stepper-hidden" label="Hidden" />
+    <kawai-number-stepper
+      id="number-stepper-border"
+      [label]="{ text: 'Border', position: 'border' }"
+    />
+    <kawai-progress-bar id="progress-bar-hidden" label="Hidden" [value]="40" />
+    <kawai-progress-bar
+      id="progress-bar-border"
+      [label]="{ text: 'Border', position: 'border' }"
+      [value]="40"
+    />
+    <kawai-range-slider id="range-slider-hidden" label="Hidden" />
+    <kawai-range-slider id="range-slider-border" [label]="{ text: 'Border', position: 'border' }" />
+    <kawai-segmented-control id="segmented-control-hidden" label="Hidden" [options]="[]" />
+    <kawai-segmented-control
+      id="segmented-control-border"
+      [label]="{ text: 'Border', position: 'border' }"
+      [options]="[]"
+    />
+    <kawai-slider id="slider-hidden" label="Hidden" />
+    <kawai-slider id="slider-border" [label]="{ text: 'Border', position: 'border' }" />
+    <kawai-switch id="switch-hidden" label="Hidden" />
+    <kawai-switch id="switch-border" [label]="{ text: 'Border', position: 'border' }" />
+  `,
+  imports: [
+    ButtonComponent,
+    NumberStepperComponent,
+    ProgressBarComponent,
+    RangeSliderComponent,
+    SegmentedControlComponent,
+    SliderComponent,
+    SwitchComponent,
+  ],
+  providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
+})
+class PositionsComponent {}
+
+describe('label positions in every control', () => {
+  const controls = [
+    'button',
+    'number-stepper',
+    'progress-bar',
+    'range-slider',
+    'segmented-control',
+    'slider',
+    'switch',
+  ];
+
+  it('hides the label but keeps its name, and treats border as top', async () => {
+    const fixture = TestBed.createComponent(PositionsComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    for (const control of controls) {
+      const hidden = root.querySelector(`#${control}-hidden .label`);
+      expect(hidden?.classList, control).toContain('kawai-label-hidden');
+      expect(hidden?.textContent, control).toBe('Hidden');
+
+      const border = root.querySelector(`#${control}-border .label`);
+      expect(border?.classList, control).not.toContain('kawai-label-hidden');
+
+      for (const id of [`${control}-hidden`, `${control}-border`]) {
+        expect(root.querySelector(`#${id}`)?.classList, id).not.toContain('label-start');
+      }
+    }
+    await expectNoAxeViolations(root);
   });
 });

@@ -13,12 +13,16 @@ import { TextFieldTemplateContext } from './text-field.model';
 export class TextFieldPrefixDirective {
   readonly template = inject<TemplateRef<TextFieldTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: TextFieldPrefixDirective,
     _context: unknown,
   ): _context is TextFieldTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -30,10 +34,14 @@ export class TextFieldPrefixDirective {
 export class TextFieldSuffixDirective {
   readonly template = inject<TemplateRef<TextFieldTemplateContext>>(TemplateRef);
 
+  // #region Template type checking
+
   static ngTemplateContextGuard(
     _directive: TextFieldSuffixDirective,
     _context: unknown,
   ): _context is TextFieldTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
