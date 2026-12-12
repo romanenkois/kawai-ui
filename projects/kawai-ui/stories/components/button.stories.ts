@@ -74,12 +74,12 @@ function overflowValue(args: Args): KawaiButtonOverflow {
 
 /** Rebuilds `strings` from the flattened controls; empty ones keep their default. */
 function stringsOption(args: Args): KawaiDeepPartial<KawaiButtonStrings> | undefined {
-  const strings: KawaiDeepPartial<KawaiButtonStrings> = {
+  const status: KawaiDeepPartial<KawaiButtonStrings['status']> = {
     ...(args.statusLoading && { loading: args.statusLoading }),
     ...(args.statusSuccess && { success: args.statusSuccess }),
     ...(args.statusError && { error: args.statusError }),
   };
-  return Object.keys(strings).length ? strings : undefined;
+  return Object.keys(status).length ? { status: status } : undefined;
 }
 
 const meta: Meta<Args> = {
@@ -167,13 +167,13 @@ const meta: Meta<Args> = {
       options: ['button', 'submit', 'reset'],
     },
     statusLoading: {
-      description: '`strings.loading`: announced on loading. Empty keeps `Loading`.',
+      description: '`strings.status.loading`: announced on loading. Empty keeps `Loading`.',
     },
     statusSuccess: {
-      description: '`strings.success`: announced on success. Empty keeps `Done`.',
+      description: '`strings.status.success`: announced on success. Empty keeps `Done`.',
     },
     statusError: {
-      description: '`strings.error`: announced on error. Empty keeps `Failed`.',
+      description: '`strings.status.error`: announced on error. Empty keeps `Failed`.',
     },
     labelWidth: {
       description:
@@ -702,7 +702,9 @@ export const AppDefaults: Story = {
           button: {
             variant: 'primary',
             size: 'sm',
-            strings: { loading: 'Lädt', success: 'Gespeichert', error: 'Fehlgeschlagen' },
+            strings: {
+              status: { loading: 'Lädt', success: 'Gespeichert', error: 'Fehlgeschlagen' },
+            },
           },
         }),
       ],

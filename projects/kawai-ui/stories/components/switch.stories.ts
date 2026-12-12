@@ -33,7 +33,7 @@ interface Args extends LabelArgs {
   stateOn: string;
   /** `strings.off`. */
   stateOff: string;
-  /** `strings.loading`. */
+  /** `strings.status.loading`. */
   statusLoading: string;
   statusAnnounceDelay: number | undefined;
   /** Story only: `--kawai-comp-switch-label-width`. */
@@ -98,11 +98,11 @@ const meta: Meta<Args> = {
     },
     statusLoading: {
       description:
-        '`strings.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
+        '`strings.status.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
     },
     statusAnnounceDelay: {
       description:
-        '`statusAnnounceDelay`: milliseconds of loading before `strings.loading` is announced. Left out: 2000.',
+        '`statusAnnounceDelay`: milliseconds of loading before `strings.status.loading` is announced. Left out: 2000.',
       control: 'number',
     },
     labelWidth: {
@@ -119,7 +119,7 @@ const meta: Meta<Args> = {
       stringsOption: {
         ...(args.stateOn ? { on: args.stateOn } : {}),
         ...(args.stateOff ? { off: args.stateOff } : {}),
-        ...(args.statusLoading ? { loading: args.statusLoading } : {}),
+        ...(args.statusLoading ? { status: { loading: args.statusLoading } } : {}),
       },
     },
     template: `
@@ -199,7 +199,7 @@ export const TranslatedStrings: Story = {
       providers: [
         provideKawaiDefaults({
           switch: {
-            strings: { on: 'An', off: 'Aus', loading: '{label} wird angewendet' },
+            strings: { on: 'An', off: 'Aus', status: { loading: '{label} wird angewendet' } },
           },
         }),
       ],
@@ -277,7 +277,7 @@ export const ReadOnlyFilled: Story = {
 /**
  * `loading`: the app is applying the change. A spinner sits on the thumb and nothing toggles it;
  * after `statusAnnounceDelay` (here 0: once it has rendered) screen readers hear
- * `strings.loading` once.
+ * `strings.status.loading` once.
  */
 export const Loading: Story = {
   args: { loading: true, value: true, statusAnnounceDelay: 0, labelText: 'Rebuild chunks' },

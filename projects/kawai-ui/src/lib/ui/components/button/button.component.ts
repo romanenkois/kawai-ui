@@ -157,7 +157,8 @@ export class KawaiButtonComponent {
   readonly status = input<KawaiButtonStatus>();
   /**
    * The text the button writes itself, for translation ({@link KawaiButtonStrings}): what screen
-   * readers hear when the status changes. Default `Loading`, `Done` and `Failed`. Not on a link.
+   * readers hear when the status changes (`status.loading`, `.success`, `.error`). Default
+   * `Loading`, `Done` and `Failed`. Not on a link.
    */
   readonly strings = input<KawaiDeepPartial<KawaiButtonStrings>>();
   /**
@@ -325,7 +326,7 @@ export class KawaiButtonComponent {
   /** The text of the status region: announced once each time the status changes. */
   protected readonly statusMessage = computed<string>(() => {
     const status = this.statusValue();
-    return status === 'idle' ? '' : this._stringsValue()[status];
+    return status === 'idle' ? '' : this._stringsValue().status[status];
   });
   /** Disabled and loading block activation; success and error don't. */
   protected readonly blocked = computed<boolean>(

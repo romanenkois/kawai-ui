@@ -117,8 +117,9 @@ export interface KawaiDefaultsConfig {
   spinner?: KawaiSpinnerDefaultsConfig;
   /**
    * Every text the library writes itself, by component: one place to translate them all
-   * (`strings: { button: { loading: '…' } }`). A component's own key (`button.strings`) beats this
-   * one, whichever level either is set at. Typed by `KawaiStrings`; the English is `KAWAI_STRINGS_EN`.
+   * (`strings: { button: { status: { loading: '…' } } }`). A component's own key
+   * (`button.strings`) beats this one, whichever level either is set at. Texts left out stay in
+   * English (`KAWAI_STRINGS_EN`); see `KawaiStringsFor` for a translation checked to be complete.
    */
   strings?: KawaiStringsDefaultsConfig;
   switch?: KawaiSwitchDefaultsConfig;

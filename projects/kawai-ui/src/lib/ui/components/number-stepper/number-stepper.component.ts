@@ -93,7 +93,8 @@ export class KawaiNumberStepperComponent {
   /**
    * The current whole number, or `null` for an empty field. Two-way: `[(value)]`. Changes from
    * the field and the buttons emit `valueChange`; a value set from outside (a binding or a form)
-   * doesn't.
+   * doesn't. A one-way `[value]` with no handler doesn't hold what is shown: the user's change
+   * still shows.
    */
   readonly value = model<number | null>(null);
   /**

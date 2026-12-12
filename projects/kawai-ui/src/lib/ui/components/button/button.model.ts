@@ -172,15 +172,20 @@ export interface KawaiButtonSizeOptions {
   radius: string;
 }
 
-/**
- * The text the button writes itself: what screen readers hear when the status changes to each
- * value (`idle` says nothing). Translated through `strings`, `button.strings` or the shared
- * `strings` key of `provideKawaiDefaults()`.
- */
-export interface KawaiButtonStrings {
+/** What screen readers hear when the status changes to each value (`idle` says nothing). */
+export interface KawaiButtonStatusStrings {
   loading: string;
   success: string;
   error: string;
+}
+
+/**
+ * The text the button writes itself. Translated through `strings`, `button.strings` or the shared
+ * `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiButtonStrings {
+  /** Heard when the status changes. */
+  status: KawaiButtonStatusStrings;
 }
 
 /** The button's configuration with every value filled in: the shape of its library defaults. */

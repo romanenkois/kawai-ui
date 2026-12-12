@@ -9,7 +9,7 @@ Accessible, themable Angular components. Signals and CSS tokens.
 ## What it is
 
 - **Angular 22+**, signal inputs, no NgModules
-- **Stateless**: your app owns the state, `[(value)]` binds it
+- **State where you want it**: components keep what the user changes; `[(value)]` or `[(expanded)]` binds it to yours
 - **Form controls** work with Signal Forms, reactive forms and `ngModel`
 - **Themed by CSS tokens**: light, dark or auto; restyle per app, subtree or instance
 - **App-wide defaults** with `provideKawaiDefaults()`, overridable per route

@@ -104,7 +104,8 @@ export class KawaiSegmentedControlComponent<T extends string> {
    * The selected option's value, or `null` for none: then no option is selected. Two-way:
    * `[(value)]`. Selecting emits `valueChange`: the selected option, or `null` when
    * `deselectable` and the user pressed the selected one. A value set from outside (a binding or
-   * a form) doesn't emit.
+   * a form) doesn't emit. A one-way `[value]` with no handler doesn't hold what is shown: the
+   * user's choice still shows.
    */
   readonly value = model<T | null>(null);
   /**

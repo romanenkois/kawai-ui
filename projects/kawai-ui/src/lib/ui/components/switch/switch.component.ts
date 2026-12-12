@@ -41,7 +41,7 @@ import {
   KawaiSwitchVariantValues,
 } from './switch.model';
 
-/** Stands for the label text in `strings.loading`. */
+/** Stands for the label text in `strings.status.loading`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the switch takes as inputs and hands to its input. */
@@ -67,7 +67,7 @@ let nextId = 0;
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
  * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a hollow thumb by default),
  * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
- * says `strings.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
+ * says `strings.status.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
  * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the switch, or beside it with
@@ -107,7 +107,8 @@ export class KawaiSwitchComponent implements OnChanges {
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * Whether the switch is on. Two-way: `[(value)]`. A toggle by the user emits `valueChange`; a
-   * value set from outside (a binding or a form) doesn't.
+   * value set from outside (a binding or a form) doesn't. A one-way `[value]` with no handler
+   * doesn't hold what is shown: the user's toggle still shows.
    *
    * A one-way `[value]` that the parent only sets once a slow apply succeeds works too: when
    * `loading` ends and the bound value still differs from the shown one (the apply failed), the
@@ -118,7 +119,7 @@ export class KawaiSwitchComponent implements OnChanges {
   /**
    * The app is applying a change: a spinner sits on the thumb, and nothing toggles the switch.
    * It stays focusable and isn't announced as disabled; screen readers hear
-   * `strings.loading` once it has lasted `statusAnnounceDelay`. The parent sets it back to
+   * `strings.status.loading` once it has lasted `statusAnnounceDelay`. The parent sets it back to
    * `false`; if the bound `value` then differs from the shown one, the switch goes back to it
    * (see `value`).
    */
@@ -165,12 +166,13 @@ export class KawaiSwitchComponent implements OnChanges {
   readonly readonlyStyle = input<KawaiSwitchReadonlyStyle>();
   /**
    * The text the switch writes itself, for translation ({@link KawaiSwitchStrings}): the indicator
-   * text `on` and `off`, and `loading`, what screen readers hear while loading, where `{label}` is
-   * replaced with the label text. Default `{ on: 'On', off: 'Off', loading: 'Applying {label}' }`.
+   * text `on` and `off`, and `status.loading`, what screen readers hear while loading, where
+   * `{label}` is replaced with the label text. Default
+   * `{ on: 'On', off: 'Off', status: { loading: 'Applying {label}' } }`.
    */
   readonly strings = input<KawaiDeepPartial<KawaiSwitchStrings>>();
   /**
-   * Milliseconds `loading` must last before `strings.loading` is announced; `0` announces it
+   * Milliseconds `loading` must last before `strings.status.loading` is announced; `0` announces it
    * once the switch has rendered. Default `2000`.
    */
   readonly statusAnnounceDelay = input<number>();
@@ -284,7 +286,7 @@ export class KawaiSwitchComponent implements OnChanges {
     onlyWhenTruncated: true,
   }));
   private readonly _loadingMessage = computed<string>(() =>
-    this.stringsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this.stringsValue().status.loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   private readonly _announceDelay = computed<number>(() =>
     resolveValueChain({

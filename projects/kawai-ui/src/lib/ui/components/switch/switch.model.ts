@@ -21,6 +21,15 @@ export type KawaiSwitchIndicator = 'icons' | 'text' | 'both';
  */
 export type KawaiSwitchReadonlyStyle = 'hollow' | 'filled';
 
+/** What screen readers hear about the app's work on the switch. */
+export interface KawaiSwitchStatusStrings {
+  /**
+   * Heard once while `loading`, after `statusAnnounceDelay`. `{label}` is replaced with the label
+   * text, so a translation can put it anywhere: `'{label} wird angewendet'`.
+   */
+  loading: string;
+}
+
 /**
  * The text the switch writes itself. Translated through `strings`, `switch.strings` or the shared
  * `strings` key of `provideKawaiDefaults()`.
@@ -33,11 +42,8 @@ export interface KawaiSwitchStrings {
   on: string;
   /** The indicator text while the switch is off. */
   off: string;
-  /**
-   * Heard once while `loading`, after `statusAnnounceDelay`. `{label}` is replaced with the label
-   * text, so a translation can put it anywhere: `'{label} wird angewendet'`.
-   */
-  loading: string;
+  /** What screen readers hear about the app's work on the switch. */
+  status: KawaiSwitchStatusStrings;
 }
 
 /**
@@ -171,7 +177,7 @@ export interface KawaiSwitchDefaults {
   readonlyStyle: KawaiSwitchReadonlyStyle;
   strings: KawaiSwitchStrings;
   /**
-   * How long `loading` must last, in milliseconds, before `strings.loading` is announced, so
+   * How long `loading` must last, in milliseconds, before `strings.status.loading` is announced, so
    * a quick change says nothing. `0` announces it once the switch has rendered.
    */
   statusAnnounceDelay: number;

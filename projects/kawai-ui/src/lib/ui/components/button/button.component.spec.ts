@@ -55,7 +55,7 @@ declare module './button.model' {
     <kawai-button
       id="sized"
       [size]="size()"
-      [strings]="{ error: 'Nicht gespeichert' }"
+      [strings]="{ status: { error: 'Nicht gespeichert' } }"
       [status]="status()"
     >
       Sized
@@ -310,7 +310,7 @@ describe('KawaiButtonComponent', () => {
           variant="primary"
           width="content"
           status="loading"
-          [strings]="{ loading: 'Bitte warten' }"
+          [strings]="{ status: { loading: 'Bitte warten' } }"
         >
           Own
         </kawai-button>
@@ -318,7 +318,7 @@ describe('KawaiButtonComponent', () => {
       imports: [KawaiButtonComponent],
       providers: [
         provideKawaiDefaults({
-          button: { variant: 'tertiary', width: 'full', strings: { loading: 'Lädt' } },
+          button: { variant: 'tertiary', width: 'full', strings: { status: { loading: 'Lädt' } } },
         }),
       ],
     })
@@ -336,7 +336,11 @@ describe('KawaiButtonComponent', () => {
 
     it('overrides the app level field by field', () => {
       appDefaults.set({
-        button: { variant: 'secondary', width: '12rem', strings: { success: 'App done' } },
+        button: {
+          variant: 'secondary',
+          width: '12rem',
+          strings: { status: { success: 'App done' } },
+        },
       });
       const element = local('local');
       expect(element.style.getPropertyValue('--_kawai-button-variant-border-color')).toBe(
@@ -623,7 +627,7 @@ describe('KawaiButtonComponent', () => {
       });
       expect(statusRegion('own').textContent.trim()).toBe('Loading');
       await set(() => {
-        appDefaults.set({ button: { strings: { success: 'Gespeichert' } } });
+        appDefaults.set({ button: { strings: { status: { success: 'Gespeichert' } } } });
         fixture.componentInstance.status.set('success');
       });
       expect(statusRegion('own').textContent.trim()).toBe('Gespeichert'); // app level

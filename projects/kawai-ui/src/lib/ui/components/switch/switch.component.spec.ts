@@ -367,7 +367,7 @@ describe('KawaiSwitchComponent loading announcement', () => {
     fixture.detectChanges();
   }
 
-  it('announces strings.loading once loading has lasted the delay', async () => {
+  it('announces strings.status.loading once loading has lasted the delay', async () => {
     fixture.componentInstance.loading.set(true);
     await settle(1999);
     expect(message()).toBe('');
@@ -390,7 +390,9 @@ describe('KawaiSwitchComponent loading announcement', () => {
   it('with a delay of 0, fills the region only after the first render', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideKawaiDefaults({ switch: { strings: { loading: '{label} läuft' } } })],
+      providers: [
+        provideKawaiDefaults({ switch: { strings: { status: { loading: '{label} läuft' } } } }),
+      ],
     });
     fixture = TestBed.createComponent(LoadingComponent);
     fixture.componentInstance.delay.set(0);

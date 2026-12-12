@@ -197,7 +197,8 @@ export class KawaiRangeSliderComponent {
    * The range: `{ start, end }`. Two-way: `[(value)]`. A new object on every change, live while
    * dragging; a value set from outside doesn't emit. Shown on the scale (each end at the nearest
    * step within the bounds, in order), so `floor` to `ceiling` when none is bound, but kept as it
-   * is until the user changes it.
+   * is until the user changes it. A one-way `[value]` with no handler doesn't hold what is
+   * shown: the user's change still shows.
    */
   readonly value = model<KawaiRangeSliderValue>({ start: -Infinity, end: Infinity });
   /** The smallest value, at the start of the track (the bottom when vertical). Default `0`. */

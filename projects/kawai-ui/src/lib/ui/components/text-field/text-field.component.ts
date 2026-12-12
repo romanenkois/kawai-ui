@@ -165,7 +165,8 @@ export class KawaiTextFieldComponent {
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * The text. Two-way: `[(value)]`. Typing, pasting and clearing emit `valueChange`; a value set
-   * from outside (a binding or a form) doesn't. A `null` from a form reset shows as empty.
+   * from outside (a binding or a form) doesn't. A `null` from a form reset shows as empty. A
+   * one-way `[value]` with no handler doesn't hold what is shown: the user's typing still shows.
    */
   readonly value = model<string>('');
   /** Short help for filling the field in: "For example 07-mb". */

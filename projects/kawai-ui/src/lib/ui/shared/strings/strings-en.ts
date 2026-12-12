@@ -17,9 +17,7 @@ export const BREADCRUMBS_STRINGS_EN: Readonly<KawaiBreadcrumbsStrings> = {
 };
 
 export const BUTTON_STRINGS_EN: Readonly<KawaiButtonStrings> = {
-  loading: 'Loading',
-  success: 'Done',
-  error: 'Failed',
+  status: { loading: 'Loading', success: 'Done', error: 'Failed' },
 };
 
 export const NUMBER_STEPPER_STRINGS_EN: Readonly<KawaiNumberStepperStrings> = {
@@ -41,7 +39,7 @@ export const RANGE_SLIDER_STRINGS_EN: Readonly<KawaiRangeSliderStrings> = {
 export const SWITCH_STRINGS_EN: Readonly<KawaiSwitchStrings> = {
   on: 'On',
   off: 'Off',
-  loading: 'Applying {label}',
+  status: { loading: 'Applying {label}' },
 };
 
 export const TEXT_FIELD_STRINGS_EN: Readonly<KawaiTextFieldStrings> = {

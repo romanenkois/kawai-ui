@@ -45,11 +45,14 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
 Components that show a state you change, such as the accordion's `expanded`, keep it themselves:
 a press of its header opens and closes it with no binding at all. Bind it two-way
-(`[(expanded)]`) to read or set it from your app, or listen to `(expandedChange)`. State only your
-app knows, such as a button's `status`, is yours to set.
+(`[(expanded)]`) to read or set it from your app, or listen to `(expandedChange)`. A one-way
+`[expanded]` decides: when your handler doesn't bind the new value (to keep one section of a group
+open, say), the accordion goes back to yours. State only your app knows, such as a button's
+`status`, is yours to set.
 
-The number stepper, the segmented control, the switch and the text field are form controls too, and
-the exception: they set their own `value` when the user changes it. They work with Signal Forms
+The number stepper, the segmented control, the slider, the range slider, the switch and the text
+field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
+doesn't hold them at that value; bind `[(value)]` or a form. They are form controls: they work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
 disabled and touched, through Angular's signal form-control contract (no `ControlValueAccessor`).
 A value the form writes doesn't emit `valueChange`; only the user's changes do. The forms also pass
@@ -88,7 +91,7 @@ text scrolls sideways, faded at a side where it goes on, except near the caret (
 show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 
 The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
-nothing toggles it, and screen readers hear `strings.loading` once it has lasted
+nothing toggles it, and screen readers hear `strings.status.loading` once it has lasted
 `statusAnnounceDelay`. Bind `[(value)]` to update at once, or bind `[value]` one way and set it
 only once the change has worked: if it fails and you turn `loading` off without setting it, the
 switch goes back to your value and emits it in `valueChange`, so ignore a change equal to your own
@@ -446,27 +449,31 @@ change a component whose own key is set at the app level.
 - **Translating built-in text**: every text the library writes itself (button names such as
   `Decrease {label}`, status announcements, the switch's `On` and `Off`) is in one place, the
   shared `strings` key, by component. Placeholders such as `{label}` (the label text) and
-  `{count}` stay as they are, wherever the translation puts them. A whole translation is one
-  `KawaiStrings` object, so the compiler checks it has every text; `KAWAI_STRINGS_EN` is the
-  library's own English to start from:
+  `{count}` stay as they are, wherever the translation puts them. Translate only the components
+  you use: a text you leave out stays in English (`KAWAI_STRINGS_EN`, the library's own, to start
+  from). `KawaiStringsFor<…>` checks the translation is complete for the components you name, and
+  nothing else, so a new component in a later release never breaks it:
 
   ```ts
-  import { KawaiStrings, provideKawaiDefaults } from 'kawai-ui';
+  import { KawaiStringsFor, provideKawaiDefaults } from 'kawai-ui';
 
-  const STRINGS_DE: KawaiStrings = {
+  const STRINGS_DE = {
     numberStepper: { decrease: '{label} verringern', increase: '{label} erhöhen' },
-    button: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
-    switch: { on: 'An', off: 'Aus', loading: '{label} wird angewendet' },
+    button: { status: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' } },
+    switch: { on: 'An', off: 'Aus', status: { loading: '{label} wird angewendet' } },
     textField: {
       clear: '{label} leeren',
       counter: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
       password: { show: '{label} anzeigen', hide: '{label} verbergen', shown: '…', hidden: '…' },
     },
-    // … breadcrumbs, progressBar, rangeSlider
-  };
+  } satisfies KawaiStringsFor<'numberStepper' | 'button' | 'switch' | 'textField'>;
 
   provideKawaiDefaults({ strings: STRINGS_DE });
   ```
+
+  For a looser check, `satisfies KawaiStringsDefaultsConfig` takes any subset of the texts and
+  still catches a misspelt key. A text the library adds to a component you named in
+  `KawaiStringsFor` shows up as a compile error, so you can translate it.
 
   Pass a signal to switch languages live. Each component also takes the same texts as its own
   `strings` input and `<component>.strings` key (`[strings]="{ decrease: 'Less' }"`), which beat

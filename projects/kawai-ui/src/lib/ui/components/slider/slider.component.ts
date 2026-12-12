@@ -167,7 +167,8 @@ export class KawaiSliderComponent {
    * The current value. Two-way: `[(value)]`. Dragging, keys and the field emit `valueChange` on
    * every change, live; a value set from outside (a binding or a form) doesn't. A value off the
    * scale is shown at the nearest step within `min`..`max` (so `min` when none is bound), but
-   * stays as it is until the user changes it.
+   * stays as it is until the user changes it. A one-way `[value]` with no handler doesn't hold
+   * what is shown: the user's change still shows.
    */
   readonly value = model<number>(DEFAULT_MIN);
   /**

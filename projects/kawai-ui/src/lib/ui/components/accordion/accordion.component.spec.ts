@@ -174,6 +174,31 @@ class UnboundComponent {
   readonly changes: boolean[] = [];
 }
 
+/**
+ * One-way `[expanded]`: a group that keeps one section open refuses to close the open one, and
+ * `follow` decides whether its handler accepts a press at all.
+ */
+@Component({
+  template: `
+    <kawai-accordion heading="One-way" [expanded]="open()" (expandedChange)="changed($event)">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+})
+class OneWayComponent {
+  readonly open = signal<boolean>(true);
+  readonly follow = signal<boolean>(false);
+  readonly changes: boolean[] = [];
+
+  changed(expanded: boolean): void {
+    this.changes.push(expanded);
+    if (this.follow()) {
+      this.open.set(expanded);
+    }
+  }
+}
+
 describe('KawaiAccordionComponent events', () => {
   it('emits the next expanded value, so [(expanded)] works', async () => {
     const fixture = TestBed.createComponent(TwoWayComponent);
@@ -214,6 +239,49 @@ describe('KawaiAccordionComponent events', () => {
     await fixture.whenStable();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.componentInstance.changes).toEqual([true, false]);
+  });
+
+  it('goes back to a one-way [expanded] the parent refused, and emits it', async () => {
+    const fixture = TestBed.createComponent(OneWayComponent);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.changes).toEqual([false, true]);
+  });
+
+  it('keeps a press the one-way parent follows, now or later', async () => {
+    const fixture = TestBed.createComponent(OneWayComponent);
+    fixture.componentInstance.follow.set(true);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.changes).toEqual([false]);
+
+    // Refused at first, then accepted later (after a save).
+    fixture.componentInstance.follow.set(false);
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 });
 

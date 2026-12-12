@@ -8,17 +8,14 @@ import type { KawaiSwitchStrings } from '../../components/switch/switch.model';
 import type { KawaiTextFieldStrings } from '../../components/text-field/text-field.model';
 
 /**
- * Every text the library writes itself (button names, announcements, status text), by component:
- * what the shared `strings` key in `provideKawaiDefaults()` takes. A translation into another
- * language is one object of this type, so the compiler checks it has every text:
- *
- * ```ts
- * const KAWAI_STRINGS_UK: KawaiStrings = { button: { loading: 'Завантаження', … }, … };
- * provideKawaiDefaults({ strings: KAWAI_STRINGS_UK });
- * ```
+ * Every text the library writes itself (button names, announcements, status text), by component,
+ * with every text filled in: the shape of `KAWAI_STRINGS_EN`, the library's own English. Apps
+ * write a translation as {@link KawaiStringsDefaultsConfig} (only the texts they translate) or
+ * {@link KawaiStringsFor} (complete for the components they name), never as this type: the
+ * library adds texts in any release.
  *
  * Placeholders in braces (`{label}`, `{count}`, `{value}`, `{status}`) are filled in by the
- * component, the same in every language. `KAWAI_STRINGS_EN` holds the library's own English.
+ * component, the same in every language.
  */
 export interface KawaiStrings {
   breadcrumbs: KawaiBreadcrumbsStrings;
@@ -32,6 +29,28 @@ export interface KawaiStrings {
 
 /**
  * The shared `strings` key of `provideKawaiDefaults()`: any of {@link KawaiStrings}, at any depth.
- * Texts left out come from the level above, then the library's English.
+ * Texts left out come from the level above, then the library's English. Write a translation with
+ * `satisfies`, so a misspelt key is still caught but nothing is required:
+ *
+ * ```ts
+ * const STRINGS_UK = {
+ *   button: { status: { loading: 'Завантаження' } },
+ * } satisfies KawaiStringsDefaultsConfig;
+ * provideKawaiDefaults({ strings: STRINGS_UK });
+ * ```
  */
 export type KawaiStringsDefaultsConfig = KawaiDeepPartial<KawaiStrings>;
+
+/**
+ * Every text of the components named, and nothing of the others: a translation the compiler checks
+ * is complete for the components an app uses. A text the library adds to one of them later shows
+ * up as a compile error, so the app translates it; new components never do.
+ *
+ * ```ts
+ * const STRINGS_UK = {
+ *   button: { status: { loading: 'Завантаження', success: 'Готово', error: 'Помилка' } },
+ *   switch: { on: 'Увімк.', off: 'Вимк.', status: { loading: 'Застосування: {label}' } },
+ * } satisfies KawaiStringsFor<'button' | 'switch'>;
+ * ```
+ */
+export type KawaiStringsFor<K extends keyof KawaiStrings> = Pick<KawaiStrings, K>;
