@@ -127,6 +127,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-text-field',
+  styleUrl: './text-field.component.scss',
+  templateUrl: './text-field.component.html',
+  imports: [LabelDirective, NgTemplateOutlet, TextFieldFadeDirective, TextFieldMessageDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -140,9 +143,6 @@ let nextId = 0;
     '(focusin)': 'enter()',
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, NgTemplateOutlet, TextFieldFadeDirective, TextFieldMessageDirective],
-  templateUrl: './text-field.component.html',
-  styleUrl: './text-field.component.scss',
 })
 export class TextFieldComponent {
   /**
@@ -453,12 +453,16 @@ export class TextFieldComponent {
   protected readonly counterShown = computed<boolean>(() => {
     const maxLength = this.maxLength();
     const counter = this.counterValue();
-    if (maxLength === undefined || counter === null) return false;
+    if (maxLength === undefined || counter === null) {
+      return false;
+    }
     return this.tooLong() || this.length() >= counterThreshold(counter, maxLength);
   });
   /** What screen readers hear for the counter; empty while it isn't shown. */
   private readonly counterText = computed<string>(() => {
-    if (!this.counterShown()) return '';
+    if (!this.counterShown()) {
+      return '';
+    }
     const { left, over } = this.counterLabelsValue();
     const count = (this.maxLength() ?? 0) - this.length();
     return (count < 0 ? over : left).replaceAll(COUNT_PLACEHOLDER, `${Math.abs(count)}`);
@@ -477,9 +481,13 @@ export class TextFieldComponent {
   );
   /** The error shown now; empty for none. */
   protected readonly errorText = computed<string>(() => {
-    if (!this.invalidShown()) return '';
+    if (!this.invalidShown()) {
+      return '';
+    }
     const own = this.error();
-    if (own) return own;
+    if (own) {
+      return own;
+    }
     return this.errors().find(({ message }) => message)?.message ?? '';
   });
   /** Whether an error in the border has the place of a hint there. */
@@ -526,7 +534,9 @@ export class TextFieldComponent {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => {
@@ -546,7 +556,9 @@ export class TextFieldComponent {
           this.heardError = '';
           return;
         }
-        if (this.focusInside && error !== this.heardError) this.announceAfterPause();
+        if (this.focusInside && error !== this.heardError) {
+          this.announceAfterPause();
+        }
       });
     });
 
@@ -563,10 +575,14 @@ export class TextFieldComponent {
       const root = host.getRootNode();
       const view = this.document.defaultView;
       const onSubmit = (event: Event): void => {
-        if (this.isOwnForm(event)) this.setPasswordVisible(false);
+        if (this.isOwnForm(event)) {
+          this.setPasswordVisible(false);
+        }
       };
       const onReset = (event: Event): void => {
-        if (!this.isOwnForm(event)) return;
+        if (!this.isOwnForm(event)) {
+          return;
+        }
         this.setPasswordVisible(false);
         // The browser empties the native element after this event: show `value` again. (Not a
         // `value` attribute, as it would put passwords in the markup.)
@@ -575,7 +591,9 @@ export class TextFieldComponent {
         });
       };
       const onPageShow = (event: PageTransitionEvent): void => {
-        if (event.persisted) this.setPasswordVisible(false);
+        if (event.persisted) {
+          this.setPasswordVisible(false);
+        }
       };
       // Captured, so the password is hidden before the app and the browser handle the event, and
       // a browser doesn't save it as ordinary text.
@@ -591,19 +609,27 @@ export class TextFieldComponent {
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn('kawai-text-field: `label` has no text, so the field has no accessible name.');
       });
       effect(() => {
-        if (!this.lineBreaks() || this.type() === 'text') return;
+        if (!this.lineBreaks() || this.type() === 'text') {
+          return;
+        }
         console.warn(
           `kawai-text-field: \`lineBreaks\` does nothing with \`type="${this.type()}"\`; only ` +
             '`text` can have several lines.',
         );
       });
       effect(() => {
-        if (!this.invalidShown() || this.errorText() || this.ariaDescribedby()) return;
-        if (this.tooLong() && this.counterShown()) return;
+        if (!this.invalidShown() || this.errorText() || this.ariaDescribedby()) {
+          return;
+        }
+        if (this.tooLong() && this.counterShown()) {
+          return;
+        }
         console.warn(
           `kawai-text-field: "${this.labelOptions().text}" is shown as invalid with no text ` +
             'saying why. Bind `error`, give the Signal Forms error a `message`, or link your own ' +
@@ -630,14 +656,18 @@ export class TextFieldComponent {
 
   /** Every change by the user: typing, pasting, dropping, autofill, undo. */
   protected typed(field: NativeField): void {
-    if (this.blocked()) return;
+    if (this.blocked()) {
+      return;
+    }
     if (this.multiline() && !this.lineBreaks() && field.value.includes('\n')) {
       // Got past `beforeInput()` (dropped text, some on-screen keyboards).
       const { selectionStart, selectionEnd } = field;
       field.value = withoutLineBreaks(field.value);
       field.setSelectionRange(selectionStart, selectionEnd);
     }
-    if (field.value === this.value()) return;
+    if (field.value === this.value()) {
+      return;
+    }
     this.typing.set(true);
     this.value.set(field.value);
     // Emptied, so the same count is announced again after the pause.
@@ -651,15 +681,21 @@ export class TextFieldComponent {
    * other: such an Enter inserts no line break.
    */
   protected beforeInput(event: InputEvent, field: HTMLTextAreaElement): void {
-    if (this.lineBreaks()) return;
+    if (this.lineBreaks()) {
+      return;
+    }
     if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
       event.preventDefault();
       submitImplicitly(field);
       return;
     }
-    if (event.inputType !== 'insertFromPaste') return;
+    if (event.inputType !== 'insertFromPaste') {
+      return;
+    }
     const pasted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
-    if (!/[\r\n]/.test(pasted)) return;
+    if (!/[\r\n]/.test(pasted)) {
+      return;
+    }
     event.preventDefault();
     // Deprecated, but the only way to insert text that Undo takes back.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -668,7 +704,9 @@ export class TextFieldComponent {
 
   /** A `<textarea>` that can't be edited gets no `beforeinput`, but Enter in an `<input>` submits. */
   protected enterWhileBlocked(event: Event, field: HTMLTextAreaElement): void {
-    if (!this.blocked() || this.lineBreaks()) return;
+    if (!this.blocked() || this.lineBreaks()) {
+      return;
+    }
     event.preventDefault();
     submitImplicitly(field);
   }
@@ -685,13 +723,17 @@ export class TextFieldComponent {
       return;
     }
     const interactive = target?.closest(INTERACTIVE);
-    if (interactive && box.contains(interactive)) return;
+    if (interactive && box.contains(interactive)) {
+      return;
+    }
     event.preventDefault();
     this.focus();
   }
 
   protected clear(): void {
-    if (!this.canClear()) return;
+    if (!this.canClear()) {
+      return;
+    }
     // First, as the button disappears with the text.
     this.focus();
     this.value.set('');
@@ -699,7 +741,9 @@ export class TextFieldComponent {
 
   protected togglePassword(event: MouseEvent): void {
     const field = this.field()?.nativeElement;
-    if (!field || this.disabled()) return;
+    if (!field || this.disabled()) {
+      return;
+    }
     const { selectionStart, selectionEnd } = field;
     const visible = !this.passwordVisible();
     this.setPasswordVisible(visible);
@@ -713,7 +757,9 @@ export class TextFieldComponent {
   }
 
   protected enter(): void {
-    if (this.focusInside) return;
+    if (this.focusInside) {
+      return;
+    }
     this.focusInside = true;
     // Heard now, as part of the field's description.
     this.heardError = this.errorText();
@@ -722,7 +768,9 @@ export class TextFieldComponent {
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.focusInside = false;
     clearTimeout(this.pauseTimer);
     this.typing.set(false);
@@ -741,7 +789,9 @@ export class TextFieldComponent {
       ].filter(Boolean);
       this.heardError = error;
       this.typing.set(false);
-      if (this.focusInside && messages.length) this.announcement.set(joinMessages(messages));
+      if (this.focusInside && messages.length) {
+        this.announcement.set(joinMessages(messages));
+      }
     }, TYPING_PAUSE_MS);
   }
 
@@ -749,19 +799,25 @@ export class TextFieldComponent {
   private syncNative(): void {
     const field = this.field()?.nativeElement;
     const text = this.shownText();
-    if (!field || field.value === text) return;
+    if (!field || field.value === text) {
+      return;
+    }
     const { selectionEnd } = field;
     const afterCaret = field.value.length - (selectionEnd ?? 0);
     field.value = text;
     // `null`: a type that has no caret to set (`email`). Only with focus, which Safari would move.
-    if (selectionEnd === null || !field.matches(':focus')) return;
+    if (selectionEnd === null || !field.matches(':focus')) {
+      return;
+    }
     const caret = Math.max(0, field.value.length - afterCaret);
     field.setSelectionRange(caret, caret);
   }
 
   /** Renders at once: the selection and a form being submitted can't wait for the new type. */
   private setPasswordVisible(visible: boolean): void {
-    if (visible === this.passwordVisible()) return;
+    if (visible === this.passwordVisible()) {
+      return;
+    }
     this.passwordVisible.set(visible);
     this.changeDetector.detectChanges();
   }

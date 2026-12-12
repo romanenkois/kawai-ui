@@ -28,7 +28,9 @@ const PAUSE_MS = 1000;
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 function query<T extends Element>(root: ParentNode, selector: string): T {
   const element = root.querySelector<T>(selector);
-  if (!element) throw new Error(`${selector} not rendered`);
+  if (!element) {
+    throw new Error(`${selector} not rendered`);
+  }
   return element;
 }
 function native(root: Element): NativeField {
@@ -49,7 +51,12 @@ function type(field: NativeField, text: string): void {
 /** `beforeinput` as a browser sends it; returns whether the field stopped it. */
 function beforeInput(field: NativeField, inputType: string, data: string | null = null): boolean {
   return !field.dispatchEvent(
-    new InputEvent('beforeinput', { inputType, data, bubbles: true, cancelable: true }),
+    new InputEvent('beforeinput', {
+      inputType: inputType,
+      data: data,
+      bubbles: true,
+      cancelable: true,
+    }),
   );
 }
 async function render<T>(component: Type<T>): Promise<{
@@ -59,17 +66,14 @@ async function render<T>(component: Type<T>): Promise<{
 }> {
   const fixture = TestBed.createComponent(component);
   await fixture.whenStable();
-  return { fixture, app: fixture.componentInstance, root: fixture.nativeElement as HTMLElement };
+  return {
+    fixture: fixture,
+    app: fixture.componentInstance,
+    root: fixture.nativeElement as HTMLElement,
+  };
 }
 
 @Component({
-  imports: [TextFieldComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center' },
-      textField: { label: { truncate: false }, passwordLabels: { show: 'Reveal {label}' } },
-    }),
-  ],
   template: `
     <kawai-text-field id="plain" label="Name" value="Harbour" [maxLength]="10" />
     <kawai-text-field
@@ -83,6 +87,13 @@ async function render<T>(component: Type<T>): Promise<{
     />
     <kawai-text-field id="secret" label="Password" type="password" />
   `,
+  imports: [TextFieldComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center' },
+      textField: { label: { truncate: false }, passwordLabels: { show: 'Reveal {label}' } },
+    }),
+  ],
 })
 class DefaultsComponent {}
 
@@ -146,7 +157,6 @@ describe('TextFieldComponent defaults', () => {
 });
 
 @Component({
-  imports: [TextFieldComponent],
   template: `
     <kawai-text-field
       label="Tile"
@@ -165,6 +175,7 @@ describe('TextFieldComponent defaults', () => {
     <p id="extra">Extra</p>
     <button id="after">After</button>
   `,
+  imports: [TextFieldComponent],
 })
 class MessagesComponent {
   readonly hint = signal<string | undefined>('For example 07-mb');
@@ -354,9 +365,9 @@ describe('TextFieldComponent hint, error and counter', () => {
 
   it('is invalid by itself when too long, and only `stop` sets the native maxlength', async () => {
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field id="allow" label="A" value="abc" [maxLength]="2" />
         <kawai-text-field id="stop" label="B" value="ab" [maxLength]="2" atMaxLength="stop" />`,
+      imports: [TextFieldComponent],
     })
     class LengthComponent {}
     const { root } = await render(LengthComponent);
@@ -372,13 +383,13 @@ describe('TextFieldComponent hint, error and counter', () => {
   it('warns when it is shown as invalid with nothing saying why', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field label="Quiet" invalid />
         <kawai-text-field label="Told" invalid error="Wrong" />
         <kawai-text-field label="Linked" invalid aria-describedby="why" />
         <kawai-text-field label="Counted" value="abc" [maxLength]="2" />
         <kawai-text-field label="Lines" type="email" lineBreaks />
         <p id="why">Wrong</p>`,
+      imports: [TextFieldComponent],
     })
     class WarnComponent {}
     await render(WarnComponent);
@@ -390,7 +401,6 @@ describe('TextFieldComponent hint, error and counter', () => {
 });
 
 @Component({
-  imports: [TextFieldComponent],
   template: `
     <form (submit)="submitted($event)">
       <kawai-text-field
@@ -409,6 +419,7 @@ describe('TextFieldComponent hint, error and counter', () => {
       }
     </form>
   `,
+  imports: [TextFieldComponent],
 })
 class GrowComponent {
   readonly type = signal<TextFieldType>('text');
@@ -520,8 +531,8 @@ describe('TextFieldComponent native element', () => {
 
   it('fades the sides where text goes on, and measures the caret while focused', async () => {
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field label="Password" type="password" value="0123456789" />`,
+      imports: [TextFieldComponent],
     })
     class FadeComponent {}
     const { root } = await render(FadeComponent);
@@ -549,8 +560,8 @@ describe('TextFieldComponent native element', () => {
 
   it('focuses the field and selects its text with select()', async () => {
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field label="Name" value="Harbour" />`,
+      imports: [TextFieldComponent],
     })
     class SelectComponent {
       readonly field = viewChild.required<TextFieldComponent>(TextFieldComponent);
@@ -564,7 +575,6 @@ describe('TextFieldComponent native element', () => {
 
   it('hands native attributes over and takes them off the host', async () => {
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field
         label="Mail"
         type="email"
@@ -576,6 +586,7 @@ describe('TextFieldComponent native element', () => {
         spellcheck="false"
         required
       />`,
+      imports: [TextFieldComponent],
     })
     class NativeComponent {}
     const { root } = await render(NativeComponent);
@@ -598,7 +609,6 @@ describe('TextFieldComponent native element', () => {
 });
 
 @Component({
-  imports: [TextFieldComponent, TextFieldPrefixDirective, TextFieldSuffixDirective],
   template: `
     <form (submit)="$event.preventDefault()">
       <kawai-text-field
@@ -618,6 +628,7 @@ describe('TextFieldComponent native element', () => {
       <button type="submit" id="submit">Go</button>
     </form>
   `,
+  imports: [TextFieldComponent, TextFieldPrefixDirective, TextFieldSuffixDirective],
 })
 class ButtonsComponent {
   readonly type = signal<TextFieldType>('password');
@@ -630,7 +641,9 @@ describe('TextFieldComponent buttons and templates', () => {
   const toggle = (root: HTMLElement): HTMLButtonElement =>
     query<HTMLButtonElement>(root, '.button:not(.clear)');
   const click = (button: HTMLElement, detail: number): void => {
-    button.dispatchEvent(new MouseEvent('click', { detail, bubbles: true, cancelable: true }));
+    button.dispatchEvent(
+      new MouseEvent('click', { detail: detail, bubbles: true, cancelable: true }),
+    );
   };
 
   it('clears the text, focuses the field, and hides while there is nothing to clear', async () => {
@@ -754,8 +767,8 @@ describe('TextFieldComponent buttons and templates', () => {
 describe('TextFieldComponent label positions', () => {
   it('puts the label on top, in the border, or only in the accessibility tree', async () => {
     @Component({
-      imports: [TextFieldComponent],
       template: `<kawai-text-field [label]="{ text: 'Name', truncate: false, position: at() }" />`,
+      imports: [TextFieldComponent],
     })
     class PositionComponent {
       readonly at = signal<'top' | 'border' | 'hidden'>('top');
@@ -779,9 +792,9 @@ describe('TextFieldComponent label positions', () => {
 describe('TextFieldComponent in forms', () => {
   it('works with Signal Forms: messages, maxLength, touched and focus', async () => {
     @Component({
-      imports: [TextFieldComponent, FormField],
       template: `<kawai-text-field label="Name" [formField]="game.name" />
         <button id="after">After</button>`,
+      imports: [TextFieldComponent, FormField],
     })
     class SignalFormComponent {
       readonly model = signal<{ name: string }>({ name: '' });
@@ -810,7 +823,6 @@ describe('TextFieldComponent in forms', () => {
 
   it('works with a reactive FormControl, and shows null as empty', async () => {
     @Component({
-      imports: [TextFieldComponent, ReactiveFormsModule],
       template: `<kawai-text-field
           label="Name"
           clearButton
@@ -818,6 +830,7 @@ describe('TextFieldComponent in forms', () => {
           [error]="name.touched && name.invalid ? 'Give it a name' : undefined"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
+      imports: [TextFieldComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -846,8 +859,8 @@ describe('TextFieldComponent in forms', () => {
 
   it('takes back what a reactive form rejects, and keeps the caret', async () => {
     @Component({
-      imports: [TextFieldComponent, ReactiveFormsModule],
       template: `<kawai-text-field label="Seed" [formControl]="seed" />`,
+      imports: [TextFieldComponent, ReactiveFormsModule],
     })
     class DigitsComponent {
       readonly seed = new FormControl<string>('12', { nonNullable: true });
@@ -874,8 +887,8 @@ describe('TextFieldComponent in forms', () => {
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [TextFieldComponent, FormsModule],
       template: `<kawai-text-field label="Name" [(ngModel)]="name" />`,
+      imports: [TextFieldComponent, FormsModule],
     })
     class NgModelComponent {
       name = 'Harbour';

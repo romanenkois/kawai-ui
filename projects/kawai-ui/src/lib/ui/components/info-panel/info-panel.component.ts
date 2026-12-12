@@ -56,13 +56,13 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  */
 @Component({
   selector: 'kawai-info-panel',
+  styleUrl: './info-panel.component.scss',
+  templateUrl: './info-panel.component.html',
+  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
   },
-  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
-  templateUrl: './info-panel.component.html',
-  styleUrl: './info-panel.component.scss',
 })
 export class InfoPanelComponent<T = string | null> {
   /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
@@ -148,7 +148,9 @@ export class InfoPanelComponent<T = string | null> {
     if (isDevMode()) {
       effect(() => {
         const missing = missingCellTemplates(this.items(), new Set(this.templatesByName().keys()));
-        if (!missing.length) return;
+        if (!missing.length) {
+          return;
+        }
         console.warn(
           `kawai-info-panel: no <ng-template kawaiInfoPanelCell> named ${missing
             .map((name) => `\`${name}\``)

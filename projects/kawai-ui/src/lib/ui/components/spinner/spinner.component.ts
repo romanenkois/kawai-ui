@@ -1,5 +1,5 @@
-import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
 import { NgComponentOutlet } from '@angular/common';
+import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
@@ -46,6 +46,8 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
  */
 @Component({
   selector: 'kawai-spinner',
+  styleUrl: './spinner.component.scss',
+  templateUrl: './spinner.component.html',
   imports: [NgComponentOutlet],
   host: {
     '[style]': 'styling.style()',
@@ -56,8 +58,6 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
     '[class.breathing]': "builtIn() === 'breathing'",
     '[class.comet]': "builtIn() === 'comet'",
   },
-  templateUrl: './spinner.component.html',
-  styleUrl: './spinner.component.scss',
 })
 export class SpinnerComponent {
   /**

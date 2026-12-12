@@ -122,6 +122,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-slider',
+  styleUrl: './slider.component.scss',
+  templateUrl: './slider.component.html',
+  imports: [LabelDirective, NgTemplateOutlet],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -148,9 +151,6 @@ let nextId = 0;
     '[class.end-labels-beside]': "endLabelsValue() === 'beside'",
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, NgTemplateOutlet],
-  templateUrl: './slider.component.html',
-  styleUrl: './slider.component.scss',
 })
 export class SliderComponent {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the handle and the field. */
@@ -291,7 +291,7 @@ export class SliderComponent {
     const min = this.min() ?? DEFAULT_MIN;
     const max = Math.max(this.max() ?? DEFAULT_MAX, min);
     const step = this.step() ?? DEFAULT_STEP;
-    return { min, max, step: step > 0 ? step : DEFAULT_STEP };
+    return { min: min, max: max, step: step > 0 ? step : DEFAULT_STEP };
   });
   /** The largest value the handle reaches: `max`, or the last step below it. */
   protected readonly top = computed<number>(() => gridTop(this.scale()));
@@ -401,7 +401,9 @@ export class SliderComponent {
   protected readonly maxText = computed<string>(() => this.formatValue()(this.scale().max));
   protected readonly ticksShown = computed<ShownTick[]>(() => {
     const options = this.tickOptions();
-    if (!options) return [];
+    if (!options) {
+      return [];
+    }
     const format = this.formatValue();
     return ticksOf(options, this.scale()).map((tick) => ({ ...tick, text: format(tick.value) }));
   });
@@ -435,11 +437,15 @@ export class SliderComponent {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn('kawai-slider: `label` has no text, so the slider has no accessible name.');
       });
       warnAboutHostAria(host, 'kawai-slider', NATIVE_ATTRIBUTES, 'handle');
@@ -453,18 +459,26 @@ export class SliderComponent {
 
   /** A press on the track or handle: focus the handle, and move it there unless on it already. */
   protected pressed(event: PointerEvent, rail: HTMLElement): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
     // One pointer at a time: a second finger never takes over a drag.
-    if (this.gesture && this.gesture.pointerId !== event.pointerId) return;
+    if (this.gesture && this.gesture.pointerId !== event.pointerId) {
+      return;
+    }
     const handle = this.handleInput()?.nativeElement;
     // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
-    if (!handle || handle.matches(':disabled')) return;
+    if (!handle || handle.matches(':disabled')) {
+      return;
+    }
     // No text selection, and focus stays on the handle.
     event.preventDefault();
     handle.focus({ preventScroll: true });
     this.pointerFocus.set(true);
     this.tooltipDismissed.set(false);
-    if (this.blocked()) return;
+    if (this.blocked()) {
+      return;
+    }
 
     const target = event.target;
     const place = this.placeOf(event, rail);
@@ -474,17 +488,21 @@ export class SliderComponent {
       (place !== null && Math.abs(offset) * place.length <= HANDLE_REACH);
     const waiting = event.pointerType === 'touch';
     const zone = event.currentTarget;
-    if (zone instanceof Element) zone.setPointerCapture(event.pointerId);
+    if (zone instanceof Element) {
+      zone.setPointerCapture(event.pointerId);
+    }
     this.gesture = {
       pointerId: event.pointerId,
       start: this.value(),
-      onHandle,
+      onHandle: onHandle,
       offset: onHandle ? offset : 0,
       x: event.clientX,
       y: event.clientY,
-      waiting,
+      waiting: waiting,
     };
-    if (waiting && !onHandle) return;
+    if (waiting && !onHandle) {
+      return;
+    }
     this.dragging.set(true);
     if (!onHandle) {
       this.jumping.set(true);
@@ -494,10 +512,14 @@ export class SliderComponent {
 
   protected moved(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     if (gesture.waiting) {
       const { along, across } = this.travelOf(event, gesture);
-      if (along <= DRAG_SLOP || along <= across) return;
+      if (along <= DRAG_SLOP || along <= across) {
+        return;
+      }
       gesture.waiting = false;
     }
     this.dragging.set(true);
@@ -508,7 +530,9 @@ export class SliderComponent {
   /** The pointer let go, also outside the slider (pointer capture): commit. */
   protected released(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     const tapped = this.travelOf(event, gesture).across <= TAP_SLOP;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the handle goes there.
@@ -521,18 +545,24 @@ export class SliderComponent {
   /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
   protected cancelled(event: PointerEvent): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     this.change(gesture.start);
     this.endGesture();
   }
 
   /** Capture was lost some other way: what was dragged so far counts. */
   protected captureLost(event: PointerEvent): void {
-    if (this.gestureOf(event)) this.endGesture();
+    if (this.gestureOf(event)) {
+      this.endGesture();
+    }
   }
 
   protected keyed(event: KeyboardEvent, handle: HTMLInputElement): void {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     if (event.key === 'Escape') {
       // Only while it shows, so Escape still closes a dialog around the slider.
       const shows = this.dragging() || !this.pointerFocus();
@@ -582,9 +612,13 @@ export class SliderComponent {
     this.jumping.set(false);
     this.tooltipDismissed.set(false);
     this.pointerFocus.set(false);
-    if (this.blocked()) return;
+    if (this.blocked()) {
+      return;
+    }
     const snapped = snapToScale(next, this.scale());
-    if (this.change(snapped)) this.valueCommit.emit(snapped);
+    if (this.change(snapped)) {
+      this.valueCommit.emit(snapped);
+    }
   }
 
   /**
@@ -604,7 +638,9 @@ export class SliderComponent {
   protected assistedEnd(): void {
     const start = this.assistStart;
     this.assistStart = null;
-    if (start && start.value !== this.value()) this.valueCommit.emit(this.shown());
+    if (start && start.value !== this.value()) {
+      this.valueCommit.emit(this.shown());
+    }
   }
 
   /**
@@ -617,7 +653,9 @@ export class SliderComponent {
     const typedValue = field.valueAsNumber;
     if (Number.isFinite(typedValue) && typedValue !== this.shown()) {
       const next = snapToScale(typedValue, this.scale());
-      if (this.change(next)) this.valueCommit.emit(next);
+      if (this.change(next)) {
+        this.valueCommit.emit(next);
+      }
     }
     field.value = `${this.shown()}`;
   }
@@ -627,24 +665,32 @@ export class SliderComponent {
     this.pointerFocus.set(false);
     this.tooltipDismissed.set(false);
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 
   /** Moves the handle to the pointer's place along the rail, less where it was grabbed. */
   private moveTo(event: PointerEvent, rail: HTMLElement, gesture: Gesture): void {
     const place = this.placeOf(event, rail);
-    if (place) this.change(valueAt(place.at - gesture.offset, this.scale()));
+    if (place) {
+      this.change(valueAt(place.at - gesture.offset, this.scale()));
+    }
   }
 
   /** Where the pointer is along the rail (0 at its start) and the rail's length; `null` without one. */
   private placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
     const box = rail.getBoundingClientRect();
     if (this.orientationValue() === 'vertical') {
-      if (box.height <= 0) return null;
+      if (box.height <= 0) {
+        return null;
+      }
       return { at: (box.bottom - event.clientY) / box.height, length: box.height };
     }
-    if (box.width <= 0) return null;
+    if (box.width <= 0) {
+      return null;
+    }
     const at = (event.clientX - box.left) / box.width;
     const rtl = getComputedStyle(rail).direction === 'rtl';
     return { at: rtl ? 1 - at : at, length: box.width };
@@ -668,12 +714,16 @@ export class SliderComponent {
     const gesture = this.gesture;
     this.gesture = null;
     this.dragging.set(false);
-    if (gesture && gesture.start !== this.value()) this.valueCommit.emit(this.shown());
+    if (gesture && gesture.start !== this.value()) {
+      this.valueCommit.emit(this.shown());
+    }
   }
 
   /** Sets the value; whether it changed. */
   private change(next: number): boolean {
-    if (this.blocked() || next === this.value()) return false;
+    if (this.blocked() || next === this.value()) {
+      return false;
+    }
     this.value.set(next);
     return true;
   }

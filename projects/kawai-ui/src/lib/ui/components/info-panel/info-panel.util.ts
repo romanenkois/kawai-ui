@@ -54,10 +54,17 @@ export function tableView(
     [row.header, ...row.cells].map((value, columnIndex) => {
       const name = columns[columnIndex]?.template;
       return {
-        value,
+        value: value,
         align: align(columnIndex),
         template: name ? (templates.get(name) ?? null) : null,
-        context: { $implicit: value, value, row, columnIndex, section, rowIndex },
+        context: {
+          $implicit: value,
+          value: value,
+          row: row,
+          columnIndex: columnIndex,
+          section: section,
+          rowIndex: rowIndex,
+        },
       };
     });
   return {

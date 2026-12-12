@@ -26,7 +26,6 @@ function tiles(count: number): BreadcrumbItem<number>[] {
 
 /** The app owns the path: a clicked crumb becomes the current one. */
 @Component({
-  imports: [BreadcrumbsComponent, BreadcrumbsIconDirective],
   template: `
     <kawai-breadcrumbs
       id="path"
@@ -42,6 +41,7 @@ function tiles(count: number): BreadcrumbItem<number>[] {
     </kawai-breadcrumbs>
     <button id="outside" type="button">Outside</button>
   `,
+  imports: [BreadcrumbsComponent, BreadcrumbsIconDirective],
 })
 class HostComponent {
   readonly items = signal<BreadcrumbItem<number>[]>(tiles(5));
@@ -65,8 +65,6 @@ class HostComponent {
 }
 
 @Component({
-  imports: [BreadcrumbsComponent, BreadcrumbsSeparatorDirective],
-  providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
   template: `
     <kawai-breadcrumbs id="plain" [items]="items" />
     <kawai-breadcrumbs id="own" [items]="items" overflow="scroll" separator="|" aria-label="Own" />
@@ -74,6 +72,8 @@ class HostComponent {
       <ng-template kawaiBreadcrumbsSeparator><b>dot</b></ng-template>
     </kawai-breadcrumbs>
   `,
+  imports: [BreadcrumbsComponent, BreadcrumbsSeparatorDirective],
+  providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
 })
 class DefaultsComponent {
   readonly items = tiles(3);
@@ -87,7 +87,9 @@ describe('BreadcrumbsComponent', () => {
 
   function find(selector: string, root: ComponentFixture<unknown> = fixture): HTMLElement {
     const element = (root.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
 
@@ -95,7 +97,9 @@ describe('BreadcrumbsComponent', () => {
     const match = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.crumb .control'),
     ).find((each) => (each.getAttribute('aria-label') ?? each.textContent.trim()) === text);
-    if (!match) throw new Error(`crumb ${text} not rendered`);
+    if (!match) {
+      throw new Error(`crumb ${text} not rendered`);
+    }
     return match;
   }
 
@@ -128,7 +132,9 @@ describe('BreadcrumbsComponent', () => {
           this.callback = callback;
         }
         observe(element: Element): void {
-          if (element.localName === 'ol') resized.push(this.callback);
+          if (element.localName === 'ol') {
+            resized.push(this.callback);
+          }
         }
         disconnect(): void {
           resized = resized.filter((each) => each !== this.callback);
@@ -139,7 +145,9 @@ describe('BreadcrumbsComponent', () => {
 
   function resizeTo(width: number): void {
     rowWidth = width;
-    for (const callback of resized) callback();
+    for (const callback of resized) {
+      callback();
+    }
   }
 
   beforeEach(async () => {
@@ -150,8 +158,12 @@ describe('BreadcrumbsComponent', () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ): DOMRect {
-      if (this.localName === 'ol') return new DOMRect(0, 0, rowWidth, 24);
-      if (this.localName !== 'li') return new DOMRect();
+      if (this.localName === 'ol') {
+        return new DOMRect(0, 0, rowWidth, 24);
+      }
+      if (this.localName !== 'li') {
+        return new DOMRect();
+      }
       return new DOMRect(0, 0, this.classList.contains('crumb') ? CRUMB_WIDTH : MORE_WIDTH, 24);
     });
     appDefaults.set({});
@@ -400,7 +412,9 @@ describe('BreadcrumbsComponent', () => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
         this: Element,
       ): DOMRect {
-        if (this.localName === 'ol') return new DOMRect(0, 0, rowWidth, 24);
+        if (this.localName === 'ol') {
+          return new DOMRect(0, 0, rowWidth, 24);
+        }
         const crumb = this.closest('.crumb');
         const index = crumb ? Array.from(crumb.parentElement?.children ?? []).indexOf(crumb) : 0;
         return new DOMRect(index * CRUMB_WIDTH - scrollLeft, 0, CRUMB_WIDTH, 24);

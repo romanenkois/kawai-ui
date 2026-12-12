@@ -42,7 +42,9 @@ export class TextFieldMessageDirective {
       const box = this.box();
       untracked(() => {
         this.tooltip.hide();
-        if (box.matches(':focus-within')) this.tooltip.showOnFocus();
+        if (box.matches(':focus-within')) {
+          this.tooltip.showOnFocus();
+        }
       });
     });
   }

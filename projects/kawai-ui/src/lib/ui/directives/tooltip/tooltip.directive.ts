@@ -9,7 +9,7 @@ import { TooltipOptions } from './tooltip.model';
  * stays open while the pointer is over the host or the tooltip itself, and hides `hideDelay`
  * after the pointer leaves, and at once on blur, Escape and scroll.
  * Takes the text alone (`kawaiTooltip="Save"`), or {@link TooltipOptions} for position, delays
- * and truncation-only mode (`[kawaiTooltip]="{ text, onlyWhenTruncated: true }"`). `null` or
+ * and truncation-only mode (`[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`). `null` or
  * empty text turns it off. Options left out come from `provideKawaiDefaults()` levels, then
  * `KAWAI_TOOLTIP_DEFAULTS`.
  *

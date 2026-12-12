@@ -62,6 +62,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-number-stepper',
+  styleUrl: './number-stepper.component.scss',
+  templateUrl: './number-stepper.component.html',
+  imports: [LabelDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -69,9 +72,6 @@ let nextId = 0;
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective],
-  templateUrl: './number-stepper.component.html',
-  styleUrl: './number-stepper.component.scss',
 })
 export class NumberStepperComponent {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the field and buttons. */
@@ -207,11 +207,15 @@ export class NumberStepperComponent {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn(
           'kawai-number-stepper: `label` has no text, so the field and its buttons have no ' +
             'accessible name.',
@@ -227,18 +231,26 @@ export class NumberStepperComponent {
   }
 
   protected step(delta: number): void {
-    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) return;
+    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
+      return;
+    }
     const value = this.value();
     let next: number;
-    if (value === null) next = 0;
-    else if (Number.isInteger(value)) next = value + delta;
-    else next = delta > 0 ? Math.ceil(value) : Math.floor(value);
+    if (value === null) {
+      next = 0;
+    } else if (Number.isInteger(value)) {
+      next = value + delta;
+    } else {
+      next = delta > 0 ? Math.ceil(value) : Math.floor(value);
+    }
     this.commit(this.clamp(next));
   }
 
   protected typed(field: HTMLInputElement): void {
     // A partly typed number (`-`) reads as an empty value too; wait for the rest.
-    if (field.validity.badInput) return;
+    if (field.validity.badInput) {
+      return;
+    }
     this.commit(field.value === '' ? null : field.valueAsNumber);
   }
 
@@ -249,7 +261,9 @@ export class NumberStepperComponent {
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 
@@ -264,12 +278,15 @@ export class NumberStepperComponent {
   }
 
   private commit(value: number | null): void {
-    if (this.blocked() || value === this.value()) return;
+    if (this.blocked() || value === this.value()) {
+      return;
+    }
     if (
       value !== null &&
       !(Number.isInteger(value) && value >= this.lower() && value <= this.upper())
-    )
+    ) {
       return;
+    }
     this.value.set(value);
   }
 }

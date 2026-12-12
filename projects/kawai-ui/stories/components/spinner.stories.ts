@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { applicationConfig, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
 import {
   ButtonComponent,
-  SpinnerComponent,
   type SpinnerBuiltInShape,
+  SpinnerComponent,
   type SpinnerSize,
   type SpinnerVariant,
   provideKawaiDefaults,
@@ -17,7 +17,6 @@ import {
  */
 @Component({
   selector: 'kawai-sb-dots-spinner',
-  template: `<span></span><span></span><span></span>`,
   styles: `
     :host {
       display: flex;
@@ -55,6 +54,7 @@ import {
       }
     }
   `,
+  template: `<span></span><span></span><span></span>`,
 })
 class DotsSpinnerComponent {}
 

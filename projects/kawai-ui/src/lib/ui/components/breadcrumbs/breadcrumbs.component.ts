@@ -90,13 +90,13 @@ interface Crumb<T> {
  */
 @Component({
   selector: 'kawai-breadcrumbs',
+  styleUrl: './breadcrumbs.component.scss',
+  templateUrl: './breadcrumbs.component.html',
+  imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
   },
-  imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
-  templateUrl: './breadcrumbs.component.html',
-  styleUrl: './breadcrumbs.component.scss',
 })
 export class BreadcrumbsComponent<T = string | null> {
   /**
@@ -188,10 +188,10 @@ export class BreadcrumbsComponent<T = string | null> {
     return items.map((item, index) => {
       const icon = this.iconsByName().get(item.icon ?? '') ?? null;
       return {
-        item,
-        icon,
+        item: item,
+        icon: icon,
         iconOnly: !!item.iconOnly && !!icon && index < items.length - 1,
-        context: { $implicit: item, item },
+        context: { $implicit: item, item: item },
       };
     });
   });
@@ -201,7 +201,9 @@ export class BreadcrumbsComponent<T = string | null> {
   );
   protected readonly name = computed<string>(() => {
     const own = this.ariaLabel()?.trim();
-    if (own) return own;
+    if (own) {
+      return own;
+    }
     return this.labelsValue().path.trim();
   });
   protected readonly moreName = computed<string>(() =>
@@ -252,7 +254,9 @@ export class BreadcrumbsComponent<T = string | null> {
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    for (const name of NATIVE_ATTRIBUTES) this.host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      this.host.removeAttribute(name);
+    }
 
     // An effect runs before the component's own template updates: the focused crumb is still there.
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
@@ -286,8 +290,10 @@ export class BreadcrumbsComponent<T = string | null> {
 
   protected clickLink(item: BreadcrumbLinkItem<T>, event: MouseEvent): void {
     // The browser opens these in a new tab or window, or downloads the page.
-    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    this.linkClicked.emit({ item, event });
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    this.linkClicked.emit({ item: item, event: event });
   }
 
   /** Reads every signal that can change which crumbs are rendered, or how wide they are. */
@@ -304,17 +310,23 @@ export class BreadcrumbsComponent<T = string | null> {
     afterRenderEffect({
       mixedReadWrite: (onCleanup) => {
         const list = this.list()?.nativeElement;
-        if (!list) return;
+        if (!list) {
+          return;
+        }
         const onScroll = (): void => {
           this.atEnd = hiddenAfter(list) <= SCROLL_ROUNDING_PX;
           this.updateFade(list);
-          if (this.focusMoved) this.reopenTooltip();
+          if (this.focusMoved) {
+            this.reopenTooltip();
+          }
         };
         const onFocus = ({ target }: FocusEvent): void => {
           const returned = target === this.focusedInWindow;
           this.focusedInWindow = null;
           // The user came back to the window: what they had scrolled to stays.
-          if (returned) return;
+          if (returned) {
+            return;
+          }
           this.focusMoved = true;
           // Not for the mouse: the crumb would move away from under the click.
           if (
@@ -346,11 +358,17 @@ export class BreadcrumbsComponent<T = string | null> {
     afterRenderEffect({
       mixedReadWrite: (onCleanup) => {
         const elements = [this.list(), this.more(), ...this.listItems()];
-        if (typeof ResizeObserver !== 'function') return;
+        if (typeof ResizeObserver !== 'function') {
+          return;
+        }
         const observer = new ResizeObserver(() => {
           this.onResize();
         });
-        for (const element of elements) if (element) observer.observe(element.nativeElement);
+        for (const element of elements) {
+          if (element) {
+            observer.observe(element.nativeElement);
+          }
+        }
         onCleanup(() => {
           observer.disconnect();
         });
@@ -362,7 +380,9 @@ export class BreadcrumbsComponent<T = string | null> {
   private onResize(): void {
     const hidden = this.hiddenCount();
     this.layOut();
-    if (this.hiddenCount() === hidden) return;
+    if (this.hiddenCount() === hidden) {
+      return;
+    }
     this.rememberFocus();
     this.changeDetector.detectChanges();
     this.restoreFocus();
@@ -371,12 +391,18 @@ export class BreadcrumbsComponent<T = string | null> {
   /** Does what CSS can't for the current layout. Nothing while the row isn't displayed. */
   private layOut(): void {
     const list = this.list()?.nativeElement;
-    if (!list?.offsetWidth) return;
+    if (!list?.offsetWidth) {
+      return;
+    }
     const layout = this.layout();
-    if (layout === 'expand') this.collapse(list);
+    if (layout === 'expand') {
+      this.collapse(list);
+    }
     if (layout === 'scroll') {
       this.limitCrumbs(list);
-      if (this.atEnd) list.scrollLeft = list.scrollWidth * (isRightToLeft(list) ? -1 : 1);
+      if (this.atEnd) {
+        list.scrollLeft = list.scrollWidth * (isRightToLeft(list) ? -1 : 1);
+      }
       this.updateFade(list);
     }
   }
@@ -405,7 +431,7 @@ export class BreadcrumbsComponent<T = string | null> {
     const row = width(list);
     const first = this.listItems().at(0)?.nativeElement.querySelector<HTMLElement>('.control');
     const separator = first ? crumbs[0] - width(first) : 0;
-    this.measuredHidden.set(crumbsToHide({ crumbs, more, row }));
+    this.measuredHidden.set(crumbsToHide({ crumbs: crumbs, more: more, row: row }));
     list.classList.remove('measuring');
 
     const last = crumbs.length - 1;
@@ -463,7 +489,9 @@ export class BreadcrumbsComponent<T = string | null> {
 
   /** An empty path has nothing to focus: what had focus before it went empty stays remembered. */
   private rememberFocus(): void {
-    if (untracked(this.list)) this.focusedBefore = this.focusedInside();
+    if (untracked(this.list)) {
+      this.focusedBefore = this.focusedInside();
+    }
   }
 
   /**
@@ -473,9 +501,13 @@ export class BreadcrumbsComponent<T = string | null> {
   private restoreFocus(): void {
     const before = this.focusedBefore;
     this.focusedBefore = null;
-    if (!before || (before.isConnected && !before.closest('li.hidden'))) return;
+    if (!before || (before.isConnected && !before.closest('li.hidden'))) {
+      return;
+    }
     const { activeElement, body } = this.document;
-    if (activeElement && activeElement !== body && this.focusedInside() !== before) return;
+    if (activeElement && activeElement !== body && this.focusedInside() !== before) {
+      return;
+    }
     if (!this.list()) {
       this.focusedBefore = before;
       return;
@@ -487,8 +519,12 @@ export class BreadcrumbsComponent<T = string | null> {
     let target: HTMLElement | null = null;
     if (before.classList.contains('more')) {
       // Used, or no longer needed. Not when it went away with its whole path.
-      if (before.isConnected || this.expanded()) target = control(crumbs.at(1));
-    } else if (before.isConnected) target = control(this.more()?.nativeElement);
+      if (before.isConnected || this.expanded()) {
+        target = control(crumbs.at(1));
+      }
+    } else if (before.isConnected) {
+      target = control(this.more()?.nativeElement);
+    }
     target ??= crumbs.at(-1)?.querySelector<HTMLElement>('.current') ?? null;
     target?.focus({ preventScroll: true });
   }
@@ -497,20 +533,26 @@ export class BreadcrumbsComponent<T = string | null> {
   private warnAboutItems(): void {
     if (isDevMode()) {
       effect(() => {
-        if (!this.items().length || this.name()) return;
+        if (!this.items().length || this.name()) {
+          return;
+        }
         console.warn(
           'kawai-breadcrumbs: `aria-label` and `labels.path` are empty, so the path has no ' +
             'accessible name.',
         );
       });
       effect(() => {
-        if (this.items().every(({ text }) => text)) return;
+        if (this.items().every(({ text }) => text)) {
+          return;
+        }
         console.warn('kawai-breadcrumbs: an item has no `text`, so it has no accessible name.');
       });
       effect(() => {
         const names = this.items().flatMap(({ icon }) => (icon ? [icon] : []));
         const missing = [...new Set(names)].filter((name) => !this.iconsByName().has(name));
-        if (!missing.length) return;
+        if (!missing.length) {
+          return;
+        }
         console.warn(
           `kawai-breadcrumbs: no <ng-template kawaiBreadcrumbsIcon> named ${missing
             .map((name) => `\`${name}\``)
@@ -518,7 +560,9 @@ export class BreadcrumbsComponent<T = string | null> {
         );
       });
       effect(() => {
-        if (!this.items().some(({ icon, iconOnly }) => iconOnly && !icon)) return;
+        if (!this.items().some(({ icon, iconOnly }) => iconOnly && !icon)) {
+          return;
+        }
         console.warn('kawai-breadcrumbs: an item is `iconOnly` without an `icon`; it shows text.');
       });
     }
@@ -547,6 +591,9 @@ function scrollClearOfFade(list: HTMLElement, element: Element): void {
   const fade = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
   const before = (box.left - row.left) * ratio - fade;
   const after = (row.right - box.right) * ratio - fade;
-  if (before < 0) list.scrollLeft += before;
-  else if (after < 0) list.scrollLeft -= after;
+  if (before < 0) {
+    list.scrollLeft += before;
+  } else if (after < 0) {
+    list.scrollLeft -= after;
+  }
 }

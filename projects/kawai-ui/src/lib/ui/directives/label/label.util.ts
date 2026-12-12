@@ -46,5 +46,5 @@ export function resolveHeadingChain(
  */
 export function labelTooltip(label: KawaiLabelOptions): KawaiDeepPartial<TooltipOptions> | null {
   const { text, truncate, tooltip } = label;
-  return truncate && tooltip ? { ...tooltip, text, onlyWhenTruncated: true } : null;
+  return truncate && tooltip ? { ...tooltip, text: text, onlyWhenTruncated: true } : null;
 }

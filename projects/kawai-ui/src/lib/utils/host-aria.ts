@@ -18,8 +18,12 @@ export function warnAboutHostAria(
   afterEveryRender({
     read: () => {
       for (const { name, value } of Array.from(host.attributes)) {
-        if (!name.startsWith('aria-') || warned.has(name)) continue;
-        if (name === 'aria-describedby' && isTooltipDescription(value)) continue;
+        if (!name.startsWith('aria-') || warned.has(name)) {
+          continue;
+        }
+        if (name === 'aria-describedby' && isTooltipDescription(value)) {
+          continue;
+        }
         warned.add(name);
         if (isDevMode()) {
           console.warn(

@@ -33,8 +33,10 @@ function parts(root: HTMLElement, selector = 'kawai-slider'): Parts {
   const zone = host?.querySelector<HTMLElement>('.zone');
   const rail = host?.querySelector<HTMLElement>('.rail');
   const knob = host?.querySelector<HTMLElement>('.knob');
-  if (!host || !handle || !zone || !rail || !knob) throw new Error(`${selector} not rendered`);
-  return { host, handle, zone, rail, knob };
+  if (!host || !handle || !zone || !rail || !knob) {
+    throw new Error(`${selector} not rendered`);
+  }
+  return { host: host, handle: handle, zone: zone, rail: rail, knob: knob };
 }
 
 /** Gives the rail a box: 200px wide (or tall when vertical), from 0. */
@@ -66,7 +68,7 @@ function pointer(
 function key(handle: HTMLInputElement, name: string, shiftKey = false): KeyboardEvent {
   const event = new KeyboardEvent('keydown', {
     key: name,
-    shiftKey,
+    shiftKey: shiftKey,
     bubbles: true,
     cancelable: true,
   });
@@ -79,13 +81,6 @@ function key(handle: HTMLInputElement, name: string, shiftKey = false): Keyboard
  * The local level also sets the shared `label` key, which every component key beats.
  */
 @Component({
-  imports: [SliderComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      slider: { label: { truncate: false }, endLabels: 'below' },
-    }),
-  ],
   template: `
     <kawai-slider id="plain" label="Volume" [(value)]="volume" />
     <kawai-slider
@@ -99,6 +94,13 @@ function key(handle: HTMLInputElement, name: string, shiftKey = false): Keyboard
       tooltip
     />
   `,
+  imports: [SliderComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      slider: { label: { truncate: false }, endLabels: 'below' },
+    }),
+  ],
 })
 class HostComponent {
   readonly volume = signal<number>(30);
@@ -110,7 +112,9 @@ describe('SliderComponent', () => {
 
   function slider(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
@@ -188,7 +192,6 @@ describe('SliderComponent', () => {
 
 describe('SliderComponent keys', () => {
   @Component({
-    imports: [SliderComponent],
     template: `
       <div [attr.dir]="dir()">
         <kawai-slider
@@ -203,6 +206,7 @@ describe('SliderComponent keys', () => {
         />
       </div>
     `,
+    imports: [SliderComponent],
   })
   class KeysComponent {
     readonly value = signal<number>(1.5);
@@ -279,7 +283,6 @@ describe('SliderComponent keys', () => {
 
 describe('SliderComponent pointer', () => {
   @Component({
-    imports: [SliderComponent],
     template: `
       <div [attr.dir]="dir()">
         <kawai-slider
@@ -291,6 +294,7 @@ describe('SliderComponent pointer', () => {
         />
       </div>
     `,
+    imports: [SliderComponent],
   })
   class PointerComponent {
     readonly value = signal<number>(20);
@@ -492,7 +496,6 @@ describe('SliderComponent pointer', () => {
 
 describe('SliderComponent display', () => {
   @Component({
-    imports: [SliderComponent],
     template: `
       <kawai-slider
         label="Budget"
@@ -508,6 +511,7 @@ describe('SliderComponent display', () => {
         (valueCommit)="commits.push($event)"
       />
     `,
+    imports: [SliderComponent],
   })
   class DisplayComponent {
     readonly value = signal<number>(64);
@@ -528,7 +532,9 @@ describe('SliderComponent display', () => {
 
   function field(): HTMLInputElement {
     const element = host.querySelector<HTMLInputElement>('input.field');
-    if (!element) throw new Error('field not rendered');
+    if (!element) {
+      throw new Error('field not rendered');
+    }
     return element;
   }
   async function type(text: string, commit: 'blur' | 'enter'): Promise<void> {
@@ -536,8 +542,11 @@ describe('SliderComponent display', () => {
     input.value = text;
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    if (commit === 'blur') input.dispatchEvent(new Event('blur'));
-    else input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    if (commit === 'blur') {
+      input.dispatchEvent(new Event('blur'));
+    } else {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    }
     await fixture.whenStable();
   }
 
@@ -648,7 +657,6 @@ describe('SliderComponent display', () => {
 
 describe('SliderComponent states', () => {
   @Component({
-    imports: [SliderComponent],
     template: `
       <kawai-slider
         label="Level"
@@ -663,6 +671,7 @@ describe('SliderComponent states', () => {
         (touch)="touches = touches + 1"
       /><button id="after">After</button>
     `,
+    imports: [SliderComponent],
   })
   class StatesComponent {
     readonly value = signal<number>(40);
@@ -768,8 +777,8 @@ describe('SliderComponent states', () => {
 describe('SliderComponent value and scale', () => {
   it('ignores the pointer inside a disabled fieldset', async () => {
     @Component({
-      imports: [SliderComponent],
       template: ` <fieldset disabled><kawai-slider label="Volume" [(value)]="value" /></fieldset> `,
+      imports: [SliderComponent],
     })
     class FieldsetComponent {
       readonly value = signal<number>(40);
@@ -786,11 +795,11 @@ describe('SliderComponent value and scale', () => {
 
   it('shows a value off the scale at the nearest step, without changing it', async () => {
     @Component({
-      imports: [SliderComponent],
       template: `
         <kawai-slider label="Rank" [min]="2" [max]="9" [step]="3" [value]="value()" />
         <kawai-slider id="unbound" label="Unbound" [min]="10" [max]="20" />
       `,
+      imports: [SliderComponent],
     })
     class ScaleComponent {
       readonly value = signal<number>(100);
@@ -809,8 +818,8 @@ describe('SliderComponent value and scale', () => {
   it('warns when the label has no text', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     @Component({
-      imports: [SliderComponent],
       template: `<kawai-slider label="" />`,
+      imports: [SliderComponent],
     })
     class EmptyLabelComponent {}
     const fixture = TestBed.createComponent(EmptyLabelComponent);
@@ -822,12 +831,12 @@ describe('SliderComponent value and scale', () => {
 describe('SliderComponent in forms', () => {
   it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
     @Component({
-      imports: [SliderComponent, ReactiveFormsModule],
       template: `<kawai-slider
           label="Volume"
           [formControl]="volume"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
+      imports: [SliderComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly volume = new FormControl<number>(40, { nonNullable: true });
@@ -859,8 +868,8 @@ describe('SliderComponent in forms', () => {
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [SliderComponent, FormsModule],
       template: `<kawai-slider label="Rank" [max]="8" [(ngModel)]="rank" />`,
+      imports: [SliderComponent, FormsModule],
     })
     class NgModelComponent {
       rank = 3;
@@ -876,8 +885,8 @@ describe('SliderComponent in forms', () => {
 
   it('works with Signal Forms [formField], which sets min, max, readonly and disabled', async () => {
     @Component({
-      imports: [SliderComponent, FormField],
       template: `<kawai-slider label="Factor" [step]="0.25" [formField]="tuning.factor" />`,
+      imports: [SliderComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
@@ -922,8 +931,6 @@ describe('SliderComponent in forms', () => {
 
 describe('SliderComponent handle', () => {
   @Component({
-    imports: [SliderComponent, SliderHandleDirective],
-    providers: [provideKawaiDefaults({ slider: { handle: 'pin' } })],
     template: `
       <kawai-slider id="level" label="Level" />
       <kawai-slider id="bar" label="Bar" handle="bar" />
@@ -934,6 +941,8 @@ describe('SliderComponent handle', () => {
         </ng-template>
       </kawai-slider>
     `,
+    imports: [SliderComponent, SliderHandleDirective],
+    providers: [provideKawaiDefaults({ slider: { handle: 'pin' } })],
   })
   class HandleComponent {
     readonly value = signal<number>(30);
@@ -986,10 +995,10 @@ describe('SliderComponent handle', () => {
 describe('SliderComponent label positions', () => {
   it('hides the label but keeps its name, and treats border as top', async () => {
     @Component({
-      imports: [SliderComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
       template: `<kawai-slider id="hidden" label="Hidden" />
         <kawai-slider id="border" [label]="{ text: 'Border', position: 'border' }" />`,
+      imports: [SliderComponent],
+      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
     })
     class PositionComponent {}
     const fixture = TestBed.createComponent(PositionComponent);

@@ -38,9 +38,15 @@ export function resolveOptions<T extends object, K extends keyof T>(
   defaults: T,
   shorthandKey: K,
 ): T | null {
-  if (value === null) return null;
-  if (value === undefined) return merge(defaults, {});
-  if (isPlainObject(value)) return merge(defaults, value);
+  if (value === null) {
+    return null;
+  }
+  if (value === undefined) {
+    return merge(defaults, {});
+  }
+  if (isPlainObject(value)) {
+    return merge(defaults, value);
+  }
   return merge(defaults, { [shorthandKey]: value });
 }
 
@@ -67,7 +73,9 @@ export function resolveOptionsChain<T extends object, K extends keyof T>(
 ): T | null {
   let combined: KawaiDeepPartial<T> | null | undefined;
   for (const level of levels) {
-    if (level === undefined) continue;
+    if (level === undefined) {
+      continue;
+    }
     if (level === null) {
       combined = null;
       continue;
@@ -84,7 +92,9 @@ export function resolveOptionsChain<T extends object, K extends keyof T>(
 export function resolveValueChain<T>(levels: readonly (T | undefined)[], fallback: T): T {
   for (let i = levels.length - 1; i >= 0; i--) {
     const level = levels[i];
-    if (level !== undefined) return level;
+    if (level !== undefined) {
+      return level;
+    }
   }
   return fallback;
 }
@@ -99,7 +109,9 @@ export function merge<T extends object>(base: T, override: object): T {
     result[key] = isPlainObject(value) ? merge(value, {}) : value;
   }
   for (const [key, value] of Object.entries(override)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const current = result[key];
     result[key] = isPlainObject(value) && isPlainObject(current) ? merge(current, value) : value;
   }
@@ -108,7 +120,9 @@ export function merge<T extends object>(base: T, override: object): T {
 
 /** A plain object literal (not an array, template, class instance or `null`). Library internal. */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }

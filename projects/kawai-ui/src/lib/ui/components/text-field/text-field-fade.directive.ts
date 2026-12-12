@@ -55,11 +55,17 @@ export class TextFieldFadeDirective {
       },
     });
     afterNextRender(() => {
-      for (const event of EVENTS) this.field.addEventListener(event, update);
+      for (const event of EVENTS) {
+        this.field.addEventListener(event, update);
+      }
       destroyRef.onDestroy(() => {
-        for (const event of EVENTS) this.field.removeEventListener(event, update);
+        for (const event of EVENTS) {
+          this.field.removeEventListener(event, update);
+        }
       });
-      if (typeof ResizeObserver !== 'function') return;
+      if (typeof ResizeObserver !== 'function') {
+        return;
+      }
       const observer = new ResizeObserver(update);
       observer.observe(this.field);
       destroyRef.onDestroy(() => {
@@ -113,10 +119,16 @@ export class TextFieldFadeDirective {
   private caret(scrollWidth: number, style: CSSStyleDeclaration): number | null {
     const { selectionDirection, selectionEnd, selectionStart, value } = this.field;
     const index = selectionDirection === 'backward' ? selectionStart : selectionEnd;
-    if (index === null) return null;
-    if (this.type() === 'password') return (index / value.length) * scrollWidth;
+    if (index === null) {
+      return null;
+    }
+    if (this.type() === 'password') {
+      return (index / value.length) * scrollWidth;
+    }
     this.canvas ??= this.field.ownerDocument.createElement('canvas').getContext('2d');
-    if (!this.canvas) return null;
+    if (!this.canvas) {
+      return null;
+    }
     this.canvas.font = style.font;
     const before = this.canvas.measureText(value.slice(0, index)).width;
     return (before / this.canvas.measureText(value).width) * scrollWidth;
@@ -124,7 +136,10 @@ export class TextFieldFadeDirective {
 
   private set(name: string, pixels: number | null): void {
     const property = `--_kawai-text-field-${name}`;
-    if (pixels === null) this.field.style.removeProperty(property);
-    else this.field.style.setProperty(property, `${Math.max(0, pixels)}px`);
+    if (pixels === null) {
+      this.field.style.removeProperty(property);
+    } else {
+      this.field.style.setProperty(property, `${Math.max(0, pixels)}px`);
+    }
   }
 }

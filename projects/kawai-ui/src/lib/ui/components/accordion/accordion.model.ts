@@ -1,9 +1,9 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
-import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**

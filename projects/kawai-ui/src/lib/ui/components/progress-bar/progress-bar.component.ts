@@ -127,6 +127,9 @@ interface CheckpointView {
  */
 @Component({
   selector: 'kawai-progress-bar',
+  styleUrl: './progress-bar.component.scss',
+  templateUrl: './progress-bar.component.html',
+  imports: [LabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -136,9 +139,6 @@ interface CheckpointView {
     '[class.error]': "status() === 'error'",
     '[class.falling]': 'falling()',
   },
-  imports: [LabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
-  templateUrl: './progress-bar.component.html',
-  styleUrl: './progress-bar.component.scss',
 })
 export class ProgressBarComponent {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the bar. */
@@ -334,7 +334,9 @@ export class ProgressBarComponent {
   );
   /** How much of the track is filled, 0 to 1; nothing while not known. */
   protected readonly fraction = computed<number>(() => {
-    if (!this.known()) return 0;
+    if (!this.known()) {
+      return 0;
+    }
     return this.status() === 'success' ? 1 : scaleFraction(this.clamped(), this.scale());
   });
   /** The fill just went down (a new task): it jumps there instead of running backwards. */
@@ -345,7 +347,9 @@ export class ProgressBarComponent {
   /** How much of the track the buffer covers, 0 to 1, or `null` when there is none to show. */
   protected readonly bufferFraction = computed<number | null>(() => {
     const buffer = this.buffer();
-    if (buffer === undefined || this.unknown() || this.status() !== 'active') return null;
+    if (buffer === undefined || this.unknown() || this.status() !== 'active') {
+      return null;
+    }
     return Math.max(this.fraction(), scaleFraction(buffer, this.scale()));
   });
   /** The same as `falling`, for the buffer. */
@@ -383,10 +387,17 @@ export class ProgressBarComponent {
         const reached = this.known() && gotTo(this.fraction(), at);
         return {
           text: label,
-          name: fillTemplate(reached ? labels.reached : labels.pending, { label }),
-          at,
+          name: fillTemplate(reached ? labels.reached : labels.pending, { label: label }),
+          at: at,
           inGap: gaps && parts.some(({ start, end }) => samePlace(at, start) || samePlace(at, end)),
-          context: { $implicit: reached, reached, label, value, index, status: this.status() },
+          context: {
+            $implicit: reached,
+            reached: reached,
+            label: label,
+            value: value,
+            index: index,
+            status: this.status(),
+          },
         };
       });
   });
@@ -405,7 +416,9 @@ export class ProgressBarComponent {
   );
   /** The texts that keep the value text's space, so the bar never changes length. */
   protected readonly valueSpaces = computed<string[]>(() => {
-    if (!this.displayOptions()) return [];
+    if (!this.displayOptions()) {
+      return [];
+    }
     const { min, max } = this.scale();
     return [min, max].map((value) => this.formatValue()(value, min, max));
   });
@@ -416,7 +429,9 @@ export class ProgressBarComponent {
   /** What is written beside the bar now: the value, the status text, or nothing. */
   protected readonly displayText = computed<string>(() => {
     const status = this.status();
-    if (status !== 'active') return this.statusLabelsValue()[status];
+    if (status !== 'active') {
+      return this.statusLabelsValue()[status];
+    }
     return this.displayOptions() && !this.unknown() ? this.valueText() : '';
   });
   /**
@@ -424,7 +439,9 @@ export class ProgressBarComponent {
    * bar is hidden from them, so this is where they find it.
    */
   protected readonly ariaValueText = computed<string | null>(() => {
-    if (this.unknown()) return null;
+    if (this.unknown()) {
+      return null;
+    }
     const { success, error } = this.statusLabelsValue();
     switch (this.status()) {
       case 'active':
@@ -457,7 +474,9 @@ export class ProgressBarComponent {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     // Never on the server, where nothing is announced and a timer would only hold up the render.
     if (isPlatformBrowser(inject(PLATFORM_ID))) {
@@ -468,7 +487,7 @@ export class ProgressBarComponent {
         const percent = scaleFraction(value, this.scale()) * 100;
         // Only a change of the task is news, not new options or a translated label.
         untracked(() => {
-          this.announceChange({ status, known, value, percent });
+          this.announceChange({ status: status, known: known, value: value, percent: percent });
         });
       });
       inject(DestroyRef).onDestroy(() => {
@@ -505,20 +524,30 @@ export class ProgressBarComponent {
 
     const changed = status !== previous;
     if (status !== 'active') {
-      if (changed && previous) this.sayEnd(status);
+      if (changed && previous) {
+        this.sayEnd(status);
+      }
       return;
     }
     if (changed || value < this.furthest.value - this.tolerance()) {
-      this.furthest = known ? { value, percent } : { value: this.min(), percent: 0 };
-      if (!changed && this.fresh) return;
+      this.furthest = known
+        ? { value: value, percent: percent }
+        : { value: this.min(), percent: 0 };
+      if (!changed && this.fresh) {
+        return;
+      }
       this.fresh = true;
       this.say(this.announceOptions()?.start ? this.labelOptions().text : '');
       return;
     }
-    if (!known) return;
+    if (!known) {
+      return;
+    }
 
-    const text = this.progressMessage({ value, percent });
-    if (text) this.say(text);
+    const text = this.progressMessage({ value: value, percent: percent });
+    if (text) {
+      this.say(text);
+    }
   }
 
   /** The milestone and checkpoints passed since the furthest point of this task, which moves on. */
@@ -526,12 +555,16 @@ export class ProgressBarComponent {
     const { value, percent } = now;
     const options = this.announceOptions();
     const from = this.furthest;
-    if (value > from.value) this.fresh = false;
+    if (value > from.value) {
+      this.fresh = false;
+    }
     this.furthest = {
       value: Math.max(value, from.value),
       percent: Math.max(percent, from.percent),
     };
-    if (!options) return '';
+    if (!options) {
+      return '';
+    }
 
     const parts: string[] = [];
     if (crossesMilestone({ from: from.percent, to: percent, every: options.every })) {
@@ -547,7 +580,9 @@ export class ProgressBarComponent {
         }
       }
     }
-    if (!parts.length) return '';
+    if (!parts.length) {
+      return '';
+    }
     return fillTemplate(this.announceLabelsValue().progress, {
       label: this.labelOptions().text,
       value: parts.join('. '),
@@ -571,7 +606,9 @@ export class ProgressBarComponent {
     }
     clearTimeout(this.messageTimer);
     this.message.set(text);
-    if (!text) return;
+    if (!text) {
+      return;
+    }
     this.startTimer(MESSAGE_LIFETIME, () => {
       this.message.set('');
     });
@@ -592,7 +629,9 @@ export class ProgressBarComponent {
   private warnAboutInputs(): void {
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn('kawai-progress-bar: `label` has no text, so the bar has no accessible name.');
       });
 
@@ -600,7 +639,9 @@ export class ProgressBarComponent {
         this.checkpoints().some(({ label }) => !label),
       );
       effect(() => {
-        if (!namelessCheckpoint()) return;
+        if (!namelessCheckpoint()) {
+          return;
+        }
         console.warn(
           'kawai-progress-bar: a checkpoint has no `label`, so it has no accessible name.',
         );
@@ -616,17 +657,23 @@ export class ProgressBarComponent {
         () => !emptyScale() && this.checkpointViews().length < this.checkpoints().length,
       );
       effect(() => {
-        if (!emptyScale()) return;
+        if (!emptyScale()) {
+          return;
+        }
         console.warn('kawai-progress-bar: `max` must be above `min`; the bar stays empty.');
       });
       effect(() => {
-        if (!valueOutside()) return;
+        if (!valueOutside()) {
+          return;
+        }
         console.warn(
           'kawai-progress-bar: `value` is outside `min`..`max`, so the bar is drawn empty or full.',
         );
       });
       effect(() => {
-        if (!checkpointsOutside()) return;
+        if (!checkpointsOutside()) {
+          return;
+        }
         console.warn('kawai-progress-bar: a checkpoint outside `min`..`max` is not shown.');
       });
 
@@ -638,7 +685,9 @@ export class ProgressBarComponent {
       afterRenderEffect({
         read: () => {
           const ats = positions().split(' ').map(Number);
-          if (ats.length < 2) return;
+          if (ats.length < 2) {
+            return;
+          }
           const rail = this.rail().nativeElement;
           const target = rail.querySelector<HTMLElement>('.checkpoint')?.offsetWidth ?? 0;
           const length = rail.offsetWidth;

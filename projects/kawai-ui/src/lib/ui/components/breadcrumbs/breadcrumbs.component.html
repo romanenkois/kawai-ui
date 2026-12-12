@@ -37,7 +37,10 @@
             tabindex="-1"
             [attr.aria-current]="navigation() ? 'page' : 'location'"
           >
-            <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+            <ng-container
+              [ngTemplateOutlet]="content"
+              [ngTemplateOutletContext]="{ crumb: crumb }"
+            />
           </span>
         } @else {
           @if (item.link !== undefined) {
@@ -47,7 +50,10 @@
               [attr.aria-label]="crumb.iconOnly ? item.text : null"
               (click)="clickLink(item, $event)"
             >
-              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+              <ng-container
+                [ngTemplateOutlet]="content"
+                [ngTemplateOutletContext]="{ crumb: crumb }"
+              />
             </a>
           } @else {
             <button
@@ -56,7 +62,10 @@
               [attr.aria-label]="crumb.iconOnly ? item.text : null"
               (click)="itemClicked.emit(item)"
             >
-              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+              <ng-container
+                [ngTemplateOutlet]="content"
+                [ngTemplateOutletContext]="{ crumb: crumb }"
+              />
             </button>
           }
           <ng-container [ngTemplateOutlet]="separator" />

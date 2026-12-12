@@ -19,7 +19,9 @@ const REGION_DELAY = 100;
 
 function find(root: HTMLElement, selector: string): HTMLElement {
   const element = root.querySelector<HTMLElement>(selector);
-  if (!element) throw new Error(`${selector} not rendered`);
+  if (!element) {
+    throw new Error(`${selector} not rendered`);
+  }
   return element;
 }
 
@@ -33,13 +35,6 @@ function shownText(root: HTMLElement): string {
  * also sets the shared `label` key, which every component key beats.
  */
 @Component({
-  imports: [ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      progressBar: { label: { truncate: false }, statusLabels: { error: 'Fehler' } },
-    }),
-  ],
   template: `
     <kawai-progress-bar id="plain" label="Generating" [value]="40" />
     <kawai-progress-bar
@@ -53,6 +48,13 @@ function shownText(root: HTMLElement): string {
       endMark="false"
     />
   `,
+  imports: [ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      progressBar: { label: { truncate: false }, statusLabels: { error: 'Fehler' } },
+    }),
+  ],
 })
 class DefaultsHostComponent {
   readonly format = (value: number, _min: number, max: number): string => `${value} of ${max}`;
@@ -145,7 +147,6 @@ describe('ProgressBarComponent defaults', () => {
 });
 
 @Component({
-  imports: [ProgressBarComponent],
   template: `
     <kawai-progress-bar
       aria-describedby="why"
@@ -164,6 +165,7 @@ describe('ProgressBarComponent defaults', () => {
     />
     <p id="why">Why it failed</p>
   `,
+  imports: [ProgressBarComponent],
 })
 class TaskHostComponent {
   readonly label = signal<string>('Generating planet');
@@ -186,16 +188,6 @@ class TaskHostComponent {
 
 /** Wording and `announce` from the app level; the second bar changes part of it. */
 @Component({
-  imports: [ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({
-      progressBar: {
-        announce: 10,
-        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
-        checkpointLabels: { reached: '{label} erreicht' },
-      },
-    }),
-  ],
   template: `
     <kawai-progress-bar
       id="app"
@@ -214,6 +206,16 @@ class TaskHostComponent {
       [checkpointLabels]="{ reached: '{label}!' }"
     />
   `,
+  imports: [ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({
+      progressBar: {
+        announce: 10,
+        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
+        checkpointLabels: { reached: '{label} erreicht' },
+      },
+    }),
+  ],
 })
 class WordingHostComponent {
   readonly value = signal<number>(0);
@@ -223,11 +225,6 @@ class WordingHostComponent {
 
 /** App level `number` and `overlay`; the first bar draws its own checkpoints. */
 @Component({
-  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
-  providers: [
-    provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
-    provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
-  ],
   template: `
     <kawai-progress-bar
       id="template"
@@ -255,6 +252,11 @@ class WordingHostComponent {
       [checkpoints]="checkpoints"
     />
   `,
+  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
+  providers: [
+    provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
+    provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
+  ],
 })
 class CheckpointTemplateHostComponent {
   readonly checkpoints: ProgressBarCheckpoint[] = [
@@ -731,7 +733,9 @@ describe('ProgressBarComponent', () => {
       expect(vi.getTimerCount()).toBe(1); // the one that clears the message
       // The only timer left is one that a call outside the zone returned.
       for (const { value } of outside.mock.results) {
-        if (typeof value !== 'function') clearTimeout(value as ReturnType<typeof setTimeout>);
+        if (typeof value !== 'function') {
+          clearTimeout(value as ReturnType<typeof setTimeout>);
+        }
       }
       expect(vi.getTimerCount()).toBe(0);
       outside.mockRestore();
@@ -873,14 +877,14 @@ describe('ProgressBarComponent', () => {
 describe('ProgressBarComponent label positions', () => {
   it('hides the label but keeps its name, and treats border as top', async () => {
     @Component({
-      imports: [ProgressBarComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
       template: `<kawai-progress-bar id="hidden" label="Hidden" [value]="40" />
         <kawai-progress-bar
           id="border"
           [label]="{ text: 'Border', position: 'border' }"
           [value]="40"
         />`,
+      imports: [ProgressBarComponent],
+      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
     })
     class PositionComponent {}
     const fixture = TestBed.createComponent(PositionComponent);

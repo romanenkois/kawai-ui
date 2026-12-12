@@ -16,28 +16,26 @@ class LogoSpinnerComponent {}
 /** An app's own spinner that wraps the library one: it must not draw itself forever. */
 @Component({
   selector: 'kawai-test-wrapping-spinner',
-  imports: [SpinnerComponent],
   template: `
     <kawai-spinner class="inner" />
     <kawai-spinner class="inner-own" shape="breathing" />
   `,
+  imports: [SpinnerComponent],
 })
 class WrappingSpinnerComponent {}
 
 /** App level `breathing`, then two local levels: `comet`, and nearer the wrapping component. */
 @Component({
+  template: `<kawai-spinner id="wrapping" />`,
   imports: [SpinnerComponent],
   providers: [
     provideKawaiDefaults({ spinner: { shape: 'comet' } }),
     provideKawaiDefaults({ spinner: { shape: WrappingSpinnerComponent } }),
   ],
-  template: `<kawai-spinner id="wrapping" />`,
 })
 class WrappingHostComponent {}
 
 @Component({
-  imports: [SpinnerComponent],
-  providers: [provideKawaiDefaults({ spinner: { ghost: true } })],
   template: `
     <kawai-spinner id="plain" />
     <kawai-spinner id="named" [aria-label]="name()" />
@@ -45,6 +43,8 @@ class WrappingHostComponent {}
     <kawai-spinner id="own" [shape]="shape()" [ghost]="false" />
     <kawai-spinner id="attr-ghost" shape="arc" ghost />
   `,
+  imports: [SpinnerComponent],
+  providers: [provideKawaiDefaults({ spinner: { ghost: true } })],
 })
 class HostComponent {
   readonly name = signal<string>('Loading results');
@@ -57,7 +57,9 @@ describe('SpinnerComponent', () => {
 
   function spinner(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
@@ -132,7 +134,9 @@ describe('SpinnerComponent', () => {
     appDefaults.set({ spinner: { shape: WrappingSpinnerComponent } });
     await fixture.whenStable();
     const inner = spinner('plain').querySelector<HTMLElement>('kawai-test-wrapping-spinner .inner');
-    if (!inner) throw new Error('the inner spinner not rendered');
+    if (!inner) {
+      throw new Error('the inner spinner not rendered');
+    }
     expect(inner.classList).not.toContain('comet');
     expect(inner.classList).not.toContain('breathing');
     expect(inner.querySelector('svg.arc')).not.toBeNull();
@@ -160,7 +164,7 @@ describe('SpinnerComponent', () => {
       expect(spinner('own').querySelector(drawn), shape).not.toBeNull();
       expect(spinner('own').querySelector('svg.arc'), shape).toBeNull();
       expect(spinner('own').querySelector('.ghost'), shape).toBeNull(); // `[ghost]="false"`
-      appDefaults.set({ spinner: { shape } });
+      appDefaults.set({ spinner: { shape: shape } });
       await fixture.whenStable();
       expect(spinner('plain').querySelector(ghost), shape).not.toBeNull(); // local ghost
     }

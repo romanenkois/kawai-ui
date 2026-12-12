@@ -22,13 +22,17 @@ describe('registryEntry', () => {
 
   it('merges the built-in entry with every level, nearest last', () => {
     expect(
-      registryEntry({ name: 'md', builtIns, levels: [{ md: { size: '2rem' } }, undefined] }),
+      registryEntry({
+        name: 'md',
+        builtIns: builtIns,
+        levels: [{ md: { size: '2rem' } }, undefined],
+      }),
     ).toEqual({ size: '2rem', gap: '2px' });
   });
 
   it('is null for a name nothing defines, and never reads the prototype', () => {
-    expect(registryEntry({ name: 'xl', builtIns, levels: [{}] })).toBeNull();
-    expect(registryEntry({ name: 'constructor', builtIns, levels: [] })).toBeNull();
+    expect(registryEntry({ name: 'xl', builtIns: builtIns, levels: [{}] })).toBeNull();
+    expect(registryEntry({ name: 'constructor', builtIns: builtIns, levels: [] })).toBeNull();
   });
 });
 
@@ -38,7 +42,7 @@ describe('resolveVariantEntry', () => {
   it('follows extends, the variant winning over its ancestors', () => {
     const { values, problems } = resolveVariantEntry({
       name: 'child',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }],
     });
     expect(values).toEqual({ color: 'blue', hover: { color: 'darkred' } });
@@ -48,18 +52,18 @@ describe('resolveVariantEntry', () => {
   it('stops at a loop or an unknown name and says so', () => {
     const loop = resolveVariantEntry({
       name: 'a',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }],
     });
     expect(loop.values).toEqual({ color: 'blue' });
     expect(loop.problems[0]).toContain('loops back');
     const unknown = resolveVariantEntry({
       name: 'a',
-      builtIns,
+      builtIns: builtIns,
       levels: [{ a: { extends: 'nowhere' } }],
     });
     expect(unknown.problems[0]).toContain('no level defines');
-    expect(resolveVariantEntry({ name: 'none', builtIns, levels: [] }).values).toBeNull();
+    expect(resolveVariantEntry({ name: 'none', builtIns: builtIns, levels: [] }).values).toBeNull();
   });
 });
 
@@ -151,21 +155,6 @@ describe('styleProperties', () => {
 
 /** Every component, so each one's variant and size are seen to reach its host. */
 @Component({
-  imports: [
-    AccordionBodyDirective,
-    AccordionComponent,
-    BreadcrumbsComponent,
-    ButtonComponent,
-    InfoPanelComponent,
-    NumberStepperComponent,
-    ProgressBarComponent,
-    RangeSliderComponent,
-    SegmentedControlComponent,
-    SliderComponent,
-    SpinnerComponent,
-    SwitchComponent,
-    TextFieldComponent,
-  ],
   template: `
     <kawai-accordion heading="Details" [expanded]="false"
       ><ng-template kawaiAccordionBody>Body</ng-template></kawai-accordion
@@ -187,6 +176,21 @@ describe('styleProperties', () => {
     <kawai-switch label="Wireframe" [value]="false" />
     <kawai-text-field label="Name" value="" />
   `,
+  imports: [
+    AccordionBodyDirective,
+    AccordionComponent,
+    BreadcrumbsComponent,
+    ButtonComponent,
+    InfoPanelComponent,
+    NumberStepperComponent,
+    ProgressBarComponent,
+    RangeSliderComponent,
+    SegmentedControlComponent,
+    SliderComponent,
+    SpinnerComponent,
+    SwitchComponent,
+    TextFieldComponent,
+  ],
 })
 class EveryComponent {}
 
@@ -210,7 +214,9 @@ describe('every component', () => {
 
   function hostOf(selector: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
   /** The host's private properties of one kind (`variant` or `size`). */
@@ -220,7 +226,9 @@ describe('every component', () => {
     const found: Record<string, string> = {};
     for (let i = 0; i < host.style.length; i++) {
       const name = host.style.item(i);
-      if (name.startsWith(prefix)) found[name] = host.style.getPropertyValue(name);
+      if (name.startsWith(prefix)) {
+        found[name] = host.style.getPropertyValue(name);
+      }
     }
     return found;
   }
@@ -263,9 +271,9 @@ describe('every component', () => {
 });
 
 @Component({
+  template: `<kawai-switch label="Wireframe" [value]="false" />`,
   imports: [SwitchComponent],
   providers: [provideKawaiDefaults({ switch: { variant: 'unset', size: 'unset' } })],
-  template: `<kawai-switch label="Wireframe" [value]="false" />`,
 })
 class UnsetSwitchComponent {}
 
@@ -295,7 +303,9 @@ describe('a name no level defines', () => {
     const fixture = TestBed.createComponent(UnsetSwitchComponent);
     await fixture.whenStable();
     const host = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('kawai-switch');
-    if (!host) throw new Error('kawai-switch not rendered');
+    if (!host) {
+      throw new Error('kawai-switch not rendered');
+    }
     expect(host.classList).toContain('quiet');
     expect(host.style.getPropertyValue('--_kawai-switch-size-track-size')).toBe(
       'var(--kawai-sys-size-control-md)',

@@ -18,13 +18,14 @@ import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { LabelDirective } from '../../directives/label/label.directive';
-import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import { resolveHeadingChain } from '../../directives/label/label.util';
+import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import {
   AccordionBodyDirective,
   AccordionHeadingDirective,
   AccordionIndicatorDirective,
 } from './accordion-templates.directive';
+import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
 import {
   AccordionBodyLayout,
   AccordionDefaultsConfig,
@@ -39,7 +40,6 @@ import {
   AccordionVariant,
   AccordionVariantValues,
 } from './accordion.model';
-import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
 
 let nextId = 0;
 
@@ -59,6 +59,8 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-accordion',
+  styleUrl: './accordion.component.scss',
+  templateUrl: './accordion.component.html',
   imports: [NgTemplateOutlet, LabelDirective],
   host: {
     '[style]': 'styling.style()',
@@ -69,8 +71,6 @@ let nextId = 0;
     '[class.separated]': "layoutOptions().body === 'separated'",
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
   },
-  templateUrl: './accordion.component.html',
-  styleUrl: './accordion.component.scss',
 })
 export class AccordionComponent {
   /** Heading text, or {@link AccordionHeadingOptions}. Optional with a heading template. */
@@ -185,7 +185,9 @@ export class AccordionComponent {
    * while it scrolls, since a scrolling body is a tab stop and needs a name. Named by the button.
    */
   protected readonly bodyRole = computed<'region' | 'group' | null>(() => {
-    if (this.expanded() && this.regionValue()) return 'region';
+    if (this.expanded() && this.regionValue()) {
+      return 'region';
+    }
     return this.bodyScrolls() ? 'group' : null;
   });
   /** With a heading template, the heading text labels the button; otherwise its content does. */
@@ -211,7 +213,9 @@ export class AccordionComponent {
   constructor() {
     if (isDevMode()) {
       afterRenderEffect(() => {
-        if (this.buttonLabel() || this.label().nativeElement.textContent.trim()) return;
+        if (this.buttonLabel() || this.label().nativeElement.textContent.trim()) {
+          return;
+        }
         console.warn(
           'kawai-accordion: the header button has no accessible name. Pass `heading` text when ' +
             'the heading template has no text of its own.',
@@ -221,7 +225,9 @@ export class AccordionComponent {
   }
 
   protected toggle(): void {
-    if (this.disabled()) return;
+    if (this.disabled()) {
+      return;
+    }
     this.expandedChange.emit(!this.expanded());
   }
 }

@@ -19,12 +19,19 @@ function parts(
   const host = root.querySelector<HTMLElement>(selector);
   const input = host?.querySelector<HTMLInputElement>('input');
   const label = host?.querySelector<HTMLLabelElement>('label');
-  if (!host || !input || !label) throw new Error(`${selector} not rendered`);
-  return { host, input, label };
+  if (!host || !input || !label) {
+    throw new Error(`${selector} not rendered`);
+  }
+  return { host: host, input: input, label: label };
 }
 
 function press(input: HTMLInputElement, key: string, repeat = false): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true });
+  const event = new KeyboardEvent('keydown', {
+    key: key,
+    repeat: repeat,
+    bubbles: true,
+    cancelable: true,
+  });
   input.dispatchEvent(event);
   return event;
 }
@@ -34,13 +41,6 @@ function press(input: HTMLInputElement, key: string, repeat = false): KeyboardEv
  * also sets the shared `label` key, which every component key beats.
  */
 @Component({
-  imports: [SwitchComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      switch: { label: { truncate: false }, stateLabels: { off: 'Aus' } },
-    }),
-  ],
   template: `
     <kawai-switch
       id="plain"
@@ -57,6 +57,13 @@ function press(input: HTMLInputElement, key: string, repeat = false): KeyboardEv
       [value]="true"
     />
   `,
+  imports: [SwitchComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      switch: { label: { truncate: false }, stateLabels: { off: 'Aus' } },
+    }),
+  ],
 })
 class HostComponent {
   readonly value = signal<boolean>(false);
@@ -167,7 +174,9 @@ describe('SwitchComponent', () => {
 
   it('toggles on a click of the state text', async () => {
     const state = host('plain').querySelector<HTMLLabelElement>('label.state');
-    if (!state) throw new Error('state text not rendered');
+    if (!state) {
+      throw new Error('state text not rendered');
+    }
     state.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(true);
@@ -198,10 +207,10 @@ describe('SwitchComponent', () => {
 
   it('hides the label but keeps its name, and treats border as top', async () => {
     @Component({
-      imports: [SwitchComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
       template: `<kawai-switch id="hidden" label="Hidden" />
         <kawai-switch id="border" [label]="{ text: 'Border', position: 'border' }" />`,
+      imports: [SwitchComponent],
+      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
     })
     class PositionComponent {}
     const positions = TestBed.createComponent(PositionComponent);
@@ -219,7 +228,6 @@ describe('SwitchComponent', () => {
 });
 
 @Component({
-  imports: [SwitchComponent],
   template: `
     <form (submit)="submits = submits + 1; $event.preventDefault()">
       <kawai-switch
@@ -232,6 +240,7 @@ describe('SwitchComponent', () => {
       />
     </form>
   `,
+  imports: [SwitchComponent],
 })
 class ToggleComponent {
   readonly on = signal<boolean>(false);
@@ -338,12 +347,12 @@ describe('SwitchComponent toggling', () => {
 });
 
 @Component({
-  imports: [SwitchComponent],
   template: `<kawai-switch
     label="Rebuild chunks"
     [loading]="loading()"
     [statusAnnounceDelay]="delay()"
   />`,
+  imports: [SwitchComponent],
 })
 class LoadingComponent {
   readonly loading = signal<boolean>(false);
@@ -355,7 +364,9 @@ describe('SwitchComponent loading announcement', () => {
 
   function message(): string {
     const region = (fixture.nativeElement as HTMLElement).querySelector('[role="status"]');
-    if (!region) throw new Error('status region not rendered');
+    if (!region) {
+      throw new Error('status region not rendered');
+    }
     return region.textContent.trim();
   }
 
@@ -423,7 +434,9 @@ describe('SwitchComponent loading announcement', () => {
     const spinner = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
       'kawai-spinner',
     );
-    if (!spinner) throw new Error('kawai-spinner not rendered');
+    if (!spinner) {
+      throw new Error('kawai-spinner not rendered');
+    }
     expect(spinner.style.getPropertyValue('--_kawai-spinner-variant-color')).toBe('currentColor');
     expect(spinner.style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
   });
@@ -444,7 +457,6 @@ describe('SwitchComponent loading announcement', () => {
 
 /** A pessimistic apply: `value` one way, set only once the apply succeeds. */
 @Component({
-  imports: [SwitchComponent],
   template: `
     <kawai-switch
       id="one-way"
@@ -467,6 +479,7 @@ describe('SwitchComponent loading announcement', () => {
       (valueChange)="gridChanges.push($event)"
     />
   `,
+  imports: [SwitchComponent],
 })
 class ApplyComponent {
   readonly bounds = signal<boolean>(false);
@@ -531,12 +544,12 @@ describe('SwitchComponent after loading', () => {
 describe('SwitchComponent in forms', () => {
   it('works with a reactive FormControl: value, changes, disabled, invalid and touched', async () => {
     @Component({
-      imports: [SwitchComponent, ReactiveFormsModule],
       template: `<kawai-switch
           label="I accept"
           [formControl]="accept"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
+      imports: [SwitchComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       // Reactive forms fill `required` only from `Validators.required`, never `requiredTrue`.
@@ -580,8 +593,8 @@ describe('SwitchComponent in forms', () => {
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [SwitchComponent, FormsModule],
       template: `<kawai-switch label="Show grid" [(ngModel)]="grid" />`,
+      imports: [SwitchComponent, FormsModule],
     })
     class NgModelComponent {
       grid = true;
@@ -597,10 +610,10 @@ describe('SwitchComponent in forms', () => {
 
   it('works with Signal Forms [formField], which also sets disabled and readonly', async () => {
     @Component({
-      imports: [SwitchComponent, FormField],
       template: `<kawai-switch label="Freeze LOD" [formField]="debug.freeze" /><button id="after">
           After
         </button>`,
+      imports: [SwitchComponent, FormField],
     })
     class SignalFormComponent {
       readonly fixed = signal<boolean>(false);
@@ -653,8 +666,8 @@ describe('SwitchComponent in forms', () => {
 
   it('is touched by a click while focus is outside, as on macOS Safari', async () => {
     @Component({
-      imports: [SwitchComponent],
       template: `<kawai-switch label="Wireframe" (touch)="touches = touches + 1" />`,
+      imports: [SwitchComponent],
     })
     class ClickComponent {
       touches = 0;
@@ -671,13 +684,13 @@ describe('SwitchComponent in forms', () => {
 
   it('hands aria-describedby to the switch, and warns about ARIA left on the host', async () => {
     @Component({
-      imports: [SwitchComponent],
       template: `
         <kawai-switch id="input" label="Grid" aria-describedby="grid-hint" />
         <kawai-switch id="attr" label="Bounds" [attr.aria-describedby]="'bounds-hint'" />
         <p id="grid-hint">Shows tile edges</p>
         <p id="bounds-hint">Shows chunk bounds</p>
       `,
+      imports: [SwitchComponent],
     })
     class DescribedComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -693,8 +706,8 @@ describe('SwitchComponent in forms', () => {
 
   it('warns in dev mode when the label has no text', async () => {
     @Component({
-      imports: [SwitchComponent],
       template: `<kawai-switch label="" />`,
+      imports: [SwitchComponent],
     })
     class EmptyLabelComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

@@ -44,7 +44,7 @@ export function trackSegments(
       .sort((a, b) => a - b);
   }
   const ends = [...inner, 1];
-  return ends.map((end, index) => ({ start: index ? ends[index - 1] : 0, end }));
+  return ends.map((end, index) => ({ start: index ? ends[index - 1] : 0, end: end }));
 }
 
 /** `template` with each `{name}` replaced by that value; a name without one stays as written. */
@@ -62,6 +62,8 @@ export function crossesMilestone(params: {
   every: number | null;
 }): boolean {
   const { from, to, every } = params;
-  if (every === null || !(every > 0)) return false;
+  if (every === null || !(every > 0)) {
+    return false;
+  }
   return Math.floor(to / every + ROUNDING) > Math.floor(from / every + ROUNDING);
 }

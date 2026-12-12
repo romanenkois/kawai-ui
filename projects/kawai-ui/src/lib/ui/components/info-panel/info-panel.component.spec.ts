@@ -33,7 +33,6 @@ const ITEMS: InfoItem[] = [
  * of `T`, so 0.1.0 handlers keep compiling.
  */
 @Component({
-  imports: [InfoPanelComponent],
   template: `
     <kawai-info-panel id="plain" [items]="items" (linkClicked)="open($event.value)" />
     <kawai-info-panel
@@ -45,6 +44,7 @@ const ITEMS: InfoItem[] = [
     />
     <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
   `,
+  imports: [InfoPanelComponent],
 })
 class HostComponent {
   readonly items = ITEMS;
@@ -57,9 +57,9 @@ class HostComponent {
 
 /** A local level under the app level. */
 @Component({
+  template: `<kawai-info-panel id="local" [items]="items" />`,
   imports: [InfoPanelComponent],
   providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
-  template: `<kawai-info-panel id="local" [items]="items" />`,
 })
 class LocalComponent {
   readonly items = ITEMS;
@@ -79,7 +79,9 @@ describe('InfoPanelComponent', () => {
   /** Whether the body cell of the table in panel `id` is a tab stop. */
   function cellTabStop(id: string): boolean {
     const cell = (fixture.nativeElement as HTMLElement).querySelector(`#${id} tbody td`);
-    if (!cell) throw new Error(`#${id} tbody td not rendered`);
+    if (!cell) {
+      throw new Error(`#${id} tbody td not rendered`);
+    }
     return cell.getAttribute('tabindex') === '0';
   }
 
@@ -227,7 +229,6 @@ const TABLE: InfoItem<Planet | null>[] = [
  * inferred from `items`.
  */
 @Component({
-  imports: [InfoPanelComponent, InfoPanelCellDirective],
   template: `
     <kawai-info-panel [items]="items" (linkClicked)="picked = $event.value">
       <ng-template kawaiInfoPanelCell="status" let-value let-row="row" let-section="section">
@@ -235,6 +236,7 @@ const TABLE: InfoItem<Planet | null>[] = [
       </ng-template>
     </kawai-info-panel>
   `,
+  imports: [InfoPanelComponent, InfoPanelCellDirective],
 })
 class TableHostComponent {
   readonly items = TABLE;
@@ -253,7 +255,9 @@ describe('InfoPanelComponent tables and links', () => {
   }
   function nth(selector: string, index: number): HTMLElement {
     const element = cells(selector).at(index);
-    if (!element) throw new Error(`${selector} #${index} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} #${index} not rendered`);
+    }
     return element;
   }
 

@@ -146,6 +146,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-range-slider',
+  styleUrl: './range-slider.component.scss',
+  templateUrl: './range-slider.component.html',
+  imports: [LabelDirective, NgTemplateOutlet],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -172,9 +175,6 @@ let nextId = 0;
     '[class.end-labels-beside]': "endLabelsValue() === 'beside'",
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, NgTemplateOutlet],
-  templateUrl: './range-slider.component.html',
-  styleUrl: './range-slider.component.scss',
 })
 export class RangeSliderComponent {
   /** Label text, or {@link KawaiLabelOptions}. Names the group, and each handle through its name. */
@@ -311,7 +311,7 @@ export class RangeSliderComponent {
     const floor = this.floor() ?? DEFAULT_FLOOR;
     const ceiling = Math.max(this.ceiling() ?? DEFAULT_CEILING, floor);
     const step = this.step() ?? DEFAULT_STEP;
-    return { floor, ceiling, step: step > 0 ? step : DEFAULT_STEP };
+    return { floor: floor, ceiling: ceiling, step: step > 0 ? step : DEFAULT_STEP };
   });
   /** The largest value a handle reaches: `ceiling`, or the last step below it. */
   protected readonly top = computed<number>(() => gridTop(this.scale()));
@@ -322,7 +322,7 @@ export class RangeSliderComponent {
     const scale = this.scale();
     const start = snapToScale(value?.start ?? -Infinity, scale);
     const end = snapToScale(value?.end ?? Infinity, scale);
-    return start <= end ? { start, end } : { start: end, end: start };
+    return start <= end ? { start: start, end: end } : { start: end, end: start };
   });
   protected readonly startAt = computed<number>(() => fractionOf(this.shown().start, this.scale()));
   protected readonly endAt = computed<number>(() => fractionOf(this.shown().end, this.scale()));
@@ -473,7 +473,9 @@ export class RangeSliderComponent {
   protected readonly ceilingText = computed<string>(() => this.formatValue()(this.scale().ceiling));
   protected readonly ticksShown = computed<ShownTick[]>(() => {
     const options = this.tickOptions();
-    if (!options) return [];
+    if (!options) {
+      return [];
+    }
     const format = this.formatValue();
     const { start, end } = this.shown();
     return ticksOf(options, this.scale()).map((tick) => ({
@@ -514,11 +516,15 @@ export class RangeSliderComponent {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn(
           'kawai-range-slider: `label` has no text, so the group and its handles have no ' +
             'accessible name.',
@@ -538,12 +544,18 @@ export class RangeSliderComponent {
    * track, move it there.
    */
   protected pressed(event: PointerEvent, rail: HTMLElement): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
     // One pointer at a time: a second finger never takes over a drag.
-    if (this.gesture && this.gesture.pointerId !== event.pointerId) return;
+    if (this.gesture && this.gesture.pointerId !== event.pointerId) {
+      return;
+    }
     const start = this.startInput()?.nativeElement;
     // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
-    if (!start || start.matches(':disabled')) return;
+    if (!start || start.matches(':disabled')) {
+      return;
+    }
     event.preventDefault();
     this.tooltipDismissed.set(false);
 
@@ -552,27 +564,36 @@ export class RangeSliderComponent {
     const value = place && valueAt(place.at, this.scale());
     const { start: low, end: high } = this.shown();
     let handle: Handle | null;
-    if (grabbed) handle = low === high ? null : grabbed;
-    else handle = value === null ? 'start' : this.nearest(value);
+    if (grabbed) {
+      handle = low === high ? null : grabbed;
+    } else {
+      handle = value === null ? 'start' : this.nearest(value);
+    }
     this.inputOf(handle ?? grabbed ?? 'start')?.focus({ preventScroll: true });
     this.pointerFocus.set(true);
-    if (this.blocked()) return;
+    if (this.blocked()) {
+      return;
+    }
 
     const waiting = event.pointerType === 'touch';
     const zone = event.currentTarget;
-    if (zone instanceof Element) zone.setPointerCapture(event.pointerId);
+    if (zone instanceof Element) {
+      zone.setPointerCapture(event.pointerId);
+    }
     const grabbedPlace = grabbed === 'end' ? this.endAt() : this.startAt();
     this.gesture = {
       pointerId: event.pointerId,
-      handle,
+      handle: handle,
       start: this.value(),
       onHandle: grabbed !== null,
       offset: grabbed && place ? place.at - grabbedPlace : 0,
       x: event.clientX,
       y: event.clientY,
-      waiting,
+      waiting: waiting,
     };
-    if (waiting && !grabbed) return;
+    if (waiting && !grabbed) {
+      return;
+    }
     this.dragging.set(handle ?? 'both');
     if (!grabbed && handle && value !== null) {
       this.jumping.set(true);
@@ -582,13 +603,19 @@ export class RangeSliderComponent {
 
   protected moved(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     const place = this.placeOf(event, rail);
-    if (!place) return;
+    if (!place) {
+      return;
+    }
     const value = valueAt(place.at - gesture.offset, this.scale());
     if (gesture.waiting) {
       const { along, across } = this.travelOf(event, gesture);
-      if (along <= DRAG_SLOP || along <= across) return;
+      if (along <= DRAG_SLOP || along <= across) {
+        return;
+      }
       gesture.waiting = false;
       if (!gesture.onHandle) {
         // A touch on the track drags the nearer handle.
@@ -600,7 +627,9 @@ export class RangeSliderComponent {
     if (!gesture.handle) {
       // Both handles on one value: the direction of the first move picks one.
       const { start } = this.shown();
-      if (value === start) return;
+      if (value === start) {
+        return;
+      }
       gesture.handle = value < start ? 'start' : 'end';
       this.inputOf(gesture.handle)?.focus({ preventScroll: true });
       this.pointerFocus.set(true);
@@ -613,7 +642,9 @@ export class RangeSliderComponent {
   /** The pointer let go, also outside the slider (pointer capture): commit. */
   protected released(event: PointerEvent, rail: HTMLElement): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
+    if (!gesture) {
+      return;
+    }
     const tapped = this.travelOf(event, gesture).across <= TAP_SLOP;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the nearer handle goes there.
@@ -633,18 +664,26 @@ export class RangeSliderComponent {
   /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
   protected cancelled(event: PointerEvent): void {
     const gesture = this.gestureOf(event);
-    if (!gesture) return;
-    if (!this.blocked() && !sameRange(gesture.start, this.value())) this.value.set(gesture.start);
+    if (!gesture) {
+      return;
+    }
+    if (!this.blocked() && !sameRange(gesture.start, this.value())) {
+      this.value.set(gesture.start);
+    }
     this.endGesture();
   }
 
   /** Capture was lost some other way: what was dragged so far counts. */
   protected captureLost(event: PointerEvent): void {
-    if (this.gestureOf(event)) this.endGesture();
+    if (this.gestureOf(event)) {
+      this.endGesture();
+    }
   }
 
   protected keyed(event: KeyboardEvent, handle: Handle, input: HTMLInputElement): void {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
     if (event.key === 'Escape') {
       // Only while one shows, so Escape still closes a dialog around the slider.
       const shows = this.dragging() !== null || !this.pointerFocus();
@@ -695,9 +734,13 @@ export class RangeSliderComponent {
     this.jumping.set(false);
     this.tooltipDismissed.set(false);
     this.pointerFocus.set(false);
-    if (this.blocked()) return;
+    if (this.blocked()) {
+      return;
+    }
     const placed = this.move(handle, next);
-    if (placed) this.valueCommit.emit(placed);
+    if (placed) {
+      this.valueCommit.emit(placed);
+    }
   }
 
   /**
@@ -717,7 +760,9 @@ export class RangeSliderComponent {
   protected assistedEnd(): void {
     const start = this.assistStart;
     this.assistStart = null;
-    if (start && !sameRange(start.value, this.value())) this.valueCommit.emit(this.shown());
+    if (start && !sameRange(start.value, this.value())) {
+      this.valueCommit.emit(this.shown());
+    }
   }
 
   /**
@@ -730,7 +775,9 @@ export class RangeSliderComponent {
     const typedValue = field.valueAsNumber;
     if (Number.isFinite(typedValue) && typedValue !== this.shown()[handle]) {
       const placed = this.move(handle, typedValue, true);
-      if (placed) this.valueCommit.emit(placed);
+      if (placed) {
+        this.valueCommit.emit(placed);
+      }
     }
     field.value = `${this.shown()[handle]}`;
   }
@@ -740,7 +787,9 @@ export class RangeSliderComponent {
     this.pointerFocus.set(false);
     this.tooltipDismissed.set(false);
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 
@@ -753,7 +802,9 @@ export class RangeSliderComponent {
     target: number,
     push = this.collisionValue() === 'push',
   ): SliderRange | null {
-    if (this.blocked()) return null;
+    if (this.blocked()) {
+      return null;
+    }
     const scale = this.scale();
     const top = this.top();
     const gap = this.gap();
@@ -761,17 +812,27 @@ export class RangeSliderComponent {
     const wanted = snapToScale(target, scale);
     if (handle === 'start') {
       const limit = push ? top - gap : end - gap;
-      if (limit < scale.floor - EPSILON) return null;
+      if (limit < scale.floor - EPSILON) {
+        return null;
+      }
       start = Math.min(wanted, gridAtOrBelow(limit, scale));
-      if (push && end - start < gap - EPSILON) end = gridAtOrAbove(start + gap, scale);
+      if (push && end - start < gap - EPSILON) {
+        end = gridAtOrAbove(start + gap, scale);
+      }
     } else {
       const limit = push ? scale.floor + gap : start + gap;
-      if (limit > top + EPSILON) return null;
+      if (limit > top + EPSILON) {
+        return null;
+      }
       end = Math.max(wanted, gridAtOrAbove(limit, scale));
-      if (push && end - start < gap - EPSILON) start = gridAtOrBelow(end - gap, scale);
+      if (push && end - start < gap - EPSILON) {
+        start = gridAtOrBelow(end - gap, scale);
+      }
     }
-    const next = { start, end };
-    if (sameRange(this.value(), next)) return null;
+    const next = { start: start, end: end };
+    if (sameRange(this.value(), next)) {
+      return null;
+    }
     this.value.set(next);
     return next;
   }
@@ -779,8 +840,12 @@ export class RangeSliderComponent {
   /** The handle nearer to `value`; past either end, that end's handle. */
   private nearest(value: number): Handle {
     const { start, end } = this.shown();
-    if (value <= start) return 'start';
-    if (value >= end) return 'end';
+    if (value <= start) {
+      return 'start';
+    }
+    if (value >= end) {
+      return 'end';
+    }
     return value - start <= end - value ? 'start' : 'end';
   }
 
@@ -806,10 +871,14 @@ export class RangeSliderComponent {
   private placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
     const box = rail.getBoundingClientRect();
     if (this.orientationValue() === 'vertical') {
-      if (box.height <= 0) return null;
+      if (box.height <= 0) {
+        return null;
+      }
       return { at: (box.bottom - event.clientY) / box.height, length: box.height };
     }
-    if (box.width <= 0) return null;
+    if (box.width <= 0) {
+      return null;
+    }
     const at = (event.clientX - box.left) / box.width;
     const rtl = getComputedStyle(rail).direction === 'rtl';
     return { at: rtl ? 1 - at : at, length: box.width };
@@ -833,17 +902,25 @@ export class RangeSliderComponent {
     place: { at: number; length: number } | null,
   ): Handle | null {
     const drawn = this.handleOf(target);
-    if (!place || (drawn && this.handleTemplate())) return drawn;
+    if (!place || (drawn && this.handleTemplate())) {
+      return drawn;
+    }
     const toStart = Math.abs(place.at - this.startAt());
     const toEnd = Math.abs(place.at - this.endAt());
-    if (!drawn && Math.min(toStart, toEnd) * place.length > HANDLE_REACH) return null;
-    if (toStart === toEnd) return drawn ?? 'start';
+    if (!drawn && Math.min(toStart, toEnd) * place.length > HANDLE_REACH) {
+      return null;
+    }
+    if (toStart === toEnd) {
+      return drawn ?? 'start';
+    }
     return toStart < toEnd ? 'start' : 'end';
   }
 
   /** Which handle an event target is on, if any. */
   private handleOf(target: EventTarget | null): Handle | null {
-    if (!(target instanceof Element)) return null;
+    if (!(target instanceof Element)) {
+      return null;
+    }
     const handle = target.closest<HTMLElement>('.handle')?.dataset['handle'];
     return handle === 'start' || handle === 'end' ? handle : null;
   }

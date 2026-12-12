@@ -6,7 +6,7 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Info panel internal, not exported: text that truncates to one line, with its full value in a
- * tooltip while cut off. The same as `[kawaiTooltip]="{ text, onlyWhenTruncated: true }"`, except
+ * tooltip while cut off. The same as `[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`, except
  * that whether a clipped host becomes a tab stop follows the panel's `truncatedTabStops`
  * (`kawaiInfoPanelTextTabStop`).
  */

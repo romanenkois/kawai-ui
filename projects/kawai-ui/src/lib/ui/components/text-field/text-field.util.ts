@@ -60,7 +60,9 @@ export function joinMessages(messages: readonly string[]): string {
  */
 export function submitImplicitly(field: HTMLInputElement | HTMLTextAreaElement): void {
   const { form } = field;
-  if (!form) return;
+  if (!form) {
+    return;
+  }
   // Not `form.elements`, which leaves out `<input type="image">`; from the document or shadow
   // root, since a control can join a form from outside it (`form="…"`).
   const root = form.getRootNode() as Document | ShadowRoot;
@@ -69,11 +71,15 @@ export function submitImplicitly(field: HTMLInputElement | HTMLTextAreaElement):
   ).filter((control) => control.form === form);
   const defaultButton = controls.find(({ type }) => type === 'submit' || type === 'image');
   if (defaultButton) {
-    if (!defaultButton.matches(':disabled')) defaultButton.click();
+    if (!defaultButton.matches(':disabled')) {
+      defaultButton.click();
+    }
     return;
   }
   const blocked = controls.some(
     (control) => control.localName === 'input' && BLOCKS_IMPLICIT_SUBMISSION.has(control.type),
   );
-  if (!blocked) form.requestSubmit();
+  if (!blocked) {
+    form.requestSubmit();
+  }
 }

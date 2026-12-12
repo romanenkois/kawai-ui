@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, disabled, form } from '@angular/forms/signals';
+import { By } from '@angular/platform-browser';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
@@ -10,7 +10,6 @@ import { SegmentedControlComponent } from './segmented-control.component';
 import { SegmentedOption } from './segmented-control.model';
 
 @Component({
-  imports: [SegmentedControlComponent],
   template: `
     <kawai-segmented-control
       id="plain"
@@ -51,6 +50,7 @@ import { SegmentedOption } from './segmented-control.model';
       (valueChange)="value.set($event); emitted.push($event)"
     />
   `,
+  imports: [SegmentedControlComponent],
 })
 class HostComponent {
   readonly options: SegmentedOption<string>[] = [
@@ -69,12 +69,16 @@ describe('SegmentedControlComponent', () => {
 
   function control(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
   function label(id: string): HTMLElement {
     const element = control(id).querySelector<HTMLElement>('.label');
-    if (!element) throw new Error(`#${id} .label not rendered`);
+    if (!element) {
+      throw new Error(`#${id} .label not rendered`);
+    }
     return element;
   }
   function buttons(id: string): HTMLButtonElement[] {
@@ -82,14 +86,16 @@ describe('SegmentedControlComponent', () => {
   }
   function button(id: string, index: number): HTMLButtonElement {
     const element = buttons(id).at(index);
-    if (!element) throw new Error(`#${id} button ${index} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} button ${index} not rendered`);
+    }
     return element;
   }
   function pressed(id: string): (string | null)[] {
     return buttons(id).map((button) => button.getAttribute('aria-pressed'));
   }
   function press(target: HTMLButtonElement, key: string): void {
-    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
   }
 
   beforeEach(async () => {
@@ -232,7 +238,6 @@ describe('SegmentedControlComponent', () => {
 
   it('hands aria-describedby to the group, and focus() to the selected option', async () => {
     @Component({
-      imports: [SegmentedControlComponent],
       template: `<kawai-segmented-control
           label="Size"
           aria-describedby="size-hint"
@@ -240,6 +245,7 @@ describe('SegmentedControlComponent', () => {
           value="grid"
         />
         <p id="size-hint">Grid shows more</p>`,
+      imports: [SegmentedControlComponent],
     })
     class DescribedComponent {
       readonly options: SegmentedOption<string>[] = [
@@ -273,14 +279,14 @@ describe('SegmentedControlComponent', () => {
 
   it('hides the label but keeps its name, and treats border as top', async () => {
     @Component({
-      imports: [SegmentedControlComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
       template: `<kawai-segmented-control id="hidden" label="Hidden" [options]="[]" />
         <kawai-segmented-control
           id="border"
           [label]="{ text: 'Border', position: 'border' }"
           [options]="[]"
         />`,
+      imports: [SegmentedControlComponent],
+      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
     })
     class PositionComponent {}
     const positions = TestBed.createComponent(PositionComponent);
@@ -298,7 +304,6 @@ describe('SegmentedControlComponent', () => {
 });
 
 @Component({
-  imports: [SegmentedControlComponent],
   template: `
     <kawai-segmented-control
       label="Plan"
@@ -309,6 +314,7 @@ describe('SegmentedControlComponent', () => {
       (valueChange)="value = $event"
     />
   `,
+  imports: [SegmentedControlComponent],
 })
 class DisabledSegmentedComponent {
   readonly arrowKeys = signal<'select' | 'focus'>('select');
@@ -328,7 +334,9 @@ describe('SegmentedControlComponent disabled', () => {
       'button',
     );
     const button = buttons.item(index) as HTMLButtonElement | null;
-    if (!button) throw new Error(`option ${index} not rendered`);
+    if (!button) {
+      throw new Error(`option ${index} not rendered`);
+    }
     return button;
   }
 
@@ -391,7 +399,9 @@ describe('SegmentedControlComponent in forms', () => {
     const buttons = Array.from(
       root.querySelectorAll<HTMLButtonElement>('kawai-segmented-control button'),
     );
-    if (buttons.length !== 3) throw new Error('options not rendered');
+    if (buttons.length !== 3) {
+      throw new Error('options not rendered');
+    }
     return buttons;
   }
   function pressed(root: HTMLElement): string[] {
@@ -402,13 +412,13 @@ describe('SegmentedControlComponent in forms', () => {
 
   it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
     @Component({
-      imports: [SegmentedControlComponent, ReactiveFormsModule],
       template: `<kawai-segmented-control
           label="Size"
           [options]="sizes"
           [formControl]="size"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
+      imports: [SegmentedControlComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly sizes = SIZES;
@@ -447,8 +457,8 @@ describe('SegmentedControlComponent in forms', () => {
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [SegmentedControlComponent, FormsModule],
       template: `<kawai-segmented-control label="Size" [options]="sizes" [(ngModel)]="size" />`,
+      imports: [SegmentedControlComponent, FormsModule],
     })
     class NgModelComponent {
       readonly sizes = SIZES;
@@ -465,12 +475,12 @@ describe('SegmentedControlComponent in forms', () => {
 
   it('works with Signal Forms [formField], which also sets disabled from the schema', async () => {
     @Component({
-      imports: [SegmentedControlComponent, FormField],
       template: `<kawai-segmented-control
           label="Size"
           [options]="sizes"
           [formField]="order.size"
         /><button id="after">After</button>`,
+      imports: [SegmentedControlComponent, FormField],
     })
     class SignalFormComponent {
       readonly sizes = SIZES;
@@ -517,9 +527,9 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
 
   it('says "required" on a radio group, and "invalid" once touched, from a form', async () => {
     @Component({
-      imports: [SegmentedControlComponent, ReactiveFormsModule],
       template: `<kawai-segmented-control label="Size" [options]="sizes" [formControl]="size" />
         <button id="after">After</button>`,
+      imports: [SegmentedControlComponent, ReactiveFormsModule],
     })
     class RequiredComponent {
       readonly sizes = SIZES;
@@ -530,7 +540,9 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const group = root.querySelector('[role="radiogroup"]');
-    if (!group) throw new Error('radio group not rendered');
+    if (!group) {
+      throw new Error('radio group not rendered');
+    }
     expect(group.getAttribute('aria-required')).toBe('true');
     expect(fixture.componentInstance.size.invalid).toBe(true);
     expect(group.hasAttribute('aria-invalid')).toBe(false); // not touched yet
@@ -544,7 +556,6 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
 
   it('says "invalid" at once when an app binds it without touched; never "required" as toggles', async () => {
     @Component({
-      imports: [SegmentedControlComponent],
       template: `<kawai-segmented-control
         label="Size"
         semantics="toggle"
@@ -552,6 +563,7 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
         invalid
         [options]="sizes"
       />`,
+      imports: [SegmentedControlComponent],
     })
     class HandWiredComponent {
       readonly sizes = SIZES;
@@ -567,12 +579,12 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
 
   it('is touched by a click while focus is outside, as on macOS Safari, not while inside', async () => {
     @Component({
-      imports: [SegmentedControlComponent],
       template: `<kawai-segmented-control
         label="Size"
         [options]="sizes"
         (touch)="touches = touches + 1"
       />`,
+      imports: [SegmentedControlComponent],
     })
     class ClickComponent {
       readonly sizes = SIZES;
@@ -584,7 +596,9 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     const small = buttons.at(0);
     const medium = buttons.at(1);
-    if (!small || !medium) throw new Error('options not rendered');
+    if (!small || !medium) {
+      throw new Error('options not rendered');
+    }
     small.click(); // jsdom, like Safari, doesn't focus a clicked button
     expect(fixture.componentInstance.touches).toBe(1);
     small.focus();
@@ -595,11 +609,11 @@ describe('SegmentedControlComponent touched, required and invalid', () => {
 
 describe('SegmentedControlComponent default semantics', () => {
   @Component({
-    imports: [SegmentedControlComponent],
     template: `
       <kawai-segmented-control id="single" label="Size" [options]="options" value="s" />
       <kawai-segmented-control id="filter" label="Filter" deselectable [options]="options" />
     `,
+    imports: [SegmentedControlComponent],
   })
   class DefaultsComponent {
     readonly options: SegmentedOption<string>[] = [
@@ -631,8 +645,6 @@ describe('SegmentedControlComponent default semantics', () => {
 
 /** Radio semantics from a local level, under an app level that sets the shared label key. */
 @Component({
-  imports: [SegmentedControlComponent],
-  providers: [provideKawaiDefaults({ segmentedControl: { semantics: 'radio' } })],
   template: `
     <kawai-segmented-control
       id="radio"
@@ -648,6 +660,8 @@ describe('SegmentedControlComponent default semantics', () => {
       value="s"
     />
   `,
+  imports: [SegmentedControlComponent],
+  providers: [provideKawaiDefaults({ segmentedControl: { semantics: 'radio' } })],
 })
 class RadioComponent {
   readonly options: SegmentedOption<string>[] = [
@@ -663,7 +677,9 @@ describe('SegmentedControlComponent radio semantics', () => {
   let fixture: ComponentFixture<RadioComponent>;
   function find(selector: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
   function radios(): HTMLButtonElement[] {
@@ -709,7 +725,9 @@ describe('SegmentedControlComponent radio semantics', () => {
   it('selects with Up and Down as well as Left and Right', async () => {
     const small = radios().at(0);
     const medium = radios().at(1);
-    if (!small || !medium) throw new Error('radios not rendered');
+    if (!small || !medium) {
+      throw new Error('radios not rendered');
+    }
     small.focus();
     small.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await fixture.whenStable();
@@ -741,7 +759,6 @@ describe('SegmentedControlComponent radio semantics', () => {
 
 /** Vertical controls in both semantics, and option text alignment from a local level. */
 @Component({
-  imports: [SegmentedControlComponent],
   template: `
     <kawai-segmented-control
       id="column"
@@ -768,6 +785,7 @@ describe('SegmentedControlComponent radio semantics', () => {
       value="terrain"
     />
   `,
+  imports: [SegmentedControlComponent],
 })
 class VerticalComponent {
   readonly options: SegmentedOption<string>[] = [
@@ -784,7 +802,9 @@ describe('SegmentedControlComponent vertical', () => {
   let fixture: ComponentFixture<VerticalComponent>;
   function find(selector: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
-    if (!element) throw new Error(`${selector} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} not rendered`);
+    }
     return element;
   }
   function options(id: string): HTMLButtonElement[] {
@@ -794,14 +814,16 @@ describe('SegmentedControlComponent vertical', () => {
   }
   function option(id: string, index: number): HTMLButtonElement {
     const element = options(id).at(index);
-    if (!element) throw new Error(`#${id} button ${index} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} button ${index} not rendered`);
+    }
     return element;
   }
   function aligns(id: string): string[] {
     return options(id).map((button) => button.querySelector('span')?.style.textAlign ?? '');
   }
   function press(target: HTMLButtonElement, key: string): KeyboardEvent {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
     target.dispatchEvent(event);
     return event;
   }

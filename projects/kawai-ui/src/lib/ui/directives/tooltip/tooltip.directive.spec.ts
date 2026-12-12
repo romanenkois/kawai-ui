@@ -11,7 +11,6 @@ import { TooltipDirective } from './tooltip.directive';
  * for `scrollHeight`.
  */
 @Component({
-  imports: [TooltipDirective],
   template: `
     <span id="hint">Hint</span>
     <button id="plain" type="button" aria-describedby="hint" kawaiTooltip="Saves the draft">
@@ -73,6 +72,7 @@ import { TooltipDirective } from './tooltip.directive';
       <button id="late-control" type="button" aria-labelledby="late-label">Go</button>
     }
   `,
+  imports: [TooltipDirective],
 })
 class HostComponent {
   readonly text = signal<string>('First');
@@ -85,7 +85,7 @@ class HostComponent {
   readonly lateControl = signal<boolean>(false);
 
   truncated(text: string): { text: string; onlyWhenTruncated: boolean } {
-    return { text, onlyWhenTruncated: true };
+    return { text: text, onlyWhenTruncated: true };
   }
 }
 
@@ -125,13 +125,17 @@ describe('TooltipDirective', () => {
   /** Reports a resize of `target` to the shared observer, as the browser would. */
   function resize(target: HTMLElement): void {
     const callback = FakeResizeObserver.callback;
-    if (!callback) throw new Error('no resize observer was created');
-    callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    if (!callback) {
+      throw new Error('no resize observer was created');
+    }
+    callback([{ target: target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
   }
 
   function element(id: string): HTMLElement {
     const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!found) throw new Error(`#${id} not rendered`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
     return found;
   }
   function tooltip(): HTMLElement | null {
@@ -150,7 +154,9 @@ describe('TooltipDirective', () => {
   }
   function openTooltip(): HTMLElement {
     const open = tooltip();
-    if (!open) throw new Error('tooltip not open');
+    if (!open) {
+      throw new Error('tooltip not open');
+    }
     return open;
   }
 
@@ -199,20 +205,28 @@ describe('TooltipDirective', () => {
     expect(tooltip()).toBeNull();
 
     @Component({
-      imports: [TooltipDirective],
       template: `<button
         id="danger"
         type="button"
-        [kawaiTooltip]="{ text: 'Careful', showDelay: 0, hideDelay: 0, variant: 'danger', size: 'lg' }"
+        [kawaiTooltip]="{
+          text: 'Careful',
+          showDelay: 0,
+          hideDelay: 0,
+          variant: 'danger',
+          size: 'lg',
+        }"
       >
         Delete
       </button>`,
+      imports: [TooltipDirective],
     })
     class DangerComponent {}
     const danger = TestBed.createComponent(DangerComponent);
     await danger.whenStable();
     const button = (danger.nativeElement as HTMLElement).querySelector<HTMLElement>('#danger');
-    if (!button) throw new Error('#danger not rendered');
+    if (!button) {
+      throw new Error('#danger not rendered');
+    }
     hover(button);
     expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
       'var(--kawai-sys-color-danger)',
@@ -394,7 +408,14 @@ describe('TooltipDirective', () => {
       const [left, top, width, height] = this.classList.contains('kawai-tooltip')
         ? [0, 0, 100, 20]
         : (rects[this.id] ?? [0, 0, 0, 0]);
-      return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+      return {
+        left: left,
+        top: top,
+        width: width,
+        height: height,
+        right: left + width,
+        bottom: top + height,
+      } as DOMRect;
     });
     for (const size of ['clientWidth', 'clientHeight'] as const) {
       vi.spyOn(Element.prototype, size, 'get').mockImplementation(function (this: Element): number {

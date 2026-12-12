@@ -1,8 +1,8 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
-import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**

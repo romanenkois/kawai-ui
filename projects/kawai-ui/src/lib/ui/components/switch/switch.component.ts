@@ -80,6 +80,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-switch',
+  styleUrl: './switch.component.scss',
+  templateUrl: './switch.component.html',
+  imports: [LabelDirective, SpinnerComponent, TooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -91,9 +94,6 @@ let nextId = 0;
     '[class.filled]': "readonlyStyleValue() === 'filled'",
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, SpinnerComponent, TooltipDirective],
-  templateUrl: './switch.component.html',
-  styleUrl: './switch.component.scss',
 })
 export class SwitchComponent implements OnChanges {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the switch. */
@@ -288,7 +288,9 @@ export class SwitchComponent implements OnChanges {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     // Loading starts a timer; when it ends first, nothing is said. Even a delay of 0 waits for a
     // timer, so a switch that renders already loading fills its status region after it is in
@@ -296,7 +298,9 @@ export class SwitchComponent implements OnChanges {
     // announced and a pending timer would only hold up the render.
     effect((onCleanup) => {
       this.loadingHeard.set(false);
-      if (!this.loading() || !this.browser) return;
+      if (!this.loading() || !this.browser) {
+        return;
+      }
       const timer = setTimeout(
         () => {
           this.loadingHeard.set(true);
@@ -310,7 +314,9 @@ export class SwitchComponent implements OnChanges {
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn('kawai-switch: `label` has no text, so the switch has no accessible name.');
       });
       warnAboutHostAria(host, 'kawai-switch', NATIVE_ATTRIBUTES, 'switch');
@@ -323,7 +329,9 @@ export class SwitchComponent implements OnChanges {
    * `[(value)]` and forms write the toggle back at once, so for them nothing changes here.
    */
   ngOnChanges(changes: SimpleChanges): void {
-    if ('value' in changes) this.boundValue = this.value();
+    if ('value' in changes) {
+      this.boundValue = this.value();
+    }
     const loading = this.loading();
     const ended = this.wasLoading && !loading;
     this.wasLoading = loading;
@@ -342,22 +350,29 @@ export class SwitchComponent implements OnChanges {
    * blocked one is cancelled, which puts the checkbox back as it was.
    */
   protected clicked(event: MouseEvent, field: HTMLInputElement): void {
-    if (this.blocked()) event.preventDefault();
-    else this.value.set(field.checked);
+    if (this.blocked()) {
+      event.preventDefault();
+    } else {
+      this.value.set(field.checked);
+    }
     touchAfterClick(this.host.nativeElement, this.touch);
   }
 
   /** Enter toggles like Space, instead of submitting a surrounding form; held down, only once. */
   protected enter(event: Event, field: HTMLInputElement): void {
     event.preventDefault();
-    if (event instanceof KeyboardEvent && event.repeat) return;
+    if (event instanceof KeyboardEvent && event.repeat) {
+      return;
+    }
     field.click();
   }
 
   /** Touched once focus leaves the switch. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 }

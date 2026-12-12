@@ -14,13 +14,13 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { touchAfterClick } from '../../../utils/touch';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import { touchAfterClick } from '../../../utils/touch';
 import { LabelDirective } from '../../directives/label/label.directive';
-import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
 import {
   SegmentedControlArrowKeys,
@@ -75,6 +75,9 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-segmented-control',
+  styleUrl: './segmented-control.component.scss',
+  templateUrl: './segmented-control.component.html',
+  imports: [LabelDirective, TooltipDirective],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.variantClass()',
@@ -86,9 +89,6 @@ let nextId = 0;
     '[class.disabled]': 'disabled()',
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, TooltipDirective],
-  templateUrl: './segmented-control.component.html',
-  styleUrl: './segmented-control.component.scss',
 })
 export class SegmentedControlComponent<T extends string> {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the group of options. */
@@ -238,11 +238,15 @@ export class SegmentedControlComponent<T extends string> {
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
     const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn(
           'kawai-segmented-control: `label` has no text, so the group of options has no accessible name.',
         );
@@ -261,16 +265,22 @@ export class SegmentedControlComponent<T extends string> {
 
   protected choose(option: SegmentedOption<T>): void {
     touchAfterClick(this.host.nativeElement, this.touch);
-    if (this.disabled() || option.disabled) return;
+    if (this.disabled() || option.disabled) {
+      return;
+    }
     const next = option.value !== this.value() ? option.value : null;
-    if (next === null && !this.deselectable()) return;
+    if (next === null && !this.deselectable()) {
+      return;
+    }
     this.value.set(next);
   }
 
   /** Touched once focus leaves the whole control, not when it moves between options. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this.host.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 
@@ -282,29 +292,41 @@ export class SegmentedControlComponent<T extends string> {
    * Back) are left to the browser.
    */
   protected moveFocus(event: KeyboardEvent, index: number): void {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
     const buttons = this.buttons().map((button) => button.nativeElement);
     const current = buttons.at(index);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     const forward = getComputedStyle(current).direction === 'rtl' ? -1 : 1;
     const vertical = this.orientation() === 'vertical';
     let step: number;
     let from = index;
     switch (event.key) {
       case 'ArrowRight':
-        if (vertical && !this.radio()) return;
+        if (vertical && !this.radio()) {
+          return;
+        }
         step = forward;
         break;
       case 'ArrowLeft':
-        if (vertical && !this.radio()) return;
+        if (vertical && !this.radio()) {
+          return;
+        }
         step = -forward;
         break;
       case 'ArrowDown':
-        if (!vertical && !this.radio()) return;
+        if (!vertical && !this.radio()) {
+          return;
+        }
         step = 1;
         break;
       case 'ArrowUp':
-        if (!vertical && !this.radio()) return;
+        if (!vertical && !this.radio()) {
+          return;
+        }
         step = -1;
         break;
       case 'Home':
@@ -328,8 +350,12 @@ export class SegmentedControlComponent<T extends string> {
       target += step;
     }
     const option = target >= 0 ? options.at(target) : undefined;
-    if (!option || (selects && option.disabled)) return;
+    if (!option || (selects && option.disabled)) {
+      return;
+    }
     buttons.at(target)?.focus();
-    if (selects && option.value !== this.value()) this.value.set(option.value);
+    if (selects && option.value !== this.value()) {
+      this.value.set(option.value);
+    }
   }
 }

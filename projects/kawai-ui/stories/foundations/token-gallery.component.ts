@@ -51,45 +51,6 @@ const isColor = (name: string, value: string): boolean =>
  */
 @Component({
   selector: 'kawai-sb-token-gallery',
-  template: `
-    @for (group of groups(); track group.title) {
-      <section [attr.aria-labelledby]="'tokens-' + group.title">
-        <h2 [id]="'tokens-' + group.title">{{ group.title }}</h2>
-        <p>{{ group.description }}</p>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Token</th>
-              <th scope="col">Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of group.rows; track row.name) {
-              <tr>
-                <th scope="row">
-                  <code>{{ row.name }}</code>
-                </th>
-                <td>
-                  @if (row.swatch) {
-                    <span
-                      class="swatch"
-                      aria-hidden="true"
-                      [style.background]="'var(' + row.name + ')'"
-                    ></span>
-                  }
-                  @if (row.value) {
-                    <code>{{ row.value }}</code>
-                  } @else {
-                    <span class="unset">not set</span>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
-    }
-  `,
   styles: `
     :host {
       display: block;
@@ -146,6 +107,45 @@ const isColor = (name: string, value: string): boolean =>
       font-style: italic;
     }
   `,
+  template: `
+    @for (group of groups(); track group.title) {
+      <section [attr.aria-labelledby]="'tokens-' + group.title">
+        <h2 [id]="'tokens-' + group.title">{{ group.title }}</h2>
+        <p>{{ group.description }}</p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Token</th>
+              <th scope="col">Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of group.rows; track row.name) {
+              <tr>
+                <th scope="row">
+                  <code>{{ row.name }}</code>
+                </th>
+                <td>
+                  @if (row.swatch) {
+                    <span
+                      class="swatch"
+                      aria-hidden="true"
+                      [style.background]="'var(' + row.name + ')'"
+                    ></span>
+                  }
+                  @if (row.value) {
+                    <code>{{ row.value }}</code>
+                  } @else {
+                    <span class="unset">not set</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  `,
 })
 export class TokenGalleryComponent {
   private readonly document = inject(DOCUMENT);
@@ -155,7 +155,9 @@ export class TokenGalleryComponent {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const view = this.document.defaultView;
-      if (!view) return;
+      if (!view) {
+        return;
+      }
       this.read(view);
       const refresh = (): void => {
         this.read(view);
@@ -175,11 +177,11 @@ export class TokenGalleryComponent {
     const style = view.getComputedStyle(this.document.documentElement);
     this.groups.set(
       GROUPS.map(({ title, description, tokens }) => ({
-        title,
-        description,
+        title: title,
+        description: description,
         rows: tokens.map((name) => {
           const value = style.getPropertyValue(name).trim();
-          return { name, value, swatch: value !== '' && isColor(name, value) };
+          return { name: name, value: value, swatch: value !== '' && isColor(name, value) };
         }),
       })),
     );

@@ -1,20 +1,20 @@
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
+  type BreadcrumbButtonItem,
+  type BreadcrumbItem,
+  type BreadcrumbLinkClick,
   BreadcrumbsComponent,
   BreadcrumbsIconDirective,
   BreadcrumbsSeparatorDirective,
   provideKawaiDefaults,
-  type BreadcrumbButtonItem,
-  type BreadcrumbItem,
-  type BreadcrumbLinkClick,
 } from '../../src/public-api';
 
 /** A tile's path: each id is its parent's with one more letter. */
@@ -77,10 +77,10 @@ const meta: Meta<BreadcrumbsComponent> = {
   render: (args) => {
     const props = {
       ...args,
-      stepTo(item: BreadcrumbButtonItem): void {
+      stepTo: function (item: BreadcrumbButtonItem): void {
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
-      follow({ item, event }: BreadcrumbLinkClick): void {
+      follow: function ({ item, event }: BreadcrumbLinkClick): void {
         event.preventDefault();
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
@@ -249,7 +249,7 @@ export const RightToLeft: Story = {
   render: () => ({
     props: {
       items: ['בית', 'כוכבי לכת', 'ענקי גז', 'צדק', 'ירחים', 'אירופה'].map((text) => ({
-        text,
+        text: text,
         value: text,
       })),
     },

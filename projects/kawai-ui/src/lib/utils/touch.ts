@@ -12,6 +12,8 @@ export function touchAfterClick(host: HTMLElement, touch: OutputEmitterRef<void>
   const root = host.getRootNode();
   const focused =
     root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
-  if (focused && host.contains(focused)) return;
+  if (focused && host.contains(focused)) {
+    return;
+  }
   touch.emit();
 }

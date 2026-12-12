@@ -1,11 +1,11 @@
-import { computed, signal, type Signal, type WritableSignal } from '@angular/core';
-import { provideRouter, RouterLink, withDisabledInitialNavigation } from '@angular/router';
+import { type Signal, type WritableSignal, computed, signal } from '@angular/core';
+import { RouterLink, provideRouter, withDisabledInitialNavigation } from '@angular/router';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
@@ -13,23 +13,23 @@ import {
   ButtonComponent,
   ButtonErrorDirective,
   ButtonLoadingDirective,
-  ButtonSuccessDirective,
-  provideKawaiDefaults,
-  TooltipDirective,
   type ButtonOverflow,
+  type ButtonSize,
   type ButtonStatus,
   type ButtonStatusLabels,
-  type ButtonSize,
+  ButtonSuccessDirective,
   type ButtonType,
   type ButtonVariant,
   type ButtonWidth,
   type KawaiDeepPartial,
+  TooltipDirective,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 // The size `CustomSize` and the variant `CustomVariant` add, registered as an app does.
@@ -594,8 +594,8 @@ export const SaveCycle: Story = {
     return {
       props: {
         ...args,
-        status,
-        failed,
+        status: status,
+        failed: failed,
         save: (): void => {
           args.clicked();
           clearTimeout(reset);
@@ -663,7 +663,7 @@ export const SubmitInForm: Story = {
     return {
       props: {
         ...args,
-        sent,
+        sent: sent,
         submit: (event: SubmitEvent, field: HTMLInputElement): void => {
           event.preventDefault();
           sent.set(field.value);

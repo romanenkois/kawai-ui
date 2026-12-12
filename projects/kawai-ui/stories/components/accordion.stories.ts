@@ -1,9 +1,9 @@
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
@@ -11,8 +11,8 @@ import {
   AccordionBodyDirective,
   AccordionComponent,
   AccordionHeadingDirective,
-  AccordionIndicatorDirective,
   type AccordionHeadingOptions,
+  AccordionIndicatorDirective,
   type AccordionIndicatorOptions,
   type AccordionLayoutOptions,
   type AccordionOverflow,
@@ -53,7 +53,9 @@ function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
 }
 
 function indicatorOptions(args: Args): KawaiDeepPartial<AccordionIndicatorOptions> | null {
-  if (args.indicatorPosition === 'none') return null;
+  if (args.indicatorPosition === 'none') {
+    return null;
+  }
   return args.indicatorRotate === 'default'
     ? { position: args.indicatorPosition }
     : { position: args.indicatorPosition, rotate: args.indicatorRotate === 'on' };

@@ -15,7 +15,9 @@ export interface SliderTick {
 
 /** How many decimals a number is written with: `0.05` → 2, `1e-7` → 7, `3` → 0. */
 export function decimalsOf(value: number): number {
-  if (!Number.isFinite(value) || Number.isInteger(value)) return 0;
+  if (!Number.isFinite(value) || Number.isInteger(value)) {
+    return 0;
+  }
   const [digits, exponent] = value.toExponential().split('e');
   const fraction = digits.split('.')[1]?.length ?? 0;
   return Math.max(0, fraction - Number(exponent));
@@ -89,16 +91,20 @@ export function ticksOf(options: SliderTickOptions, scale: SliderScale): SliderT
     const steps = Math.round((top - min) / step);
     const every = Math.max(1, Math.ceil(steps / Math.max(1, options.max - 1)));
     values = [];
-    for (let index = 0; index < steps; index += every) values.push(min + index * step);
+    for (let index = 0; index < steps; index += every) {
+      values.push(min + index * step);
+    }
     // Thinned marks rarely end at the top: one that would crowd it makes way.
     const rest = steps % every;
-    if (rest > 0 && rest < every / 2) values.pop();
+    if (rest > 0 && rest < every / 2) {
+      values.pop();
+    }
     values.push(top);
     values = values.map((value) => round(value, scaleDecimals(scale)));
   } else {
     values = options.at.filter((value) => value >= scale.min && value <= scale.max);
   }
-  return values.map((value) => ({ value, at: fractionOf(value, scale) }));
+  return values.map((value) => ({ value: value, at: fractionOf(value, scale) }));
 }
 
 function round(value: number, decimals: number): number {

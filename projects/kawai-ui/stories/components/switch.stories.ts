@@ -1,24 +1,24 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
   SwitchComponent,
-  provideKawaiDefaults,
   type SwitchIndicator,
   type SwitchReadonlyStyle,
+  provideKawaiDefaults,
 } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -293,7 +293,7 @@ export const SlowApply: Story = {
       ...args,
       busy: false,
       on: false,
-      apply(this: { busy: boolean; on: boolean }, next: boolean): void {
+      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
         this.on = next;
         this.busy = true;
         setTimeout(() => (this.busy = false), 3000);
@@ -321,8 +321,10 @@ export const ApplyFails: Story = {
       ...args,
       busy: false,
       on: false,
-      apply(this: { busy: boolean; on: boolean }, next: boolean): void {
-        if (next === this.on) return; // the switch going back after the failure
+      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
+        if (next === this.on) {
+          return;
+        } // the switch going back after the failure
         this.busy = true;
         setTimeout(() => (this.busy = false), 3000);
       },

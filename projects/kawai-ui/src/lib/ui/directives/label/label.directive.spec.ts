@@ -12,8 +12,6 @@ import { resolveHeadingChain, resolveLabelChain } from './label.util';
  * a clipped element: its `scrollWidth` is that number while `clientWidth` stays 0.
  */
 @Component({
-  imports: [LabelDirective],
-  providers: [provideKawaiDefaults({ label: { tooltip: { position: 'top' } } })],
   template: `
     <label id="plain" for="email" data-scroll-width="200" [kawaiLabel]="text()"></label>
     <input id="email" />
@@ -23,6 +21,8 @@ import { resolveHeadingChain, resolveLabelChain } from './label.util';
     <span id="silent" data-scroll-width="200" [kawaiLabel]="{ text: 'Quiet', tooltip: null }">
     </span>
   `,
+  imports: [LabelDirective],
+  providers: [provideKawaiDefaults({ label: { tooltip: { position: 'top' } } })],
 })
 class HostComponent {
   readonly text = signal<string>('Email address');
@@ -34,7 +34,9 @@ describe('LabelDirective', () => {
 
   function label(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
   function tooltip(): HTMLElement | null {
@@ -101,7 +103,9 @@ describe('LabelDirective', () => {
     appDefaults.set({});
     await fixture.whenStable();
     const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#email');
-    if (!field) throw new Error('#email not rendered');
+    if (!field) {
+      throw new Error('#email not rendered');
+    }
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     field.focus();
     expect(tooltip()?.textContent).toBe('Email address');
