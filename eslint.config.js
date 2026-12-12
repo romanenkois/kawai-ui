@@ -5,6 +5,7 @@ const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 const importX = require('eslint-plugin-import-x');
 const storybookPlugin = require('eslint-plugin-storybook');
+const globals = require('globals');
 
 /** The plugin is ESM; `require` returns its namespace, so its config is under `default`. */
 const storybook = storybookPlugin.default ?? storybookPlugin;
@@ -99,6 +100,33 @@ const FOCUSED_TESTS = [
   },
 ];
 
+/**
+ * The maintainer's code style (code-styles: general.md, typescript.md) that applies to any
+ * JavaScript or TypeScript: the library's `.ts` files and the `.mjs` scripts alike.
+ */
+const CODE_STYLE_RULES = {
+  // Always braces, also around a one-line guard.
+  curly: ['error', 'all'],
+  // Keys are written out, also when the value has the same name: `{ userId: userId }`.
+  'object-shorthand': ['error', 'never'],
+  // Names inside one import sorted case-sensitively: classes and types first, then functions.
+  // The order of the import lines themselves is `import-x/order`'s.
+  'sort-imports': ['error', { ignoreCase: false, ignoreDeclarationSort: true }],
+  // Angular and third-party packages together, then path aliases, then relative imports,
+  // farther first; one blank line between the groups.
+  'import-x/order': [
+    'error',
+    {
+      groups: [['builtin', 'external'], 'internal', ['parent', 'sibling', 'index']],
+      pathGroups: [{ pattern: '@angular/**', group: 'external', position: 'before' }],
+      pathGroupsExcludedImportTypes: [],
+      distinctGroup: false,
+      'newlines-between': 'always',
+      alphabetize: { order: 'asc', caseInsensitive: false },
+    },
+  ],
+};
+
 /** `['error', …groups]` for `no-restricted-syntax`. */
 const restricted = (...groups) => ['error', ...groups.flat()];
 
@@ -141,26 +169,7 @@ module.exports = defineConfig([
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
 
       // Code style (the maintainer's code-styles: general.md, typescript.md, angular.md).
-      // Always braces, also around a one-line guard.
-      curly: ['error', 'all'],
-      // Keys are written out, also when the value has the same name: `{ userId: userId }`.
-      'object-shorthand': ['error', 'never'],
-      // Names inside one import sorted case-sensitively: classes and types first, then functions.
-      // The order of the import lines themselves is `import-x/order`'s.
-      'sort-imports': ['error', { ignoreCase: false, ignoreDeclarationSort: true }],
-      // Angular and third-party packages together, then path aliases, then relative imports,
-      // farther first; one blank line between the groups.
-      'import-x/order': [
-        'error',
-        {
-          groups: [['builtin', 'external'], 'internal', ['parent', 'sibling', 'index']],
-          pathGroups: [{ pattern: '@angular/**', group: 'external', position: 'before' }],
-          pathGroupsExcludedImportTypes: [],
-          distinctGroup: false,
-          'newlines-between': 'always',
-          alphabetize: { order: 'asc', caseInsensitive: false },
-        },
-      ],
+      ...CODE_STYLE_RULES,
       // Decorator keys in one order: what it is, its files, what it uses, then its host.
       '@angular-eslint/sort-keys-in-type-decorator': [
         'error',
@@ -366,6 +375,21 @@ module.exports = defineConfig([
       '@angular-eslint/template/prefer-style-binding': 'error',
       // `<kawai-spinner />`, never an empty pair of tags (angular-templates.md).
       '@angular-eslint/template/prefer-self-closing-tags': 'error',
+    },
+  },
+  // Repo scripts (`npm run lint` runs `eslint scripts` after `ng lint`). Node modules, but the
+  // functions passed to Playwright's `page.evaluate` run in the browser, so both sets of globals.
+  {
+    files: ['scripts/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+    plugins: { 'import-x': importX },
+    rules: {
+      ...CODE_STYLE_RULES,
+      // Parameters starting with `_` are deliberately unused, as in the `.ts` files.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
   // Story files and .storybook/main.ts.

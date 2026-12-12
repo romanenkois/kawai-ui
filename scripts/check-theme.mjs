@@ -26,24 +26,36 @@ const tokenNames = (text) =>
 const sources = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sources(path);
+    if (entry.isDirectory()) {
+      return sources(path);
+    }
     return /\.(ts|html|css|scss)$/.test(entry.name) && path !== TOKENS_TS ? [path] : [];
   });
 const listed = tokenNames(readFileSync(TOKENS_TS, 'utf8'));
 const used = new Set();
 for (const file of [THEME_CSS, ...sources(join(LIB, 'src'))]) {
-  for (const name of tokenNames(readFileSync(file, 'utf8'))) used.add(name);
+  for (const name of tokenNames(readFileSync(file, 'utf8'))) {
+    used.add(name);
+  }
 }
-for (const name of used)
-  if (!listed.has(name)) failures.push(`${name} is used but missing from tokens.ts`);
-for (const name of listed)
-  if (!used.has(name)) failures.push(`${name} is in tokens.ts but never used`);
+for (const name of used) {
+  if (!listed.has(name)) {
+    failures.push(`${name} is used but missing from tokens.ts`);
+  }
+}
+for (const name of listed) {
+  if (!used.has(name)) {
+    failures.push(`${name} is in tokens.ts but never used`);
+  }
+}
 
 // 2. Contrast of the built-in palettes.
 const css = readFileSync(THEME_CSS, 'utf8');
 const ref = (mode, role) => {
   const match = css.match(new RegExp(`--kawai-ref-${mode}-${role}:\\s*(#[0-9a-f]{6})\\s*;`, 'i'));
-  if (!match) throw new Error(`--kawai-ref-${mode}-${role} is not a #rrggbb value`);
+  if (!match) {
+    throw new Error(`--kawai-ref-${mode}-${role} is not a #rrggbb value`);
+  }
   return match[1];
 };
 const luminance = (hex) => {
@@ -101,8 +113,9 @@ const pairs = [
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {
     const ratio = contrast(ref(mode, fg), ref(mode, bg));
-    if (ratio < min)
+    if (ratio < min) {
       failures.push(`${mode}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    }
   }
 }
 
@@ -139,11 +152,12 @@ const tokenName = new RegExp(
   `^--kawai-comp-[a-z0-9]+(-[a-z0-9]+)*?-(${PROPERTIES.join('|')})(-(${STATES.join('|')}))?$`,
 );
 for (const name of listed) {
-  if (name.startsWith('--kawai-comp-') && !tokenName.test(name))
+  if (name.startsWith('--kawai-comp-') && !tokenName.test(name)) {
     failures.push(
       `${name}: a comp token ends in a property (${PROPERTIES.join(', ')}), then optionally a ` +
         `state (${STATES.join(', ')})`,
     );
+  }
 }
 
 // 4. The theme file: tokens only inside `@layer kawai`, and never a comp token.
@@ -153,12 +167,14 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 const themeText = withoutComments(css);
 const layerStart = themeText.search(/@layer\s+kawai\s*\{/);
 let layerEnd = -1;
-if (layerStart === -1) failures.push('kawai-theme.css: no `@layer kawai { … }` block');
-else {
+if (layerStart === -1) {
+  failures.push('kawai-theme.css: no `@layer kawai { … }` block');
+} else {
   let depth = 0;
   for (let i = themeText.indexOf('{', layerStart); i < themeText.length; i++) {
-    if (themeText[i] === '{') depth++;
-    else if (themeText[i] === '}' && --depth === 0) {
+    if (themeText[i] === '{') {
+      depth++;
+    } else if (themeText[i] === '}' && --depth === 0) {
       layerEnd = i;
       break;
     }
@@ -166,14 +182,15 @@ else {
 }
 for (const match of themeText.matchAll(/(--kawai-[a-z0-9-]+)\s*:/g)) {
   const where = `kawai-theme.css:${lineOf(themeText, match.index)}`;
-  if (match[1].startsWith('--kawai-comp-'))
+  if (match[1].startsWith('--kawai-comp-')) {
     failures.push(
       `${where}: ${match[1]} is a comp token; comp tokens are never declared in the theme`,
     );
-  else if (match.index < layerStart || match.index > layerEnd)
+  } else if (match.index < layerStart || match.index > layerEnd) {
     failures.push(
       `${where}: ${match[1]} is declared outside \`@layer kawai\`, so it would beat app overrides`,
     );
+  }
 }
 
 // 5. Stylesheet rules, for every component stylesheet and the theme's own style rules.
@@ -229,8 +246,11 @@ const forcedColorRanges = (text) =>
   [...text.matchAll(/@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{/g)].map((match) => {
     let depth = 0;
     for (let i = match.index + match[0].length - 1; i < text.length; i++) {
-      if (text[i] === '{') depth++;
-      else if (text[i] === '}' && --depth === 0) return [match.index, i];
+      if (text[i] === '{') {
+        depth++;
+      } else if (text[i] === '}' && --depth === 0) {
+        return [match.index, i];
+      }
     }
     return [match.index, text.length];
   });
@@ -246,11 +266,13 @@ for (const file of stylesheets) {
   const forced = forcedColorRanges(text);
   const inForcedColors = (index) => forced.some(([start, end]) => index > start && index < end);
 
-  for (const match of text.matchAll(/var\(\s*(--kawai-comp-[a-z0-9-]+)\s*\)/g))
+  for (const match of text.matchAll(/var\(\s*(--kawai-comp-[a-z0-9-]+)\s*\)/g)) {
     failures.push(`${at(match.index)}: ${match[1]} has no fallback; give it a sys token`);
+  }
 
-  for (const match of text.matchAll(/:focus(?![-\w])/g))
+  for (const match of text.matchAll(/:focus(?![-\w])/g)) {
     failures.push(`${at(match.index)}: \`:focus\`; use \`:focus-visible\` (or \`:focus-within\`)`);
+  }
 
   let moves = false;
   // Declarations: `property: value;` after `{`, `;` or a line start. Custom properties and SCSS
@@ -261,29 +283,38 @@ for (const file of stylesheets) {
   )) {
     const [, property, value] = match;
     const index = match.index + match[0].indexOf(property);
-    if (/^(transition|animation)/.test(property) && value !== 'none') moves = true;
+    if (/^(transition|animation)/.test(property) && value !== 'none') {
+      moves = true;
+    }
 
     const logical = PHYSICAL.get(property);
-    if (logical) failures.push(`${at(index)}: \`${property}\`; use \`${logical}\``);
-    if (property === 'text-align' && /^(left|right)$/.test(value))
+    if (logical) {
+      failures.push(`${at(index)}: \`${property}\`; use \`${logical}\``);
+    }
+    if (property === 'text-align' && /^(left|right)$/.test(value)) {
       failures.push(`${at(index)}: \`text-align: ${value}\`; use \`start\` or \`end\``);
-    if (property === 'float' && /^(left|right)$/.test(value))
+    }
+    if (property === 'float' && /^(left|right)$/.test(value)) {
       failures.push(`${at(index)}: \`float: ${value}\`; use \`inline-start\` or \`inline-end\``);
+    }
 
     const literal = withoutVars(value);
     if (
       !inForcedColors(index) &&
       (/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i.test(literal) ||
         NAMED_COLORS.test(literal))
-    )
+    ) {
       failures.push(`${at(index)}: a literal color in \`${property}: ${value}\`; use a sys token`);
-    if (TOKEN_VALUED.test(property) && isLiteralValue(property, literal))
+    }
+    if (TOKEN_VALUED.test(property) && isLiteralValue(property, literal)) {
       failures.push(`${at(index)}: a literal value in \`${property}: ${value}\`; use a token`);
+    }
   }
-  if (moves && !/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(text))
+  if (moves && !/@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/.test(text)) {
     failures.push(
       `${name}: has a transition or animation but no \`prefers-reduced-motion: reduce\` rule`,
     );
+  }
 }
 
 // 6. Registration of every component and directive folder.
@@ -303,34 +334,47 @@ for (const kind of ['components', 'directives']) {
     .map((entry) => entry.name);
   for (const line of barrel.split('\n').filter((l) => l.trim())) {
     const target = line.match(/^export \* from '\.\/([a-z0-9-]+)';$/)?.[1];
-    if (!target || !names.includes(target))
+    if (!target || !names.includes(target)) {
       failures.push(`${kind}/index.ts: \`${line.trim()}\`; it only re-exports folders`);
+    }
   }
   for (const name of names) {
     folders++;
     const dir = join(UI, kind, name);
     const type = kind === 'components' ? 'component' : 'directive';
     const where = `${kind}/${name}`;
-    if (!existsSync(join(dir, 'index.ts'))) failures.push(`${where}: no index.ts barrel`);
-    if (!barrel.includes(`export * from './${name}';`))
+    if (!existsSync(join(dir, 'index.ts'))) {
+      failures.push(`${where}: no index.ts barrel`);
+    }
+    if (!barrel.includes(`export * from './${name}';`)) {
       failures.push(`${where}: missing from ${kind}/index.ts`);
+    }
     if (
       existsSync(join(dir, `${name}.model.ts`)) &&
       !defaultsConfig.includes(`${camelCase(name)}?:`)
-    )
+    ) {
       failures.push(
         `${where}: has a model but no \`${camelCase(name)}\` key in KawaiDefaultsConfig`,
       );
+    }
     const spec = read(join(dir, `${name}.${type}.spec.ts`));
-    if (spec === null) failures.push(`${where}: no ${name}.${type}.spec.ts`);
-    else if (!spec.includes('expectNoAxeViolations('))
+    if (spec === null) {
+      failures.push(`${where}: no ${name}.${type}.spec.ts`);
+    } else if (!spec.includes('expectNoAxeViolations(')) {
       failures.push(`${where}: its spec never calls expectNoAxeViolations()`);
-    if (!existsSync(join(LIB, 'stories', kind, `${name}.stories.ts`)))
+    }
+    if (!existsSync(join(LIB, 'stories', kind, `${name}.stories.ts`))) {
       failures.push(`${where}: no stories/${kind}/${name}.stories.ts`);
-    if (!existsSync(join(PLAYGROUND, 'pages', `${name}-page.ts`)))
+    }
+    if (!existsSync(join(PLAYGROUND, 'pages', `${name}-page.ts`))) {
       failures.push(`${where}: no playground page (pages/${name}-page.ts)`);
-    if (!routes.includes(`path: '${name}'`)) failures.push(`${where}: no playground route`);
-    if (!navLinks.includes(`path: '${name}'`)) failures.push(`${where}: no playground nav link`);
+    }
+    if (!routes.includes(`path: '${name}'`)) {
+      failures.push(`${where}: no playground route`);
+    }
+    if (!navLinks.includes(`path: '${name}'`)) {
+      failures.push(`${where}: no playground nav link`);
+    }
   }
 }
 

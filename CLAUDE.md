@@ -40,7 +40,7 @@ The maintainer's private instructions (project-wide rules, the component guide, 
 
 Run whichever of these the change touches. All must pass:
 
-- `npm run lint`: ESLint, including template accessibility, the type rules, and the mechanical component rules: signal APIs only (no `@Input`, `@HostBinding`, `CommonModule`, `[ngClass]`), no `standalone` / `changeDetection` / inline `styles` in library components, `console.warn` only inside `isDevMode()`, model files types only, constant files only `KAWAI_*_DEFAULTS`, no focused or skipped tests
+- `npm run lint`: ESLint, including template accessibility, the type rules, and the mechanical component rules: signal APIs only (no `@Input`, `@HostBinding`, `CommonModule`, `[ngClass]`), no `standalone` / `changeDetection` / inline `styles` in library components, `console.warn` only inside `isDevMode()`, model files types only, constant files only `KAWAI_*_DEFAULTS`, no focused or skipped tests. It also lints the repo scripts in `scripts/` (`eslint scripts`): ESLint's recommended rules plus the same code-style rules (braces, written-out keys, import order)
 - `npm test`: unit tests, including an axe check per component and directive
 - `npm run check:theme`: token list in sync with usage; built-in palettes pass WCAG AA contrast; comp token names; the stylesheet rules (comp tokens with a fallback, logical properties, no literal colors or values, `:focus-visible`, reduced motion, tokens only inside `@layer kawai`); every component and directive folder registered (barrels, defaults key, axe check in the spec, story, playground page, route and nav link)
 - `ng build kawai-ui`: library build

@@ -19,8 +19,8 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -56,12 +56,14 @@ function fail(message) {
 function run(title, command, args, cwd) {
   console.log(`\n▸ ${title}`);
   const result = spawnSync(command, args, {
-    cwd,
+    cwd: cwd,
     stdio: 'inherit',
     shell: process.platform === 'win32',
     env: { ...process.env, NG_CLI_ANALYTICS: 'false' },
   });
-  if (result.status !== 0) fail(`${title} failed.`);
+  if (result.status !== 0) {
+    fail(`${title} failed.`);
+  }
 }
 
 function writeJson(path, value) {
@@ -72,13 +74,21 @@ const workspace = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 /** The Angular version the consumer app pins, or `undefined` for the workspace's own. */
 function angularVersion() {
-  if (ANGULAR === undefined) return undefined;
-  if (!ANGULAR || ANGULAR.startsWith('--')) fail('--angular needs a version, or `floor`.');
-  if (ANGULAR !== 'floor') return ANGULAR;
+  if (ANGULAR === undefined) {
+    return undefined;
+  }
+  if (!ANGULAR || ANGULAR.startsWith('--')) {
+    fail('--angular needs a version, or `floor`.');
+  }
+  if (ANGULAR !== 'floor') {
+    return ANGULAR;
+  }
   const { peerDependencies } = JSON.parse(readFileSync(join(LIB, 'package.json'), 'utf8'));
   const range = peerDependencies['@angular/core'];
   const floor = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(range)?.[1];
-  if (!floor) fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  if (!floor) {
+    fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  }
   return floor;
 }
 const angular = angularVersion();
@@ -94,11 +104,15 @@ function typescriptRange() {
     ['view', `@angular/compiler-cli@${angular}`, 'peerDependencies.typescript', '--json'],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' },
   );
-  if (view.status !== 0) fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  if (view.status !== 0) {
+    fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  }
   // A version range (`--angular ~22.1.0`) lists one value per version: the newest is last.
   const ranges = [JSON.parse(view.stdout)].flat();
   const range = ranges.at(-1);
-  if (typeof range !== 'string') fail(`Angular ${angular} names no TypeScript range.`);
+  if (typeof range !== 'string') {
+    fail(`Angular ${angular} names no TypeScript range.`);
+  }
   return range;
 }
 
@@ -107,8 +121,12 @@ function typescriptRange() {
  * it and TypeScript to the range it supports.
  */
 function versionOf(name, version) {
-  if (!angular) return version;
-  if (name.startsWith('@angular/')) return angular;
+  if (!angular) {
+    return version;
+  }
+  if (name.startsWith('@angular/')) {
+    return angular;
+  }
   return name === 'typescript' ? typescriptRange() : version;
 }
 
@@ -121,11 +139,15 @@ const pack = spawnSync('npm', ['pack', '--json', '--pack-destination', temp], {
   stdio: ['ignore', 'pipe', 'inherit'],
   shell: process.platform === 'win32',
 });
-if (pack.status !== 0) fail('Pack it failed.');
+if (pack.status !== 0) {
+  fail('Pack it failed.');
+}
 /** @type {{ files: { path: string }[] }[]} */
 const [packed] = JSON.parse(pack.stdout);
 const tarball = readdirSync(temp).find((file) => file.endsWith('.tgz'));
-if (!packed || !tarball) fail('npm pack produced no tarball.');
+if (!packed || !tarball) {
+  fail('npm pack produced no tarball.');
+}
 
 // The license has to ship. GitHub reads the root LICENSE.txt; ng-packagr only copies a file named
 // LICENSE from the library folder, so projects/kawai-ui/LICENSE is a copy that must match it.
@@ -135,7 +157,9 @@ if (
 ) {
   fail('projects/kawai-ui/LICENSE differs from LICENSE.txt. Copy LICENSE.txt over it.');
 }
-if (!packed.files.some((file) => file.path === 'LICENSE')) fail('The tarball has no LICENSE.');
+if (!packed.files.some((file) => file.path === 'LICENSE')) {
+  fail('The tarball has no LICENSE.');
+}
 // The changelog ships too (an `ng-package.json` asset), so apps can read it when upgrading.
 if (!packed.files.some((file) => file.path === 'CHANGELOG.md')) {
   fail('The tarball has no CHANGELOG.md.');
@@ -175,7 +199,9 @@ writeJson(join(app, 'package.json'), {
 // Same compiler options as the workspace, minus the path mapping: `kawai-ui` must come from
 // node_modules here.
 const { config: tsconfig, error } = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);
-if (error) fail('Could not read the workspace tsconfig.json.');
+if (error) {
+  fail('Could not read the workspace tsconfig.json.');
+}
 delete tsconfig.compilerOptions.paths;
 delete tsconfig.references;
 delete tsconfig.files;

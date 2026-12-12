@@ -10,7 +10,8 @@
 // list, so an error is reported for the story that logged it. A page loads the preview and axe
 // once, then switches from story to story inside it, as the Storybook UI does: a reload per story
 // cost most of the time. `--pages <n>` sets how many pages in all (default: 1.5 per CPU core, up
-// to 8; at least one per theme); failures are listed in story order whatever the number.
+// to 8), rounded to the nearest even number, since each theme gets the same number of pages and
+// at least one (`--pages 3` runs 4); failures are listed in story order whatever the number.
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
@@ -46,36 +47,47 @@ function consoleFailures(params) {
 
 /**
  * Shows one story on `page` and returns its failures: the first one a page checks (or the first
- * after a page broke) loads the preview in the page's theme, the others switch to it.
+ * after a problem) loads the preview in the page's theme, the others switch to it. After any
+ * problem the page loads afresh, since its preview may be stuck or still rendering the story.
  */
 async function checkStory(params) {
-  const { worker, origin, axeSource, story, theme } = params;
-  const { page, errors } = worker;
+  const { worker, story, theme } = params;
   const name = `${story.title} / ${story.name} [${theme}]`;
 
-  errors.length = 0;
-  let problem;
+  worker.errors.length = 0;
+  let failures;
   try {
-    problem = worker.loaded
-      ? await switchStory(page, story.id)
-      : await openStory(page, origin, story.id, theme);
+    failures = await runAxe({ ...params, name: name });
   } catch (error) {
-    worker.loaded = false;
-    return [`${name}: ${String(error).split('\n')[0]}`];
+    failures = [`${name}: ${String(error).split('\n')[0]}`];
   }
-  if (!worker.loaded) {
-    worker.loaded = true;
-    worker.axeReady = false;
-  }
+  return [...failures, ...consoleFailures({ name: name, errors: worker.errors })];
+}
+
+/**
+ * The part of `checkStory()` that can throw: shows the story, adds axe to a freshly loaded
+ * preview and runs it. Resolves to the story's axe failures, or to why it couldn't be checked.
+ */
+async function runAxe(params) {
+  const { worker, origin, axeSource, story, theme, name } = params;
+  const { page } = worker;
+
+  const wasLoaded = worker.loaded;
+  // Until the story is checked, the page counts as not loaded: a problem or a throw on the way
+  // leaves the next story to load the preview afresh.
+  worker.loaded = false;
+  const problem = wasLoaded
+    ? await switchStory(page, story.id)
+    : await openStory(page, origin, story.id, theme);
   if (problem) {
-    return [`${name}: ${problem}`, ...consoleFailures({ name: name, errors: errors })];
+    return [`${name}: ${problem}`];
+  }
+  if (!wasLoaded) {
+    await page.addScriptTag({ path: axeSource });
   }
 
-  if (!worker.axeReady) {
-    await page.addScriptTag({ path: axeSource });
-    worker.axeReady = true;
-  }
-  // The a11y addon runs axe on the story too, and axe allows one run at a time: wait our turn.
+  // axe allows one run at a time. The a11y addon's own run is off (`openStory()`), so the wait
+  // below is only a safeguard, in case something else starts one.
   // A story tagged `small-targets` shows a size that may be under the 24px pointer target on
   // purpose (`sm`), so axe's `target-size` rule is off for it alone.
   const smallTargets = (story.tags ?? []).includes('small-targets');
@@ -101,11 +113,12 @@ async function checkStory(params) {
     { tags: WCAG_TAGS, smallTargets: smallTargets },
   );
 
-  const failures = violations.map((violation) => {
+  worker.loaded = true;
+
+  return violations.map((violation) => {
     const targets = violation.nodes.map((node) => node.target.join(' ')).join(', ');
     return `${name}: ${violation.id}: ${violation.help} (${targets})`;
   });
-  return [...failures, ...consoleFailures({ name: name, errors: errors })];
 }
 
 const stories = readStories();
@@ -136,7 +149,7 @@ try {
       const queue = queues[pageIndex % THEMES.length];
       const page = await browser.newPage();
       // What the story shown on this page logged or threw; `checkStory` clears it for each one.
-      const worker = { page: page, errors: [], loaded: false, axeReady: false };
+      const worker = { page: page, errors: [], loaded: false };
       page.on('console', (message) => {
         if (message.type() === 'error') {
           worker.errors.push(message.text().split('\n')[0]);

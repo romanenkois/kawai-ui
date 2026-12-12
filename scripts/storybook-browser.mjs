@@ -74,7 +74,9 @@ export async function openStory(page, origin, id, theme) {
     ),
   );
   const rendered = await page.evaluate(() => document.body.classList.contains('sb-show-main'));
-  if (!rendered) return 'the story did not render';
+  if (!rendered) {
+    return 'the story did not render';
+  }
   // The theme decorator sets `kawai-theme` on <html> just after the story renders.
   const themed = await page
     .waitForFunction(
@@ -86,7 +88,9 @@ export async function openStory(page, origin, id, theme) {
       () => true,
       () => false,
     );
-  if (!themed) return `kawai-theme="${theme}" was not applied`;
+  if (!themed) {
+    return `kawai-theme="${theme}" was not applied`;
+  }
   await settleTransitions(page);
   return null;
 }
@@ -95,7 +99,8 @@ export async function openStory(page, origin, id, theme) {
  * Renders story `id` in the preview `openStory()` already loaded on `page`, keeping its theme:
  * the way the Storybook UI switches stories, with no reload of the preview or of scripts added
  * to it (axe). Resolves to `null`, or to why the story can't be checked. Storybook tears the
- * previous story down first, so an error thrown then shows with this story.
+ * previous story down first, so an error thrown then shows with this story. After a problem the
+ * preview may be stuck, or render the story late, so open the next story with `openStory()`.
  */
 export async function switchStory(page, id) {
   const outcome = await page.evaluate(
@@ -104,6 +109,8 @@ export async function switchStory(page, id) {
         const channel = window.__STORYBOOK_ADDONS_CHANNEL__;
         const handlers = [
           ['storyRendered', null],
+          // Asked for the story it already shows, Storybook keeps that render and says so.
+          ['storyUnchanged', null],
           ['storyErrored', 'the story did not render'],
           ['storyThrewException', 'the story did not render'],
           ['storyMissing', 'the story was not found'],
@@ -114,15 +121,21 @@ export async function switchStory(page, id) {
         );
         function finish(problem) {
           clearTimeout(timer);
-          for (const [event, handler] of handlers) channel.off(event, handler);
+          for (const [event, handler] of handlers) {
+            channel.off(event, handler);
+          }
           resolve(problem);
         }
-        for (const [event, handler] of handlers) channel.on(event, handler);
+        for (const [event, handler] of handlers) {
+          channel.on(event, handler);
+        }
         channel.emit('setCurrentStory', { storyId: storyId, viewMode: 'story' });
       }),
     { storyId: id, timeout: SWITCH_TIMEOUT },
   );
-  if (outcome) return outcome;
+  if (outcome) {
+    return outcome;
+  }
   await settleTransitions(page);
   return null;
 }

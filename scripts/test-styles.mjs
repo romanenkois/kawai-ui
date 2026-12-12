@@ -1254,7 +1254,7 @@ const CHECKS = [
   ].map(([story, title, host, control]) => ({
     story: `components-${story}--hidden-label`,
     name: `${title}: a hidden label leaves no gap`,
-    elements: { host, control, label: '.label' },
+    elements: { host: host, control: control, label: '.label' },
     verify: ({ host, control, label }) =>
       (near(host.height, control.height) && near(host.top, control.top) && label.width <= 1) ||
       `host ${host.height}px at ${host.top}, control ${control.height}px at ${control.top}, ` +
@@ -1268,7 +1268,9 @@ function measure(elements) {
   return Object.fromEntries(
     Object.entries(elements).map(([name, selector]) => {
       const element = root?.querySelector(selector);
-      if (!element) return [name, null];
+      if (!element) {
+        return [name, null];
+      }
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
       const box = element.getBoundingClientRect();
@@ -1312,21 +1314,54 @@ function measure(elements) {
 }
 
 const known = new Set(readStories().map((story) => story.id));
-/** Checks of one story in a row, measured together on one page from one render. */
-const groups = [];
+/**
+ * The checks of each story, wherever they are in the table, measured together on one page from
+ * one render. So no page is ever asked to switch to the story it already shows.
+ */
+const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
-  const last = groups.at(-1);
-  if (last && last.story === check.story) {
-    last.checks.push({ check: check, index: index });
-  } else {
-    groups.push({ story: check.story, checks: [{ check: check, index: index }] });
-  }
+  const checks = checksByStory.get(check.story) ?? [];
+  checks.push({ check: check, index: index });
+  checksByStory.set(check.story, checks);
 });
+const groups = [...checksByStory].map(([story, checks]) => ({ story: story, checks: checks }));
 const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
 /** Failures by check, so they print in table order. */
 const results = CHECKS.map(() => []);
 let next = 0;
+
+/**
+ * Shows `story` on `page` and measures each of its checks, into `results`. The preview loads
+ * once, later stories switch inside it (measuring changes nothing); after any problem, or a
+ * throw, the next story loads it afresh, since it may be stuck or still rendering this one.
+ * Resolves to whether the preview is still loaded.
+ */
+async function measureStory(params) {
+  const { page, loaded, story, checks } = params;
+
+  const failAll = (problem) => {
+    for (const { check, index } of checks) {
+      results[index].push(`${check.name}: ${problem}`);
+    }
+  };
+  try {
+    const problem = loaded
+      ? await switchStory(page, story)
+      : await openStory(page, server.origin, story, 'light');
+    if (problem) {
+      failAll(problem);
+      return false;
+    }
+    for (const { check, index } of checks) {
+      await runCheck({ page: page, check: check, index: index });
+    }
+    return true;
+  } catch (error) {
+    failAll(String(error).split('\n')[0]);
+    return false;
+  }
+}
 
 /** Measures one check on the story `page` shows, into `results`. */
 async function runCheck(params) {
@@ -1351,7 +1386,6 @@ try {
   await Promise.all(
     Array.from({ length: pages }, async () => {
       const page = await browser.newPage();
-      // The preview loads once; later stories switch inside it (measuring changes nothing).
       let loaded = false;
       while (next < groups.length) {
         const { story, checks } = groups[next++];
@@ -1361,19 +1395,7 @@ try {
           }
           continue;
         }
-        const problem = loaded
-          ? await switchStory(page, story)
-          : await openStory(page, server.origin, story, 'light');
-        loaded = true;
-        if (problem) {
-          for (const { check, index } of checks) {
-            results[index].push(`${check.name}: ${problem}`);
-          }
-          continue;
-        }
-        for (const { check, index } of checks) {
-          await runCheck({ page: page, check: check, index: index });
-        }
+        loaded = await measureStory({ page: page, loaded: loaded, story: story, checks: checks });
       }
       await page.close();
     }),

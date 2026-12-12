@@ -149,7 +149,6 @@ export class TextFieldComponent {
   private readonly _document = inject(DOCUMENT);
   private readonly _changeDetectorRef = inject(ChangeDetectorRef);
 
-  // Configuration, through the defaults chain.
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
@@ -329,6 +328,7 @@ export class TextFieldComponent {
   protected readonly hintId = `${this._idBase}-hint`;
   protected readonly errorId = `${this._idBase}-error`;
   protected readonly counterId = `${this._idBase}-counter`;
+
   // Announcements, only while focus is in the field.
   /** The text of the live region. */
   protected readonly announcement = signal<string>('');
@@ -432,7 +432,7 @@ export class TextFieldComponent {
       shorthandKey: 'show',
     }),
   );
-  // The native element.
+
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** Whether the native element is a `<textarea>`. Follows the settings, never the text. */
@@ -475,7 +475,7 @@ export class TextFieldComponent {
     disabled: this.disabled(),
     readonly: this.readonly(),
   }));
-  // Counter, hint and error.
+
   protected readonly length = computed<number>(() => this._text().length);
   protected readonly tooLong = computed<boolean>(
     () => this.length() > (this.maxLength() ?? Infinity),

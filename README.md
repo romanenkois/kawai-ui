@@ -75,7 +75,7 @@ The playground (`projects/playground`) imports only `'kawai-ui'`. Its header bad
 
 | Command                    | Checks                                                |
 | -------------------------- | ----------------------------------------------------- |
-| `npm run lint`             | ESLint, template a11y, component rules                |
+| `npm run lint`             | ESLint, template a11y, component rules, `scripts/`    |
 | `npm test`                 | unit tests, axe in jsdom                              |
 | `npm run check:theme`      | tokens, contrast, stylesheet rules, registration      |
 | `npm run build`            | library build                                         |
