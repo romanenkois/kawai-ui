@@ -134,7 +134,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.readonly-outlined]': "readonly() && readonlyStyleValue() === 'outlined'",
+    '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging()',
     '[class.jumping]': 'jumping()',
@@ -248,7 +248,7 @@ export class KawaiSliderComponent {
    */
   readonly handle = input<KawaiSliderHandleShape>();
   /**
-   * How a read-only slider looks: `outlined` (default), `normal` or `track` (no handle). Best set
+   * How a read-only slider looks: `hollow` (default), `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();

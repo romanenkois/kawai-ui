@@ -43,8 +43,10 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
    }
    ```
 
-Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
-their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
+Components that show a state you change, such as the accordion's `expanded`, keep it themselves:
+a press of its header opens and closes it with no binding at all. Bind it two-way
+(`[(expanded)]`) to read or set it from your app, or listen to `(expandedChange)`. State only your
+app knows, such as a button's `status`, is yours to set.
 
 The number stepper, the segmented control, the switch and the text field are form controls too, and
 the exception: they set their own `value` when the user changes it. They work with Signal Forms
@@ -86,7 +88,7 @@ text scrolls sideways, faded at a side where it goes on, except near the caret (
 show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 
 The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
-nothing toggles it, and screen readers hear `statusLabels.loading` once it has lasted
+nothing toggles it, and screen readers hear `strings.loading` once it has lasted
 `statusAnnounceDelay`. Bind `[(value)]` to update at once, or bind `[value]` one way and set it
 only once the change has worked: if it fails and you turn `loading` off without setting it, the
 switch goes back to your value and emits it in `valueChange`, so ignore a change equal to your own
@@ -284,7 +286,11 @@ component's default variant's colors.
 provideKawaiDefaults({
   button: {
     variants: {
-      brand: { extends: 'primary', background: 'var(--brand)', hover: { background: 'var(--brand-dark)' } },
+      brand: {
+        extends: 'primary',
+        background: 'var(--brand)',
+        hover: { background: 'var(--brand-dark)' },
+      },
     },
     sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
   },
@@ -423,13 +429,13 @@ change a component whose own key is set at the app level.
   Where many accordions sit together, `provideKawaiDefaults({ accordion: { region: false } })`
   (or `region="false"` on one) keeps them out of the landmark list.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
-  `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
+  `headingLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
 - **Breadcrumbs**: a path with any `link` is a navigation landmark and its last crumb the "current
   page"; a path of buttons only is a group. So give the current item of a page path its `link` too.
   Name each path with `aria-label` when a page has several. When the crumb that has focus goes
-  away, focus moves to what took its place, unless your app moved it elsewhere. Translate
-  `labels` in `provideKawaiDefaults({ breadcrumbs })`.
+  away, focus moves to what took its place, unless your app moved it elsewhere. Translate its
+  text with `strings` (below).
 - **Buttons**: `<kawai-button>` renders its own `<button>`, so ARIA for it goes through the
   button's inputs: `aria-label` (for content that isn't words, such as `×` or an icon),
   `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby`. Bind them as
@@ -437,37 +443,41 @@ change a component whose own key is set at the app level.
   dev-mode warning says so). Its `focus()` focuses that inner button, e.g. to return focus to a
   menu's trigger. On `<a kawai-button>` the link is the element, so ARIA written on it either way
   stays there.
-- **Translating built-in text**: the number stepper names its buttons from the templates
-  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text. The button and
-  the switch announce their status in the words of `statusLabels`; the switch's `loading` is a
-  template with `{label}` too. The switch shows its state as `stateLabels` text when `indicator`
-  is `text` or `both`. The text field names its buttons with `clearLabel` and `passwordLabels`
-  (`{label}` again) and announces the counter in the words of `counterLabels`:
+- **Translating built-in text**: every text the library writes itself (button names such as
+  `Decrease {label}`, status announcements, the switch's `On` and `Off`) is in one place, the
+  shared `strings` key, by component. Placeholders such as `{label}` (the label text) and
+  `{count}` stay as they are, wherever the translation puts them. A whole translation is one
+  `KawaiStrings` object, so the compiler checks it has every text; `KAWAI_STRINGS_EN` is the
+  library's own English to start from:
 
   ```ts
-  provideKawaiDefaults({
-    numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
-    button: {
-      statusLabels: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
-    },
-    switch: {
-      stateLabels: { on: 'An', off: 'Aus' },
-      statusLabels: { loading: '{label} wird angewendet' },
-    },
+  import { KawaiStrings, provideKawaiDefaults } from 'kawai-ui';
+
+  const STRINGS_DE: KawaiStrings = {
+    numberStepper: { decrease: '{label} verringern', increase: '{label} erhöhen' },
+    button: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
+    switch: { on: 'An', off: 'Aus', loading: '{label} wird angewendet' },
     textField: {
-      clearLabel: '{label} leeren',
-      counterLabels: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
+      clear: '{label} leeren',
+      counter: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
+      password: { show: '{label} anzeigen', hide: '{label} verbergen', shown: '…', hidden: '…' },
     },
-  });
+    // … breadcrumbs, progressBar, rangeSlider
+  };
+
+  provideKawaiDefaults({ strings: STRINGS_DE });
   ```
+
+  Pass a signal to switch languages live. Each component also takes the same texts as its own
+  `strings` input and `<component>.strings` key (`[strings]="{ decrease: 'Less' }"`), which beat
+  the shared key at any level.
 
 - **Progress bars**: screen readers don't announce a progress bar that changes, so
   `kawai-progress-bar` says it itself, politely: its label at the start, the value every 25 %,
   reached checkpoints, and `Done` or `Failed`, each with its label (`Copying: 25 %`). `announce`
   changes that (`[announce]="10"`, or `null` when your app announces it). A `value` that goes down
   after going up counts as a new task and is announced from the start. Translate its text with
-  `statusLabels`, `checkpointLabels`, `announceLabels` and `format` in
-  `provideKawaiDefaults({ progressBar })`. Each checkpoint is
+  `strings` (above) and `format`. Each checkpoint is
   a tab stop, so keep them few; `checkpointStyle` and the `kawaiProgressBarCheckpoint` template
   only change how they look.
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its

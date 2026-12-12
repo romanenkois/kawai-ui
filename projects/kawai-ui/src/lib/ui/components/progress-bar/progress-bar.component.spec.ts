@@ -46,7 +46,7 @@ function shownText(root: HTMLElement): string {
       [max]="8"
       [format]="format"
       [display]="{ align: 'start' }"
-      [statusLabels]="{ success: 'Fertig' }"
+      [strings]="{ status: { success: 'Fertig' } }"
       endMark="false"
     />
   `,
@@ -54,7 +54,7 @@ function shownText(root: HTMLElement): string {
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
-      progressBar: { label: { truncate: false }, statusLabels: { error: 'Fehler' } },
+      progressBar: { label: { truncate: false }, strings: { status: { error: 'Fehler' } } },
     }),
   ],
 })
@@ -206,8 +206,10 @@ class TaskHostComponent {
       [value]="value()"
       [status]="status()"
       [checkpoints]="checkpoints"
-      [announceLabels]="{ progress: '{label}, {value}' }"
-      [checkpointLabels]="{ reached: '{label}!' }"
+      [strings]="{
+        announce: { progress: '{label}, {value}' },
+        checkpoint: { reached: '{label}!' },
+      }"
     />
   `,
   imports: [KawaiProgressBarComponent],
@@ -215,8 +217,10 @@ class TaskHostComponent {
     provideKawaiDefaults({
       progressBar: {
         announce: 10,
-        announceLabels: { progress: '{value}', end: '{label} ist fertig: {status}' },
-        checkpointLabels: { reached: '{label} erreicht' },
+        strings: {
+          announce: { progress: '{value}', end: '{label} ist fertig: {status}' },
+          checkpoint: { reached: '{label} erreicht' },
+        },
       },
     }),
   ],

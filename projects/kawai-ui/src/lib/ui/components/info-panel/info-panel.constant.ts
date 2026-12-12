@@ -42,6 +42,6 @@ export const KAWAI_INFO_PANEL_DEFAULTS: Readonly<KawaiInfoPanelDefaults> = {
     },
   },
   linksOverflow: 'wrap',
-  titleLevel: 3,
+  headingLevel: 3,
   truncatedTabStops: true,
 };

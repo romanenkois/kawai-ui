@@ -185,9 +185,24 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Expanded: Story = {};
+export const Expanded: Story = { tags: ['modes', 'screenshot'] };
 
 export const Collapsed: Story = { args: { expanded: false } };
+
+/**
+ * No `[expanded]` binding at all: the accordion starts collapsed and its header button opens and
+ * closes it by itself. `(expandedChange)` still reports each press.
+ */
+export const WithoutBinding: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-accordion id="unbound" heading="Opens by itself" (expandedChange)="expandedChange($event)">
+        <ng-template kawaiAccordionBody><p style="margin: 0">No state in the parent.</p></ng-template>
+      </kawai-accordion>
+    `,
+  }),
+};
 
 /** `disabled`: the header button stays focusable but never toggles; the body keeps its state. */
 export const Disabled: Story = { args: { disabled: true } };
@@ -212,7 +227,7 @@ export const InDisabledFieldset: Story = {
 };
 
 /** `indicator="start"` puts the chevron before the heading. */
-export const IndicatorAtStart: Story = { args: { indicatorPosition: 'start' } };
+export const IndicatorAtStart: Story = { tags: ['modes'], args: { indicatorPosition: 'start' } };
 
 /** `[indicator]="null"` renders no indicator. */
 export const NoIndicator: Story = { args: { indicatorPosition: 'none' } };

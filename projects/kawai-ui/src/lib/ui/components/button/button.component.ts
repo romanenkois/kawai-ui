@@ -27,6 +27,7 @@ import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constan
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
 import {
   KawaiButtonErrorDirective,
@@ -41,8 +42,8 @@ import {
   KawaiButtonSize,
   KawaiButtonSizeOptions,
   KawaiButtonStatus,
-  KawaiButtonStatusLabels,
   KawaiButtonStatusTemplateContext,
+  KawaiButtonStrings,
   KawaiButtonType,
   KawaiButtonVariant,
   KawaiButtonVariantValues,
@@ -82,7 +83,7 @@ const NATIVE_ATTRIBUTES = [
  * `status` is `loading`, `success` or `error`, the content turns transparent (it keeps its space
  * and stays the accessible name) and a spinner, ✓ or ! sits over it, replaceable with
  * `kawaiButtonLoading`, `kawaiButtonSuccess` and `kawaiButtonError` templates. Each status
- * change is announced once (`statusLabels`). `disabled` and `loading` keep the button focusable
+ * change is announced once (`strings`). `disabled` and `loading` keep the button focusable
  * (`aria-disabled`) and block clicks and form submits; `success` and `error` stay clickable. A
  * blocked click also stops there, as on a native disabled button: a `(click)` on
  * `<kawai-button>` doesn't run, and neither do bubbling listeners above it. Page-level listeners
@@ -102,10 +103,10 @@ const NATIVE_ATTRIBUTES = [
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
  * usual. `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
- * disabled link keeps its focus and doesn't navigate); `label`, `status`, `statusLabels` and
+ * disabled link keeps its focus and doesn't navigate); `label`, `status`, `strings` and
  * `type` don't. ARIA the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
  *
- * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `statusLabels`)
+ * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `strings`)
  * comes from `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Variants and sizes are
  * defined there too (`button.variants`, `button.sizes`): a variant holds every color, a size every
  * length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
@@ -152,13 +153,13 @@ export class KawaiButtonComponent {
    * joins the button's accessible name before the content ("Avatar, Upload file"). Not on a link.
    */
   readonly label = input<string | KawaiDeepPartial<KawaiLabelOptions>>();
-  /** What the button is doing. The parent sets it back to `default`. Not on a link. */
+  /** What the button is doing. The parent sets it back to `idle`. Not on a link. */
   readonly status = input<KawaiButtonStatus>();
   /**
-   * What screen readers hear when the status changes, for translation. Default `Loading`, `Done`
-   * and `Failed`. Not on a link.
+   * The text the button writes itself, for translation ({@link KawaiButtonStrings}): what screen
+   * readers hear when the status changes. Default `Loading`, `Done` and `Failed`. Not on a link.
    */
-  readonly statusLabels = input<KawaiDeepPartial<KawaiButtonStatusLabels>>();
+  readonly strings = input<KawaiDeepPartial<KawaiButtonStrings>>();
   /**
    * Blocks activation and form submits but keeps the button focusable (`aria-disabled`), so a
    * tooltip can say why.
@@ -310,19 +311,21 @@ export class KawaiButtonComponent {
     return !this.isLink && width.includes('%') && isValidButtonWidth(width);
   });
   protected readonly statusValue = computed<KawaiButtonStatus>(() =>
-    this.isLink ? 'default' : (this.status() ?? 'default'),
+    this.isLink ? 'idle' : (this.status() ?? 'idle'),
   );
-  private readonly _statusLabelsValue = computed<KawaiButtonStatusLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      defaults: KAWAI_BUTTON_DEFAULTS.statusLabels,
-      shorthandKey: 'loading',
+  private readonly _stringsValue = computed<KawaiButtonStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'button',
+      own: (level) => level.button?.strings,
+      input: this.strings(),
+      defaults: KAWAI_BUTTON_DEFAULTS.strings,
     }),
   );
   /** The text of the status region: announced once each time the status changes. */
   protected readonly statusMessage = computed<string>(() => {
     const status = this.statusValue();
-    return status === 'default' ? '' : this._statusLabelsValue()[status];
+    return status === 'idle' ? '' : this._stringsValue()[status];
   });
   /** Disabled and loading block activation; success and error don't. */
   protected readonly blocked = computed<boolean>(
@@ -390,7 +393,7 @@ export class KawaiButtonComponent {
   protected readonly contentTooltip = computed<Partial<KawaiTooltipOptions> | null>(() => {
     if (
       this.overflowLines() === null ||
-      this.statusValue() !== 'default' ||
+      this.statusValue() !== 'idle' ||
       this._hostTooltipShows()
     ) {
       return null;
@@ -477,7 +480,7 @@ export class KawaiButtonComponent {
           const unused = [
             this.label() !== undefined && '`label`',
             this.status() !== undefined && '`status`',
-            this.statusLabels() !== undefined && '`statusLabels`',
+            this.strings() !== undefined && '`strings`',
             this.type() !== undefined && '`type`',
             this.overflow() !== undefined && '`overflow`',
           ].filter(Boolean);

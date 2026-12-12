@@ -1,8 +1,22 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+
+/**
+ * The text the stepper writes itself: the accessible names of its buttons. `{label}` is replaced
+ * with the label text, so a translation can put it anywhere: `'{label} verringern'`. Translated
+ * through `strings`, `numberStepper.strings` or the shared `strings` key of
+ * `provideKawaiDefaults()`.
+ */
+export interface KawaiNumberStepperStrings {
+  /** Accessible name of the − button. */
+  decrease: string;
+  /** Accessible name of the + button. */
+  increase: string;
+}
 
 /**
  * The number stepper variants, for declaration merging: an app that adds its own in
@@ -102,13 +116,7 @@ export interface KawaiNumberStepperDefaults {
   size: KawaiNumberStepperSize;
   sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
   label: KawaiLabelOptions;
-  /**
-   * Accessible name of the − button. `{label}` is replaced with the label text, so a
-   * translation can put it anywhere: `'{label} verringern'`.
-   */
-  decreaseLabel: string;
-  /** Accessible name of the + button. `{label}` is replaced with the label text. */
-  increaseLabel: string;
+  strings: KawaiNumberStepperStrings;
 }
 
 /**
@@ -128,6 +136,6 @@ export interface KawaiNumberStepperDefaultsConfig {
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiNumberStepperSize, Partial<KawaiNumberStepperSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
-  decreaseLabel?: string;
-  increaseLabel?: string;
+  /** Beats the shared `strings.numberStepper`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiNumberStepperStrings>;
 }

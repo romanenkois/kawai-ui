@@ -161,6 +161,19 @@ class TwoWayComponent {
   readonly open = signal<boolean>(false);
 }
 
+/** No `[expanded]` at all: the accordion keeps its own state and only reports it. */
+@Component({
+  template: `
+    <kawai-accordion heading="Unbound" (expandedChange)="changes.push($event)">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+})
+class UnboundComponent {
+  readonly changes: boolean[] = [];
+}
+
 describe('KawaiAccordionComponent events', () => {
   it('emits the next expanded value, so [(expanded)] works', async () => {
     const fixture = TestBed.createComponent(TwoWayComponent);
@@ -180,6 +193,27 @@ describe('KawaiAccordionComponent events', () => {
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('opens and closes by itself with no binding, collapsed by default', async () => {
+    const fixture = TestBed.createComponent(UnboundComponent);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = host.querySelector<HTMLButtonElement>('button');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.changes).toEqual([true]);
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.changes).toEqual([true, false]);
   });
 });
 

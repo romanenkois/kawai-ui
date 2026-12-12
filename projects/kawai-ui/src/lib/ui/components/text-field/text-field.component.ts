@@ -29,6 +29,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
 import { TextFieldMessageDirective } from './text-field-message.directive';
 import {
@@ -39,15 +40,14 @@ import { KAWAI_TEXT_FIELD_DEFAULTS } from './text-field.constant';
 import {
   KawaiTextFieldAtMaxLength,
   KawaiTextFieldCounter,
-  KawaiTextFieldCounterLabels,
   KawaiTextFieldDefaultsConfig,
   KawaiTextFieldError,
   KawaiTextFieldMessagePosition,
   KawaiTextFieldOverflowMode,
   KawaiTextFieldOverflowOptions,
-  KawaiTextFieldPasswordLabels,
   KawaiTextFieldSize,
   KawaiTextFieldSizeOptions,
+  KawaiTextFieldStrings,
   KawaiTextFieldTemplateContext,
   KawaiTextFieldType,
   KawaiTextFieldVariant,
@@ -62,9 +62,9 @@ import {
   withoutLineBreaks,
 } from './text-field.util';
 
-/** Stands for the label text in `clearLabel` and `passwordLabels`. */
+/** Stands for the label text in `strings.clear` and `strings.password`. */
 const LABEL_PLACEHOLDER = '{label}';
-/** Stands for the number of characters in `counterLabels`. */
+/** Stands for the number of characters in `strings.counter`. */
 const COUNT_PLACEHOLDER = '{count}';
 
 /** How long typing must pause before the counter and a new error are announced. */
@@ -249,26 +249,22 @@ export class KawaiTextFieldComponent {
    * too long. `0` (default): always; `null`: never.
    */
   readonly counter = input<KawaiTextFieldCounter | null>();
-  /**
-   * What screen readers hear for the counter, for translation; `{count}` is replaced. Default
-   * `Characters left: {count}` and `Characters over the limit: {count}`.
-   */
-  readonly counterLabels = input<KawaiDeepPartial<KawaiTextFieldCounterLabels>>();
   /** A clear button, shown while there is text that can be edited. Default `false`. */
   readonly clearButton = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
-  /** Name of the clear button; `{label}` is the label text. Default `Clear {label}`. */
-  readonly clearLabel = input<string>();
   /** The show/hide button of a `type="password"` field. Default `true`. */
   readonly passwordButton = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
   /**
-   * Names of the show/hide button (`show`, `hide`) and what is heard after using it (`shown`,
-   * `hidden`), for translation; `{label}` is the label text.
+   * The text the field writes itself, for translation ({@link KawaiTextFieldStrings}): `clear`,
+   * the clear button's name (default `Clear {label}`); `counter`, what screen readers hear for the
+   * counter, where `{count}` is replaced (default `Characters left: {count}` and
+   * `Characters over the limit: {count}`); `password`, the show/hide button's names (`show`,
+   * `hide`) and what is heard after using it (`shown`, `hidden`). `{label}` is the label text.
    */
-  readonly passwordLabels = input<KawaiDeepPartial<KawaiTextFieldPasswordLabels>>();
+  readonly strings = input<KawaiDeepPartial<KawaiTextFieldStrings>>();
   /** Native `placeholder`. It disappears on typing, so help belongs in `hint`. */
   readonly placeholder = input<string>();
   /** Native `autocomplete`, e.g. `current-password` or `new-password` on passwords. */
@@ -410,11 +406,13 @@ export class KawaiTextFieldComponent {
       fallback: KAWAI_TEXT_FIELD_DEFAULTS.counter,
     }),
   );
-  private readonly _counterLabelsValue = computed<KawaiTextFieldCounterLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.counterLabels), this.counterLabels()],
-      defaults: KAWAI_TEXT_FIELD_DEFAULTS.counterLabels,
-      shorthandKey: 'left',
+  private readonly _stringsValue = computed<KawaiTextFieldStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'textField',
+      own: (level) => level.textField?.strings,
+      input: this.strings(),
+      defaults: KAWAI_TEXT_FIELD_DEFAULTS.strings,
     }),
   );
   protected readonly hasClearButton = computed<boolean>(() =>
@@ -424,12 +422,7 @@ export class KawaiTextFieldComponent {
     }),
   );
   protected readonly clearName = computed<string>(() =>
-    this._withLabel(
-      resolveValueChain({
-        levels: [...this._defaults().map((level) => level?.clearLabel), this.clearLabel()],
-        fallback: KAWAI_TEXT_FIELD_DEFAULTS.clearLabel,
-      }),
-    ),
+    this._withLabel(this._stringsValue().clear),
   );
   protected readonly hasPasswordButton = computed<boolean>(
     () =>
@@ -438,13 +431,6 @@ export class KawaiTextFieldComponent {
         levels: [...this._defaults().map((level) => level?.passwordButton), this.passwordButton()],
         fallback: KAWAI_TEXT_FIELD_DEFAULTS.passwordButton,
       }),
-  );
-  private readonly _passwordLabelsValue = computed<KawaiTextFieldPasswordLabels>(() =>
-    resolveOptionsChain({
-      levels: [...this._defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
-      defaults: KAWAI_TEXT_FIELD_DEFAULTS.passwordLabels,
-      shorthandKey: 'show',
-    }),
   );
 
   /** `disabled` or `readonly`: nothing may change the value. */
@@ -480,7 +466,7 @@ export class KawaiTextFieldComponent {
   );
   protected readonly canClear = computed<boolean>(() => !this.blocked() && this._text() !== '');
   protected readonly passwordButtonName = computed<string>(() => {
-    const { show, hide } = this._passwordLabelsValue();
+    const { show, hide } = this._stringsValue().password;
     return this._withLabel(this.passwordVisible() ? hide : show);
   });
   protected readonly context = computed<KawaiTextFieldTemplateContext>(() => ({
@@ -510,7 +496,7 @@ export class KawaiTextFieldComponent {
     if (!this.counterShown()) {
       return '';
     }
-    const { left, over } = this._counterLabelsValue();
+    const { left, over } = this._stringsValue().counter;
     const count = (this.maxLength() ?? 0) - this.length();
     return (count < 0 ? over : left).replaceAll(COUNT_PLACEHOLDER, `${Math.abs(count)}`);
   });
@@ -807,7 +793,7 @@ export class KawaiTextFieldComponent {
 
     const { selectionStart, selectionEnd } = field;
     const visible = !this.passwordVisible();
-    const { shown, hidden } = this._passwordLabelsValue();
+    const { shown, hidden } = this._stringsValue().password;
 
     this._setPasswordVisible(visible);
 

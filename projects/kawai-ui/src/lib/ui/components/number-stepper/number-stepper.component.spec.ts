@@ -24,7 +24,7 @@ import { KawaiNumberStepperComponent } from './number-stepper.component';
     <kawai-number-stepper
       id="own"
       [label]="{ text: 'Count', align: 'center', position: 'start' }"
-      increaseLabel="More {label}"
+      [strings]="{ increase: 'More {label}' }"
       [value]="5"
       [min]="0"
       [max]="5"
@@ -107,7 +107,7 @@ describe('KawaiNumberStepperComponent', () => {
 
   it('names the buttons from translated templates, nearest level first', async () => {
     appDefaults.set({
-      numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+      numberStepper: { strings: { decrease: '{label} verringern', increase: '{label} erhöhen' } },
     });
     await fixture.whenStable();
     const names = (id: string): (string | null)[] =>

@@ -29,7 +29,7 @@
     <span #content class="content" [id]="contentId" [kawaiTooltip]="contentTooltip()">
       <ng-container [ngTemplateOutlet]="projected" />
     </span>
-    @if (statusValue() !== 'default') {
+    @if (statusValue() !== 'idle') {
       <!-- Over the transparent content. The status region below says what it means. -->
       <span class="status" aria-hidden="true">
         @switch (statusValue()) {

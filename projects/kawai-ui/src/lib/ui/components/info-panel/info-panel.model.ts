@@ -196,7 +196,7 @@ export interface KawaiInfoPanelDefaults {
   size: KawaiInfoPanelSize;
   sizes: Record<KawaiInfoPanelBuiltInSize, KawaiInfoPanelSizeOptions>;
   linksOverflow: KawaiInfoPanelLinksOverflow;
-  titleLevel: KawaiHeadingLevel;
+  headingLevel: KawaiHeadingLevel;
   truncatedTabStops: boolean;
 }
 
@@ -217,7 +217,7 @@ export interface KawaiInfoPanelDefaultsConfig {
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiInfoPanelSize, Partial<KawaiInfoPanelSizeOptions>>>;
   linksOverflow?: KawaiInfoPanelLinksOverflow;
-  titleLevel?: KawaiHeadingLevel;
+  headingLevel?: KawaiHeadingLevel;
   /**
    * `false`: cut-off text never becomes a tab stop, so a dense table doesn't cost a Tab press
    * per cell. Keyboard users who can see then can't open those tooltips (WCAG 2.1.1); screen

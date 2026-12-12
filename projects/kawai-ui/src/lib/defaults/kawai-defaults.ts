@@ -61,6 +61,7 @@ import type {
   KawaiTooltipDefaultsConfig,
   KawaiTooltipSize,
 } from '../ui/directives/tooltip/tooltip.model';
+import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
 
 /**
  * A size name every component and the tooltip have: what the shared `size` key in
@@ -114,6 +115,12 @@ export interface KawaiDefaultsConfig {
    * host's text color and font size.
    */
   spinner?: KawaiSpinnerDefaultsConfig;
+  /**
+   * Every text the library writes itself, by component: one place to translate them all
+   * (`strings: { button: { loading: '…' } }`). A component's own key (`button.strings`) beats this
+   * one, whichever level either is set at. Typed by `KawaiStrings`; the English is `KAWAI_STRINGS_EN`.
+   */
+  strings?: KawaiStringsDefaultsConfig;
   switch?: KawaiSwitchDefaultsConfig;
   textField?: KawaiTextFieldDefaultsConfig;
   tooltip?: KawaiTooltipDefaultsConfig;

@@ -39,7 +39,7 @@ const ITEMS: KawaiInfoPanelItem[] = [
       id="panel"
       [items]="items"
       linksOverflow="wrap"
-      [titleLevel]="5"
+      [headingLevel]="5"
       truncatedTabStops="false"
     />
     <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
@@ -155,7 +155,7 @@ describe('KawaiInfoPanelComponent', () => {
       (fixture.nativeElement as HTMLElement).querySelector(`#${id} .title`)?.tagName;
     expect(title('plain')).toBe('H3'); // library default
     expect(title('panel')).toBe('H5'); // instance
-    appDefaults.set({ infoPanel: { titleLevel: 2 } });
+    appDefaults.set({ infoPanel: { headingLevel: 2 } });
     await fixture.whenStable();
     expect(title('plain')).toBe('H2'); // app level
     expect(title('panel')).toBe('H5');

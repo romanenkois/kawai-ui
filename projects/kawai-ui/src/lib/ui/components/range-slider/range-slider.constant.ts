@@ -1,5 +1,6 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
 import type { KawaiSliderTickOptions } from '../../shared/slider/slider.model';
+import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
 import type { KawaiRangeSliderDefaults } from './range-slider.model';
 
 /**
@@ -90,14 +91,13 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
     },
   },
   label: KAWAI_LABEL_DEFAULTS,
-  startHandleLabel: 'Minimum {label}',
-  endHandleLabel: 'Maximum {label}',
+  strings: KAWAI_STRINGS_EN.rangeSlider,
   display: { kind: 'text', position: 'end', align: 'end' },
   tooltip: false,
   ticks: null,
   endLabels: null,
   handle: 'circle',
-  readonlyStyle: 'outlined',
+  readonlyStyle: 'hollow',
   orientation: 'horizontal',
   format: null,
   collision: 'block',

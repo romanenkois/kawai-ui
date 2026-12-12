@@ -16,7 +16,7 @@ import {
   type KawaiButtonOverflow,
   type KawaiButtonSize,
   type KawaiButtonStatus,
-  type KawaiButtonStatusLabels,
+  type KawaiButtonStrings,
   KawaiButtonSuccessDirective,
   type KawaiButtonType,
   type KawaiButtonVariant,
@@ -72,14 +72,14 @@ function overflowValue(args: Args): KawaiButtonOverflow {
   return args.overflow === 'lines' ? { lines: args.overflowLineCount } : args.overflow;
 }
 
-/** Rebuilds `statusLabels` from the flattened controls; empty ones keep their default. */
-function statusLabels(args: Args): KawaiDeepPartial<KawaiButtonStatusLabels> | undefined {
-  const labels: KawaiDeepPartial<KawaiButtonStatusLabels> = {
+/** Rebuilds `strings` from the flattened controls; empty ones keep their default. */
+function stringsOption(args: Args): KawaiDeepPartial<KawaiButtonStrings> | undefined {
+  const strings: KawaiDeepPartial<KawaiButtonStrings> = {
     ...(args.statusLoading && { loading: args.statusLoading }),
     ...(args.statusSuccess && { success: args.statusSuccess }),
     ...(args.statusError && { error: args.statusError }),
   };
-  return Object.keys(labels).length ? labels : undefined;
+  return Object.keys(strings).length ? strings : undefined;
 }
 
 const meta: Meta<Args> = {
@@ -104,7 +104,7 @@ const meta: Meta<Args> = {
     overflow: 'wrap',
     overflowLineCount: 2,
     disabled: false,
-    status: 'default',
+    status: 'idle',
     type: 'button',
     statusLoading: '',
     statusSuccess: '',
@@ -159,7 +159,7 @@ const meta: Meta<Args> = {
     status: {
       description: '`status`, owned by the parent. Only `loading` blocks clicks.',
       control: 'inline-radio',
-      options: ['default', 'loading', 'success', 'error'],
+      options: ['idle', 'loading', 'success', 'error'],
     },
     type: {
       description: '`type` of the inner button. `button` unless set.',
@@ -167,13 +167,13 @@ const meta: Meta<Args> = {
       options: ['button', 'submit', 'reset'],
     },
     statusLoading: {
-      description: '`statusLabels.loading`: announced on loading. Empty keeps `Loading`.',
+      description: '`strings.loading`: announced on loading. Empty keeps `Loading`.',
     },
     statusSuccess: {
-      description: '`statusLabels.success`: announced on success. Empty keeps `Done`.',
+      description: '`strings.success`: announced on success. Empty keeps `Done`.',
     },
     statusError: {
-      description: '`statusLabels.error`: announced on error. Empty keeps `Failed`.',
+      description: '`strings.error`: announced on error. Empty keeps `Failed`.',
     },
     labelWidth: {
       description:
@@ -184,7 +184,7 @@ const meta: Meta<Args> = {
     props: {
       ...args,
       label: args.labelText ? labelOptions(args) : undefined,
-      statusLabels: statusLabels(args),
+      strings: stringsOption(args),
       overflowOption: overflowValue(args),
     },
     template: `
@@ -198,7 +198,7 @@ const meta: Meta<Args> = {
         [disabled]="disabled"
         [status]="status"
         [type]="type"
-        [statusLabels]="statusLabels"
+        [strings]="strings"
         (clicked)="clicked()"
       >
         {{ buttonText }}
@@ -210,7 +210,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /** The default variant is `primary-hollow`: outlined, for most actions. */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** Filled: the one main action of a view. */
 export const Primary: Story = { args: { variant: 'primary' } };
@@ -220,6 +220,7 @@ export const Tertiary: Story = { args: { variant: 'tertiary' } };
 
 /** Every built-in variant: filled and outlined (`-hollow`) in each color, then the quiet ones. */
 export const Variants: Story = {
+  tags: ['screenshot'],
   render: (args) => ({
     props: args,
     template: `
@@ -458,6 +459,7 @@ export const AriaLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the button, as in a form layout. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: {
     labelText: 'Avatar',
     buttonText: 'Upload file',
@@ -585,12 +587,12 @@ export const CustomStatusContent: Story = {
 
 /**
  * The parent owns `status`: click → `loading` → `success` or `error` (every other save fails)
- * → `default`. After an error, the button points at the app's own error message with
+ * → `idle`. After an error, the button points at the app's own error message with
  * `aria-describedby`.
  */
 export const SaveCycle: Story = {
   render: (args) => {
-    const status: WritableSignal<KawaiButtonStatus> = signal<KawaiButtonStatus>('default');
+    const status: WritableSignal<KawaiButtonStatus> = signal<KawaiButtonStatus>('idle');
     const failNext: WritableSignal<boolean> = signal<boolean>(false);
     const failed: Signal<boolean> = computed<boolean>(() => status() === 'error');
     // A click during the success window starts a new save: the pending reset must not cut it.
@@ -610,7 +612,7 @@ export const SaveCycle: Story = {
             status.set(fail ? 'error' : 'success');
             if (!fail) {
               reset = setTimeout(() => {
-                status.set('default');
+                status.set('idle');
               }, 2000);
             }
           }, 1500);
@@ -700,7 +702,7 @@ export const AppDefaults: Story = {
           button: {
             variant: 'primary',
             size: 'sm',
-            statusLabels: { loading: 'Lädt', success: 'Gespeichert', error: 'Fehlgeschlagen' },
+            strings: { loading: 'Lädt', success: 'Gespeichert', error: 'Fehlgeschlagen' },
           },
         }),
       ],

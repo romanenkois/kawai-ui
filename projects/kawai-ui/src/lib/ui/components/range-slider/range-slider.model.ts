@@ -16,6 +16,19 @@ import type {
 } from '../../shared/slider/slider.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
+/**
+ * The text the range slider writes itself: the accessible names of its handles and their fields.
+ * `{label}` is replaced with the label text, so a translation can put it anywhere: `'{label} von'`.
+ * Translated through `strings`, `rangeSlider.strings` or the shared `strings` key of
+ * `provideKawaiDefaults()`.
+ */
+export interface KawaiRangeSliderStrings {
+  /** Accessible name of the start handle and its field. */
+  startHandle: string;
+  /** Accessible name of the end handle and its field. */
+  endHandle: string;
+}
+
 /** The range slider's value: its start (lower) and end (upper) handle. `start <= end` always. */
 export interface KawaiRangeSliderValue {
   start: number;
@@ -160,13 +173,7 @@ export interface KawaiRangeSliderDefaults {
   size: KawaiRangeSliderSize;
   sizes: Record<KawaiRangeSliderBuiltInSize, KawaiRangeSliderSizeOptions>;
   label: KawaiLabelOptions;
-  /**
-   * Accessible name of the start handle and its field. `{label}` is replaced with the label text,
-   * so a translation can put it anywhere: `'{label} von'`.
-   */
-  startHandleLabel: string;
-  /** Accessible name of the end handle and its field. `{label}` is replaced with the label text. */
-  endHandleLabel: string;
+  strings: KawaiRangeSliderStrings;
   /** The value display. `null` at a level turns it off. */
   display: KawaiSliderDisplayOptions;
   /** Each value above its handle (beside it when vertical) while dragging or keyboard-focused. */
@@ -206,8 +213,8 @@ export interface KawaiRangeSliderDefaultsConfig {
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiRangeSliderSize, Partial<KawaiRangeSliderSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
-  startHandleLabel?: string;
-  endHandleLabel?: string;
+  /** Beats the shared `strings.rangeSlider`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiRangeSliderStrings>;
   display?: KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null;
   tooltip?: boolean;
   ticks?: 'steps' | number[] | KawaiDeepPartial<KawaiSliderTickOptions> | null;

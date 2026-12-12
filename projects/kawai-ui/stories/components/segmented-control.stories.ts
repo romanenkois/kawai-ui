@@ -145,7 +145,7 @@ type Story = StoryObj<Args>;
  * Radio buttons in a radio group, one Tab stop: screen readers say "List, radio button, selected,
  * 1 of 3". Left/Right (and Up/Down) and Home/End move to an option and select it.
  */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say
@@ -344,6 +344,7 @@ export const AlignedLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the control, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 

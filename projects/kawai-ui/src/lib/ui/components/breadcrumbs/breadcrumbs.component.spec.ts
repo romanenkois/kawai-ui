@@ -73,7 +73,7 @@ class HostComponent {
     </kawai-breadcrumbs>
   `,
   imports: [KawaiBreadcrumbsComponent, KawaiBreadcrumbsSeparatorDirective],
-  providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
+  providers: [provideKawaiDefaults({ breadcrumbs: { strings: { path: 'Pfad' } } })],
 })
 class DefaultsComponent {
   readonly items = tiles(3);
@@ -188,7 +188,7 @@ describe('KawaiBreadcrumbsComponent', () => {
 
     beforeEach(async () => {
       appDefaults.set({
-        breadcrumbs: { overflow: 'wrap', separator: '/', labels: { path: 'Path', more: 'x' } },
+        breadcrumbs: { overflow: 'wrap', separator: '/', strings: { path: 'Path', more: 'x' } },
       });
       defaults = TestBed.createComponent(DefaultsComponent);
       await defaults.whenStable();
@@ -249,15 +249,15 @@ describe('KawaiBreadcrumbsComponent', () => {
     expect(find({ selector: '.path' }).localName).toBe('nav');
   });
 
-  it('falls back to `labels.path` for an empty `aria-label`, and warns without either', async () => {
+  it('falls back to `strings.path` for an empty `aria-label`, and warns without either', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fixture.componentInstance.name.set(' ');
     await fixture.whenStable();
     expect(find({ selector: '.path' }).getAttribute('aria-label')).toBe('Breadcrumbs');
     expect(warn).not.toHaveBeenCalled();
-    appDefaults.set({ breadcrumbs: { labels: { path: '' } } });
+    appDefaults.set({ breadcrumbs: { strings: { path: '' } } });
     await fixture.whenStable();
-    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`labels.path`'));
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`strings.path`'));
   });
 
   it('renders nothing without items', async () => {

@@ -1,7 +1,7 @@
 @for (item of items(); track $index) {
   @switch (item.type) {
     @case ('title') {
-      @switch (titleLevelValue()) {
+      @switch (headingLevelValue()) {
         @case (1) {
           <h1
             class="title"

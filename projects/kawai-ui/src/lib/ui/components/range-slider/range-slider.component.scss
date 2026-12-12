@@ -51,10 +51,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 /*
- * `readonlyStyle: 'outlined'` (the default): the fill and handle keep their color only as an
+ * `readonlyStyle: 'hollow'` (the default): the fill and handle keep their color only as an
  * outline, so the slider reads as set but not to be moved.
  */
-:host(.readonly-outlined) {
+:host(.readonly-hollow) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
     var(--_kawai-range-slider-size-track-size)
@@ -358,7 +358,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 /* Off the line they need no ring around them; only the read-only outline has its own color. */
-:host(.readonly-outlined:not(.disabled)) .knob-svg {
+:host(.readonly-hollow:not(.disabled)) .knob-svg {
   stroke: var(--_kawai-range-slider-handle-border-color);
 }
 
@@ -775,7 +775,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-handle-border-color: Canvas;
   }
 
-  :host(.readonly-outlined) {
+  :host(.readonly-hollow) {
     --_kawai-range-slider-fill-background: Canvas;
     --_kawai-range-slider-handle-background: Canvas;
     --_kawai-range-slider-handle-background-hover: Canvas;

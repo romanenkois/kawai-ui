@@ -95,7 +95,7 @@ export const KAWAI_SLIDER_DEFAULTS: Readonly<KawaiSliderDefaults> = {
   ticks: null,
   endLabels: null,
   handle: 'circle',
-  readonlyStyle: 'outlined',
+  readonlyStyle: 'hollow',
   orientation: 'horizontal',
   format: null,
 };

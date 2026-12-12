@@ -40,6 +40,7 @@ type Story = StoryObj<Args>;
  * the tooltip itself; hidden on leave (after `hideDelay`), blur, Escape and scroll.
  */
 export const Default: Story = {
+  tags: ['modes', 'screenshot'],
   render: (args) => ({
     props: args,
     template: `<button type="button" [kawaiTooltip]="{ text: text, position: position, showDelay: showDelay, hideDelay: hideDelay }">Save</button>`,

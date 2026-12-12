@@ -1,4 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
+import { KAWAI_STRINGS_EN } from '../../shared/strings/strings.constant';
 import type { KawaiSwitchDefaults } from './switch.model';
 
 /**
@@ -85,8 +86,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
   },
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',
-  stateLabels: { on: 'On', off: 'Off' },
   readonlyStyle: 'hollow',
-  statusLabels: { loading: 'Applying {label}' },
+  strings: KAWAI_STRINGS_EN.switch,
   statusAnnounceDelay: 2000,
 };

@@ -14,21 +14,23 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
+import { KawaiDeepPartial } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
 import {
   KawaiNumberStepperSize,
   KawaiNumberStepperSizeOptions,
+  KawaiNumberStepperStrings,
   KawaiNumberStepperVariant,
   KawaiNumberStepperVariantValues,
 } from './number-stepper.model';
 
-/** Stands for the label text in `decreaseLabel` and `increaseLabel`. */
+/** Stands for the label text in `strings`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the stepper takes as inputs and hands to its field. */
@@ -55,7 +57,7 @@ let nextId = 0;
  * `disabled` looks muted.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
- * with `position: 'start'`. `decreaseLabel` and `increaseLabel` name
+ * with `position: 'start'`. `strings` names
  * the buttons, for translation. `aria-describedby` (e.g. the id of the app's error message)
  * reaches the field. Configuration left out comes from `provideKawaiDefaults()` levels, then
  * `KAWAI_NUMBER_STEPPER_DEFAULTS`.
@@ -83,15 +85,11 @@ export class KawaiNumberStepperComponent {
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the field and buttons. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
-   * Accessible name of the − button; `{label}` is replaced with the label text. Default
-   * `Decrease {label}`.
+   * The text the stepper writes itself, for translation ({@link KawaiNumberStepperStrings}): the
+   * accessible names of the − and + buttons, where `{label}` is replaced with the label text.
+   * Default `Decrease {label}` and `Increase {label}`.
    */
-  readonly decreaseLabel = input<string>();
-  /**
-   * Accessible name of the + button; `{label}` is replaced with the label text. Default
-   * `Increase {label}`.
-   */
-  readonly increaseLabel = input<string>();
+  readonly strings = input<KawaiDeepPartial<KawaiNumberStepperStrings>>();
   /**
    * The current whole number, or `null` for an empty field. Two-way: `[(value)]`. Changes from
    * the field and the buttons emit `valueChange`; a value set from outside (a binding or a form)
@@ -201,23 +199,20 @@ export class KawaiNumberStepperComponent {
       defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.label,
     }),
   );
+  private readonly _stringsValue = computed<KawaiNumberStepperStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'numberStepper',
+      own: (level) => level.numberStepper?.strings,
+      input: this.strings(),
+      defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.strings,
+    }),
+  );
   protected readonly decreaseName = computed<string>(() =>
-    resolveValueChain({
-      levels: [
-        ...this._defaultLevels().map((level) => level.numberStepper?.decreaseLabel),
-        this.decreaseLabel(),
-      ],
-      fallback: KAWAI_NUMBER_STEPPER_DEFAULTS.decreaseLabel,
-    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().decrease.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly increaseName = computed<string>(() =>
-    resolveValueChain({
-      levels: [
-        ...this._defaultLevels().map((level) => level.numberStepper?.increaseLabel),
-        this.increaseLabel(),
-      ],
-      fallback: KAWAI_NUMBER_STEPPER_DEFAULTS.increaseLabel,
-    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().increase.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
 
   // #endregion Derived state

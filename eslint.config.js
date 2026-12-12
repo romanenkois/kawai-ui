@@ -72,18 +72,34 @@ const MODEL_EXPORTS = [
   },
 ];
 
+/** `<name>.constant.ts`: no functions, classes or types (component-guide.md §1). */
+const CONSTANT_VALUES_ONLY = {
+  selector:
+    'ExportNamedDeclaration > :matches(FunctionDeclaration, ClassDeclaration, TSEnumDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration), ExportDefaultDeclaration',
+  message:
+    'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`. Types go in `<name>.model.ts`.',
+};
+
 /** `<name>.constant.ts`: only the library defaults (component-guide.md §1). */
 const CONSTANT_EXPORTS = [
-  {
-    selector:
-      'ExportNamedDeclaration > :matches(FunctionDeclaration, ClassDeclaration, TSEnumDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration), ExportDefaultDeclaration',
-    message:
-      'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`. Types go in `<name>.model.ts`.',
-  },
+  CONSTANT_VALUES_ONLY,
   {
     selector:
       'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name!=/^KAWAI_[A-Z0-9_]+_DEFAULTS$/]',
     message: 'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`.',
+  },
+];
+
+/**
+ * `shared/strings/strings.constant.ts`: language packs of the library's own text, one per
+ * language, `KAWAI_STRINGS_<LANG>` (component-guide.md §8).
+ */
+const STRINGS_CONSTANT_EXPORTS = [
+  CONSTANT_VALUES_ONLY,
+  {
+    selector:
+      'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name!=/^KAWAI_STRINGS_[A-Z]{2}$/]',
+    message: 'The strings constant file exports only language packs, `KAWAI_STRINGS_<LANG>`.',
   },
 ];
 
@@ -390,6 +406,18 @@ module.exports = defineConfig([
         LIBRARY_ONLY,
         DEV_MODE_CONSOLE,
         CONSTANT_EXPORTS,
+      ),
+    },
+  },
+  {
+    files: inLibrarySource('lib/ui/shared/strings/strings.constant.ts'),
+    rules: {
+      'no-restricted-syntax': restricted(
+        TYPE_ARGUMENTS,
+        COMPONENT_METADATA,
+        LIBRARY_ONLY,
+        DEV_MODE_CONSOLE,
+        STRINGS_CONSTANT_EXPORTS,
       ),
     },
   },

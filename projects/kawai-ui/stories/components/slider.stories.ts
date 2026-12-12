@@ -94,7 +94,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'outlined',
+    readonlyStyle: 'hollow',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -143,7 +143,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['outlined', 'normal', 'track'],
+      options: ['hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" (it is touched here).' },
     displayKind: {
@@ -228,7 +228,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * Decimals with a `format`: every value shown or heard reads "1.25×". `valueCommit` (in the
@@ -316,7 +316,7 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`: `min` and `max` before and after the track. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
-/** `readonlyStyle: 'outlined'` (the default): the fill and handle only outlined. */
+/** `readonlyStyle: 'hollow'` (the default): the fill and handle only outlined. */
 export const ReadOnly: Story = { args: { readonly: true } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
@@ -386,6 +386,7 @@ export const LongLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the slider. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start', labelWidth: '6rem' },
 };
 

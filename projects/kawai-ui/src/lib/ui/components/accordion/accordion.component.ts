@@ -9,7 +9,7 @@ import {
   input,
   isDevMode,
   linkedSignal,
-  output,
+  model,
   viewChild,
 } from '@angular/core';
 
@@ -44,8 +44,9 @@ import {
 let nextId = 0;
 
 /**
- * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the
- * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works). The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
+ * Collapsible section with a header button inside a heading (`headingLevel`). The header
+ * button opens and closes it by itself; bind `[(expanded)]` to read or set the state, or
+ * `(expandedChange)` to react to a press. The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
  * then stays so expanding and collapsing can animate its height (instant with reduced motion).
  *
  * The expanded body is a `region` landmark named by the header button, unless `region` is off
@@ -92,8 +93,11 @@ export class KawaiAccordionComponent {
   readonly layout = input<
     KawaiAccordionBodyLayout | KawaiDeepPartial<KawaiAccordionLayoutOptions>
   >();
-  /** Whether the body is shown. Owned by the parent: bind `[(expanded)]`, or update it yourself. */
-  readonly expanded = input.required<boolean>();
+  /**
+   * Whether the body is shown. A press of the header button toggles it (unless `disabled`) and
+   * emits `expandedChange`, so `[(expanded)]` keeps a parent's signal in step. Default `false`.
+   */
+  readonly expanded = model<boolean>(false);
   /** What the body does with content wider than the accordion. Default `hidden`. */
   readonly overflow = input<KawaiAccordionOverflow>();
   /**
@@ -119,8 +123,6 @@ export class KawaiAccordionComponent {
    * See {@link KawaiAccordionSizeRegistry}.
    */
   readonly size = input<KawaiAccordionSize>();
-  /** The value `expanded` should take after a press of the header button. */
-  readonly expandedChange = output<boolean>();
 
   // #endregion Inputs
 
@@ -256,7 +258,7 @@ export class KawaiAccordionComponent {
     if (this.disabled()) {
       return;
     }
-    this.expandedChange.emit(!this.expanded());
+    this.expanded.set(!this.expanded());
   }
 
   // #endregion Template methods

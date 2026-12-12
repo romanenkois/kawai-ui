@@ -1,3 +1,4 @@
+import type { KawaiDeepPartial } from '../../../utils/options';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
@@ -37,7 +38,7 @@ export type KawaiTextFieldAtMaxLength = 'allow' | 'stop';
 export type KawaiTextFieldCounter = number | `${number}%`;
 
 /** What screen readers hear for the counter. `{count}` is replaced; worded to need no plural. */
-export interface KawaiTextFieldCounterLabels {
+export interface KawaiTextFieldCounterStrings {
   /** Up to the limit. */
   left: string;
   /** Over the limit. */
@@ -45,7 +46,7 @@ export interface KawaiTextFieldCounterLabels {
 }
 
 /** Texts of the show/hide password button. `{label}` is replaced with the label text. */
-export interface KawaiTextFieldPasswordLabels {
+export interface KawaiTextFieldPasswordStrings {
   /** Name of the button while the password is hidden. */
   show: string;
   /** Name of the button while the password is visible. */
@@ -54,6 +55,19 @@ export interface KawaiTextFieldPasswordLabels {
   shown: string;
   /** Heard after it is hidden with the button. */
   hidden: string;
+}
+
+/**
+ * The text the text field writes itself. Translated through `strings`, `textField.strings` or the
+ * shared `strings` key of `provideKawaiDefaults()`.
+ */
+export interface KawaiTextFieldStrings {
+  /** Name of the clear button. `{label}` is replaced with the label text. */
+  clear: string;
+  /** What screen readers hear for the counter. */
+  counter: KawaiTextFieldCounterStrings;
+  /** Texts of the show/hide password button. */
+  password: KawaiTextFieldPasswordStrings;
 }
 
 /**
@@ -216,16 +230,11 @@ export interface KawaiTextFieldDefaults {
   atMaxLength: KawaiTextFieldAtMaxLength;
   /** When the counter appears, with a `maxLength`: `0` always, `null` never. */
   counter: KawaiTextFieldCounter | null;
-  /** What screen readers hear for the counter. */
-  counterLabels: KawaiTextFieldCounterLabels;
   /** Whether there is a clear button, shown while there is text that can be edited. */
   clearButton: boolean;
   /** Whether `type="password"` has a show/hide button. */
   passwordButton: boolean;
-  /** Name of the clear button. `{label}` is replaced with the label text. */
-  clearLabel: string;
-  /** Texts of the show/hide password button. */
-  passwordLabels: KawaiTextFieldPasswordLabels;
+  strings: KawaiTextFieldStrings;
 }
 
 /**
@@ -251,9 +260,8 @@ export interface KawaiTextFieldDefaultsConfig {
   overflow?: KawaiTextFieldOverflowMode | Partial<KawaiTextFieldOverflowOptions>;
   atMaxLength?: KawaiTextFieldAtMaxLength;
   counter?: KawaiTextFieldCounter | null;
-  counterLabels?: Partial<KawaiTextFieldCounterLabels>;
   clearButton?: boolean;
   passwordButton?: boolean;
-  clearLabel?: string;
-  passwordLabels?: Partial<KawaiTextFieldPasswordLabels>;
+  /** Beats the shared `strings.textField`, whichever level either is set at. */
+  strings?: KawaiDeepPartial<KawaiTextFieldStrings>;
 }

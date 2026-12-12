@@ -101,7 +101,7 @@ async function render<T>(component: Type<T>): Promise<{
   providers: [
     provideKawaiDefaults({
       label: { align: 'center' },
-      textField: { label: { truncate: false }, passwordLabels: { show: 'Reveal {label}' } },
+      textField: { label: { truncate: false }, strings: { password: { show: 'Reveal {label}' } } },
     }),
   ],
 })
@@ -120,8 +120,10 @@ describe('KawaiTextFieldComponent defaults', () => {
         overflow: { mode: 'grow', maxLines: 4 },
         counter: null,
         clearButton: true,
-        clearLabel: '{label} leeren',
-        passwordLabels: { show: '{label} anzeigen', hide: '{label} verbergen' },
+        strings: {
+          clear: '{label} leeren',
+          password: { show: '{label} anzeigen', hide: '{label} verbergen' },
+        },
       },
     });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });

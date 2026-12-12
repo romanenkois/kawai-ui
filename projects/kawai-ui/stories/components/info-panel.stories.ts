@@ -20,7 +20,7 @@ const meta: Meta<KawaiInfoPanelComponent> = {
   ],
   args: { linkClicked: fn() },
   argTypes: {
-    titleLevel: {
+    headingLevel: {
       description: 'Heading element of `title` items: `3` is `<h3>`.',
       control: 'inline-radio',
       options: [1, 2, 3, 4, 5, 6],
@@ -71,7 +71,7 @@ const ALL_ITEMS: KawaiInfoPanelItem[] = [
 ];
 
 /** Every item type in one panel. */
-export const AllItemTypes: Story = { args: { items: ALL_ITEMS } };
+export const AllItemTypes: Story = { tags: ['modes', 'screenshot'], args: { items: ALL_ITEMS } };
 
 /**
  * Text that does not fit is truncated; hover it to see the full value in a tooltip. Clipped
