@@ -177,33 +177,44 @@ describe('ButtonComponent', () => {
   });
 
   /** A value of the variant in use, as the host carries it. */
-  function variant(id: string, value: string): string {
+  function variant(params: { id: string; value: string }): string {
+    const { id, value } = params;
     return host(id).style.getPropertyValue(`--_kawai-button-variant-${value}`);
   }
 
   describe('defaults', () => {
     it('takes the variant from the app level, and lets the instance win', () => {
-      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)'); // app level
-      expect(variant('own', 'background')).toBe('transparent'); // instance: tertiary
-      expect(variant('own', 'border-color')).toBe('transparent');
-      expect(variant('danger', 'background')).toBe('var(--kawai-sys-color-danger)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)'); // app level
+      expect(variant({ id: 'own', value: 'background' })).toBe('transparent'); // instance: tertiary
+      expect(variant({ id: 'own', value: 'border-color' })).toBe('transparent');
+      expect(variant({ id: 'danger', value: 'background' })).toBe('var(--kawai-sys-color-danger)');
     });
 
     it('uses primary-hollow once no level sets a variant, live', async () => {
       await set(() => {
         appDefaults.set({});
       });
-      expect(variant('plain', 'background')).toBe('transparent');
-      expect(variant('plain', 'border-color')).toBe('var(--kawai-sys-color-border)');
-      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent');
+      expect(variant({ id: 'plain', value: 'border-color' })).toBe('var(--kawai-sys-color-border)');
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-primary)');
     });
 
     it('sets every state of the variant on the host', () => {
-      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
-      expect(variant('plain', 'background-error')).toBe('var(--kawai-sys-color-danger)');
-      expect(variant('plain', 'background-disabled')).toBe('var(--kawai-sys-color-surface-hover)');
-      expect(variant('plain', 'label-color')).toBe('var(--kawai-sys-color-text-muted)');
-      expect(variant('plain', 'focus-ring-color')).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe(
+        'var(--kawai-sys-color-primary-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'background-error' })).toBe(
+        'var(--kawai-sys-color-danger)',
+      );
+      expect(variant({ id: 'plain', value: 'background-disabled' })).toBe(
+        'var(--kawai-sys-color-surface-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'label-color' })).toBe(
+        'var(--kawai-sys-color-text-muted)',
+      );
+      expect(variant({ id: 'plain', value: 'focus-ring-color' })).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
     });
 
     it('resolves the label through app and local levels, the instance winning', () => {
@@ -234,9 +245,11 @@ describe('ButtonComponent', () => {
           },
         });
       });
-      expect(variant('plain', 'background')).toBe('var(--brand)');
-      expect(variant('plain', 'background-hover')).toBe('var(--kawai-sys-color-primary-hover)');
-      expect(variant('plain', 'color')).toBe('var(--kawai-sys-color-on-primary)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--brand)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe(
+        'var(--kawai-sys-color-primary-hover)',
+      );
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-on-primary)');
       expect(host('plain').classList).toContain('shiny');
     });
 
@@ -244,9 +257,9 @@ describe('ButtonComponent', () => {
       await set(() => {
         appDefaults.set({ button: { variant: 'plain', variants: { plain: { color: 'red' } } } });
       });
-      expect(variant('plain', 'color')).toBe('red');
-      expect(variant('plain', 'color-hover')).toBe('red');
-      expect(variant('plain', 'background')).toBe('transparent'); // the default variant's
+      expect(variant({ id: 'plain', value: 'color' })).toBe('red');
+      expect(variant({ id: 'plain', value: 'color-hover' })).toBe('red');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // the default variant's
     });
 
     it('lets a nearer level change one value of a built-in variant', async () => {
@@ -255,8 +268,8 @@ describe('ButtonComponent', () => {
           button: { variant: 'primary', variants: { primary: { hover: { background: 'navy' } } } },
         });
       });
-      expect(variant('plain', 'background')).toBe('var(--kawai-sys-color-primary)');
-      expect(variant('plain', 'background-hover')).toBe('navy');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'background-hover' })).toBe('navy');
     });
 
     it('warns about an extends loop and an unknown variant', async () => {
@@ -268,12 +281,12 @@ describe('ButtonComponent', () => {
           },
         });
       });
-      expect(variant('plain', 'color')).toBe('teal');
+      expect(variant({ id: 'plain', value: 'color' })).toBe('teal');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('loops back'));
       await set(() => {
         appDefaults.set({ button: { variant: 'ghost' } });
       });
-      expect(variant('plain', 'background')).toBe('transparent'); // primary-hollow
+      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // primary-hollow
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `ghost`'));
     });
 
@@ -344,30 +357,31 @@ describe('ButtonComponent', () => {
   });
 
   describe('sizes', () => {
-    function size(id: string, field: string): string {
+    function size(params: { id: string; field: string }): string {
+      const { id, field } = params;
       return host(id).style.getPropertyValue(`--_kawai-button-size-${field}`);
     }
 
     it('uses md by default and the built-in values of another size', () => {
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
-      expect(size('own', 'min-size')).toBe('var(--kawai-sys-size-control-lg)'); // lg
-      expect(size('own', 'font-size')).toBe('var(--kawai-sys-font-size-lg)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-md)');
+      expect(size({ id: 'own', field: 'min-size' })).toBe('var(--kawai-sys-size-control-lg)'); // lg
+      expect(size({ id: 'own', field: 'font-size' })).toBe('var(--kawai-sys-font-size-lg)');
     });
 
     it('merges a level that changes one field of a built-in size', () => {
-      expect(size('sized', 'font-size')).toBe('11px'); // local level
-      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-sm)'); // library sm
+      expect(size({ id: 'sized', field: 'font-size' })).toBe('11px'); // local level
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('var(--kawai-sys-size-control-sm)'); // library sm
     });
 
     it('takes the shared size key, which its own key beats', async () => {
       await set(() => {
         appDefaults.set({ size: 'lg' });
       });
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-lg)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-lg)');
       await set(() => {
         appDefaults.set({ size: 'lg', button: { size: 'sm' } });
       });
-      expect(size('plain', 'min-size')).toBe('var(--kawai-sys-size-control-sm)');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('var(--kawai-sys-size-control-sm)');
     });
 
     it('lets its own key beat the shared one from a farther level', () => {
@@ -390,7 +404,7 @@ describe('ButtonComponent', () => {
       await set(() => {
         fixture.componentInstance.size.set('none');
       });
-      expect(size('sized', 'padding-x')).toBe('0');
+      expect(size({ id: 'sized', field: 'padding-x' })).toBe('0');
       expect(host('sized').classList).toContain('kawai-button-size-none');
     });
 
@@ -398,22 +412,22 @@ describe('ButtonComponent', () => {
       await set(() => {
         fixture.componentInstance.size.set('xl');
       });
-      expect(size('sized', 'min-size')).toBe('3rem');
-      expect(size('sized', 'padding-x')).toBe('var(--kawai-sys-space-lg)'); // md
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('3rem');
+      expect(size({ id: 'sized', field: 'padding-x' })).toBe('var(--kawai-sys-space-lg)'); // md
     });
 
     it('takes a custom size from the app level', async () => {
       await set(() => {
         appDefaults.set({ button: { size: 'huge', sizes: { huge: { minSize: '4rem' } } } });
       });
-      expect(size('plain', 'min-size')).toBe('4rem');
+      expect(size({ id: 'plain', field: 'min-size' })).toBe('4rem');
     });
 
     it('warns about an unknown size and falls back to md', async () => {
       await set(() => {
         fixture.componentInstance.size.set('giant');
       });
-      expect(size('sized', 'min-size')).toBe('var(--kawai-sys-size-control-md)');
+      expect(size({ id: 'sized', field: 'min-size' })).toBe('var(--kawai-sys-size-control-md)');
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('size `giant`'));
     });
   });

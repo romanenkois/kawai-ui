@@ -16,9 +16,9 @@
     -->
     <div
       class="zone"
-      (pointerdown)="pressed($event, rail)"
-      (pointermove)="moved($event, rail)"
-      (pointerup)="released($event, rail)"
+      (pointerdown)="pressed({ event: $event, rail: rail })"
+      (pointermove)="moved({ event: $event, rail: rail })"
+      (pointerup)="released({ event: $event, rail: rail })"
       (pointercancel)="cancelled($event)"
       (lostpointercapture)="captureLost($event)"
     >
@@ -57,7 +57,7 @@
             [attr.aria-readonly]="readonly() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (keydown)="keyed($event, handleInput)"
+            (keydown)="keyed({ event: $event, handle: handleInput })"
             (input)="assisted(handleInput)"
             (change)="assistedEnd()"
           />

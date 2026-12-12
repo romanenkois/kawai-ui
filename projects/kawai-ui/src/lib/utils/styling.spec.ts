@@ -76,14 +76,16 @@ describe('fillVariant', () => {
   };
 
   it('fills a missing state from the same value without it, then from the schema', () => {
-    expect(fillVariant({ color: 'green', class: 'x' }, schema)).toEqual({
+    expect(fillVariant({ values: { color: 'green', class: 'x' }, schema: schema })).toEqual({
       color: 'green',
       background: 'white',
       hover: { color: 'green' }, // the variant's own color
       track: { background: 'grey', checked: { background: 'blue' } }, // the schema's
       class: 'x',
     });
-    expect(fillVariant({ track: { background: 'black' } }, schema)['track']).toEqual({
+    expect(
+      fillVariant({ values: { track: { background: 'black' } }, schema: schema })['track'],
+    ).toEqual({
       background: 'black',
       checked: { background: 'black' },
     });
@@ -94,7 +96,7 @@ describe('fillVariant', () => {
       track: { background: 'grey', checked: { background: 'blue', hover: { background: 'navy' } } },
     };
     const values = { track: { background: 'white', checked: { background: 'green' } } };
-    expect(fillVariant(values, nested)).toEqual({
+    expect(fillVariant({ values: values, schema: nested })).toEqual({
       track: {
         background: 'white',
         checked: { background: 'green', hover: { background: 'green' } },
@@ -104,7 +106,10 @@ describe('fillVariant', () => {
 
   it("keeps values the schema doesn't have", () => {
     expect(
-      fillVariant({ color: 'green', reached: { background: 'teal' } }, { color: 'red' }),
+      fillVariant({
+        values: { color: 'green', reached: { background: 'teal' } },
+        schema: { color: 'red' },
+      }),
     ).toEqual({ color: 'green', reached: { background: 'teal' } });
   });
 
@@ -117,7 +122,9 @@ describe('fillVariant', () => {
       hover: { color: 'darkred' },
       checked: { color: 'blue', disabled: { color: 'lightblue' }, hover: { color: 'navy' } },
     };
-    expect(fillVariant({ color: 'green', checked: { color: 'teal' } }, states)).toEqual({
+    expect(
+      fillVariant({ values: { color: 'green', checked: { color: 'teal' } }, schema: states }),
+    ).toEqual({
       color: 'green',
       disabled: { color: 'grey' },
       readonly: { color: 'silver' },
@@ -126,7 +133,9 @@ describe('fillVariant', () => {
       checked: { color: 'teal', disabled: { color: 'lightblue' }, hover: { color: 'teal' } },
     });
     expect(
-      fillVariant({ color: 'green', disabled: { color: 'black' } }, states)['disabled'],
+      fillVariant({ values: { color: 'green', disabled: { color: 'black' } }, schema: states })[
+        'disabled'
+      ],
     ).toEqual({ color: 'black' });
   });
 });
@@ -134,14 +143,17 @@ describe('fillVariant', () => {
 describe('styleProperties', () => {
   it('names a value by its parts, then the value, then its states', () => {
     expect(
-      styleProperties('--_kawai-x-variant', {
-        borderColor: 'red',
-        hover: { borderColor: 'blue' },
-        track: {
-          background: 'grey',
-          checked: { background: 'teal', hover: { background: 'aqua' } },
+      styleProperties({
+        prefix: '--_kawai-x-variant',
+        values: {
+          borderColor: 'red',
+          hover: { borderColor: 'blue' },
+          track: {
+            background: 'grey',
+            checked: { background: 'teal', hover: { background: 'aqua' } },
+          },
+          class: 'ignored',
         },
-        class: 'ignored',
       }),
     ).toEqual({
       '--_kawai-x-variant-border-color': 'red',
@@ -220,7 +232,12 @@ describe('every component', () => {
     return element;
   }
   /** The host's private properties of one kind (`variant` or `size`). */
-  function properties(selector: string, kind: 'variant' | 'size'): Record<string, string> {
+  function properties(params: {
+    selector: string;
+    kind: 'variant' | 'size';
+  }): Record<string, string> {
+    const { selector, kind } = params;
+
     const host = hostOf(selector);
     const prefix = `--_${selector}-${kind}-`;
     const found: Record<string, string> = {};
@@ -247,17 +264,23 @@ describe('every component', () => {
 
   it('puts its default variant and md size on its host', () => {
     for (const selector of selectors) {
-      expect(Object.keys(properties(selector, 'variant')).length, selector).toBeGreaterThan(0);
-      expect(Object.keys(properties(selector, 'size')).length, selector).toBeGreaterThan(0);
+      expect(
+        Object.keys(properties({ selector: selector, kind: 'variant' })).length,
+        selector,
+      ).toBeGreaterThan(0);
+      expect(
+        Object.keys(properties({ selector: selector, kind: 'size' })).length,
+        selector,
+      ).toBeGreaterThan(0);
     }
   });
 
   it('follows the shared size key, live', async () => {
-    const medium = selectors.map((selector) => properties(selector, 'size'));
+    const medium = selectors.map((selector) => properties({ selector: selector, kind: 'size' }));
     appDefaults.set({ size: 'sm' });
     await fixture.whenStable();
     selectors.forEach((selector, i) => {
-      expect(properties(selector, 'size'), selector).not.toEqual(medium[i]);
+      expect(properties({ selector: selector, kind: 'size' }), selector).not.toEqual(medium[i]);
     });
   });
 

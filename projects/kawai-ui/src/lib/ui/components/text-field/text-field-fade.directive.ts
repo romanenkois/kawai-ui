@@ -69,14 +69,17 @@ export class TextFieldFadeDirective {
       for (const event of EVENTS) {
         this._elementRef.nativeElement.addEventListener(event, update);
       }
+
       destroyRef.onDestroy(() => {
         for (const event of EVENTS) {
           this._elementRef.nativeElement.removeEventListener(event, update);
         }
       });
+
       if (typeof ResizeObserver !== 'function') {
         return;
       }
+
       const observer = new ResizeObserver(update);
       observer.observe(this._elementRef.nativeElement);
       destroyRef.onDestroy(() => {
@@ -97,18 +100,20 @@ export class TextFieldFadeDirective {
       field.classList.remove(FADE_CLASS);
       return;
     }
+
     const style = getComputedStyle(field);
     const rtl = style.direction === 'rtl';
     // From the start of the text: negative in right-to-left fields.
     const scrolled = Math.abs(field.scrollLeft);
     const left = rtl ? overflow - scrolled : scrolled;
-    this._set('hidden-left', left - ROUNDING_PX);
-    this._set('hidden-right', overflow - left - ROUNDING_PX);
+
+    this._set({ name: 'hidden-left', pixels: left - ROUNDING_PX });
+    this._set({ name: 'hidden-right', pixels: overflow - left - ROUNDING_PX });
 
     let caretLeft: number | null = null;
     let caretRight: number | null = null;
     if (field.matches(':focus')) {
-      const caret = this._caret(scrollWidth, style);
+      const caret = this._caret({ scrollWidth: scrollWidth, style: style });
       if (caret === null) {
         // Unknown (`type="email"`): it may be at either side.
         caretLeft = 0;
@@ -122,8 +127,9 @@ export class TextFieldFadeDirective {
         }
       }
     }
-    this._set('caret-left', caretLeft);
-    this._set('caret-right', caretRight);
+
+    this._set({ name: 'caret-left', pixels: caretLeft });
+    this._set({ name: 'caret-right', pixels: caretRight });
     field.classList.add(FADE_CLASS);
   }
 
@@ -131,28 +137,36 @@ export class TextFieldFadeDirective {
    * Where the caret is, from the start of the text; `null` when the browser doesn't tell. Browsers
    * give only its index, so this is the share of the text before it, close enough for a fade.
    */
-  private _caret(scrollWidth: number, style: CSSStyleDeclaration): number | null {
+  private _caret(params: { scrollWidth: number; style: CSSStyleDeclaration }): number | null {
+    const { scrollWidth, style } = params;
+
     const { selectionDirection, selectionEnd, selectionStart, value } =
       this._elementRef.nativeElement;
+
     const index = selectionDirection === 'backward' ? selectionStart : selectionEnd;
     if (index === null) {
       return null;
     }
+
     if (this.type() === 'password') {
       return (index / value.length) * scrollWidth;
     }
+
     this._canvas ??= this._elementRef.nativeElement.ownerDocument
       .createElement('canvas')
       .getContext('2d');
     if (!this._canvas) {
       return null;
     }
+
     this._canvas.font = style.font;
     const before = this._canvas.measureText(value.slice(0, index)).width;
     return (before / this._canvas.measureText(value).width) * scrollWidth;
   }
 
-  private _set(name: string, pixels: number | null): void {
+  private _set(params: { name: string; pixels: number | null }): void {
+    const { name, pixels } = params;
+
     const property = `--_kawai-text-field-${name}`;
     if (pixels === null) {
       this._elementRef.nativeElement.style.removeProperty(property);

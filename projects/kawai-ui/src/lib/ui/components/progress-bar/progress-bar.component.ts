@@ -286,66 +286,69 @@ export class ProgressBarComponent {
     this._defaultLevels().map((level) => level.progressBar),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.progressBar?.label,
-      this.label(),
-      KAWAI_PROGRESS_BAR_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.progressBar?.label,
+      input: this.label(),
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.label,
+    }),
   );
   private readonly _formatValue = computed<ProgressBarFormat>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.format), this.format()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.format,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.format), this.format()],
+      fallback: KAWAI_PROGRESS_BAR_DEFAULTS.format,
+    }),
   );
   private readonly _displayOptions = computed<ProgressBarDisplayOptions | null>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.display), this.display()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.display,
-      'position',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.display), this.display()],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.display,
+      shorthandKey: 'position',
+    }),
   );
   protected readonly statusLabelsValue = computed<ProgressBarStatusLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.statusLabels,
-      'success',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.statusLabels,
+      shorthandKey: 'success',
+    }),
   );
   private readonly _checkpointLabelsValue = computed<ProgressBarCheckpointLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.checkpointLabels), this.checkpointLabels()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.checkpointLabels,
-      'pending',
-    ),
+    resolveOptionsChain({
+      levels: [
+        ...this._defaults().map((level) => level?.checkpointLabels),
+        this.checkpointLabels(),
+      ],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.checkpointLabels,
+      shorthandKey: 'pending',
+    }),
   );
   protected readonly checkpointStyleValue = computed<ProgressBarCheckpointStyle>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.checkpointStyle), this.checkpointStyle()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.checkpointStyle,
-      'shape',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.checkpointStyle), this.checkpointStyle()],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.checkpointStyle,
+      shorthandKey: 'shape',
+    }),
   );
   private readonly _announceOptions = computed<ProgressBarAnnounceOptions | null>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.announce), this.announce()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.announce,
-      'every',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.announce), this.announce()],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.announce,
+      shorthandKey: 'every',
+    }),
   );
   private readonly _announceLabelsValue = computed<ProgressBarAnnounceLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.announceLabels), this.announceLabels()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.announceLabels,
-      'progress',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.announceLabels), this.announceLabels()],
+      defaults: KAWAI_PROGRESS_BAR_DEFAULTS.announceLabels,
+      shorthandKey: 'progress',
+    }),
   );
   protected readonly endMarkValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.endMark), this.endMark()],
-      KAWAI_PROGRESS_BAR_DEFAULTS.endMark,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.endMark), this.endMark()],
+      fallback: KAWAI_PROGRESS_BAR_DEFAULTS.endMark,
+    }),
   );
   private readonly _scale = computed<ProgressBarScale>(() => ({
     min: this.min(),
@@ -361,7 +364,7 @@ export class ProgressBarComponent {
   );
   /** `value` within the scale. */
   private readonly _clamped = computed<number>(() =>
-    clampToScale(this.value() ?? this.min(), this._scale()),
+    clampToScale({ value: this.value() ?? this.min(), scale: this._scale() }),
   );
   /** What the bar shows, on the scale: a success is full whatever `value` says. */
   protected readonly shown = computed<number>(() =>
@@ -372,7 +375,9 @@ export class ProgressBarComponent {
     if (!this.known()) {
       return 0;
     }
-    return this.status() === 'success' ? 1 : scaleFraction(this._clamped(), this._scale());
+    return this.status() === 'success'
+      ? 1
+      : scaleFraction({ value: this._clamped(), scale: this._scale() });
   });
   /** How much of the track the buffer covers, 0 to 1, or `null` when there is none to show. */
   protected readonly bufferFraction = computed<number | null>(() => {
@@ -380,19 +385,20 @@ export class ProgressBarComponent {
     if (buffer === undefined || this.unknown() || this.status() !== 'active') {
       return null;
     }
-    return Math.max(this.fraction(), scaleFraction(buffer, this._scale()));
+    return Math.max(this.fraction(), scaleFraction({ value: buffer, scale: this._scale() }));
   });
   private readonly _trackParts = computed<ProgressBarSegment[]>(() =>
-    trackSegments(this.segments(), this._scale()),
+    trackSegments({ segments: this.segments(), scale: this._scale() }),
   );
   protected readonly segmentViews = computed<SegmentView[]>(() => {
     const segments = this._trackParts();
     const filled = this.fraction();
     const cuts = this.checkpointViews().filter(({ inGap }) => inGap);
-    const cutAt = (place: number): boolean => cuts.some(({ at }) => samePlace(at, place));
+    const cutAt = (place: number): boolean => cuts.some(({ at }) => samePlace({ a: at, b: place }));
+
     return segments.map((segment) => ({
       ...segment,
-      complete: segments.length > 1 && gotTo(filled, segment.end),
+      complete: segments.length > 1 && gotTo({ filled: filled, place: segment.end }),
       cutStart: cutAt(segment.start),
       cutEnd: cutAt(segment.end),
     }));
@@ -403,17 +409,26 @@ export class ProgressBarComponent {
     const labels = this._checkpointLabelsValue();
     const parts = this._trackParts();
     const gaps = parts.length > 1 && this.checkpointStyleValue().onSegments === 'gap';
+
     return this.checkpoints()
       .filter(({ value }) => value >= min && value <= max)
       .sort((a, b) => a.value - b.value)
       .map(({ value, label }, index) => {
-        const at = scaleFraction(value, this._scale());
-        const reached = this.known() && gotTo(this.fraction(), at);
+        const at = scaleFraction({ value: value, scale: this._scale() });
+        const reached = this.known() && gotTo({ filled: this.fraction(), place: at });
+
         return {
           text: label,
-          name: fillTemplate(reached ? labels.reached : labels.pending, { label: label }),
+          name: fillTemplate({
+            template: reached ? labels.reached : labels.pending,
+            values: { label: label },
+          }),
           at: at,
-          inGap: gaps && parts.some(({ start, end }) => samePlace(at, start) || samePlace(at, end)),
+          inGap:
+            gaps &&
+            parts.some(
+              ({ start, end }) => samePlace({ a: at, b: start }) || samePlace({ a: at, b: end }),
+            ),
           context: {
             $implicit: reached,
             reached: reached,
@@ -427,10 +442,10 @@ export class ProgressBarComponent {
   });
   /** A checkpoint sits at the track's start, or at its end: the track leaves room for it there. */
   protected readonly startTaken = computed<boolean>(() =>
-    this.checkpointViews().some(({ at }) => samePlace(at, 0)),
+    this.checkpointViews().some(({ at }) => samePlace({ a: at, b: 0 })),
   );
   protected readonly endTaken = computed<boolean>(() =>
-    this.checkpointViews().some(({ at }) => samePlace(at, 1)),
+    this.checkpointViews().some(({ at }) => samePlace({ a: at, b: 1 })),
   );
   /** With `display` `null` only the status text shows, at the default place. */
   protected readonly displayLayout = computed<ProgressBarDisplayOptions>(
@@ -502,7 +517,8 @@ export class ProgressBarComponent {
         const status = this.status();
         const known = this.known();
         const value = this._clamped();
-        const percent = scaleFraction(value, this._scale()) * 100;
+        const percent = scaleFraction({ value: value, scale: this._scale() }) * 100;
+
         // Only a change of the task is news, not new options or a translated label.
         untracked(() => {
           this._announceChange({ status: status, known: known, value: value, percent: percent });
@@ -515,7 +531,12 @@ export class ProgressBarComponent {
 
     this._warnAboutInputs();
     if (isDevMode()) {
-      warnAboutHostAria(host, 'kawai-progress-bar', NATIVE_ATTRIBUTES, 'bar');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-progress-bar',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'bar',
+      });
     }
   }
 
@@ -538,9 +559,12 @@ export class ProgressBarComponent {
     const previous = this._lastStatus;
     this._lastStatus = status;
     if (!previous) {
-      this._startTimer(REGION_DELAY, () => {
-        this._regionReady = true;
-        this._say(this._waitingMessage);
+      this._startTimer({
+        delay: REGION_DELAY,
+        run: () => {
+          this._regionReady = true;
+          this._say(this._waitingMessage);
+        },
       });
     }
 
@@ -555,9 +579,11 @@ export class ProgressBarComponent {
       this._furthest = known
         ? { value: value, percent: percent }
         : { value: this.min(), percent: 0 };
+
       if (!changed && this._fresh) {
         return;
       }
+
       this._fresh = true;
       this._say(this._announceOptions()?.start ? this.labelOptions().text : '');
       return;
@@ -577,13 +603,16 @@ export class ProgressBarComponent {
     const { value, percent } = now;
     const options = this._announceOptions();
     const from = this._furthest;
+
     if (value > from.value) {
       this._fresh = false;
     }
+
     this._furthest = {
       value: Math.max(value, from.value),
       percent: Math.max(percent, from.percent),
     };
+
     if (!options) {
       return '';
     }
@@ -592,30 +621,40 @@ export class ProgressBarComponent {
     if (crossesMilestone({ from: from.percent, to: percent, every: options.every })) {
       parts.push(this._valueText());
     }
+
     if (options.checkpoints) {
       const { reached } = this._checkpointLabelsValue();
       const tolerance = this._tolerance();
+
       for (const { text, context } of this.checkpointViews()) {
         const point = context.value - tolerance;
         if (point > from.value && point <= value) {
-          parts.push(fillTemplate(reached, { label: text }));
+          parts.push(fillTemplate({ template: reached, values: { label: text } }));
         }
       }
     }
+
     if (!parts.length) {
       return '';
     }
-    return fillTemplate(this._announceLabelsValue().progress, {
-      label: this.labelOptions().text,
-      value: parts.join('. '),
+
+    return fillTemplate({
+      template: this._announceLabelsValue().progress,
+      values: {
+        label: this.labelOptions().text,
+        value: parts.join('. '),
+      },
     });
   }
 
   /** Says how the task ended, or clears what was being said about it. */
   private _sayEnd(status: Exclude<ProgressBarStatus, 'active'>): void {
-    const text = fillTemplate(this._announceLabelsValue().end, {
-      label: this.labelOptions().text,
-      status: this.statusLabelsValue()[status],
+    const text = fillTemplate({
+      template: this._announceLabelsValue().end,
+      values: {
+        label: this.labelOptions().text,
+        status: this.statusLabelsValue()[status],
+      },
     });
     this._say(this._announceOptions()?.end ? text : '');
   }
@@ -626,18 +665,25 @@ export class ProgressBarComponent {
       this._waitingMessage = text;
       return;
     }
+
     clearTimeout(this._messageTimer);
     this.message.set(text);
+
     if (!text) {
       return;
     }
-    this._startTimer(MESSAGE_LIFETIME, () => {
-      this.message.set('');
+
+    this._startTimer({
+      delay: MESSAGE_LIFETIME,
+      run: () => {
+        this.message.set('');
+      },
     });
   }
 
   /** Outside the Angular zone: in apps with zone.js a pending timer keeps the app unstable. */
-  private _startTimer(delay: number, run: () => void): void {
+  private _startTimer(params: { delay: number; run: () => void }): void {
+    const { delay, run } = params;
     this._messageTimer = this._ngZone.runOutsideAngular(() => setTimeout(run, delay));
   }
 
@@ -678,12 +724,14 @@ export class ProgressBarComponent {
       const checkpointsOutside = computed<boolean>(
         () => !emptyScale() && this.checkpointViews().length < this.checkpoints().length,
       );
+
       effect(() => {
         if (!emptyScale()) {
           return;
         }
         console.warn('kawai-progress-bar: `max` must be above `min`; the bar stays empty.');
       });
+
       effect(() => {
         if (!valueOutside()) {
           return;
@@ -692,6 +740,7 @@ export class ProgressBarComponent {
           'kawai-progress-bar: `value` is outside `min`..`max`, so the bar is drawn empty or full.',
         );
       });
+
       effect(() => {
         if (!checkpointsOutside()) {
           return;
@@ -710,13 +759,16 @@ export class ProgressBarComponent {
           if (ats.length < 2) {
             return;
           }
+
           const rail = this._rail().nativeElement;
           const target = rail.querySelector<HTMLElement>('.checkpoint')?.offsetWidth ?? 0;
           const length = rail.offsetWidth;
+
           // Half a pixel for rounding. No layout (hidden, or not a browser): nothing to compare.
           if (!length || !ats.some((at, i) => i > 0 && (at - ats[i - 1]) * length < target - 0.5)) {
             return;
           }
+
           console.warn(
             `kawai-progress-bar: checkpoints closer than ${target}px overlap, so some can't be ` +
               'pointed at. Use fewer, or a longer bar.',
@@ -730,11 +782,13 @@ export class ProgressBarComponent {
 }
 
 /** Whether two places along the track (0 to 1) are the same one. */
-function samePlace(a: number, b: number): boolean {
+function samePlace(params: { a: number; b: number }): boolean {
+  const { a, b } = params;
   return Math.abs(a - b) < SAME_PLACE;
 }
 
 /** Whether a fill (0 to 1) got to a place along the track. */
-function gotTo(filled: number, place: number): boolean {
+function gotTo(params: { filled: number; place: number }): boolean {
+  const { filled, place } = params;
   return filled > place - SAME_PLACE;
 }

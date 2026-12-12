@@ -8,7 +8,12 @@ import { OutputEmitterRef } from '@angular/core';
  * from the buttons' click handlers, not the host's: a click on a `<label>` focuses its control
  * only after the click event.
  */
-export function touchAfterClick(host: HTMLElement, touch: OutputEmitterRef<void>): void {
+export function touchAfterClick(params: {
+  host: HTMLElement;
+  touch: OutputEmitterRef<void>;
+}): void {
+  const { host, touch } = params;
+
   const root = host.getRootNode();
   const focused =
     root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;

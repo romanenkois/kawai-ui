@@ -129,7 +129,13 @@ describe('resolveLabelChain', () => {
   it('turns the tooltip off for a hidden label, but not for a heading', () => {
     const levels = [{ label: { position: 'hidden' as const } }];
     const none = (): undefined => undefined;
-    expect(resolveLabelChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toBeNull();
-    expect(resolveHeadingChain(levels, none, 'A', KAWAI_LABEL_DEFAULTS).tooltip).toEqual({});
+    expect(
+      resolveLabelChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
+        .tooltip,
+    ).toBeNull();
+    expect(
+      resolveHeadingChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
+        .tooltip,
+    ).toEqual({});
   });
 });

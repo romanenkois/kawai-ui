@@ -31,13 +31,13 @@ export class InfoPanelTextDirective {
 
   // #region Internal state
 
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: String(this.text()),
       onlyWhenTruncated: true,
     })),
-    this.tabStop,
-  );
+    tabStop: this.tabStop,
+  });
 
   // #endregion Internal state
 }

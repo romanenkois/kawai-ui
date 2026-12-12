@@ -206,44 +206,45 @@ export class SegmentedControlComponent<T extends string> {
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.segmentedControl?.label,
-      this.label(),
-      KAWAI_SEGMENTED_CONTROL_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.segmentedControl?.label,
+      input: this.label(),
+      defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS.label,
+    }),
   );
   protected readonly radio = computed<boolean>(
     () =>
-      resolveValueChain(
-        [
+      resolveValueChain({
+        levels: [
           ...this._defaultLevels().map((level) => level.segmentedControl?.semantics),
           this.semantics(),
         ],
         // Depends on the instance: only a toggle button promises to unpress.
-        this.deselectable() ? 'toggle' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.semantics,
-      ) === 'radio',
+        fallback: this.deselectable() ? 'toggle' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.semantics,
+      }) === 'radio',
   );
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
   private readonly _arrowKeysValue = computed<SegmentedControlArrowKeys>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.segmentedControl?.arrowKeys),
         this.arrowKeys(),
       ],
-      KAWAI_SEGMENTED_CONTROL_DEFAULTS.arrowKeys,
-    ),
+      fallback: KAWAI_SEGMENTED_CONTROL_DEFAULTS.arrowKeys,
+    }),
   );
   protected readonly optionAlignValue = computed<SegmentedControlOptionAlign>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.segmentedControl?.optionAlign),
         this.optionAlign(),
       ],
       // Depends on the instance: a column reads like a list.
-      this.orientation() === 'vertical' ? 'start' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.optionAlign,
-    ),
+      fallback:
+        this.orientation() === 'vertical' ? 'start' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.optionAlign,
+    }),
   );
   /** The option that is the group's one Tab stop with radio semantics: the selected, else the first. */
   protected readonly tabStop = computed<number>(() =>
@@ -273,7 +274,12 @@ export class SegmentedControlComponent<T extends string> {
           'kawai-segmented-control: `label` has no text, so the group of options has no accessible name.',
         );
       });
-      warnAboutHostAria(host, 'kawai-segmented-control', NATIVE_ATTRIBUTES, 'group of options');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-segmented-control',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'group of options',
+      });
     }
   }
 
@@ -294,14 +300,17 @@ export class SegmentedControlComponent<T extends string> {
   // #region Template methods
 
   protected choose(option: SegmentedOption<T>): void {
-    touchAfterClick(this._elementRef.nativeElement, this.touch);
+    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
+
     if (this.disabled() || option.disabled) {
       return;
     }
+
     const next = option.value !== this.value() ? option.value : null;
     if (next === null && !this.deselectable()) {
       return;
     }
+
     this.value.set(next);
   }
 
@@ -321,17 +330,22 @@ export class SegmentedControlComponent<T extends string> {
    * select it too, skipping disabled options. Keys with a modifier (Alt+Left is the browser's
    * Back) are left to the browser.
    */
-  protected moveFocus(event: KeyboardEvent, index: number): void {
+  protected moveFocus(params: { event: KeyboardEvent; index: number }): void {
+    const { event, index } = params;
+
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
+
     const buttons = this._buttons().map((button) => button.nativeElement);
     const current = buttons.at(index);
     if (!current) {
       return;
     }
+
     const forward = getComputedStyle(current).direction === 'rtl' ? -1 : 1;
     const vertical = this.orientation() === 'vertical';
+
     let step: number;
     let from = index;
     switch (event.key) {
@@ -370,19 +384,24 @@ export class SegmentedControlComponent<T extends string> {
       default:
         return;
     }
+
     // Also at the ends, so the page doesn't scroll instead.
     event.preventDefault();
+
     const selects = this._arrowKeysValue() === 'select' && !this.disabled();
     const options = this.options();
+
     let target = from + step;
     // Selecting skips options that can't be selected.
     while (selects && options.at(target)?.disabled && target >= 0 && target < buttons.length) {
       target += step;
     }
+
     const option = target >= 0 ? options.at(target) : undefined;
     if (!option || (selects && option.disabled)) {
       return;
     }
+
     buttons.at(target)?.focus();
     if (selects && option.value !== this.value()) {
       this.value.set(option.value);

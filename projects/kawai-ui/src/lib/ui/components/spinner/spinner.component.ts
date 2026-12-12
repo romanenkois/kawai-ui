@@ -138,15 +138,15 @@ export class SpinnerComponent {
    * skipped, so the nearest built-in style above applies (an instance input still wins).
    */
   private readonly _shapeValue = computed<SpinnerShape>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaults().map((level) =>
           this._insideAppSpinner && typeof level?.shape !== 'string' ? undefined : level?.shape,
         ),
         this.shape(),
       ],
-      KAWAI_SPINNER_DEFAULTS.shape,
-    ),
+      fallback: KAWAI_SPINNER_DEFAULTS.shape,
+    }),
   );
   /** The built-in style, or `null` while an app component is drawn instead. */
   protected readonly builtIn = computed<SpinnerBuiltInShape | null>(() => {
@@ -159,10 +159,10 @@ export class SpinnerComponent {
     return typeof shape === 'string' ? null : shape;
   });
   protected readonly ghostValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.ghost), this.ghost()],
-      KAWAI_SPINNER_DEFAULTS.ghost,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.ghost), this.ghost()],
+      fallback: KAWAI_SPINNER_DEFAULTS.ghost,
+    }),
   );
 
   // #endregion Derived state

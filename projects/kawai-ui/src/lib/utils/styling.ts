@@ -109,6 +109,7 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
     const variants = own().map((level) => level?.variants);
     const names = variantNames();
     const problems: string[] = [];
+
     for (const name of names) {
       const entry = resolveVariantEntry({
         name: name,
@@ -120,6 +121,7 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
         return { name: name, values: entry.values, missing: names[0], problems: problems };
       }
     }
+
     return { name: defaults.variant, values: null, missing: names[0], problems: problems };
   });
   const defaultVariant = computed<Record<string, unknown>>(
@@ -151,10 +153,10 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   );
 
   const variantValues = computed<Record<string, unknown>>(() =>
-    fillVariant(variant().values ?? defaultVariant(), defaultVariant()),
+    fillVariant({ values: variant().values ?? defaultVariant(), schema: defaultVariant() }),
   );
   const sizeValues = computed<Record<string, unknown>>(() =>
-    merge(defaultSize(), size().values ?? {}),
+    merge({ base: defaultSize(), override: size().values ?? {} }),
   );
 
   if (isDevMode()) {
@@ -188,8 +190,8 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
     variantName: computed<string>(() => variant().name),
     sizeName: computed<string>(() => size().name),
     style: computed<Readonly<Record<string, string>>>(() => ({
-      ...styleProperties(`--_kawai-${component}-variant`, variantValues()),
-      ...styleProperties(`--_kawai-${component}-size`, sizeValues()),
+      ...styleProperties({ prefix: `--_kawai-${component}-variant`, values: variantValues() }),
+      ...styleProperties({ prefix: `--_kawai-${component}-size`, values: sizeValues() }),
     })),
     variantClass: computed<string | null>(() => {
       const value = variant().values?.['class'];
@@ -226,6 +228,7 @@ export function registryEntry(params: {
   levels: readonly (Readonly<Partial<Record<string, unknown>>> | undefined)[];
 }): Record<string, unknown> | null {
   const { name, builtIns, levels } = params;
+
   const builtIn = Object.hasOwn(builtIns, name) ? builtIns[name] : undefined;
   const values = levels
     .map((level) => (level && Object.hasOwn(level, name) ? level[name] : undefined))
@@ -233,9 +236,10 @@ export function registryEntry(params: {
   if (!builtIn && !values.length) {
     return null;
   }
+
   return values.reduce<Record<string, unknown>>(
-    (combined, value) => merge(combined, value),
-    builtIn ? merge({}, builtIn) : {},
+    (combined, value) => merge({ base: combined, override: value }),
+    builtIn ? merge({ base: {}, override: builtIn }) : {},
   );
 }
 
@@ -246,10 +250,12 @@ export function resolveVariantEntry(params: {
   levels: readonly (Readonly<Partial<Record<string, unknown>>> | undefined)[];
 }): ResolvedEntry {
   const { builtIns, levels } = params;
+
   const chain: string[] = [];
   const entries: Record<string, unknown>[] = [];
   const problems: string[] = [];
   let current: string | undefined = params.name;
+
   while (current !== undefined) {
     if (chain.includes(current)) {
       problems.push(
@@ -258,25 +264,34 @@ export function resolveVariantEntry(params: {
       );
       break;
     }
+
     const entry = registryEntry({ name: current, builtIns: builtIns, levels: levels });
     if (!entry) {
       if (!chain.length) {
         return { values: null, problems: problems };
       }
+
       problems.push(
         `variant \`${chain[chain.length - 1]}\` extends \`${current}\`, which no level defines; ` +
           'the chain stops there.',
       );
       break;
     }
+
     chain.push(current);
     entries.push(entry);
+
     const parent = entry['extends'];
     current = typeof parent === 'string' ? parent : undefined;
   }
+
   const values = entries
     .reverse()
-    .reduce<Record<string, unknown>>((combined, entry) => merge(combined, entry), {});
+    .reduce<Record<string, unknown>>(
+      (combined, entry) => merge({ base: combined, override: entry }),
+      {},
+    );
+
   delete values['extends'];
   return { values: values, problems: problems };
 }
@@ -292,64 +307,85 @@ export function resolveVariantEntry(params: {
  * whose stylesheet falls back to another part (the progress bar's `checkpoint.reached.background`
  * follows the fill).
  */
-export function fillVariant(
-  values: Record<string, unknown>,
-  schema: Record<string, unknown>,
-): Record<string, unknown> {
+export function fillVariant(params: {
+  values: Record<string, unknown>;
+  schema: Record<string, unknown>;
+}): Record<string, unknown> {
+  const { values, schema } = params;
+
   const filled: Record<string, unknown> = {};
-  const fill = (path: readonly string[], node: Record<string, unknown>): void => {
+  const fill = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
     for (const [field, fallback] of Object.entries(node)) {
       if (ENTRY_KEYS.has(field)) {
         continue;
       }
+
       const at = [...path, field];
       if (isPlainObject(fallback)) {
-        fill(at, fallback);
+        fill({ path: at, node: fallback });
         continue;
       }
-      const value = ownValue(values, at) ?? (typeof fallback === 'string' ? fallback : undefined);
+
+      const value =
+        ownValue({ values: values, path: at }) ??
+        (typeof fallback === 'string' ? fallback : undefined);
       if (value !== undefined) {
-        setAt(filled, at, value);
+        setAt({ node: filled, path: at, value: value });
       }
     }
   };
-  fill([], schema);
-  const keep = (path: readonly string[], node: Record<string, unknown>): void => {
+  fill({ path: [], node: schema });
+
+  const keep = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
     for (const [field, value] of Object.entries(node)) {
       if (ENTRY_KEYS.has(field)) {
         continue;
       }
       const at = [...path, field];
       if (isPlainObject(value)) {
-        keep(at, value);
-      } else if (typeof value === 'string' && isFree(filled, at)) {
-        setAt(filled, at, value);
+        keep({ path: at, node: value });
+      } else if (typeof value === 'string' && isFree({ node: filled, path: at })) {
+        setAt({ node: filled, path: at, value: value });
       }
     }
   };
-  keep([], values);
+  keep({ path: [], node: values });
+
   const kept = values['class'];
   if (typeof kept === 'string') {
     filled['class'] = kept;
   }
+
   return filled;
 }
 
 /** The value at `path` in `values`, or the nearest one with fewer states (see `fillVariant`). */
-function ownValue(values: Record<string, unknown>, path: readonly string[]): string | undefined {
+function ownValue(params: {
+  values: Record<string, unknown>;
+  path: readonly string[];
+}): string | undefined {
+  const { values, path } = params;
+
   let candidate = path;
   for (;;) {
-    const value = stringAt(values, candidate);
+    const value = stringAt({ node: values, path: candidate });
     if (value !== undefined) {
       return value;
     }
+
     let innermost = candidate.length - 1;
     while (innermost >= 0 && !STATES.has(candidate[innermost])) {
       innermost--;
     }
+
     if (innermost < 0 || DISTINCT_STATES.has(candidate[innermost])) {
       return undefined;
     }
+
     candidate = candidate.filter((_segment, index) => index !== innermost);
   }
 }
@@ -359,29 +395,35 @@ function ownValue(values: Record<string, unknown>, path: readonly string[]): str
  * becomes `<prefix>-<parts>-<name>[-<state>]` in kebab case (`track.checked.background` →
  * `<prefix>-track-background-checked`).
  */
-export function styleProperties(
-  prefix: string,
-  values: Record<string, unknown>,
-): Record<string, string> {
+export function styleProperties(params: {
+  prefix: string;
+  values: Record<string, unknown>;
+}): Record<string, string> {
+  const { prefix, values } = params;
+
   const properties: Record<string, string> = {};
-  const walk = (path: readonly string[], node: Record<string, unknown>): void => {
+  const walk = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
     for (const [field, value] of Object.entries(node)) {
       if (ENTRY_KEYS.has(field)) {
         continue;
       }
       const at = [...path, field];
       if (isPlainObject(value)) {
-        walk(at, value);
+        walk({ path: at, node: value });
       } else if (typeof value === 'string') {
-        properties[propertyName(prefix, at)] = value;
+        properties[propertyName({ prefix: prefix, path: at })] = value;
       }
     }
   };
-  walk([], values);
+  walk({ path: [], node: values });
   return properties;
 }
 
-function propertyName(prefix: string, path: readonly string[]): string {
+function propertyName(params: { prefix: string; path: readonly string[] }): string {
+  const { prefix, path } = params;
+
   const states = path.filter((segment) => STATES.has(segment));
   const rest = path.filter((segment) => !STATES.has(segment));
   return [prefix, ...rest.map(kebabCase), ...states].join('-');
@@ -391,7 +433,12 @@ function kebabCase(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
-function stringAt(node: Record<string, unknown>, path: readonly string[]): string | undefined {
+function stringAt(params: {
+  node: Record<string, unknown>;
+  path: readonly string[];
+}): string | undefined {
+  const { node, path } = params;
+
   let current: unknown = node;
   for (const segment of path) {
     if (!isPlainObject(current) || !Object.hasOwn(current, segment)) {
@@ -403,7 +450,9 @@ function stringAt(node: Record<string, unknown>, path: readonly string[]): strin
 }
 
 /** Whether nothing is at `path` yet, and nothing on the way there is a value. */
-function isFree(node: Record<string, unknown>, path: readonly string[]): boolean {
+function isFree(params: { node: Record<string, unknown>; path: readonly string[] }): boolean {
+  const { node, path } = params;
+
   let current: unknown = node;
   for (const segment of path) {
     if (!isPlainObject(current)) {
@@ -417,7 +466,13 @@ function isFree(node: Record<string, unknown>, path: readonly string[]): boolean
   return false;
 }
 
-function setAt(node: Record<string, unknown>, path: readonly string[], value: string): void {
+function setAt(params: {
+  node: Record<string, unknown>;
+  path: readonly string[];
+  value: string;
+}): void {
+  const { node, path, value } = params;
+
   let current = node;
   for (const segment of path.slice(0, -1)) {
     const next = current[segment];

@@ -108,7 +108,9 @@ interface TabStopTarget {
 let sharedResizeObserver: ResizeObserver | null = null;
 const resizeTargets = new WeakMap<Element, TabStopTarget>();
 
-function observeResize(host: Element, target: TabStopTarget): void {
+function observeResize(params: { host: Element; target: TabStopTarget }): void {
+  const { host, target } = params;
+
   if (typeof ResizeObserver !== 'function') {
     return;
   }
@@ -151,6 +153,9 @@ export class TooltipController {
 
   // #region Internal state
 
+  private readonly _tabStop: Signal<boolean>;
+  private readonly _describes: boolean;
+  private readonly _owner: Signal<HTMLElement> | undefined;
   private readonly _resolved: Signal<TooltipOptions | null>;
   /** The variant's colors and the size's lengths, set on the tooltip as private properties. */
   private readonly _styling: KawaiStyling;
@@ -185,19 +190,26 @@ export class TooltipController {
    * for a host nothing in the DOM links to its control (the text field's hint and error); such a
    * host is never a tab stop.
    */
-  constructor(
-    options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>,
-    private readonly _tabStop: Signal<boolean> = TAB_STOP_ALLOWED,
-    private readonly _describes = true,
-    private readonly _owner?: Signal<HTMLElement>,
-  ) {
+  constructor(params: {
+    options: Signal<string | KawaiDeepPartial<TooltipOptions> | null>;
+    tabStop?: Signal<boolean>;
+    describes?: boolean;
+    owner?: Signal<HTMLElement>;
+  }) {
+    const { options, tabStop = TAB_STOP_ALLOWED, describes = true, owner } = params;
+
+    this._tabStop = tabStop;
+    this._describes = describes;
+    this._owner = owner;
+
     this._resolved = computed<TooltipOptions | null>(() =>
-      resolveOptionsChain(
-        [...this._defaultLevels().map((level) => level.tooltip), options()],
-        KAWAI_TOOLTIP_DEFAULTS,
-        'text',
-      ),
+      resolveOptionsChain({
+        levels: [...this._defaultLevels().map((level) => level.tooltip), options()],
+        defaults: KAWAI_TOOLTIP_DEFAULTS,
+        shorthandKey: 'text',
+      }),
     );
+
     // Only this tooltip's own `variant` and `size` count as the input: the levels are read by
     // the styling itself, so the shared `size` key applies to tooltips too.
     this._styling = injectKawaiStyling<TooltipVariantValues, TooltipSizeOptions>({
@@ -213,6 +225,7 @@ export class TooltipController {
       }),
       defaults: KAWAI_TOOLTIP_STYLE_DEFAULTS,
     });
+
     // After each render that changed the options: keep the host's tab stop and an open tooltip
     // in step with them. Every controller measures in the early read phase and writes in the
     // write phase, so many hosts (table cells) cost one layout, not one each. Never runs on the
@@ -241,6 +254,7 @@ export class TooltipController {
         this._applyFocusRing();
       },
     });
+
     inject(DestroyRef).onDestroy(() => {
       this.hide();
       unobserveResize(this._elementRef.nativeElement);
@@ -255,14 +269,17 @@ export class TooltipController {
   /** Hover: opens after `showDelay`. */
   scheduleShow(): void {
     this._clearTimers();
+
     if (this._tooltip) {
       return;
     }
+
     const delay = this._resolved()?.showDelay ?? 0;
     if (delay <= 0) {
       this._show();
       return;
     }
+
     this._showTimer = setTimeout(() => {
       this._show();
     }, delay);
@@ -271,14 +288,17 @@ export class TooltipController {
   /** Pointer left the host or the tooltip: closes after `hideDelay`, unless it enters the other. */
   scheduleHide(): void {
     this._clearTimers();
+
     if (!this._tooltip) {
       return;
     }
+
     const delay = this._resolved()?.hideDelay ?? 0;
     if (delay <= 0) {
       this.hide();
       return;
     }
+
     this._hideTimer = setTimeout(() => {
       this.hide();
     }, delay);
@@ -303,14 +323,18 @@ export class TooltipController {
 
   hide(): void {
     this._clearTimers();
+
     if (!this._tooltip) {
       return;
     }
+
     this._tooltip.remove();
     this._tooltip = undefined;
+
     this._document.removeEventListener('scroll', this._onScroll, { capture: true });
     this._document.removeEventListener('keydown', this._onKeydown);
     this._document.defaultView?.removeEventListener('resize', this._onResize);
+
     this._describe(null);
   }
 
@@ -354,6 +378,7 @@ export class TooltipController {
     if (this._tooltip || !options?.text) {
       return;
     }
+
     const { text, position, onlyWhenTruncated: truncationOnly } = options;
     const host = this._elementRef.nativeElement;
     if (truncationOnly && !isClipped(host)) {
@@ -366,23 +391,28 @@ export class TooltipController {
     // `manual`: only this controller opens and closes it. Opened below, it joins the top layer.
     tooltip.setAttribute('popover', 'manual');
     tooltip.textContent = text;
+
     const theme = host.closest(`[${KAWAI_THEME_ATTRIBUTE}]`)?.getAttribute(KAWAI_THEME_ATTRIBUTE);
     if (theme) {
       tooltip.setAttribute(KAWAI_THEME_ATTRIBUTE, theme);
     }
+
     // Styled by `.kawai-tooltip` in kawai-theme.css; the position and the variant's and size's
     // values (private properties the rule reads) are set from here.
     tooltip.className = 'kawai-tooltip';
     this._applyStyling(tooltip);
+
     tooltip.addEventListener('mouseenter', this._onTooltipEnter);
     tooltip.addEventListener('mouseleave', this._onTooltipLeave);
     this._document.body.appendChild(tooltip);
+
     // Missing only in engines without popover support, where the tooltip stays a fixed box.
     if (typeof tooltip.showPopover === 'function') {
       tooltip.showPopover();
     }
+
     this._tooltip = tooltip;
-    this._place(host, tooltip, position);
+    this._place({ host: host, tooltip: tooltip, preferred: position });
 
     this._document.addEventListener('scroll', this._onScroll, { capture: true, passive: true });
     this._document.addEventListener('keydown', this._onKeydown);
@@ -399,10 +429,12 @@ export class TooltipController {
     if (!this._describes || !this._tooltip || !options || options.onlyWhenTruncated) {
       return;
     }
+
     const host = this._elementRef.nativeElement;
     const focused = this._document.activeElement;
     const onFocused =
       focused && (host.contains(focused) || this._control?.contains(focused)) ? focused : null;
+
     this._describe(onFocused ?? host);
   }
 
@@ -412,11 +444,11 @@ export class TooltipController {
       return;
     }
     if (this._described) {
-      setDescribedBy(this._described, this._id, false);
+      setDescribedBy({ element: this._described, id: this._id, described: false });
     }
     this._described = target;
     if (target) {
-      setDescribedBy(target, this._id, true);
+      setDescribedBy({ element: target, id: this._id, described: true });
     }
   }
 
@@ -425,14 +457,20 @@ export class TooltipController {
     if (!this._tooltip) {
       return;
     }
+
     const options = this._resolved();
     if (!options?.text) {
       this.hide();
       return;
     }
+
     this._tooltip.textContent = options.text;
     this._applyStyling(this._tooltip);
-    this._place(this._elementRef.nativeElement, this._tooltip, options.position);
+    this._place({
+      host: this._elementRef.nativeElement,
+      tooltip: this._tooltip,
+      preferred: options.position,
+    });
   }
 
   /** Puts the variant's and size's values, and the variant's class, on the tooltip. */
@@ -486,10 +524,13 @@ export class TooltipController {
     }
 
     this._managesTabindex = true;
-    observeResize(host, {
-      measure: () => this._measureTabStop(),
-      apply: (tabStop) => {
-        this._applyTabStop(tabStop);
+    observeResize({
+      host: host,
+      target: {
+        measure: () => this._measureTabStop(),
+        apply: (tabStop) => {
+          this._applyTabStop(tabStop);
+        },
       },
     });
   }
@@ -502,8 +543,10 @@ export class TooltipController {
     if (control === this._control) {
       return;
     }
+
     this._control?.removeEventListener('focusin', this._onControlFocus);
     this._control?.removeEventListener('focusout', this._onControlBlur);
+
     this._control = control;
     this._control?.addEventListener('focusin', this._onControlFocus);
     this._control?.addEventListener('focusout', this._onControlBlur);
@@ -521,6 +564,7 @@ export class TooltipController {
     }
     const host = this._elementRef.nativeElement;
     this._listenTo(namedControl(host));
+
     const options = this._resolved();
     return (
       !this._control &&
@@ -554,7 +598,13 @@ export class TooltipController {
    * `<label for>`), then clamps it to the viewport. A control the host sits inside (a heading in
    * its button) is no obstacle: any side touches it.
    */
-  private _place(host: HTMLElement, tooltip: HTMLElement, preferred: TooltipPosition): void {
+  private _place(params: {
+    host: HTMLElement;
+    tooltip: HTMLElement;
+    preferred: TooltipPosition;
+  }): void {
+    const { host, tooltip, preferred } = params;
+
     const anchor = host.getBoundingClientRect();
     const { width, height } = tooltip.getBoundingClientRect();
     const viewWidth = this._document.documentElement.clientWidth;
@@ -562,12 +612,16 @@ export class TooltipController {
     const obstacle =
       this._control && !this._control.contains(host) ? this._control.getBoundingClientRect() : null;
 
-    const clampX = (x: number): number => clamp(x, GAP_PX, viewWidth - width - GAP_PX);
-    const clampY = (y: number): number => clamp(y, GAP_PX, viewHeight - height - GAP_PX);
+    const clampX = (x: number): number =>
+      clamp({ value: x, min: GAP_PX, max: viewWidth - width - GAP_PX });
+    const clampY = (y: number): number =>
+      clamp({ value: y, min: GAP_PX, max: viewHeight - height - GAP_PX });
+
     // Centred on the host, then moved along it into the viewport: a tooltip wider than its host
     // near the edge still has room above and below.
     const centredX = clampX(anchor.left + (anchor.width - width) / 2);
     const centredY = clampY(anchor.top + (anchor.height - height) / 2);
+
     const coordinates = (side: TooltipPosition): { x: number; y: number } => {
       switch (side) {
         case 'top':
@@ -580,11 +634,13 @@ export class TooltipController {
           return { x: anchor.right + GAP_PX, y: centredY };
       }
     };
+
     const fits = ({ x, y }: { x: number; y: number }): boolean =>
       x >= GAP_PX &&
       y >= GAP_PX &&
       x + width <= viewWidth - GAP_PX &&
       y + height <= viewHeight - GAP_PX;
+
     const clear = ({ x, y }: { x: number; y: number }): boolean =>
       !obstacle ||
       x >= obstacle.right ||
@@ -601,7 +657,8 @@ export class TooltipController {
   // #endregion Private methods
 }
 
-function clamp(value: number, min: number, max: number): number {
+function clamp(params: { value: number; min: number; max: number }): number {
+  const { value, min, max } = params;
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
@@ -640,15 +697,18 @@ function namedControl(host: HTMLElement): HTMLElement | null {
   if (!host.id) {
     return null;
   }
+
   // `~=` matches one id of the space-separated list; inside the quotes only `"` and `\` need
   // escaping.
   const id = host.id.replace(/["\\]/g, '\\$&');
   const candidates = host.ownerDocument.querySelectorAll<HTMLElement>(`[aria-labelledby~="${id}"]`);
+
   for (const candidate of candidates) {
     if (!candidate.contains(host) && isControl(candidate)) {
       return candidate;
     }
   }
+
   return null;
 }
 
@@ -669,13 +729,17 @@ function isKeyboardFocus(element: Element): boolean {
 }
 
 /** Adds or removes one id in the element's `aria-describedby`, keeping any other ids there. */
-function setDescribedBy(element: Element, id: string, described: boolean): void {
+function setDescribedBy(params: { element: Element; id: string; described: boolean }): void {
+  const { element, id, described } = params;
+
   const ids = (element.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
   const others = ids.filter((existing) => existing !== id);
   const next = described ? [...others, id] : others;
+
   if (next.length === ids.length && !described) {
     return;
   }
+
   if (next.length) {
     element.setAttribute('aria-describedby', next.join(' '));
   } else {

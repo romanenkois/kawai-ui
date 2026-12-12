@@ -250,12 +250,12 @@ export class ButtonComponent {
     if (this.isLink || label === undefined) {
       return null;
     }
-    const options = resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.button?.label,
-      label,
-      KAWAI_BUTTON_DEFAULTS.label,
-    );
+    const options = resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.button?.label,
+      input: label,
+      defaults: KAWAI_BUTTON_DEFAULTS.label,
+    });
     return options.text ? options : null;
   });
   /** The variant's colors and the size's lengths, as private properties on the host. */
@@ -267,16 +267,16 @@ export class ButtonComponent {
     defaults: KAWAI_BUTTON_DEFAULTS,
   });
   protected readonly widthValue = computed<ButtonWidth>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.width), this.width()],
-      KAWAI_BUTTON_DEFAULTS.width,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.width), this.width()],
+      fallback: KAWAI_BUTTON_DEFAULTS.width,
+    }),
   );
   private readonly _overflowValue = computed<ButtonOverflow>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_BUTTON_DEFAULTS.overflow,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      fallback: KAWAI_BUTTON_DEFAULTS.overflow,
+    }),
   );
   /** How many lines the content may take, or `null` to wrap freely (and on a link). */
   protected readonly overflowLines = computed<number | null>(() => {
@@ -306,11 +306,11 @@ export class ButtonComponent {
     this.isLink ? 'default' : (this.status() ?? 'default'),
   );
   private readonly _statusLabelsValue = computed<ButtonStatusLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      KAWAI_BUTTON_DEFAULTS.statusLabels,
-      'loading',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      defaults: KAWAI_BUTTON_DEFAULTS.statusLabels,
+      shorthandKey: 'loading',
+    }),
   );
   /** The text of the status region: announced once each time the status changes. */
   protected readonly statusMessage = computed<string>(() => {
@@ -365,11 +365,14 @@ export class ButtonComponent {
     if (!this._tooltipDirective) {
       return false;
     }
-    const own = resolveOptionsChain(
-      [...this._defaultLevels().map((level) => level.tooltip), this._tooltipDirective.options()],
-      KAWAI_TOOLTIP_DEFAULTS,
-      'text',
-    );
+    const own = resolveOptionsChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.tooltip),
+        this._tooltipDirective.options(),
+      ],
+      defaults: KAWAI_TOOLTIP_DEFAULTS,
+      shorthandKey: 'text',
+    });
     return !!own?.text && !own.onlyWhenTruncated;
   });
   /**

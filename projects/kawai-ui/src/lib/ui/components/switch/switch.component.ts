@@ -237,18 +237,18 @@ export class SwitchComponent implements OnChanges {
     this._defaultLevels().map((level) => level.switch),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.switch?.label,
-      this.label(),
-      KAWAI_SWITCH_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.switch?.label,
+      input: this.label(),
+      defaults: KAWAI_SWITCH_DEFAULTS.label,
+    }),
   );
   private readonly _indicatorValue = computed<SwitchIndicator | null>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.indicator), this.indicator()],
-      KAWAI_SWITCH_DEFAULTS.indicator,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.indicator), this.indicator()],
+      fallback: KAWAI_SWITCH_DEFAULTS.indicator,
+    }),
   );
   protected readonly showIcons = computed<boolean>(() => {
     const indicator = this._indicatorValue();
@@ -259,17 +259,17 @@ export class SwitchComponent implements OnChanges {
     return indicator === 'text' || indicator === 'both';
   });
   protected readonly readonlyStyleValue = computed<SwitchReadonlyStyle>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
-      KAWAI_SWITCH_DEFAULTS.readonlyStyle,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      fallback: KAWAI_SWITCH_DEFAULTS.readonlyStyle,
+    }),
   );
   protected readonly stateLabelsValue = computed<SwitchStateLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.stateLabels), this.stateLabels()],
-      KAWAI_SWITCH_DEFAULTS.stateLabels,
-      'on',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.stateLabels), this.stateLabels()],
+      defaults: KAWAI_SWITCH_DEFAULTS.stateLabels,
+      shorthandKey: 'on',
+    }),
   );
   /** The state text shown now, for its tooltip when it is cut off. */
   protected readonly stateText = computed<string>(() => {
@@ -281,20 +281,23 @@ export class SwitchComponent implements OnChanges {
     onlyWhenTruncated: true,
   }));
   private readonly _statusLabelsValue = computed<SwitchStatusLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
-      KAWAI_SWITCH_DEFAULTS.statusLabels,
-      'loading',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.statusLabels), this.statusLabels()],
+      defaults: KAWAI_SWITCH_DEFAULTS.statusLabels,
+      shorthandKey: 'loading',
+    }),
   );
   private readonly _loadingMessage = computed<string>(() =>
     this._statusLabelsValue().loading.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   private readonly _announceDelay = computed<number>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.statusAnnounceDelay), this.statusAnnounceDelay()],
-      KAWAI_SWITCH_DEFAULTS.statusAnnounceDelay,
-    ),
+    resolveValueChain({
+      levels: [
+        ...this._defaults().map((level) => level?.statusAnnounceDelay),
+        this.statusAnnounceDelay(),
+      ],
+      fallback: KAWAI_SWITCH_DEFAULTS.statusAnnounceDelay,
+    }),
   );
   /** The text of the status region: announced once when it fills. */
   protected readonly statusMessage = computed<string>(() =>
@@ -339,7 +342,12 @@ export class SwitchComponent implements OnChanges {
         }
         console.warn('kawai-switch: `label` has no text, so the switch has no accessible name.');
       });
-      warnAboutHostAria(host, 'kawai-switch', NATIVE_ATTRIBUTES, 'switch');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-switch',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'switch',
+      });
     }
   }
 
@@ -352,9 +360,11 @@ export class SwitchComponent implements OnChanges {
     if ('value' in changes) {
       this._boundValue = this.value();
     }
+
     const loading = this.loading();
     const ended = this._wasLoading && !loading;
     this._wasLoading = loading;
+
     if (ended && this._boundValue !== undefined && this.value() !== this._boundValue) {
       this.value.set(this._boundValue);
     }
@@ -377,17 +387,21 @@ export class SwitchComponent implements OnChanges {
    * Every toggle comes through here: a click on the switch or its label, Space, and Enter. A
    * blocked one is cancelled, which puts the checkbox back as it was.
    */
-  protected clicked(event: MouseEvent, field: HTMLInputElement): void {
+  protected clicked(params: { event: MouseEvent; field: HTMLInputElement }): void {
+    const { event, field } = params;
+
     if (this._blocked()) {
       event.preventDefault();
     } else {
       this.value.set(field.checked);
     }
-    touchAfterClick(this._elementRef.nativeElement, this.touch);
+    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
   }
 
   /** Enter toggles like Space, instead of submitting a surrounding form; held down, only once. */
-  protected enter(event: Event, field: HTMLInputElement): void {
+  protected enter(params: { event: Event; field: HTMLInputElement }): void {
+    const { event, field } = params;
+
     event.preventDefault();
     if (event instanceof KeyboardEvent && event.repeat) {
       return;

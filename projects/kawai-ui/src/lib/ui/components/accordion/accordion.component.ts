@@ -162,46 +162,46 @@ export class AccordionComponent {
     this._defaultLevels().map((level) => level.accordion),
   );
   protected readonly headingOptions = computed<AccordionHeadingOptions>(() =>
-    resolveHeadingChain(
-      this._defaultLevels(),
-      (level) => level.accordion?.heading,
-      this.heading(),
-      KAWAI_ACCORDION_DEFAULTS.heading,
-    ),
+    resolveHeadingChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.accordion?.heading,
+      input: this.heading(),
+      defaults: KAWAI_ACCORDION_DEFAULTS.heading,
+    }),
   );
   protected readonly headingLevelValue = computed<KawaiHeadingLevel>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.headingLevel), this.headingLevel()],
-      KAWAI_ACCORDION_DEFAULTS.headingLevel,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.headingLevel), this.headingLevel()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.headingLevel,
+    }),
   );
   protected readonly indicatorOptions = computed<AccordionIndicatorOptions | null>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.indicator), this.indicator()],
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.indicator), this.indicator()],
       // A custom indicator isn't rotated unless some level sets `rotate`.
-      { ...KAWAI_ACCORDION_DEFAULTS.indicator, rotate: !this.indicatorTemplate() },
-      'position',
-    ),
+      defaults: { ...KAWAI_ACCORDION_DEFAULTS.indicator, rotate: !this.indicatorTemplate() },
+      shorthandKey: 'position',
+    }),
   );
   protected readonly layoutOptions = computed<AccordionLayoutOptions>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.layout), this.layout()],
-      KAWAI_ACCORDION_DEFAULTS.layout,
-      'body',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.layout), this.layout()],
+      defaults: KAWAI_ACCORDION_DEFAULTS.layout,
+      shorthandKey: 'body',
+    }),
   );
   protected readonly overflowValue = computed<AccordionOverflow>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_ACCORDION_DEFAULTS.overflow,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.overflow,
+    }),
   );
   protected readonly bodyScrolls = computed<boolean>(() => this.overflowValue() === 'scroll');
   private readonly _regionValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.region), this.region()],
-      KAWAI_ACCORDION_DEFAULTS.region,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.region), this.region()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.region,
+    }),
   );
   /**
    * The body's role: a `region` while expanded (unless `region` is off), else a named `group`

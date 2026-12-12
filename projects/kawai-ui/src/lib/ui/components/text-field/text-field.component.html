@@ -45,7 +45,7 @@
       <span class="corner end"></span>
     </div>
 
-    <div #box class="box" (mousedown)="press($event, box)">
+    <div #box class="box" (mousedown)="press({ event: $event, box: box })">
       @if (prefix(); as custom) {
         <div class="prefix">
           <ng-container
@@ -77,8 +77,8 @@
             [attr.aria-invalid]="invalidShown() || null"
             [attr.aria-disabled]="disabled() || null"
             [attr.aria-describedby]="describedBy()"
-            (beforeinput)="beforeInput($event, field)"
-            (keydown.enter)="enterWhileBlocked($event, field)"
+            (beforeinput)="beforeInput({ event: $event, field: field })"
+            (keydown.enter)="enterWhileBlocked({ event: $event, field: field })"
             (input)="typed(field)"
           ></textarea>
         } @else {

@@ -194,30 +194,30 @@ export class NumberStepperComponent {
     return value !== null && value >= this._upper();
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.numberStepper?.label,
-      this.label(),
-      KAWAI_NUMBER_STEPPER_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.numberStepper?.label,
+      input: this.label(),
+      defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.label,
+    }),
   );
   protected readonly decreaseName = computed<string>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.numberStepper?.decreaseLabel),
         this.decreaseLabel(),
       ],
-      KAWAI_NUMBER_STEPPER_DEFAULTS.decreaseLabel,
-    ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+      fallback: KAWAI_NUMBER_STEPPER_DEFAULTS.decreaseLabel,
+    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly increaseName = computed<string>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.numberStepper?.increaseLabel),
         this.increaseLabel(),
       ],
-      KAWAI_NUMBER_STEPPER_DEFAULTS.increaseLabel,
-    ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+      fallback: KAWAI_NUMBER_STEPPER_DEFAULTS.increaseLabel,
+    }).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
 
   // #endregion Derived state
@@ -241,7 +241,12 @@ export class NumberStepperComponent {
             'accessible name.',
         );
       });
-      warnAboutHostAria(host, 'kawai-number-stepper', NATIVE_ATTRIBUTES, 'field');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-number-stepper',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'field',
+      });
     }
   }
 
@@ -262,6 +267,7 @@ export class NumberStepperComponent {
     if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
       return;
     }
+
     const value = this.value();
     let next: number;
     if (value === null) {
@@ -271,6 +277,7 @@ export class NumberStepperComponent {
     } else {
       next = delta > 0 ? Math.ceil(value) : Math.floor(value);
     }
+
     this._commit(this._clamp(next));
   }
 
@@ -297,7 +304,7 @@ export class NumberStepperComponent {
 
   /** A click of − or +: see {@link touchAfterClick}. */
   protected clicked(): void {
-    touchAfterClick(this._elementRef.nativeElement, this.touch);
+    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
   }
 
   // #endregion Template methods

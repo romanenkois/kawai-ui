@@ -34,14 +34,13 @@ export class BreadcrumbsTooltipDirective {
 
   // #region Internal state
 
-  readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: !this.always(),
     })),
-    undefined,
-    false,
-  );
+    describes: false,
+  });
 
   // #endregion Internal state
 }

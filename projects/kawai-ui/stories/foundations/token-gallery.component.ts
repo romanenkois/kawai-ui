@@ -42,8 +42,10 @@ const GROUPS: { title: string; description: string; tokens: readonly KawaiToken[
   },
 ];
 
-const isColor = (name: string, value: string): boolean =>
-  name.startsWith('--kawai-ref-') || name.includes('-color-') || /^(#|rgb|hsl)/.test(value);
+const isColor = (params: { name: string; value: string }): boolean => {
+  const { name, value } = params;
+  return name.startsWith('--kawai-ref-') || name.includes('-color-') || /^(#|rgb|hsl)/.test(value);
+};
 
 /**
  * Lists every kawai-ui token with its live value. Values are re-read when `kawai-theme` changes
@@ -194,7 +196,11 @@ export class TokenGalleryComponent {
         description: description,
         rows: tokens.map((name) => {
           const value = style.getPropertyValue(name).trim();
-          return { name: name, value: value, swatch: value !== '' && isColor(name, value) };
+          return {
+            name: name,
+            value: value,
+            swatch: value !== '' && isColor({ name: name, value: value }),
+          };
         }),
       })),
     );

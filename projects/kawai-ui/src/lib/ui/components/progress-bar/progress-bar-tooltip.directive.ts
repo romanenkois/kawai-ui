@@ -33,14 +33,14 @@ export class ProgressBarTooltipDirective {
 
   // #region Internal state
 
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: this.onlyWhenTruncated(),
     })),
-    signal<boolean>(false).asReadonly(),
-    false,
-  );
+    tabStop: signal<boolean>(false).asReadonly(),
+    describes: false,
+  });
 
   // #endregion Internal state
 }

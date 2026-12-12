@@ -33,11 +33,13 @@ export function crumbsToHide(params: {
   row: number;
 }): number {
   const { crumbs, more, row } = params;
+
   const most = Math.max(0, crumbs.length - 2);
   let width = crumbs.reduce((sum, crumb) => sum + crumb, 0);
   if (width <= row + ROUNDING_PX) {
     return 0;
   }
+
   width += more;
   for (let hidden = 1; hidden <= most; hidden++) {
     width -= crumbs[hidden];
@@ -45,6 +47,7 @@ export function crumbsToHide(params: {
       return hidden;
     }
   }
+
   return most;
 }
 

@@ -52,7 +52,7 @@ export class TooltipDirective {
   // #region Internal state
 
   /** The behaviour itself, shared with other directives that show a tooltip on their host. */
-  protected readonly tooltip = new TooltipController(this.options);
+  protected readonly tooltip = new TooltipController({ options: this.options });
 
   // #endregion Internal state
 }

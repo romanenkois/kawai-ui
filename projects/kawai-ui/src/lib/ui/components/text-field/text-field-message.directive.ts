@@ -30,15 +30,13 @@ export class TextFieldMessageDirective {
 
   // #region Internal state
 
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: true,
     })),
-    undefined,
-    undefined,
-    this.box,
-  );
+    owner: this.box,
+  });
 
   // #endregion Internal state
 

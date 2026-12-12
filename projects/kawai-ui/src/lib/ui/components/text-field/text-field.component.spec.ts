@@ -26,7 +26,9 @@ const PAUSE_MS = 1000;
 
 /** Like `querySelector`, but the element must be there. */
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
-function query<T extends Element>(root: ParentNode, selector: string): T {
+function query<T extends Element>(params: { root: ParentNode; selector: string }): T {
+  const { root, selector } = params;
+
   const element = root.querySelector<T>(selector);
   if (!element) {
     throw new Error(`${selector} not rendered`);
@@ -34,22 +36,30 @@ function query<T extends Element>(root: ParentNode, selector: string): T {
   return element;
 }
 function native(root: Element): NativeField {
-  return query<NativeField>(root, '.native');
+  return query<NativeField>({ root: root, selector: '.native' });
 }
 function status(root: Element): string {
-  return query(root, 'kawai-text-field > [role="status"]').textContent;
+  return query({ root: root, selector: 'kawai-text-field > [role="status"]' }).textContent;
 }
 /** The texts behind the native element's `aria-describedby`, in order. */
 function description(root: Element): string[] {
   const ids = native(root).getAttribute('aria-describedby')?.split(' ') ?? [];
-  return ids.map((id) => query(root, `#${id}`).textContent.trim());
+  return ids.map((id) => query({ root: root, selector: `#${id}` }).textContent.trim());
 }
-function type(field: NativeField, text: string): void {
+function type(params: { field: NativeField; text: string }): void {
+  const { field, text } = params;
+
   field.value = text;
   field.dispatchEvent(new Event('input', { bubbles: true }));
 }
 /** `beforeinput` as a browser sends it; returns whether the field stopped it. */
-function beforeInput(field: NativeField, inputType: string, data: string | null = null): boolean {
+function beforeInput(params: {
+  field: NativeField;
+  inputType: string;
+  data?: string | null;
+}): boolean {
+  const { field, inputType, data = null } = params;
+
   return !field.dispatchEvent(
     new InputEvent('beforeinput', {
       inputType: inputType,
@@ -101,7 +111,7 @@ describe('TextFieldComponent defaults', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<DefaultsComponent>;
   const field = (id: string): HTMLElement =>
-    query<HTMLElement>(fixture.nativeElement as HTMLElement, `#${id}`);
+    query<HTMLElement>({ root: fixture.nativeElement as HTMLElement, selector: `#${id}` });
 
   beforeEach(async () => {
     appDefaults.set({
@@ -120,23 +130,30 @@ describe('TextFieldComponent defaults', () => {
   });
 
   it('merges app and local levels', () => {
-    const label = query<HTMLElement>(field('plain'), '.label');
+    const label = query<HTMLElement>({ root: field('plain'), selector: '.label' });
     expect(label.style.textAlign).toBe('end'); // app level, over the local shared `label` key
     expect(label.classList).not.toContain('kawai-label-truncate'); // local level
     expect(native(field('plain')).localName).toBe('textarea');
     expect(field('plain').style.getPropertyValue('--_kawai-text-field-max-lines')).toBe('4');
     expect(field('plain').querySelector('.counter')).toBeNull();
-    expect(query(field('plain'), '.clear').getAttribute('aria-label')).toBe('Name leeren');
-    const button = query<HTMLButtonElement>(field('secret'), '.button:not(.clear)');
+    expect(query({ root: field('plain'), selector: '.clear' }).getAttribute('aria-label')).toBe(
+      'Name leeren',
+    );
+    const button = query<HTMLButtonElement>({
+      root: field('secret'),
+      selector: '.button:not(.clear)',
+    });
     expect(button.getAttribute('aria-label')).toBe('Reveal Password'); // local level
   });
 
   it('lets instance inputs win, and turns a null counter back on', () => {
-    expect(query<HTMLElement>(field('own'), '.label').style.textAlign).toBe('start');
+    expect(query<HTMLElement>({ root: field('own'), selector: '.label' }).style.textAlign).toBe(
+      'start',
+    );
     expect(field('own').classList).toContain('label-start');
     expect(native(field('own')).localName).toBe('input');
     expect(field('own').querySelector('.clear')).toBeNull();
-    expect(query(field('own'), '.counter').textContent).toBe('2/10');
+    expect(query({ root: field('own'), selector: '.counter' }).textContent).toBe('2/10');
   });
 
   it('keeps types that cannot grow on one line', () => {
@@ -147,8 +164,10 @@ describe('TextFieldComponent defaults', () => {
     appDefaults.set({});
     await fixture.whenStable();
     expect(native(field('plain')).localName).toBe('input');
-    expect(query(field('plain'), '.counter').textContent).toBe('7/10');
-    expect(query<HTMLElement>(field('plain'), '.label').style.textAlign).toBe('center');
+    expect(query({ root: field('plain'), selector: '.counter' }).textContent).toBe('7/10');
+    expect(query<HTMLElement>({ root: field('plain'), selector: '.label' }).style.textAlign).toBe(
+      'center',
+    );
   });
 
   it('has no axe violations', async () => {
@@ -198,7 +217,9 @@ describe('TextFieldComponent hint, error and counter', () => {
   it('describes the field with the error, the hint, the own ids and the count, in order', async () => {
     const { fixture, app, root } = await render(MessagesComponent);
     expect(description(root)).toEqual(['For example 07-mb', 'Extra']);
-    expect(query(root, 'kawai-text-field').hasAttribute('aria-describedby')).toBe(false);
+    expect(
+      query({ root: root, selector: 'kawai-text-field' }).hasAttribute('aria-describedby'),
+    ).toBe(false);
 
     app.error.set('No such tile');
     app.maxLength.set(5);
@@ -231,14 +252,14 @@ describe('TextFieldComponent hint, error and counter', () => {
 
     app.touched.set(true);
     await fixture.whenStable();
-    expect(query(root, '.error').textContent.trim()).toBe('Own');
+    expect(query({ root: root, selector: '.error' }).textContent.trim()).toBe('Own');
     expect(native(root).getAttribute('aria-invalid')).toBe('true');
-    expect(query(root, 'kawai-text-field').classList).toContain('invalid');
+    expect(query({ root: root, selector: 'kawai-text-field' }).classList).toContain('invalid');
 
     app.error.set('');
     app.invalid.set(true);
     await fixture.whenStable();
-    expect(query(root, '.error').textContent.trim()).toBe('From the form');
+    expect(query({ root: root, selector: '.error' }).textContent.trim()).toBe('From the form');
   });
 
   it('announces an error only while focus is inside, once, and empties on leaving', async () => {
@@ -260,7 +281,7 @@ describe('TextFieldComponent hint, error and counter', () => {
     settle();
     expect(status(root)).toBe('Inside');
 
-    query<HTMLButtonElement>(root, '#after').focus();
+    query<HTMLButtonElement>({ root: root, selector: '#after' }).focus();
     fixture.detectChanges();
     expect(status(root)).toBe('');
   });
@@ -299,7 +320,7 @@ describe('TextFieldComponent hint, error and counter', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     native(root).focus();
     expect(tooltip()).toBe('For example 07-mb');
-    expect(query(root, '.message-text').hasAttribute('tabindex')).toBe(false);
+    expect(query({ root: root, selector: '.message-text' }).hasAttribute('tabindex')).toBe(false);
 
     app.error.set('No such tile'); // takes the hint's place while focus is inside
     await fixture.whenStable();
@@ -308,9 +329,9 @@ describe('TextFieldComponent hint, error and counter', () => {
     app.error.set('Still no such tile');
     await fixture.whenStable();
     expect(tooltip()).toBe('Still no such tile');
-    expect(query(root, '.message-text').hasAttribute('tabindex')).toBe(false);
+    expect(query({ root: root, selector: '.message-text' }).hasAttribute('tabindex')).toBe(false);
 
-    query<HTMLButtonElement>(root, '#after').focus();
+    query<HTMLButtonElement>({ root: root, selector: '#after' }).focus();
     expect(tooltip()).toBeUndefined();
     scrollWidth.mockRestore();
   });
@@ -323,12 +344,12 @@ describe('TextFieldComponent hint, error and counter', () => {
     const field = native(root);
     field.focus();
     for (const text of ['a', 'ab', 'abc']) {
-      type(field, text);
+      type({ field: field, text: text });
       fixture.detectChanges();
       vi.advanceTimersByTime(PAUSE_MS / 2);
     }
     fixture.detectChanges();
-    expect(query(root, '.counter').textContent).toBe('3/5'); // seen at once
+    expect(query({ root: root, selector: '.counter' }).textContent).toBe('3/5'); // seen at once
     expect(description(root).at(-1)).toBe('Characters left: 5');
     expect(status(root)).toBe('');
     vi.advanceTimersByTime(PAUSE_MS / 2);
@@ -336,7 +357,7 @@ describe('TextFieldComponent hint, error and counter', () => {
     expect(status(root)).toBe('Characters left: 2');
     expect(description(root).at(-1)).toBe('Characters left: 2');
 
-    type(field, 'abcdefg');
+    type({ field: field, text: 'abcdefg' });
     app.error.set('Too long');
     fixture.detectChanges();
     vi.advanceTimersByTime(PAUSE_MS);
@@ -346,21 +367,26 @@ describe('TextFieldComponent hint, error and counter', () => {
 
   it('shows the counter from a number or a share of the limit, always when too long', async () => {
     const { fixture, app, root } = await render(MessagesComponent);
-    const shown = async (counter: TextFieldCounter | null, value: string): Promise<boolean> => {
+    const shown = async (params: {
+      counter: TextFieldCounter | null;
+      value: string;
+    }): Promise<boolean> => {
+      const { counter, value } = params;
+
       app.counter.set(counter);
       app.value.set(value);
       await fixture.whenStable();
       return root.querySelector('.counter') !== null;
     };
-    expect(await shown(0, '')).toBe(false); // no `maxLength`
+    expect(await shown({ counter: 0, value: '' })).toBe(false); // no `maxLength`
     app.maxLength.set(4);
-    expect(await shown(0, '')).toBe(true);
-    expect(await shown(3, 'ab')).toBe(false);
-    expect(await shown(3, 'abc')).toBe(true);
-    expect(await shown('75%', 'ab')).toBe(false);
-    expect(await shown('75%', 'abc')).toBe(true);
-    expect(await shown(9, 'abcde')).toBe(true);
-    expect(await shown(null, 'abc')).toBe(false);
+    expect(await shown({ counter: 0, value: '' })).toBe(true);
+    expect(await shown({ counter: 3, value: 'ab' })).toBe(false);
+    expect(await shown({ counter: 3, value: 'abc' })).toBe(true);
+    expect(await shown({ counter: '75%', value: 'ab' })).toBe(false);
+    expect(await shown({ counter: '75%', value: 'abc' })).toBe(true);
+    expect(await shown({ counter: 9, value: 'abcde' })).toBe(true);
+    expect(await shown({ counter: null, value: 'abc' })).toBe(false);
   });
 
   it('is invalid by itself when too long, and only `stop` sets the native maxlength', async () => {
@@ -371,11 +397,11 @@ describe('TextFieldComponent hint, error and counter', () => {
     })
     class LengthComponent {}
     const { root } = await render(LengthComponent);
-    const allow = native(query(root, '#allow'));
-    const stop = native(query(root, '#stop'));
+    const allow = native(query({ root: root, selector: '#allow' }));
+    const stop = native(query({ root: root, selector: '#stop' }));
     expect(allow.getAttribute('aria-invalid')).toBe('true');
     expect(allow.hasAttribute('maxlength')).toBe(false);
-    expect(query(root, '#allow .counter').classList).toContain('too-long');
+    expect(query({ root: root, selector: '#allow .counter' }).classList).toContain('too-long');
     expect(stop.hasAttribute('aria-invalid')).toBe(false);
     expect(stop.getAttribute('maxlength')).toBe('2');
   });
@@ -441,19 +467,19 @@ describe('TextFieldComponent native element', () => {
   it('picks the element from type, overflow and lineBreaks', async () => {
     const { fixture, app, root } = await render(GrowComponent);
     expect(native(root).localName).toBe('textarea');
-    expect(query(root, 'kawai-text-field').classList).toContain('grow');
+    expect(query({ root: root, selector: 'kawai-text-field' }).classList).toContain('grow');
     app.overflow.set('scroll');
     await fixture.whenStable();
     expect(native(root).localName).toBe('input');
     app.lineBreaks.set(true);
     await fixture.whenStable();
     expect(native(root).localName).toBe('textarea');
-    expect(query<HTMLLabelElement>(root, '.label').control).toBe(native(root));
+    expect(query<HTMLLabelElement>({ root: root, selector: '.label' }).control).toBe(native(root));
   });
 
   it('submits on Enter like an input: default button, disabled button, none', async () => {
     const { fixture, app, root } = await render(GrowComponent);
-    const enter = (): boolean => beforeInput(native(root), 'insertLineBreak');
+    const enter = (): boolean => beforeInput({ field: native(root), inputType: 'insertLineBreak' });
     expect(enter()).toBe(true);
     expect(app.submits).toBe(1);
 
@@ -488,9 +514,9 @@ describe('TextFieldComponent native element', () => {
   it('finds the default button of a form inside a shadow root', () => {
     const root = document.createElement('div').attachShadow({ mode: 'open' });
     root.innerHTML = '<form><textarea></textarea><button disabled>Save</button></form>';
-    const form = query<HTMLFormElement>(root, 'form');
+    const form = query<HTMLFormElement>({ root: root, selector: 'form' });
     const submit = vi.spyOn(form, 'requestSubmit').mockReturnValue();
-    submitImplicitly(query<HTMLTextAreaElement>(root, 'textarea'));
+    submitImplicitly(query<HTMLTextAreaElement>({ root: root, selector: 'textarea' }));
     expect(submit).not.toHaveBeenCalled(); // the button is disabled
   });
 
@@ -498,8 +524,8 @@ describe('TextFieldComponent native element', () => {
     const { fixture, app, root } = await render(GrowComponent);
     app.lineBreaks.set(true);
     await fixture.whenStable();
-    expect(beforeInput(native(root), 'insertLineBreak')).toBe(false);
-    type(native(root), 'a\nb');
+    expect(beforeInput({ field: native(root), inputType: 'insertLineBreak' })).toBe(false);
+    type({ field: native(root), text: 'a\nb' });
     expect(app.value()).toBe('a\nb');
     expect(app.submits).toBe(0);
   });
@@ -508,12 +534,16 @@ describe('TextFieldComponent native element', () => {
     const { fixture, app, root } = await render(GrowComponent);
     const execCommand = vi.fn<(command: string, ui: boolean, text: string) => boolean>();
     Object.defineProperty(document, 'execCommand', { value: execCommand, configurable: true });
-    expect(beforeInput(native(root), 'insertFromPaste', 'one line')).toBe(false);
-    expect(beforeInput(native(root), 'insertFromPaste', 'a\r\nb\n')).toBe(true);
+    expect(
+      beforeInput({ field: native(root), inputType: 'insertFromPaste', data: 'one line' }),
+    ).toBe(false);
+    expect(
+      beforeInput({ field: native(root), inputType: 'insertFromPaste', data: 'a\r\nb\n' }),
+    ).toBe(true);
     expect(execCommand).toHaveBeenCalledExactlyOnceWith('insertText', false, 'a b');
     Reflect.deleteProperty(document, 'execCommand');
 
-    type(native(root), 'dropped\nin');
+    type({ field: native(root), text: 'dropped\nin' });
     expect(native(root).value).toBe('dropped in');
     expect(app.value()).toBe('dropped in');
 
@@ -536,7 +566,7 @@ describe('TextFieldComponent native element', () => {
     })
     class FadeComponent {}
     const { root } = await render(FadeComponent);
-    const field = query<HTMLInputElement>(root, 'input.native');
+    const field = query<HTMLInputElement>({ root: root, selector: 'input.native' });
     const px = (name: string): string =>
       field.style.getPropertyValue(`--_kawai-text-field-${name}`);
     expect(field.classList).not.toContain('fade'); // jsdom has no layout: nothing overflows
@@ -590,7 +620,7 @@ describe('TextFieldComponent native element', () => {
     })
     class NativeComponent {}
     const { root } = await render(NativeComponent);
-    const host = query(root, 'kawai-text-field');
+    const host = query({ root: root, selector: 'kawai-text-field' });
     const expected = {
       type: 'email',
       name: 'mail',
@@ -639,8 +669,10 @@ class ButtonsComponent {
 
 describe('TextFieldComponent buttons and templates', () => {
   const toggle = (root: HTMLElement): HTMLButtonElement =>
-    query<HTMLButtonElement>(root, '.button:not(.clear)');
-  const click = (button: HTMLElement, detail: number): void => {
+    query<HTMLButtonElement>({ root: root, selector: '.button:not(.clear)' });
+  const click = (params: { button: HTMLElement; detail: number }): void => {
+    const { button, detail } = params;
+
     button.dispatchEvent(
       new MouseEvent('click', { detail: detail, bubbles: true, cancelable: true }),
     );
@@ -648,7 +680,7 @@ describe('TextFieldComponent buttons and templates', () => {
 
   it('clears the text, focuses the field, and hides while there is nothing to clear', async () => {
     const { fixture, app, root } = await render(ButtonsComponent);
-    const clear = query<HTMLButtonElement>(root, '.clear');
+    const clear = query<HTMLButtonElement>({ root: root, selector: '.clear' });
     expect(clear.getAttribute('aria-label')).toBe('Clear Password');
     expect(clear.classList).not.toContain('hidden');
     clear.click();
@@ -667,7 +699,7 @@ describe('TextFieldComponent buttons and templates', () => {
     expect(toggle(root).getAttribute('aria-label')).toBe('Show Password');
 
     toggle(root).focus();
-    click(toggle(root), 0); // keyboard: focus stays
+    click({ button: toggle(root), detail: 0 }); // keyboard: focus stays
     await fixture.whenStable();
     expect(field.getAttribute('type')).toBe('text');
     expect(toggle(root).getAttribute('aria-label')).toBe('Hide Password');
@@ -677,7 +709,7 @@ describe('TextFieldComponent buttons and templates', () => {
     await expectNoAxeViolations(root);
 
     field.setSelectionRange(2, 3);
-    click(toggle(root), 1); // mouse: back to the field, cursor kept
+    click({ button: toggle(root), detail: 1 }); // mouse: back to the field, cursor kept
     await fixture.whenStable();
     expect(field.getAttribute('type')).toBe('password');
     expect(status(root)).toBe('Password is hidden');
@@ -688,13 +720,13 @@ describe('TextFieldComponent buttons and templates', () => {
   it('hides the password on submit, reset, disabling and a page from the cache', async () => {
     const { fixture, app, root } = await render(ButtonsComponent);
     const field = native(root);
-    const form = query<HTMLFormElement>(root, 'form');
+    const form = query<HTMLFormElement>({ root: root, selector: 'form' });
     const show = (): void => {
-      click(toggle(root), 1);
+      click({ button: toggle(root), detail: 1 });
       expect(field.getAttribute('type')).toBe('text');
     };
     show();
-    query<HTMLButtonElement>(root, '#submit').click();
+    query<HTMLButtonElement>({ root: root, selector: '#submit' }).click();
     expect(field.getAttribute('type')).toBe('password'); // at once, before the browser goes on
 
     show();
@@ -721,16 +753,18 @@ describe('TextFieldComponent buttons and templates', () => {
     const field = native(root);
     const blocked = (): void => {
       expect(field.readOnly).toBe(true);
-      type(field, 'changed');
-      query<HTMLButtonElement>(root, '.clear').click();
+      type({ field: field, text: 'changed' });
+      query<HTMLButtonElement>({ root: root, selector: '.clear' }).click();
       expect(app.value()).toBe('secret');
     };
     app.readonly.set(true);
     await fixture.whenStable();
     blocked();
     expect(field.hasAttribute('aria-disabled')).toBe(false);
-    expect(new FormData(query<HTMLFormElement>(root, 'form')).has('password')).toBe(true);
-    click(toggle(root), 1);
+    expect(
+      new FormData(query<HTMLFormElement>({ root: root, selector: 'form' })).has('password'),
+    ).toBe(true);
+    click({ button: toggle(root), detail: 1 });
     expect(field.getAttribute('type')).toBe('text');
 
     app.readonly.set(false);
@@ -740,8 +774,10 @@ describe('TextFieldComponent buttons and templates', () => {
     expect(field.getAttribute('aria-disabled')).toBe('true');
     expect(field.disabled).toBe(false);
     // As with a native disabled field, the form is sent without it.
-    expect(new FormData(query<HTMLFormElement>(root, 'form')).has('password')).toBe(false);
-    click(toggle(root), 1);
+    expect(
+      new FormData(query<HTMLFormElement>({ root: root, selector: 'form' })).has('password'),
+    ).toBe(false);
+    click({ button: toggle(root), detail: 1 });
     await fixture.whenStable();
     expect(field.getAttribute('type')).toBe('password');
     await expectNoAxeViolations(root);
@@ -749,13 +785,13 @@ describe('TextFieldComponent buttons and templates', () => {
 
   it('gives templates the state, and focuses the field from their non-interactive parts', async () => {
     const { fixture, app, root } = await render(ButtonsComponent);
-    const own = query<HTMLButtonElement>(root, '#own');
+    const own = query<HTMLButtonElement>({ root: root, selector: '#own' });
     expect(own.textContent).toBe('secret');
     const press = (element: Element): boolean =>
       !element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     expect(press(own)).toBe(false); // the app's button acts as usual
     expect(document.activeElement).not.toBe(native(root));
-    expect(press(query(root, '#icon'))).toBe(true);
+    expect(press(query({ root: root, selector: '#icon' }))).toBe(true);
     expect(document.activeElement).toBe(native(root));
 
     app.disabled.set(true);
@@ -778,13 +814,13 @@ describe('TextFieldComponent label positions', () => {
 
     app.at.set('border');
     await fixture.whenStable();
-    const label = query<HTMLLabelElement>(root, '.edge.top > .label');
+    const label = query<HTMLLabelElement>({ root: root, selector: '.edge.top > .label' });
     expect(label.control).toBe(native(root));
     expect(label.classList).toContain('kawai-label-truncate'); // always one line there
 
     app.at.set('hidden');
     await fixture.whenStable();
-    expect(query(root, '.label').classList).toContain('kawai-label-hidden');
+    expect(query({ root: root, selector: '.label' }).classList).toContain('kawai-label-hidden');
     await expectNoAxeViolations(root);
   });
 });
@@ -805,20 +841,20 @@ describe('TextFieldComponent in forms', () => {
     }
     const { fixture, app, root } = await render(SignalFormComponent);
     expect(native(root).required).toBe(true);
-    expect(query(root, '.counter').textContent).toBe('0/5');
+    expect(query({ root: root, selector: '.counter' }).textContent).toBe('0/5');
     expect(root.querySelector('.error')).toBeNull();
 
     app.game.name().focusBoundControl();
     expect(document.activeElement).toBe(native(root));
-    query<HTMLButtonElement>(root, '#after').focus();
+    query<HTMLButtonElement>({ root: root, selector: '#after' }).focus();
     await fixture.whenStable();
     expect(app.game.name().touched()).toBe(true);
-    expect(query(root, '.error').textContent.trim()).toBe('Give it a name');
+    expect(query({ root: root, selector: '.error' }).textContent.trim()).toBe('Give it a name');
 
-    type(native(root), 'Harbour');
+    type({ field: native(root), text: 'Harbour' });
     await fixture.whenStable();
     expect(app.model().name).toBe('Harbour');
-    expect(query(root, '.error').textContent.trim()).toBe('Too long');
+    expect(query({ root: root, selector: '.error' }).textContent.trim()).toBe('Too long');
   });
 
   it('works with a reactive FormControl, and shows null as empty', async () => {
@@ -839,22 +875,22 @@ describe('TextFieldComponent in forms', () => {
     }
     const { fixture, app, root } = await render(ReactiveComponent);
     expect(native(root).value).toBe('Harbour');
-    type(native(root), 'Port');
+    type({ field: native(root), text: 'Port' });
     expect(app.name.value).toBe('Port');
 
     app.name.reset();
     await fixture.whenStable();
     expect(native(root).value).toBe('');
-    expect(query(root, '.clear').classList).toContain('hidden');
+    expect(query({ root: root, selector: '.clear' }).classList).toContain('hidden');
     expect(app.changes).toEqual(['Port']); // only the user's change emits
 
     native(root).focus();
-    query<HTMLButtonElement>(root, '.clear').focus(); // inside the control: not touched yet
+    query<HTMLButtonElement>({ root: root, selector: '.clear' }).focus(); // inside the control: not touched yet
     expect(app.name.touched).toBe(false);
-    query<HTMLButtonElement>(root, '#after').focus();
+    query<HTMLButtonElement>({ root: root, selector: '#after' }).focus();
     await fixture.whenStable();
     expect(app.name.touched).toBe(true);
-    expect(query(root, '.error').textContent.trim()).toBe('Give it a name');
+    expect(query({ root: root, selector: '.error' }).textContent.trim()).toBe('Give it a name');
   });
 
   it('takes back what a reactive form rejects, and keeps the caret', async () => {
@@ -895,7 +931,7 @@ describe('TextFieldComponent in forms', () => {
     }
     const { app, root } = await render(NgModelComponent);
     expect(native(root).value).toBe('Harbour');
-    type(native(root), 'Port');
+    type({ field: native(root), text: 'Port' });
     expect(app.name).toBe('Port');
   });
 });

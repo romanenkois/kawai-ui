@@ -253,7 +253,9 @@ describe('InfoPanelComponent tables and links', () => {
   function cells(selector: string): HTMLElement[] {
     return Array.from(root().querySelectorAll<HTMLElement>(selector));
   }
-  function nth(selector: string, index: number): HTMLElement {
+  function nth(params: { selector: string; index: number }): HTMLElement {
+    const { selector, index } = params;
+
     const element = cells(selector).at(index);
     if (!element) {
       throw new Error(`${selector} #${index} not rendered`);
@@ -286,29 +288,31 @@ describe('InfoPanelComponent tables and links', () => {
   });
 
   it('shows numbers as text, in cells and field values', () => {
-    expect(nth('tbody td', 0).textContent.trim()).toBe('2');
-    expect(nth('dd', 0).textContent.trim()).toBe('2');
+    expect(nth({ selector: 'tbody td', index: 0 }).textContent.trim()).toBe('2');
+    expect(nth({ selector: 'dd', index: 0 }).textContent.trim()).toBe('2');
   });
 
   it("renders a column's cells with its template and context, without a tooltip tab stop", () => {
-    const status = nth('tbody td', 1);
+    const status = nth({ selector: 'tbody td', index: 1 });
     expect(status.querySelector('.status')?.textContent.trim()).toBe('ok Mars body');
-    expect(nth('tfoot td', 1).querySelector('.status')?.textContent.trim()).toBe('ok Total footer');
-    expect(nth('tbody td', 0).getAttribute('tabindex')).toBe('0'); // a clipped text cell
+    expect(
+      nth({ selector: 'tfoot td', index: 1 }).querySelector('.status')?.textContent.trim(),
+    ).toBe('ok Total footer');
+    expect(nth({ selector: 'tbody td', index: 0 }).getAttribute('tabindex')).toBe('0'); // a clipped text cell
     expect(status.hasAttribute('tabindex')).toBe(false); // the template's content is the app's
   });
 
   it('warns about a template name nothing provides, and shows the text', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('`missing`'));
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('``'));
-    expect(nth('tbody td', 2).textContent.trim()).toBe('dusty');
-    expect(nth('tbody td', 3).textContent.trim()).toBe('red');
+    expect(nth({ selector: 'tbody td', index: 2 }).textContent.trim()).toBe('dusty');
+    expect(nth({ selector: 'tbody td', index: 3 }).textContent.trim()).toBe('red');
   });
 
   it("emits links with the app's own value type", () => {
-    nth('dd.links button', 0).click();
+    nth({ selector: 'dd.links button', index: 0 }).click();
     expect(fixture.componentInstance.picked).toEqual({ id: 4 });
-    nth('dd.links button', 1).click();
+    nth({ selector: 'dd.links button', index: 1 }).click();
     expect(fixture.componentInstance.picked).toBeNull();
   });
 

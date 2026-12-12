@@ -196,23 +196,23 @@ export class BreadcrumbsComponent<T = string | null> {
     this._defaultLevels().map((level) => level.breadcrumbs),
   );
   private readonly _overflowValue = computed<BreadcrumbsOverflow>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_BREADCRUMBS_DEFAULTS.overflow,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      fallback: KAWAI_BREADCRUMBS_DEFAULTS.overflow,
+    }),
   );
   protected readonly separatorValue = computed<string>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.separator), this.separator()],
-      KAWAI_BREADCRUMBS_DEFAULTS.separator,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.separator), this.separator()],
+      fallback: KAWAI_BREADCRUMBS_DEFAULTS.separator,
+    }),
   );
   private readonly _labelsValue = computed<BreadcrumbsLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.labels), this.labels()],
-      KAWAI_BREADCRUMBS_DEFAULTS.labels,
-      'path',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.labels), this.labels()],
+      defaults: KAWAI_BREADCRUMBS_DEFAULTS.labels,
+      shorthandKey: 'path',
+    }),
   );
   private readonly _iconsByName = computed<
     ReadonlyMap<string, TemplateRef<BreadcrumbsIconTemplateContext>>
@@ -300,12 +300,12 @@ export class BreadcrumbsComponent<T = string | null> {
 
     this._warnAboutItems();
     if (isDevMode()) {
-      warnAboutHostAria(
-        this._elementRef.nativeElement,
-        'kawai-breadcrumbs',
-        NATIVE_ATTRIBUTES,
-        'path',
-      );
+      warnAboutHostAria({
+        host: this._elementRef.nativeElement,
+        selector: 'kawai-breadcrumbs',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'path',
+      });
     }
   }
 
@@ -313,7 +313,9 @@ export class BreadcrumbsComponent<T = string | null> {
 
   // #region Template methods
 
-  protected clickLink(item: BreadcrumbLinkItem<T>, event: MouseEvent): void {
+  protected clickLink(params: { item: BreadcrumbLinkItem<T>; event: MouseEvent }): void {
+    const { item, event } = params;
+
     // The browser opens these in a new tab or window, or downloads the page.
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
@@ -342,6 +344,7 @@ export class BreadcrumbsComponent<T = string | null> {
         if (!list) {
           return;
         }
+
         const onScroll = (): void => {
           this._atEnd = hiddenAfter(list) <= SCROLL_ROUNDING_PX;
           this._updateFade(list);
@@ -349,6 +352,7 @@ export class BreadcrumbsComponent<T = string | null> {
             this._reopenTooltip();
           }
         };
+
         const onFocus = ({ target }: FocusEvent): void => {
           const returned = target === this._focusedInWindow;
           this._focusedInWindow = null;
@@ -356,27 +360,33 @@ export class BreadcrumbsComponent<T = string | null> {
           if (returned) {
             return;
           }
+
           this._focusMoved = true;
+
           // Not for the mouse: the crumb would move away from under the click.
           if (
             this.layout() === 'scroll' &&
             target instanceof Element &&
             target.matches(':focus-visible')
           ) {
-            scrollClearOfFade(list, target);
+            scrollClearOfFade({ list: list, element: target });
           }
+
           // Scroll events come before animation frame callbacks.
           requestAnimationFrame(() => {
             this._focusMoved = false;
           });
         };
+
         const onBlur = ({ target }: FocusEvent): void => {
           // Only when the window loses focus is the element still the active one here.
           this._focusedInWindow = this._focusedInside() === target ? target : null;
         };
+
         list.addEventListener('scroll', onScroll, { passive: true });
         list.addEventListener('focusin', onFocus);
         list.addEventListener('focusout', onBlur);
+
         onCleanup(() => {
           list.removeEventListener('scroll', onScroll);
           list.removeEventListener('focusin', onFocus);
@@ -390,14 +400,17 @@ export class BreadcrumbsComponent<T = string | null> {
         if (typeof ResizeObserver !== 'function') {
           return;
         }
+
         const observer = new ResizeObserver(() => {
           this._onResize();
         });
+
         for (const element of elements) {
           if (element) {
             observer.observe(element.nativeElement);
           }
         }
+
         onCleanup(() => {
           observer.disconnect();
         });
@@ -412,6 +425,7 @@ export class BreadcrumbsComponent<T = string | null> {
     if (this.hiddenCount() === hidden) {
       return;
     }
+
     this._rememberFocus();
     this._changeDetectorRef.detectChanges();
     this._restoreFocus();
@@ -423,10 +437,12 @@ export class BreadcrumbsComponent<T = string | null> {
     if (!list?.offsetWidth) {
       return;
     }
+
     const layout = this.layout();
     if (layout === 'expand') {
       this._collapse(list);
     }
+
     if (layout === 'scroll') {
       this._limitCrumbs(list);
       if (this._atEnd) {
@@ -453,13 +469,16 @@ export class BreadcrumbsComponent<T = string | null> {
    */
   private _collapse(list: HTMLElement): void {
     const width = (element: HTMLElement): number => element.getBoundingClientRect().width;
+
     list.classList.add('measuring');
+
     const crumbs = this._listItems().map(({ nativeElement }) => width(nativeElement));
     const moreItem = this._more()?.nativeElement;
     const more = moreItem ? width(moreItem) : 0;
     const row = width(list);
     const first = this._listItems().at(0)?.nativeElement.querySelector<HTMLElement>('.control');
     const separator = first ? crumbs[0] - width(first) : 0;
+
     this._measuredHidden.set(crumbsToHide({ crumbs: crumbs, more: more, row: row }));
     list.classList.remove('measuring');
 
@@ -482,6 +501,7 @@ export class BreadcrumbsComponent<T = string | null> {
     const unscaled = parseFloat(getComputedStyle(list).width);
     const ratio = Math.abs(unscaled - row) < ROUNDING_PX ? 1 : unscaled / row;
     const total = crumbs.reduce((sum, crumb) => sum + crumb, 0) * ratio;
+
     const { style } = this._elementRef.nativeElement;
     style.setProperty('--_kawai-breadcrumbs-length', `${total + ROUNDING_PX}px`);
     style.setProperty('--_kawai-breadcrumbs-separator', `${Math.floor(separator * ratio)}px`);
@@ -492,12 +512,15 @@ export class BreadcrumbsComponent<T = string | null> {
     const after = hiddenAfter(list);
     const before = list.scrollWidth - list.clientWidth - after;
     const [left, right] = isRightToLeft(list) ? [after, before] : [before, after];
-    const set = (name: string, pixels: number): void => {
+
+    const set = (params: { name: string; pixels: number }): void => {
+      const { name, pixels } = params;
       list.style.setProperty(`--_kawai-breadcrumbs-${name}`, `${Math.max(0, pixels)}px`);
     };
-    set('hidden-left', left - SCROLL_ROUNDING_PX);
-    set('hidden-right', right - SCROLL_ROUNDING_PX);
-    set('scrollbar', list.offsetHeight - list.clientHeight);
+
+    set({ name: 'hidden-left', pixels: left - SCROLL_ROUNDING_PX });
+    set({ name: 'hidden-right', pixels: right - SCROLL_ROUNDING_PX });
+    set({ name: 'scrollbar', pixels: list.offsetHeight - list.clientHeight });
     list.classList.toggle('overflowing', before + after > SCROLL_ROUNDING_PX);
   }
 
@@ -535,10 +558,12 @@ export class BreadcrumbsComponent<T = string | null> {
     if (!before || (before.isConnected && !before.closest('li.hidden'))) {
       return;
     }
+
     const { activeElement, body } = this._document;
     if (activeElement && activeElement !== body && this._focusedInside() !== before) {
       return;
     }
+
     if (!this._list()) {
       this._focusedBefore = before;
       return;
@@ -547,6 +572,7 @@ export class BreadcrumbsComponent<T = string | null> {
     const crumbs = this._listItems().map(({ nativeElement }) => nativeElement);
     const control = (element?: HTMLElement): HTMLElement | null =>
       element?.querySelector<HTMLElement>('.control') ?? null;
+
     let target: HTMLElement | null = null;
     if (before.classList.contains('more')) {
       // Used, or no longer needed. Not when it went away with its whole path.
@@ -556,6 +582,7 @@ export class BreadcrumbsComponent<T = string | null> {
     } else if (before.isConnected) {
       target = control(this._more()?.nativeElement);
     }
+
     target ??= crumbs.at(-1)?.querySelector<HTMLElement>('.current') ?? null;
     target?.focus({ preventScroll: true });
   }
@@ -616,14 +643,18 @@ function hiddenAfter(list: HTMLElement): number {
  * Scrolls the row, and never the page, until `element` is clear of the faded edges. Browsers ignore
  * the fade (`scroll-padding`) when they focus something already in view.
  */
-function scrollClearOfFade(list: HTMLElement, element: Element): void {
+function scrollClearOfFade(params: { list: HTMLElement; element: Element }): void {
+  const { list, element } = params;
+
   const row = list.getBoundingClientRect();
   const box = element.getBoundingClientRect();
+
   // Undoes a CSS `scale()` around the component.
   const ratio = list.offsetWidth / row.width;
   const fade = parseFloat(getComputedStyle(list).scrollPaddingLeft) || 0;
   const before = (box.left - row.left) * ratio - fade;
   const after = (row.right - box.right) * ratio - fade;
+
   if (before < 0) {
     list.scrollLeft += before;
   } else if (after < 0) {

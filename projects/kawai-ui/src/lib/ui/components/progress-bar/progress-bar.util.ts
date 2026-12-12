@@ -14,15 +14,19 @@ export interface ProgressBarSegment {
 const ROUNDING = 1e-9;
 
 /** `value` within `min`..`max`; `min` when it isn't a number. */
-export function clampToScale(value: number, scale: ProgressBarScale): number {
+export function clampToScale(params: { value: number; scale: ProgressBarScale }): number {
+  const { value, scale } = params;
+
   const { min, max } = scale;
   return Number.isNaN(value) ? min : Math.max(min, Math.min(value, max));
 }
 
 /** Where `value` sits along the scale, 0 to 1. An empty scale (`max` not above `min`) gives 0. */
-export function scaleFraction(value: number, scale: ProgressBarScale): number {
+export function scaleFraction(params: { value: number; scale: ProgressBarScale }): number {
+  const { value, scale } = params;
+
   const { min, max } = scale;
-  return max > min ? (clampToScale(value, scale) - min) / (max - min) : 0;
+  return max > min ? (clampToScale({ value: value, scale: scale }) - min) / (max - min) : 0;
 }
 
 /**
@@ -30,16 +34,18 @@ export function scaleFraction(value: number, scale: ProgressBarScale): number {
  * end (sorted here; those outside the scale are dropped, and `max` always ends the last part).
  * Left out, or a count below 2: the whole track.
  */
-export function trackSegments(
-  segments: number | readonly number[] | undefined,
-  scale: ProgressBarScale,
-): ProgressBarSegment[] {
+export function trackSegments(params: {
+  segments: number | readonly number[] | undefined;
+  scale: ProgressBarScale;
+}): ProgressBarSegment[] {
+  const { segments, scale } = params;
+
   let inner: number[] = [];
   if (typeof segments === 'number') {
     const count = Number.isFinite(segments) ? Math.max(1, Math.floor(segments)) : 1;
     inner = Array.from({ length: count - 1 }, (_, index) => (index + 1) / count);
   } else if (segments) {
-    inner = [...new Set(segments.map((end) => scaleFraction(end, scale)))]
+    inner = [...new Set(segments.map((end) => scaleFraction({ value: end, scale: scale })))]
       .filter((end) => end > 0 && end < 1)
       .sort((a, b) => a - b);
   }
@@ -48,10 +54,11 @@ export function trackSegments(
 }
 
 /** `template` with each `{name}` replaced by that value; a name without one stays as written. */
-export function fillTemplate(
-  template: string,
-  values: Readonly<Record<string, string | undefined>>,
-): string {
+export function fillTemplate(params: {
+  template: string;
+  values: Readonly<Record<string, string | undefined>>;
+}): string {
+  const { template, values } = params;
   return template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
 }
 

@@ -84,7 +84,9 @@ describe('SegmentedControlComponent', () => {
   function buttons(id: string): HTMLButtonElement[] {
     return Array.from(control(id).querySelectorAll('button'));
   }
-  function button(id: string, index: number): HTMLButtonElement {
+  function button(params: { id: string; index: number }): HTMLButtonElement {
+    const { id, index } = params;
+
     const element = buttons(id).at(index);
     if (!element) {
       throw new Error(`#${id} button ${index} not rendered`);
@@ -94,7 +96,8 @@ describe('SegmentedControlComponent', () => {
   function pressed(id: string): (string | null)[] {
     return buttons(id).map((button) => button.getAttribute('aria-pressed'));
   }
-  function press(target: HTMLButtonElement, key: string): void {
+  function press(params: { target: HTMLButtonElement; key: string }): void {
+    const { target, key } = params;
     target.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
   }
 
@@ -148,7 +151,7 @@ describe('SegmentedControlComponent', () => {
   });
 
   it('emits the chosen option', async () => {
-    button('plain', 1).click();
+    button({ id: 'plain', index: 1 }).click();
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe('grid');
     expect(pressed('plain')).toEqual(['false', 'true', 'false']);
@@ -156,74 +159,74 @@ describe('SegmentedControlComponent', () => {
 
   it('updates its own value on a press, also when the parent binds `[value]` one way', async () => {
     // `own` has a fixed value and no handler: `value` is a model, so the press still shows.
-    button('own', 0).click();
+    button({ id: 'own', index: 0 }).click();
     await fixture.whenStable();
     expect(pressed('own')).toEqual(['true', 'false', 'false']);
   });
 
   it('emits nothing when the selected option is pressed again', async () => {
-    button('plain', 0).click();
+    button({ id: 'plain', index: 0 }).click();
     await fixture.whenStable();
     expect(fixture.componentInstance.emitted).toEqual([]);
     expect(pressed('plain')).toEqual(['true', 'false', 'false']);
   });
 
   it('clears the value when `deselectable` and the selected option is pressed again', async () => {
-    button('clear', 0).click();
+    button({ id: 'clear', index: 0 }).click();
     await fixture.whenStable();
     expect(fixture.componentInstance.filter()).toBeNull();
     expect(pressed('clear')).toEqual(['false', 'false', 'false']);
 
-    button('clear', 2).click();
+    button({ id: 'clear', index: 2 }).click();
     await fixture.whenStable();
     expect(fixture.componentInstance.filter()).toBe('map');
   });
 
   it('selects with Left, Right, Home and End by default, stopping at the ends', async () => {
-    const [list, grid, map] = [0, 1, 2].map((index) => button('plain', index));
+    const [list, grid, map] = [0, 1, 2].map((index) => button({ id: 'plain', index: index }));
     list.focus();
-    press(list, 'ArrowRight');
+    press({ target: list, key: 'ArrowRight' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(grid);
     expect(pressed('plain')).toEqual(['false', 'true', 'false']);
-    press(grid, 'End');
-    press(map, 'ArrowRight'); // stays at the end, selects nothing new
-    press(map, 'Home');
+    press({ target: grid, key: 'End' });
+    press({ target: map, key: 'ArrowRight' }); // stays at the end, selects nothing new
+    press({ target: map, key: 'Home' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(list);
     expect(fixture.componentInstance.emitted).toEqual(['grid', 'map', 'list']);
   });
 
   it('only moves focus with arrowKeys focus, stopping at the ends', () => {
-    const [list, grid, map] = [0, 1, 2].map((index) => button('manual', index));
+    const [list, grid, map] = [0, 1, 2].map((index) => button({ id: 'manual', index: index }));
     list.focus();
-    press(list, 'ArrowRight');
+    press({ target: list, key: 'ArrowRight' });
     expect(document.activeElement).toBe(grid);
-    press(grid, 'ArrowRight');
-    press(map, 'ArrowRight');
+    press({ target: grid, key: 'ArrowRight' });
+    press({ target: map, key: 'ArrowRight' });
     expect(document.activeElement).toBe(map); // stays at the end
-    press(map, 'Home');
+    press({ target: map, key: 'Home' });
     expect(document.activeElement).toBe(list);
-    press(list, 'ArrowLeft');
+    press({ target: list, key: 'ArrowLeft' });
     expect(document.activeElement).toBe(list); // stays at the start
-    press(list, 'End');
+    press({ target: list, key: 'End' });
     expect(document.activeElement).toBe(map);
-    press(map, 'ArrowLeft');
+    press({ target: map, key: 'ArrowLeft' });
     expect(document.activeElement).toBe(grid);
     expect(fixture.componentInstance.emitted).toEqual([]);
   });
 
   it('swaps Left and Right in a right-to-left layout', () => {
-    const [list, grid] = [0, 1].map((index) => button('rtl', index));
+    const [list, grid] = [0, 1].map((index) => button({ id: 'rtl', index: index }));
     list.focus();
-    press(list, 'ArrowLeft');
+    press({ target: list, key: 'ArrowLeft' });
     expect(document.activeElement).toBe(grid);
-    press(grid, 'ArrowRight');
+    press({ target: grid, key: 'ArrowRight' });
     expect(document.activeElement).toBe(list);
   });
 
   it('leaves arrows with a modifier and Up/Down to the browser', () => {
-    const list = button('plain', 0);
+    const list = button({ id: 'plain', index: 0 });
     list.focus();
     const back = new KeyboardEvent('keydown', {
       key: 'ArrowRight',
@@ -231,7 +234,7 @@ describe('SegmentedControlComponent', () => {
       cancelable: true,
     });
     list.dispatchEvent(back);
-    press(list, 'ArrowDown');
+    press({ target: list, key: 'ArrowDown' });
     expect(document.activeElement).toBe(list);
     expect(back.defaultPrevented).toBe(false);
   });
@@ -621,7 +624,12 @@ describe('SegmentedControlComponent default semantics', () => {
       { value: 'm', label: 'Medium' },
     ];
   }
-  function role(fixture: ComponentFixture<DefaultsComponent>, id: string): string | null {
+  function role(params: {
+    fixture: ComponentFixture<DefaultsComponent>;
+    id: string;
+  }): string | null {
+    const { fixture, id } = params;
+
     const root = fixture.nativeElement as HTMLElement;
     return root.querySelector(`#${id} .options`)?.getAttribute('role') ?? null;
   }
@@ -629,8 +637,8 @@ describe('SegmentedControlComponent default semantics', () => {
   it('is a radio group, or toggle buttons when deselectable', async () => {
     const fixture = TestBed.createComponent(DefaultsComponent);
     await fixture.whenStable();
-    expect(role(fixture, 'single')).toBe('radiogroup');
-    expect(role(fixture, 'filter')).toBe('group');
+    expect(role({ fixture: fixture, id: 'single' })).toBe('radiogroup');
+    expect(role({ fixture: fixture, id: 'filter' })).toBe('group');
   });
 
   it('lets a defaults level beat the deselectable default', async () => {
@@ -639,7 +647,7 @@ describe('SegmentedControlComponent default semantics', () => {
     });
     const fixture = TestBed.createComponent(DefaultsComponent);
     await fixture.whenStable();
-    expect(role(fixture, 'filter')).toBe('radiogroup');
+    expect(role({ fixture: fixture, id: 'filter' })).toBe('radiogroup');
   });
 });
 
@@ -812,7 +820,9 @@ describe('SegmentedControlComponent vertical', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(`#${id} button`),
     );
   }
-  function option(id: string, index: number): HTMLButtonElement {
+  function option(params: { id: string; index: number }): HTMLButtonElement {
+    const { id, index } = params;
+
     const element = options(id).at(index);
     if (!element) {
       throw new Error(`#${id} button ${index} not rendered`);
@@ -822,7 +832,9 @@ describe('SegmentedControlComponent vertical', () => {
   function aligns(id: string): string[] {
     return options(id).map((button) => button.querySelector('span')?.style.textAlign ?? '');
   }
-  function press(target: HTMLButtonElement, key: string): KeyboardEvent {
+  function press(params: { target: HTMLButtonElement; key: string }): KeyboardEvent {
+    const { target, key } = params;
+
     const event = new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true });
     target.dispatchEvent(event);
     return event;
@@ -853,30 +865,32 @@ describe('SegmentedControlComponent vertical', () => {
   });
 
   it('moves with Up and Down as toggle buttons, and leaves Left and Right to the browser', async () => {
-    const [terrain, latitude, biome] = [0, 1, 2].map((index) => option('column', index));
+    const [terrain, latitude, biome] = [0, 1, 2].map((index) =>
+      option({ id: 'column', index: index }),
+    );
     terrain.focus();
-    press(terrain, 'ArrowDown');
+    press({ target: terrain, key: 'ArrowDown' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(latitude);
     expect(fixture.componentInstance.value()).toBe('latitude');
-    const right = press(latitude, 'ArrowRight');
-    const left = press(latitude, 'ArrowLeft');
+    const right = press({ target: latitude, key: 'ArrowRight' });
+    const left = press({ target: latitude, key: 'ArrowLeft' });
     expect(document.activeElement).toBe(latitude);
     expect(right.defaultPrevented || left.defaultPrevented).toBe(false);
-    press(latitude, 'End');
-    press(biome, 'ArrowUp');
+    press({ target: latitude, key: 'End' });
+    press({ target: biome, key: 'ArrowUp' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(latitude);
     expect(fixture.componentInstance.value()).toBe('latitude');
   });
 
   it('moves with all four arrows as a radio group', async () => {
-    const [terrain, latitude] = [0, 1].map((index) => option('radio-column', index));
+    const [terrain, latitude] = [0, 1].map((index) => option({ id: 'radio-column', index: index }));
     terrain.focus();
-    press(terrain, 'ArrowRight');
+    press({ target: terrain, key: 'ArrowRight' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(latitude);
-    press(latitude, 'ArrowUp');
+    press({ target: latitude, key: 'ArrowUp' });
     await fixture.whenStable();
     expect(document.activeElement).toBe(terrain);
     expect(fixture.componentInstance.radioValue()).toBe('terrain');

@@ -125,34 +125,39 @@ export class InfoPanelComponent<T = string | null> {
     () =>
       new Map(
         this.items().flatMap((item) =>
-          item.type === 'table' ? [[item, tableView(item, this._templatesByName())] as const] : [],
+          item.type === 'table'
+            ? [[item, tableView({ table: item, templates: this._templatesByName() })] as const]
+            : [],
         ),
       ),
   );
   /** The panel-level links overflow; a field's own `linksOverflow` still wins. */
   protected readonly linksOverflowValue = computed<InfoPanelLinksOverflow>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.infoPanel?.linksOverflow),
         this.linksOverflow(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
+    }),
   );
   protected readonly truncatedTabStopsValue = computed<boolean>(() =>
-    resolveValueChain(
-      [
+    resolveValueChain({
+      levels: [
         ...this._defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
         this.truncatedTabStops(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
+    }),
   );
   protected readonly titleLevelValue = computed<KawaiHeadingLevel>(() =>
-    resolveValueChain(
-      [...this._defaultLevels().map((level) => level.infoPanel?.titleLevel), this.titleLevel()],
-      KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
-    ),
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.titleLevel),
+        this.titleLevel(),
+      ],
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
+    }),
   );
 
   // #endregion Derived state
@@ -162,7 +167,10 @@ export class InfoPanelComponent<T = string | null> {
   constructor() {
     if (isDevMode()) {
       effect(() => {
-        const missing = missingCellTemplates(this.items(), new Set(this._templatesByName().keys()));
+        const missing = missingCellTemplates({
+          items: this.items(),
+          names: new Set(this._templatesByName().keys()),
+        });
         if (!missing.length) {
           return;
         }

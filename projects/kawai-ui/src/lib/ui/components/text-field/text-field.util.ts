@@ -40,7 +40,8 @@ export function pastedOnOneLine(text: string): string {
 }
 
 /** How many characters must be there before the counter shows. */
-export function counterThreshold(counter: TextFieldCounter, maxLength: number): number {
+export function counterThreshold(params: { counter: TextFieldCounter; maxLength: number }): number {
+  const { counter, maxLength } = params;
   return typeof counter === 'number' ? counter : (parseFloat(counter) / 100) * maxLength;
 }
 
@@ -63,12 +64,14 @@ export function submitImplicitly(field: HTMLInputElement | HTMLTextAreaElement):
   if (!form) {
     return;
   }
+
   // Not `form.elements`, which leaves out `<input type="image">`; from the document or shadow
   // root, since a control can join a form from outside it (`form="…"`).
   const root = form.getRootNode() as Document | ShadowRoot;
   const controls = Array.from(
     root.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input'),
   ).filter((control) => control.form === form);
+
   const defaultButton = controls.find(({ type }) => type === 'submit' || type === 'image');
   if (defaultButton) {
     if (!defaultButton.matches(':disabled')) {
@@ -76,6 +79,7 @@ export function submitImplicitly(field: HTMLInputElement | HTMLTextAreaElement):
     }
     return;
   }
+
   const blocked = controls.some(
     (control) => control.localName === 'input' && BLOCKS_IMPLICIT_SUBMISSION.has(control.type),
   );

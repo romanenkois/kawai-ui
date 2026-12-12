@@ -58,20 +58,20 @@ export class LabelDirective {
   // #region Internal state
 
   /** Full text while truncated. */
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions> | null>(() => labelTooltip(this.resolved())),
-  );
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<TooltipOptions> | null>(() => labelTooltip(this.resolved())),
+  });
 
   // #endregion Internal state
 
   // #region Derived state
 
   protected readonly resolved = computed<KawaiLabelOptions>(() =>
-    resolveOptionsChain(
-      [...this._defaultLevels().map((level) => level.label), this.options()],
-      KAWAI_LABEL_DEFAULTS,
-      'text',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaultLevels().map((level) => level.label), this.options()],
+      defaults: KAWAI_LABEL_DEFAULTS,
+      shorthandKey: 'text',
+    }),
   );
 
   // #endregion Derived state

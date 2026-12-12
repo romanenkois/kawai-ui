@@ -48,7 +48,7 @@
               class="control"
               [href]="item.link"
               [attr.aria-label]="crumb.iconOnly ? item.text : null"
-              (click)="clickLink(item, $event)"
+              (click)="clickLink({ item: item, event: $event })"
             >
               <ng-container
                 [ngTemplateOutlet]="content"

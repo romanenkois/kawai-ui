@@ -218,7 +218,9 @@ describe('NumberStepperComponent in forms', () => {
     const [decrease, increase] = buttons;
     return { field: field, decrease: decrease, increase: increase };
   }
-  function type(field: HTMLInputElement, text: string): void {
+  function type(params: { field: HTMLInputElement; text: string }): void {
+    const { field, text } = params;
+
     field.value = text;
     field.dispatchEvent(new Event('input'));
   }
@@ -241,7 +243,7 @@ describe('NumberStepperComponent in forms', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.rooms()).toBe(1);
 
-    type(field, '');
+    type({ field: field, text: '' });
     await fixture.whenStable();
     expect(fixture.componentInstance.rooms()).toBeNull();
     decrease.click();
@@ -338,7 +340,7 @@ describe('NumberStepperComponent in forms', () => {
     const app = fixture.componentInstance;
     expect(field.value).toBe('2');
 
-    type(field, '');
+    type({ field: field, text: '' });
     await fixture.whenStable();
     expect(app.model().guests).toBeNull();
     expect(app.booking.guests().valid()).toBe(false);

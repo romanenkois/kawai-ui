@@ -27,7 +27,9 @@ interface Parts {
   knob: HTMLElement;
 }
 
-function parts(root: HTMLElement, selector = 'kawai-slider'): Parts {
+function parts(params: { root: HTMLElement; selector?: string }): Parts {
+  const { root, selector = 'kawai-slider' } = params;
+
   const host = root.querySelector<HTMLElement>(selector);
   const handle = host?.querySelector<HTMLInputElement>('input[type="range"]');
   const zone = host?.querySelector<HTMLElement>('.zone');
@@ -40,18 +42,22 @@ function parts(root: HTMLElement, selector = 'kawai-slider'): Parts {
 }
 
 /** Gives the rail a box: 200px wide (or tall when vertical), from 0. */
-function layOut(rail: HTMLElement, vertical = false): void {
+function layOut(params: { rail: HTMLElement; vertical?: boolean }): void {
+  const { rail, vertical = false } = params;
+
   const box = vertical
     ? DOMRect.fromRect({ x: 0, y: 0, width: 16, height: 200 })
     : DOMRect.fromRect({ x: 0, y: 0, width: 200, height: 16 });
   vi.spyOn(rail, 'getBoundingClientRect').mockReturnValue(box);
 }
 
-function pointer(
-  target: Element,
-  type: string,
-  at: { x?: number; y?: number; pointerType?: string; pointerId?: number } = {},
-): PointerEvent {
+function pointer(params: {
+  target: Element;
+  type: string;
+  at?: { x?: number; y?: number; pointerType?: string; pointerId?: number };
+}): PointerEvent {
+  const { target, type, at = {} } = params;
+
   const event = new PointerEvent(type, {
     bubbles: true,
     cancelable: true,
@@ -65,7 +71,13 @@ function pointer(
   return event;
 }
 
-function key(handle: HTMLInputElement, name: string, shiftKey = false): KeyboardEvent {
+function key(params: {
+  handle: HTMLInputElement;
+  name: string;
+  shiftKey?: boolean;
+}): KeyboardEvent {
+  const { handle, name, shiftKey = false } = params;
+
   const event = new KeyboardEvent('keydown', {
     key: name,
     shiftKey: shiftKey,
@@ -177,7 +189,7 @@ describe('SliderComponent', () => {
   });
 
   it('names the handle with the label and says the formatted value', () => {
-    const { handle } = parts(fixture.nativeElement as HTMLElement, '#plain');
+    const { handle } = parts({ root: fixture.nativeElement as HTMLElement, selector: '#plain' });
     expect(handle.labels?.[0]?.textContent).toBe('Volume');
     expect(handle.getAttribute('aria-valuetext')).toBe('30');
     expect(handle.min).toBe('0');
@@ -222,59 +234,61 @@ describe('SliderComponent keys', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(KeysComponent);
     await fixture.whenStable();
-    ({ handle } = parts(fixture.nativeElement as HTMLElement));
+    ({ handle } = parts({ root: fixture.nativeElement as HTMLElement }));
   });
 
-  async function press(name: string, shiftKey = false): Promise<number> {
-    key(handle, name, shiftKey);
+  async function press(params: { name: string; shiftKey?: boolean }): Promise<number> {
+    const { name, shiftKey = false } = params;
+
+    key({ handle: handle, name: name, shiftKey: shiftKey });
     await fixture.whenStable();
     return fixture.componentInstance.value();
   }
 
   it('steps by step with the arrows, without float noise, and commits each key', async () => {
-    expect(await press('ArrowRight')).toBe(1.55);
-    expect(await press('ArrowUp')).toBe(1.6);
-    expect(await press('ArrowLeft')).toBe(1.55);
-    expect(await press('ArrowDown')).toBe(1.5);
+    expect(await press({ name: 'ArrowRight' })).toBe(1.55);
+    expect(await press({ name: 'ArrowUp' })).toBe(1.6);
+    expect(await press({ name: 'ArrowLeft' })).toBe(1.55);
+    expect(await press({ name: 'ArrowDown' })).toBe(1.5);
     expect(fixture.componentInstance.commits).toEqual([1.55, 1.6, 1.55, 1.5]);
     expect(handle.getAttribute('aria-valuetext')).toBe('1.50'); // step's decimals
   });
 
   it('moves by a large step with Page keys and Shift+arrow, and to the ends with Home and End', async () => {
     // A tenth of 1..3, in steps: 0.2.
-    expect(await press('PageUp')).toBe(1.7);
-    expect(await press('ArrowLeft', true)).toBe(1.5);
+    expect(await press({ name: 'PageUp' })).toBe(1.7);
+    expect(await press({ name: 'ArrowLeft', shiftKey: true })).toBe(1.5);
     fixture.componentInstance.largeStep.set(0.5);
     await fixture.whenStable();
-    expect(await press('PageDown')).toBe(1);
-    expect(await press('PageDown')).toBe(1); // stays at the end, no commit
-    expect(await press('End')).toBe(3);
-    expect(await press('Home')).toBe(1);
+    expect(await press({ name: 'PageDown' })).toBe(1);
+    expect(await press({ name: 'PageDown' })).toBe(1); // stays at the end, no commit
+    expect(await press({ name: 'End' })).toBe(3);
+    expect(await press({ name: 'Home' })).toBe(1);
     expect(fixture.componentInstance.commits).toEqual([1.7, 1.5, 1, 3, 1]);
   });
 
   it('swaps Left and Right in right-to-left text, but not Up and Down', async () => {
     fixture.componentInstance.dir.set('rtl');
     await fixture.whenStable();
-    expect(await press('ArrowLeft')).toBe(1.55);
-    expect(await press('ArrowRight')).toBe(1.5);
-    expect(await press('ArrowUp')).toBe(1.55);
+    expect(await press({ name: 'ArrowLeft' })).toBe(1.55);
+    expect(await press({ name: 'ArrowRight' })).toBe(1.5);
+    expect(await press({ name: 'ArrowUp' })).toBe(1.55);
   });
 
   it('increases with Up and Right when vertical, also in right-to-left text', async () => {
     fixture.componentInstance.orientation.set('vertical');
     fixture.componentInstance.dir.set('rtl');
     await fixture.whenStable();
-    expect(await press('ArrowRight')).toBe(1.55);
-    expect(await press('ArrowUp')).toBe(1.6);
-    expect(await press('ArrowLeft')).toBe(1.55);
-    expect(await press('ArrowDown')).toBe(1.5);
+    expect(await press({ name: 'ArrowRight' })).toBe(1.55);
+    expect(await press({ name: 'ArrowUp' })).toBe(1.6);
+    expect(await press({ name: 'ArrowLeft' })).toBe(1.55);
+    expect(await press({ name: 'ArrowDown' })).toBe(1.5);
   });
 
   it('keeps the page from scrolling at the ends, and leaves keys with modifiers alone', async () => {
-    await press('End');
-    expect(key(handle, 'ArrowRight').defaultPrevented).toBe(true);
-    expect(key(handle, 'Tab').defaultPrevented).toBe(false);
+    await press({ name: 'End' });
+    expect(key({ handle: handle, name: 'ArrowRight' }).defaultPrevented).toBe(true);
+    expect(key({ handle: handle, name: 'Tab' }).defaultPrevented).toBe(false);
     const alt = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, cancelable: true });
     handle.dispatchEvent(alt);
     expect(alt.defaultPrevented).toBe(false);
@@ -310,47 +324,47 @@ describe('SliderComponent pointer', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(PointerComponent);
     await fixture.whenStable();
-    slider = parts(fixture.nativeElement as HTMLElement);
-    layOut(slider.rail);
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
   });
 
   it('sends the handle to a pressed point, snapped, and commits on release', async () => {
     const { zone, handle, host } = slider;
-    pointer(zone, 'pointerdown', { x: 105 }); // 52.5 → 50
+    pointer({ target: zone, type: 'pointerdown', at: { x: 105 } }); // 52.5 → 50
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(50);
     expect(document.activeElement).toBe(handle);
     expect(host.classList).toContain('jumping');
     expect(fixture.componentInstance.commits).toEqual([]);
-    pointer(zone, 'pointerup', { x: 105 });
+    pointer({ target: zone, type: 'pointerup', at: { x: 105 } });
     expect(fixture.componentInstance.commits).toEqual([50]);
   });
 
   it('shows no focus ring or tooltip after a press, until a key', async () => {
     const { zone, handle, host } = slider;
-    pointer(zone, 'pointerdown', { x: 105 });
-    pointer(zone, 'pointerup', { x: 105 });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 105 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 105 } });
     await fixture.whenStable();
     expect(host.classList).toContain('pointer-focus');
-    key(handle, 'ArrowLeft');
+    key({ handle: handle, name: 'ArrowLeft' });
     await fixture.whenStable();
     expect(host.classList).not.toContain('pointer-focus');
   });
 
   it('updates the value live while dragging, and commits once, also when let go outside', async () => {
     const { zone, knob, host } = slider;
-    pointer(knob, 'pointerdown', { x: 40 }); // on the handle: no jump
+    pointer({ target: knob, type: 'pointerdown', at: { x: 40 } }); // on the handle: no jump
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(20);
     expect(host.classList).toContain('dragging');
-    pointer(zone, 'pointermove', { x: 80 });
+    pointer({ target: zone, type: 'pointermove', at: { x: 80 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(40);
     expect(host.classList).not.toContain('jumping');
-    pointer(zone, 'pointermove', { x: 400 }); // past the end (pointer capture)
+    pointer({ target: zone, type: 'pointermove', at: { x: 400 } }); // past the end (pointer capture)
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(100);
-    pointer(zone, 'pointerup', { x: 400 });
+    pointer({ target: zone, type: 'pointerup', at: { x: 400 } });
     await fixture.whenStable();
     expect(host.classList).not.toContain('dragging');
     expect(fixture.componentInstance.commits).toEqual([100]);
@@ -358,23 +372,23 @@ describe('SliderComponent pointer', () => {
 
   it('commits nothing when a drag ends where it started', () => {
     const { zone, knob } = slider;
-    pointer(knob, 'pointerdown', { x: 40 });
-    pointer(zone, 'pointermove', { x: 90 });
-    pointer(zone, 'pointermove', { x: 40 });
-    pointer(zone, 'pointerup', { x: 40 });
+    pointer({ target: knob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 90 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 40 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 40 } });
     expect(fixture.componentInstance.commits).toEqual([]);
   });
 
   it('waits for a touch on the track to end, so a swipe that scrolls changes nothing', async () => {
     const { zone } = slider;
-    pointer(zone, 'pointerdown', { x: 150, pointerType: 'touch' });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150, pointerType: 'touch' } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(20);
-    pointer(zone, 'pointercancel', { x: 150, pointerType: 'touch' }); // the page scrolled
+    pointer({ target: zone, type: 'pointercancel', at: { x: 150, pointerType: 'touch' } }); // the page scrolled
     expect(fixture.componentInstance.value()).toBe(20);
 
-    pointer(zone, 'pointerdown', { x: 150, pointerType: 'touch' });
-    pointer(zone, 'pointerup', { x: 150, pointerType: 'touch' }); // a tap
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150, pointerType: 'touch' } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 150, pointerType: 'touch' } }); // a tap
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(80);
     expect(fixture.componentInstance.commits).toEqual([80]);
@@ -384,16 +398,16 @@ describe('SliderComponent pointer', () => {
     const { zone, knob } = slider;
     const touch = 'touch';
     // Down the page, from the track: moves come before the cancel.
-    pointer(zone, 'pointerdown', { x: 150, y: 0, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 153, y: 20, pointerType: touch });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150, y: 0, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 153, y: 20, pointerType: touch } });
     expect(fixture.componentInstance.value()).toBe(20);
-    pointer(zone, 'pointercancel', { x: 153, y: 20, pointerType: touch });
+    pointer({ target: zone, type: 'pointercancel', at: { x: 153, y: 20, pointerType: touch } });
     // From the handle, and sideways enough to drag before the browser scrolls.
-    pointer(knob, 'pointerdown', { x: 40, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 80, pointerType: touch });
+    pointer({ target: knob, type: 'pointerdown', at: { x: 40, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 80, pointerType: touch } });
     expect(fixture.componentInstance.value()).toBe(40);
-    pointer(zone, 'pointercancel', { x: 80, pointerType: touch });
-    pointer(zone, 'lostpointercapture', { x: 80, pointerType: touch });
+    pointer({ target: zone, type: 'pointercancel', at: { x: 80, pointerType: touch } });
+    pointer({ target: zone, type: 'lostpointercapture', at: { x: 80, pointerType: touch } });
     expect(fixture.componentInstance.value()).toBe(20);
     expect(fixture.componentInstance.commits).toEqual([]);
   });
@@ -401,54 +415,54 @@ describe('SliderComponent pointer', () => {
   it('drags with a touch along the track, and ignores one that ends across it', () => {
     const { zone } = slider;
     const touch = 'touch';
-    pointer(zone, 'pointerdown', { x: 150, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 160, y: 3, pointerType: touch });
-    pointer(zone, 'pointerup', { x: 160, y: 3, pointerType: touch });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 160, y: 3, pointerType: touch } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 160, y: 3, pointerType: touch } });
     expect(fixture.componentInstance.commits).toEqual([80]);
-    pointer(zone, 'pointerdown', { x: 60, pointerType: touch });
-    pointer(zone, 'pointermove', { x: 60, y: 40, pointerType: touch });
-    pointer(zone, 'pointerup', { x: 60, y: 40, pointerType: touch });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 60, pointerType: touch } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 60, y: 40, pointerType: touch } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 60, y: 40, pointerType: touch } });
     expect(fixture.componentInstance.commits).toEqual([80]);
   });
 
   it('commits what was dragged when capture is lost', () => {
-    pointer(slider.knob, 'pointerdown', { x: 40 });
-    pointer(slider.zone, 'pointermove', { x: 80 });
-    pointer(slider.zone, 'lostpointercapture', { x: 80 });
+    pointer({ target: slider.knob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 80 } });
+    pointer({ target: slider.zone, type: 'lostpointercapture', at: { x: 80 } });
     expect(fixture.componentInstance.commits).toEqual([40]);
   });
 
   it('keeps the handle where it was grabbed, and takes a near miss for the handle', () => {
     const { zone, knob } = slider;
-    pointer(knob, 'pointerdown', { x: 47 }); // 7px right of its centre
-    pointer(zone, 'pointermove', { x: 56 }); // 9px on: 24.5 → 20; the pointer itself is at 28
+    pointer({ target: knob, type: 'pointerdown', at: { x: 47 } }); // 7px right of its centre
+    pointer({ target: zone, type: 'pointermove', at: { x: 56 } }); // 9px on: 24.5 → 20; the pointer itself is at 28
     expect(fixture.componentInstance.value()).toBe(20);
-    pointer(zone, 'pointermove', { x: 67 }); // 20px on
+    pointer({ target: zone, type: 'pointermove', at: { x: 67 } }); // 20px on
     expect(fixture.componentInstance.value()).toBe(30);
-    pointer(zone, 'pointerup', { x: 67 });
-    pointer(zone, 'pointerdown', { x: 71 }); // 11px from its centre, at 60
-    pointer(zone, 'pointerup', { x: 71 });
+    pointer({ target: zone, type: 'pointerup', at: { x: 67 } });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 71 } }); // 11px from its centre, at 60
+    pointer({ target: zone, type: 'pointerup', at: { x: 71 } });
     expect(fixture.componentInstance.value()).toBe(30);
     expect(fixture.componentInstance.commits).toEqual([30]);
   });
 
   it('ignores a second finger during a drag', () => {
     const { zone, knob } = slider;
-    pointer(knob, 'pointerdown', { x: 40 });
-    pointer(zone, 'pointermove', { x: 80 });
-    pointer(zone, 'pointerdown', { x: 180, pointerId: 2 });
-    pointer(zone, 'pointerup', { x: 180, pointerId: 2 });
+    pointer({ target: knob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 80 } });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 180, pointerId: 2 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 180, pointerId: 2 } });
     expect(fixture.componentInstance.value()).toBe(40);
-    pointer(zone, 'pointerup', { x: 80 });
+    pointer({ target: zone, type: 'pointerup', at: { x: 80 } });
     expect(fixture.componentInstance.commits).toEqual([40]);
   });
 
   it('commits a press that puts a value off the scale on it', async () => {
     fixture.componentInstance.value.set(97); // shown at 100
     await fixture.whenStable();
-    pointer(slider.knob, 'pointerdown', { x: 200 });
-    pointer(slider.zone, 'pointermove', { x: 201 });
-    pointer(slider.zone, 'pointerup', { x: 201 });
+    pointer({ target: slider.knob, type: 'pointerdown', at: { x: 200 } });
+    pointer({ target: slider.zone, type: 'pointermove', at: { x: 201 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 201 } });
     expect(fixture.componentInstance.value()).toBe(100);
     expect(fixture.componentInstance.commits).toEqual([100]);
   });
@@ -456,7 +470,7 @@ describe('SliderComponent pointer', () => {
   it('mirrors the track in right-to-left text', async () => {
     fixture.componentInstance.dir.set('rtl');
     await fixture.whenStable();
-    pointer(slider.zone, 'pointerdown', { x: 40 });
+    pointer({ target: slider.zone, type: 'pointerdown', at: { x: 40 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(80);
   });
@@ -464,8 +478,8 @@ describe('SliderComponent pointer', () => {
   it('puts min at the bottom when vertical', async () => {
     fixture.componentInstance.orientation.set('vertical');
     await fixture.whenStable();
-    layOut(slider.rail, true);
-    pointer(slider.zone, 'pointerdown', { y: 40 });
+    layOut({ rail: slider.rail, vertical: true });
+    pointer({ target: slider.zone, type: 'pointerdown', at: { y: 40 } });
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(80);
   });
@@ -527,7 +541,7 @@ describe('SliderComponent display', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(DisplayComponent);
     await fixture.whenStable();
-    host = parts(fixture.nativeElement as HTMLElement).host;
+    host = parts({ root: fixture.nativeElement as HTMLElement }).host;
   });
 
   function field(): HTMLInputElement {
@@ -537,7 +551,9 @@ describe('SliderComponent display', () => {
     }
     return element;
   }
-  async function type(text: string, commit: 'blur' | 'enter'): Promise<void> {
+  async function type(params: { text: string; commit: 'blur' | 'enter' }): Promise<void> {
+    const { text, commit } = params;
+
     const input = field();
     input.value = text;
     input.dispatchEvent(new Event('input'));
@@ -574,7 +590,10 @@ describe('SliderComponent display', () => {
   });
 
   it('leaves out a thinned mark that would crowd the last one', () => {
-    const marks = ticksOf({ at: 'steps', labels: true, max: 25 }, { min: 0, max: 255, step: 1 });
+    const marks = ticksOf({
+      options: { at: 'steps', labels: true, max: 25 },
+      scale: { min: 0, max: 255, step: 1 },
+    });
     expect(marks.slice(-2).map((mark) => mark.value)).toEqual([242, 255]); // not 253
   });
 
@@ -587,10 +606,10 @@ describe('SliderComponent display', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe(64);
 
-    await type('100', 'blur'); // 100 → 96, the nearest step
+    await type({ text: '100', commit: 'blur' }); // 100 → 96, the nearest step
     expect(fixture.componentInstance.value()).toBe(96);
     expect(field().value).toBe('96');
-    await type('999', 'enter'); // clamped
+    await type({ text: '999', commit: 'enter' }); // clamped
     expect(fixture.componentInstance.value()).toBe(256);
     expect(fixture.componentInstance.commits).toEqual([96, 256]);
   });
@@ -598,9 +617,9 @@ describe('SliderComponent display', () => {
   it('shows the value again after an empty entry, and commits nothing unchanged', async () => {
     fixture.componentInstance.display.set('field');
     await fixture.whenStable();
-    await type('', 'blur');
+    await type({ text: '', commit: 'blur' });
     expect(field().value).toBe('64');
-    await type('70', 'blur'); // snaps back to 64
+    await type({ text: '70', commit: 'blur' }); // snaps back to 64
     expect(field().value).toBe('64');
     expect(fixture.componentInstance.commits).toEqual([]);
   });
@@ -620,23 +639,23 @@ describe('SliderComponent display', () => {
     const form = document.createElement('form');
     host.parentElement?.append(form);
     form.append(host);
-    await type('96', 'blur');
+    await type({ text: '96', commit: 'blur' });
     form.reset();
     expect(field().value).toBe('96');
   });
 
   it('leaves Escape alone while no tooltip shows, and shows it again once focus left', async () => {
-    const { handle, zone, rail } = parts(fixture.nativeElement as HTMLElement);
-    layOut(rail);
-    pointer(zone, 'pointerdown', { x: 150 });
-    expect(key(handle, 'Escape').defaultPrevented).toBe(true); // dragging
-    pointer(zone, 'pointerup', { x: 150 });
-    pointer(zone, 'pointerdown', { x: 150 });
-    pointer(zone, 'pointerup', { x: 150 });
-    expect(key(handle, 'Escape').defaultPrevented).toBe(false); // focused by a press
+    const { handle, zone, rail } = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: rail });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150 } });
+    expect(key({ handle: handle, name: 'Escape' }).defaultPrevented).toBe(true); // dragging
+    pointer({ target: zone, type: 'pointerup', at: { x: 150 } });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 150 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 150 } });
+    expect(key({ handle: handle, name: 'Escape' }).defaultPrevented).toBe(false); // focused by a press
     handle.blur();
     handle.focus();
-    key(handle, 'Escape');
+    key({ handle: handle, name: 'Escape' });
     await fixture.whenStable();
     expect(host.classList).toContain('tooltip-dismissed');
     handle.blur();
@@ -645,11 +664,11 @@ describe('SliderComponent display', () => {
   });
 
   it('hides the tooltip on Escape until the next key', async () => {
-    const { handle } = parts(fixture.nativeElement as HTMLElement);
-    key(handle, 'Escape');
+    const { handle } = parts({ root: fixture.nativeElement as HTMLElement });
+    key({ handle: handle, name: 'Escape' });
     await fixture.whenStable();
     expect(host.classList).toContain('tooltip-dismissed');
-    key(handle, 'ArrowRight');
+    key({ handle: handle, name: 'ArrowRight' });
     await fixture.whenStable();
     expect(host.classList).not.toContain('tooltip-dismissed');
   });
@@ -689,14 +708,14 @@ describe('SliderComponent states', () => {
   beforeEach(async () => {
     fixture = TestBed.createComponent(StatesComponent);
     await fixture.whenStable();
-    slider = parts(fixture.nativeElement as HTMLElement);
-    layOut(slider.rail);
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
   });
 
   async function tryEverything(): Promise<void> {
-    key(slider.handle, 'ArrowRight');
-    pointer(slider.zone, 'pointerdown', { x: 180 });
-    pointer(slider.zone, 'pointerup', { x: 180 });
+    key({ handle: slider.handle, name: 'ArrowRight' });
+    pointer({ target: slider.zone, type: 'pointerdown', at: { x: 180 } });
+    pointer({ target: slider.zone, type: 'pointerup', at: { x: 180 } });
     slider.handle.value = '90';
     slider.handle.dispatchEvent(new Event('input'));
     const field = slider.host.querySelector<HTMLInputElement>('input.field');
@@ -785,11 +804,11 @@ describe('SliderComponent value and scale', () => {
     }
     const fixture = TestBed.createComponent(FieldsetComponent);
     await fixture.whenStable();
-    const { zone, rail } = parts(fixture.nativeElement as HTMLElement);
-    layOut(rail);
-    pointer(zone, 'pointerdown', { x: 180 });
-    pointer(zone, 'pointermove', { x: 190 });
-    pointer(zone, 'pointerup', { x: 190 });
+    const { zone, rail } = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: rail });
+    pointer({ target: zone, type: 'pointerdown', at: { x: 180 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 190 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 190 } });
     expect(fixture.componentInstance.value()).toBe(40);
   });
 
@@ -807,12 +826,12 @@ describe('SliderComponent value and scale', () => {
     const fixture = TestBed.createComponent(ScaleComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const { handle } = parts(root);
+    const { handle } = parts({ root: root });
     expect(handle.value).toBe('8'); // the top of 2, 5, 8: 9 is off the grid
     fixture.componentInstance.value.set(4);
     await fixture.whenStable();
     expect(handle.value).toBe('5');
-    expect(parts(root, '#unbound').handle.value).toBe('10'); // `min` when none is bound
+    expect(parts({ root: root, selector: '#unbound' }).handle.value).toBe('10'); // `min` when none is bound
   });
 
   it('warns when the label has no text', async () => {
@@ -845,11 +864,11 @@ describe('SliderComponent in forms', () => {
     const fixture = TestBed.createComponent(ReactiveComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    const { handle } = parts(root);
+    const { handle } = parts({ root: root });
     const control = fixture.componentInstance.volume;
     expect(handle.value).toBe('40');
 
-    key(handle, 'ArrowRight');
+    key({ handle: handle, name: 'ArrowRight' });
     expect(control.value).toBe(41);
     control.setValue(70);
     await fixture.whenStable();
@@ -862,7 +881,7 @@ describe('SliderComponent in forms', () => {
 
     control.disable();
     await fixture.whenStable();
-    key(handle, 'ArrowRight');
+    key({ handle: handle, name: 'ArrowRight' });
     expect(control.value).toBe(70);
   });
 
@@ -876,9 +895,9 @@ describe('SliderComponent in forms', () => {
     }
     const fixture = TestBed.createComponent(NgModelComponent);
     await fixture.whenStable();
-    const { handle } = parts(fixture.nativeElement as HTMLElement);
+    const { handle } = parts({ root: fixture.nativeElement as HTMLElement });
     expect(handle.value).toBe('3');
-    key(handle, 'End');
+    key({ handle: handle, name: 'End' });
     await fixture.whenStable();
     expect(fixture.componentInstance.rank).toBe(8);
   });
@@ -901,27 +920,27 @@ describe('SliderComponent in forms', () => {
     }
     const fixture = TestBed.createComponent(SignalFormComponent);
     await fixture.whenStable();
-    const { handle } = parts(fixture.nativeElement as HTMLElement);
+    const { handle } = parts({ root: fixture.nativeElement as HTMLElement });
     const app = fixture.componentInstance;
     expect(handle.min).toBe('1');
     expect(handle.max).toBe('3');
     expect(handle.getAttribute('aria-valuetext')).toBe('1.50');
 
-    key(handle, 'End');
+    key({ handle: handle, name: 'End' });
     await fixture.whenStable();
     expect(app.model().factor).toBe(3);
 
     app.frozen.set(true);
     await fixture.whenStable();
     expect(handle.getAttribute('aria-readonly')).toBe('true');
-    key(handle, 'Home');
+    key({ handle: handle, name: 'Home' });
     expect(app.model().factor).toBe(3);
 
     app.frozen.set(false);
     app.locked.set(true);
     await fixture.whenStable();
     expect(handle.getAttribute('aria-disabled')).toBe('true');
-    key(handle, 'Home');
+    key({ handle: handle, name: 'Home' });
     expect(app.model().factor).toBe(3);
 
     app.tuning.factor().focusBoundControl();
@@ -950,7 +969,7 @@ describe('SliderComponent handle', () => {
 
   let fixture: ComponentFixture<HandleComponent>;
   function host(id: string): HTMLElement {
-    return parts(fixture.nativeElement as HTMLElement, `#${id}`).host;
+    return parts({ root: fixture.nativeElement as HTMLElement, selector: `#${id}` }).host;
   }
 
   beforeEach(async () => {
@@ -978,13 +997,16 @@ describe('SliderComponent handle', () => {
     expect(custom.querySelector('.knob-custom')?.getAttribute('aria-hidden')).toBe('true');
     expect(custom.querySelector('.mine')?.textContent).toBe('30|30|false');
 
-    const { zone, knob, rail } = parts(fixture.nativeElement as HTMLElement, '#custom');
-    layOut(rail);
-    pointer(knob, 'pointerdown', { x: 60 });
-    pointer(zone, 'pointermove', { x: 100 });
+    const { zone, knob, rail } = parts({
+      root: fixture.nativeElement as HTMLElement,
+      selector: '#custom',
+    });
+    layOut({ rail: rail });
+    pointer({ target: knob, type: 'pointerdown', at: { x: 60 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 100 } });
     await fixture.whenStable();
     expect(custom.querySelector('.mine')?.textContent).toBe('50|50|true');
-    pointer(zone, 'pointerup', { x: 100 });
+    pointer({ target: zone, type: 'pointerup', at: { x: 100 } });
   });
 
   it('has no axe violations', async () => {

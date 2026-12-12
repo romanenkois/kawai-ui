@@ -331,9 +331,13 @@ export class SliderComponent {
   /** The largest value the handle reaches: `max`, or the last step below it. */
   protected readonly top = computed<number>(() => gridTop(this.scale()));
   /** The value the handle shows: `value`, on the scale. */
-  protected readonly shown = computed<number>(() => snapToScale(this.value(), this.scale()));
+  protected readonly shown = computed<number>(() =>
+    snapToScale({ value: this.value(), scale: this.scale() }),
+  );
   /** Where the handle sits along the track, 0 to 1. */
-  protected readonly fraction = computed<number>(() => fractionOf(this.shown(), this.scale()));
+  protected readonly fraction = computed<number>(() =>
+    fractionOf({ value: this.shown(), scale: this.scale() }),
+  );
   private readonly _largeStepValue = computed<number>(() => {
     const largeStep = this.largeStep();
     return largeStep !== undefined && largeStep > 0 ? largeStep : defaultLargeStep(this.scale());
@@ -343,44 +347,48 @@ export class SliderComponent {
     this._defaultLevels().map((level) => level.slider),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.slider?.label,
-      this.label(),
-      KAWAI_SLIDER_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.slider?.label,
+      input: this.label(),
+      defaults: KAWAI_SLIDER_DEFAULTS.label,
+    }),
   );
   protected readonly displayOptions = computed<SliderDisplayOptions | null>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.display), this.display()],
-      KAWAI_SLIDER_DEFAULTS.display,
-      'kind',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.display), this.display()],
+      defaults: KAWAI_SLIDER_DEFAULTS.display,
+      shorthandKey: 'kind',
+    }),
   );
   protected readonly tooltipValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.tooltip), this.tooltip()],
-      KAWAI_SLIDER_DEFAULTS.tooltip,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.tooltip), this.tooltip()],
+      fallback: KAWAI_SLIDER_DEFAULTS.tooltip,
+    }),
   );
   private readonly _tickOptions = computed<SliderTickOptions | null>(() =>
-    resolveOptionsChain(
-      [KAWAI_SLIDER_DEFAULTS.ticks, ...this._defaults().map((level) => level?.ticks), this.ticks()],
-      KAWAI_SLIDER_TICK_DEFAULTS,
-      'at',
-    ),
+    resolveOptionsChain({
+      levels: [
+        KAWAI_SLIDER_DEFAULTS.ticks,
+        ...this._defaults().map((level) => level?.ticks),
+        this.ticks(),
+      ],
+      defaults: KAWAI_SLIDER_TICK_DEFAULTS,
+      shorthandKey: 'at',
+    }),
   );
   protected readonly endLabelsValue = computed<SliderEndLabels | null>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
-      KAWAI_SLIDER_DEFAULTS.endLabels,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
+      fallback: KAWAI_SLIDER_DEFAULTS.endLabels,
+    }),
   );
   protected readonly handleShape = computed<SliderHandleShape>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.handle), this.handle()],
-      KAWAI_SLIDER_DEFAULTS.handle,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.handle), this.handle()],
+      fallback: KAWAI_SLIDER_DEFAULTS.handle,
+    }),
   );
   /** The handle drawn: a built-in shape, or `custom` for a template. */
   protected readonly handleClass = computed<SliderHandleShape | 'custom'>(() =>
@@ -408,23 +416,23 @@ export class SliderComponent {
     readonly: this.readonly(),
   }));
   protected readonly readonlyStyleValue = computed<SliderReadonlyStyle>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
-      KAWAI_SLIDER_DEFAULTS.readonlyStyle,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      fallback: KAWAI_SLIDER_DEFAULTS.readonlyStyle,
+    }),
   );
   protected readonly orientationValue = computed<SliderOrientation>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.orientation), this.orientation()],
-      KAWAI_SLIDER_DEFAULTS.orientation,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.orientation), this.orientation()],
+      fallback: KAWAI_SLIDER_DEFAULTS.orientation,
+    }),
   );
   private readonly _formatValue = computed<SliderFormat>(
     () =>
-      resolveValueChain(
-        [...this._defaults().map((level) => level?.format), this.format()],
-        KAWAI_SLIDER_DEFAULTS.format,
-      ) ?? decimalFormat(this.scale()),
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.format), this.format()],
+        fallback: KAWAI_SLIDER_DEFAULTS.format,
+      }) ?? decimalFormat(this.scale()),
   );
   /** The shown value as text: the display, tooltip and `aria-valuetext`. */
   protected readonly valueText = computed<string>(() => this._formatValue()(this.shown()));
@@ -436,7 +444,10 @@ export class SliderComponent {
       return [];
     }
     const format = this._formatValue();
-    return ticksOf(options, this.scale()).map((tick) => ({ ...tick, text: format(tick.value) }));
+    return ticksOf({ options: options, scale: this.scale() }).map((tick) => ({
+      ...tick,
+      text: format(tick.value),
+    }));
   });
   protected readonly tickLabels = computed<boolean>(() => this._tickOptions()?.labels ?? false);
   /** The typed field's width in characters: the longest raw value on the scale. */
@@ -464,7 +475,12 @@ export class SliderComponent {
         }
         console.warn('kawai-slider: `label` has no text, so the slider has no accessible name.');
       });
-      warnAboutHostAria(host, 'kawai-slider', NATIVE_ATTRIBUTES, 'handle');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-slider',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'handle',
+      });
     }
   }
 
@@ -482,39 +498,49 @@ export class SliderComponent {
   // #region Template methods
 
   /** A press on the track or handle: focus the handle, and move it there unless on it already. */
-  protected pressed(event: PointerEvent, rail: HTMLElement): void {
+  protected pressed(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
     if (event.pointerType === 'mouse' && event.button !== 0) {
       return;
     }
+
     // One pointer at a time: a second finger never takes over a drag.
     if (this._gesture && this._gesture.pointerId !== event.pointerId) {
       return;
     }
+
     const handle = this._handleInput()?.nativeElement;
     // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
     if (!handle || handle.matches(':disabled')) {
       return;
     }
+
     // No text selection, and focus stays on the handle.
     event.preventDefault();
     handle.focus({ preventScroll: true });
     this.pointerFocus.set(true);
     this.tooltipDismissed.set(false);
+
     if (this._blocked()) {
       return;
     }
 
     const target = event.target;
-    const place = this._placeOf(event, rail);
+
+    const place = this._placeOf({ event: event, rail: rail });
     const offset = place ? place.at - this.fraction() : 0;
     const onHandle =
       (target instanceof Element && target.closest('.handle') !== null) ||
       (place !== null && Math.abs(offset) * place.length <= HANDLE_REACH);
+
     const waiting = event.pointerType === 'touch';
+
     const zone = event.currentTarget;
     if (zone instanceof Element) {
       zone.setPointerCapture(event.pointerId);
     }
+
     this._gesture = {
       pointerId: event.pointerId,
       start: this.value(),
@@ -524,45 +550,56 @@ export class SliderComponent {
       y: event.clientY,
       waiting: waiting,
     };
+
     if (waiting && !onHandle) {
       return;
     }
+
     this.dragging.set(true);
     if (!onHandle) {
       this.jumping.set(true);
-      this._moveTo(event, rail, this._gesture);
+      this._moveTo({ event: event, rail: rail, gesture: this._gesture });
     }
   }
 
-  protected moved(event: PointerEvent, rail: HTMLElement): void {
+  protected moved(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
     const gesture = this._gestureOf(event);
     if (!gesture) {
       return;
     }
+
     if (gesture.waiting) {
-      const { along, across } = this._travelOf(event, gesture);
+      const { along, across } = this._travelOf({ event: event, gesture: gesture });
       if (along <= DRAG_SLOP || along <= across) {
         return;
       }
+
       gesture.waiting = false;
     }
+
     this.dragging.set(true);
     this.jumping.set(false);
-    this._moveTo(event, rail, gesture);
+    this._moveTo({ event: event, rail: rail, gesture: gesture });
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
-  protected released(event: PointerEvent, rail: HTMLElement): void {
+  protected released(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
     const gesture = this._gestureOf(event);
     if (!gesture) {
       return;
     }
-    const tapped = this._travelOf(event, gesture).across <= TAP_SLOP;
+
+    const tapped = this._travelOf({ event: event, gesture: gesture }).across <= TAP_SLOP;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the handle goes there.
       this.jumping.set(true);
-      this._moveTo(event, rail, gesture);
+      this._moveTo({ event: event, rail: rail, gesture: gesture });
     }
+
     this._endGesture();
   }
 
@@ -583,10 +620,13 @@ export class SliderComponent {
     }
   }
 
-  protected keyed(event: KeyboardEvent, handle: HTMLInputElement): void {
+  protected keyed(params: { event: KeyboardEvent; handle: HTMLInputElement }): void {
+    const { event, handle } = params;
+
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
+
     if (event.key === 'Escape') {
       // Only while it shows, so Escape still closes a dialog around the slider.
       const shows = this.dragging() || !this.pointerFocus();
@@ -596,12 +636,14 @@ export class SliderComponent {
       }
       return;
     }
+
     const { step } = this.scale();
     const large = this._largeStepValue();
     const by = event.shiftKey ? large : step;
     const vertical = this.orientationValue() === 'vertical';
     const forward = !vertical && getComputedStyle(handle).direction === 'rtl' ? -1 : 1;
     const shown = this.shown();
+
     let next: number;
     switch (event.key) {
       case 'ArrowRight':
@@ -631,15 +673,18 @@ export class SliderComponent {
       default:
         return;
     }
+
     // Also at the ends and while blocked, so the page doesn't scroll instead.
     event.preventDefault();
     this.jumping.set(false);
     this.tooltipDismissed.set(false);
     this.pointerFocus.set(false);
+
     if (this._blocked()) {
       return;
     }
-    const snapped = snapToScale(next, this.scale());
+
+    const snapped = snapToScale({ value: next, scale: this.scale() });
     if (this._change(snapped)) {
       this.valueCommit.emit(snapped);
     }
@@ -655,7 +700,7 @@ export class SliderComponent {
       return;
     }
     this._assistStart ??= { value: this.value() };
-    this._change(snapToScale(handle.valueAsNumber, this.scale()));
+    this._change(snapToScale({ value: handle.valueAsNumber, scale: this.scale() }));
   }
 
   /** The end of a screen reader's adjustment. */
@@ -676,7 +721,7 @@ export class SliderComponent {
   protected typed(field: HTMLInputElement): void {
     const typedValue = field.valueAsNumber;
     if (Number.isFinite(typedValue) && typedValue !== this.shown()) {
-      const next = snapToScale(typedValue, this.scale());
+      const next = snapToScale({ value: typedValue, scale: this.scale() });
       if (this._change(next)) {
         this.valueCommit.emit(next);
       }
@@ -688,10 +733,12 @@ export class SliderComponent {
   protected leave(event: FocusEvent): void {
     this.pointerFocus.set(false);
     this.tooltipDismissed.set(false);
+
     const next = event.relatedTarget;
     if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
+
     this.touch.emit();
   }
 
@@ -700,32 +747,48 @@ export class SliderComponent {
   // #region Private methods
 
   /** Moves the handle to the pointer's place along the rail, less where it was grabbed. */
-  private _moveTo(event: PointerEvent, rail: HTMLElement, gesture: Gesture): void {
-    const place = this._placeOf(event, rail);
+  private _moveTo(params: { event: PointerEvent; rail: HTMLElement; gesture: Gesture }): void {
+    const { event, rail, gesture } = params;
+
+    const place = this._placeOf({ event: event, rail: rail });
     if (place) {
-      this._change(valueAt(place.at - gesture.offset, this.scale()));
+      this._change(valueAt({ fraction: place.at - gesture.offset, scale: this.scale() }));
     }
   }
 
   /** Where the pointer is along the rail (0 at its start) and the rail's length; `null` without one. */
-  private _placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
+  private _placeOf(params: {
+    event: PointerEvent;
+    rail: HTMLElement;
+  }): { at: number; length: number } | null {
+    const { event, rail } = params;
+
     const box = rail.getBoundingClientRect();
+
     if (this.orientationValue() === 'vertical') {
       if (box.height <= 0) {
         return null;
       }
       return { at: (box.bottom - event.clientY) / box.height, length: box.height };
     }
+
     if (box.width <= 0) {
       return null;
     }
+
     const at = (event.clientX - box.left) / box.width;
     const rtl = getComputedStyle(rail).direction === 'rtl';
+
     return { at: rtl ? 1 - at : at, length: box.width };
   }
 
   /** How far a gesture has moved from where it began, along the track and across it, in px. */
-  private _travelOf(event: PointerEvent, gesture: Gesture): { along: number; across: number } {
+  private _travelOf(params: { event: PointerEvent; gesture: Gesture }): {
+    along: number;
+    across: number;
+  } {
+    const { event, gesture } = params;
+
     const x = Math.abs(event.clientX - gesture.x);
     const y = Math.abs(event.clientY - gesture.y);
     return this.orientationValue() === 'vertical'

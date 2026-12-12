@@ -354,83 +354,83 @@ export class TextFieldComponent {
     this._defaultLevels().map((level) => level.textField),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() => {
-    const label = resolveLabelChain(
-      this._defaultLevels(),
-      (level) => level.textField?.label,
-      this.label(),
-      KAWAI_TEXT_FIELD_DEFAULTS.label,
-    );
+    const label = resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.textField?.label,
+      input: this.label(),
+      defaults: KAWAI_TEXT_FIELD_DEFAULTS.label,
+    });
     // The border has room for one line only.
     return label.position === 'border' ? { ...label, truncate: true } : label;
   });
   protected readonly hintInBorder = computed<boolean>(
     () =>
-      resolveValueChain(
-        [...this._defaults().map((level) => level?.hintPosition), this.hintPosition()],
-        KAWAI_TEXT_FIELD_DEFAULTS.hintPosition,
-      ) === 'border',
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.hintPosition), this.hintPosition()],
+        fallback: KAWAI_TEXT_FIELD_DEFAULTS.hintPosition,
+      }) === 'border',
   );
   protected readonly errorInBorder = computed<boolean>(
     () =>
-      resolveValueChain(
-        [...this._defaults().map((level) => level?.errorPosition), this.errorPosition()],
-        KAWAI_TEXT_FIELD_DEFAULTS.errorPosition,
-      ) === 'border',
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.errorPosition), this.errorPosition()],
+        fallback: KAWAI_TEXT_FIELD_DEFAULTS.errorPosition,
+      }) === 'border',
   );
   protected readonly overflowOptions = computed<TextFieldOverflowOptions>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_TEXT_FIELD_DEFAULTS.overflow,
-      'mode',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      defaults: KAWAI_TEXT_FIELD_DEFAULTS.overflow,
+      shorthandKey: 'mode',
+    }),
   );
   private readonly _atMaxLengthValue = computed<TextFieldAtMaxLength>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
-      KAWAI_TEXT_FIELD_DEFAULTS.atMaxLength,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
+      fallback: KAWAI_TEXT_FIELD_DEFAULTS.atMaxLength,
+    }),
   );
   private readonly _counterValue = computed<TextFieldCounter | null>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.counter), this.counter()],
-      KAWAI_TEXT_FIELD_DEFAULTS.counter,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.counter), this.counter()],
+      fallback: KAWAI_TEXT_FIELD_DEFAULTS.counter,
+    }),
   );
   private readonly _counterLabelsValue = computed<TextFieldCounterLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.counterLabels), this.counterLabels()],
-      KAWAI_TEXT_FIELD_DEFAULTS.counterLabels,
-      'left',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.counterLabels), this.counterLabels()],
+      defaults: KAWAI_TEXT_FIELD_DEFAULTS.counterLabels,
+      shorthandKey: 'left',
+    }),
   );
   protected readonly hasClearButton = computed<boolean>(() =>
-    resolveValueChain(
-      [...this._defaults().map((level) => level?.clearButton), this.clearButton()],
-      KAWAI_TEXT_FIELD_DEFAULTS.clearButton,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.clearButton), this.clearButton()],
+      fallback: KAWAI_TEXT_FIELD_DEFAULTS.clearButton,
+    }),
   );
   protected readonly clearName = computed<string>(() =>
     this._withLabel(
-      resolveValueChain(
-        [...this._defaults().map((level) => level?.clearLabel), this.clearLabel()],
-        KAWAI_TEXT_FIELD_DEFAULTS.clearLabel,
-      ),
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.clearLabel), this.clearLabel()],
+        fallback: KAWAI_TEXT_FIELD_DEFAULTS.clearLabel,
+      }),
     ),
   );
   protected readonly hasPasswordButton = computed<boolean>(
     () =>
       this.type() === 'password' &&
-      resolveValueChain(
-        [...this._defaults().map((level) => level?.passwordButton), this.passwordButton()],
-        KAWAI_TEXT_FIELD_DEFAULTS.passwordButton,
-      ),
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.passwordButton), this.passwordButton()],
+        fallback: KAWAI_TEXT_FIELD_DEFAULTS.passwordButton,
+      }),
   );
   private readonly _passwordLabelsValue = computed<TextFieldPasswordLabels>(() =>
-    resolveOptionsChain(
-      [...this._defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
-      KAWAI_TEXT_FIELD_DEFAULTS.passwordLabels,
-      'show',
-    ),
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.passwordLabels), this.passwordLabels()],
+      defaults: KAWAI_TEXT_FIELD_DEFAULTS.passwordLabels,
+      shorthandKey: 'show',
+    }),
   );
   // The native element.
   /** `disabled` or `readonly`: nothing may change the value. */
@@ -486,7 +486,10 @@ export class TextFieldComponent {
     if (maxLength === undefined || counter === null) {
       return false;
     }
-    return this.tooLong() || this.length() >= counterThreshold(counter, maxLength);
+    return (
+      this.tooLong() ||
+      this.length() >= counterThreshold({ counter: counter, maxLength: maxLength })
+    );
   });
   /** What screen readers hear for the counter; empty while it isn't shown. */
   private readonly _counterText = computed<string>(() => {
@@ -585,11 +588,13 @@ export class TextFieldComponent {
     afterNextRender(() => {
       const root = host.getRootNode();
       const view = this._document.defaultView;
+
       const onSubmit = (event: Event): void => {
         if (this._isOwnForm(event)) {
           this._setPasswordVisible(false);
         }
       };
+
       const onReset = (event: Event): void => {
         if (!this._isOwnForm(event)) {
           return;
@@ -601,11 +606,13 @@ export class TextFieldComponent {
           this._syncNative();
         });
       };
+
       const onPageShow = (event: PageTransitionEvent): void => {
         if (event.persisted) {
           this._setPasswordVisible(false);
         }
       };
+
       // Captured, so the password is hidden before the app and the browser handle the event, and
       // a browser doesn't save it as ordinary text.
       root.addEventListener('submit', onSubmit, { capture: true });
@@ -647,7 +654,12 @@ export class TextFieldComponent {
             'text with `aria-describedby`.',
         );
       });
-      warnAboutHostAria(host, 'kawai-text-field', ['aria-describedby'], 'native field');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-text-field',
+        inputs: ['aria-describedby'],
+        target: 'native field',
+      });
     }
   }
 
@@ -678,15 +690,18 @@ export class TextFieldComponent {
     if (this.blocked()) {
       return;
     }
+
     if (this.multiline() && !this.lineBreaks() && field.value.includes('\n')) {
       // Got past `beforeInput()` (dropped text, some on-screen keyboards).
       const { selectionStart, selectionEnd } = field;
       field.value = withoutLineBreaks(field.value);
       field.setSelectionRange(selectionStart, selectionEnd);
     }
+
     if (field.value === this.value()) {
       return;
     }
+
     this._typing.set(true);
     this.value.set(field.value);
     // Emptied, so the same count is announced again after the pause.
@@ -699,22 +714,28 @@ export class TextFieldComponent {
    * `keydown`, where in Safari the Enter that confirms a Japanese or Chinese word looks like any
    * other: such an Enter inserts no line break.
    */
-  protected beforeInput(event: InputEvent, field: HTMLTextAreaElement): void {
+  protected beforeInput(params: { event: InputEvent; field: HTMLTextAreaElement }): void {
+    const { event, field } = params;
+
     if (this.lineBreaks()) {
       return;
     }
+
     if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
       event.preventDefault();
       submitImplicitly(field);
       return;
     }
+
     if (event.inputType !== 'insertFromPaste') {
       return;
     }
+
     const pasted = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
     if (!/[\r\n]/.test(pasted)) {
       return;
     }
+
     event.preventDefault();
     // Deprecated, but the only way to insert text that Undo takes back.
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -722,7 +743,9 @@ export class TextFieldComponent {
   }
 
   /** A `<textarea>` that can't be edited gets no `beforeinput`, but Enter in an `<input>` submits. */
-  protected enterWhileBlocked(event: Event, field: HTMLTextAreaElement): void {
+  protected enterWhileBlocked(params: { event: Event; field: HTMLTextAreaElement }): void {
+    const { event, field } = params;
+
     if (!this.blocked() || this.lineBreaks()) {
       return;
     }
@@ -735,16 +758,20 @@ export class TextFieldComponent {
    * take focus from the field; the app's interactive parts are left alone; anywhere else it
    * focuses the field.
    */
-  protected press(event: MouseEvent, box: HTMLElement): void {
+  protected press(params: { event: MouseEvent; box: HTMLElement }): void {
+    const { event, box } = params;
+
     const target = event.target instanceof Element ? event.target : null;
     if (target?.closest('[data-kawai-text-field-button]')) {
       event.preventDefault();
       return;
     }
+
     const interactive = target?.closest(INTERACTIVE);
     if (interactive && box.contains(interactive)) {
       return;
     }
+
     event.preventDefault();
     this.focus();
   }
@@ -763,15 +790,19 @@ export class TextFieldComponent {
     if (!field || this.disabled()) {
       return;
     }
+
     const { selectionStart, selectionEnd } = field;
     const visible = !this.passwordVisible();
-    this._setPasswordVisible(visible);
     const { shown, hidden } = this._passwordLabelsValue();
+
+    this._setPasswordVisible(visible);
+
     // The keyboard (a click with no `detail`) stays on the button.
     if (event.detail > 0) {
       field.focus();
       field.setSelectionRange(selectionStart, selectionEnd);
     }
+
     this.announcement.set(this._withLabel(visible ? shown : hidden));
   }
 
@@ -790,6 +821,7 @@ export class TextFieldComponent {
     if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
       return;
     }
+
     this._focusInside = false;
     clearTimeout(this._pauseTimer);
     this._typing.set(false);
@@ -810,8 +842,10 @@ export class TextFieldComponent {
         error === this._heardError ? '' : error,
         this._typing() ? this._counterText() : '',
       ].filter(Boolean);
+
       this._heardError = error;
       this._typing.set(false);
+
       if (this._focusInside && messages.length) {
         this.announcement.set(joinMessages(messages));
       }
@@ -825,13 +859,17 @@ export class TextFieldComponent {
     if (!field || field.value === text) {
       return;
     }
+
     const { selectionEnd } = field;
     const afterCaret = field.value.length - (selectionEnd ?? 0);
+
     field.value = text;
+
     // `null`: a type that has no caret to set (`email`). Only with focus, which Safari would move.
     if (selectionEnd === null || !field.matches(':focus')) {
       return;
     }
+
     const caret = Math.max(0, field.value.length - afterCaret);
     field.setSelectionRange(caret, caret);
   }
