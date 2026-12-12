@@ -1,14 +1,14 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonComponent, ButtonStatus, provideKawaiDefaults } from 'kawai-ui';
+import { KawaiButtonComponent, KawaiButtonStatus, provideKawaiDefaults } from 'kawai-ui';
 
 // Written exactly as the library README tells apps to: this compiles only if declaration merging
 // reaches the registries through the package, in every build mode (source, built, packed).
 declare module 'kawai-ui' {
-  interface KawaiButtonVariants {
+  interface KawaiButtonVariantRegistry {
     brand: true;
   }
-  interface KawaiButtonSizes {
+  interface KawaiButtonSizeRegistry {
     xl: true;
   }
 }
@@ -21,7 +21,7 @@ declare module 'kawai-ui' {
  */
 @Component({
   selector: 'app-button-page',
-  imports: [ButtonComponent, RouterLink],
+  imports: [KawaiButtonComponent, RouterLink],
   providers: [
     provideKawaiDefaults({
       button: {
@@ -111,7 +111,7 @@ declare module 'kawai-ui' {
 })
 export class ButtonPage {
   protected readonly count = signal<number>(0);
-  protected readonly status = signal<ButtonStatus>('default');
+  protected readonly status = signal<KawaiButtonStatus>('default');
   protected readonly failed = computed<boolean>(() => this.status() === 'error');
   private failNext = false;
   /** The pending reset after a success: a new save during it must not be cut short. */

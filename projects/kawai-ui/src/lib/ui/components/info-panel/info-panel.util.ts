@@ -1,27 +1,27 @@
 import type { TemplateRef } from '@angular/core';
 
 import type {
-  InfoItem,
-  InfoPanelCellTemplateContext,
-  InfoTableAlign,
-  InfoTableCell,
-  InfoTableColumn,
-  InfoTableItem,
-  InfoTableRow,
+  KawaiInfoPanelCellTemplateContext,
+  KawaiInfoPanelItem,
+  KawaiInfoPanelTableAlign,
+  KawaiInfoPanelTableCell,
+  KawaiInfoPanelTableColumn,
+  KawaiInfoPanelTableItem,
+  KawaiInfoPanelTableRow,
 } from './info-panel.model';
 
 /** A table column, resolved: what the template renders for its header. */
 export interface InfoPanelColumnView {
   label: string;
-  align: InfoTableAlign;
+  align: KawaiInfoPanelTableAlign;
 }
 
 /** A body or footer cell, resolved: its text or its template, alignment and template context. */
 export interface InfoPanelCellView {
-  value: InfoTableCell;
-  align: InfoTableAlign;
-  template: TemplateRef<InfoPanelCellTemplateContext> | null;
-  context: InfoPanelCellTemplateContext;
+  value: KawaiInfoPanelTableCell;
+  align: KawaiInfoPanelTableAlign;
+  template: TemplateRef<KawaiInfoPanelCellTemplateContext> | null;
+  context: KawaiInfoPanelCellTemplateContext;
 }
 
 /** A table item, resolved for the template. */
@@ -32,7 +32,7 @@ export interface InfoPanelTableView {
 }
 
 /** A column given as its header text alone. */
-function column(value: string | InfoTableColumn): InfoTableColumn {
+function column(value: string | KawaiInfoPanelTableColumn): KawaiInfoPanelTableColumn {
   return typeof value === 'string' ? { label: value } : value;
 }
 
@@ -41,16 +41,16 @@ function column(value: string | InfoTableColumn): InfoTableColumn {
  * template from `templates` by name.
  */
 export function tableView(params: {
-  table: InfoTableItem;
-  templates: ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>;
+  table: KawaiInfoPanelTableItem;
+  templates: ReadonlyMap<string, TemplateRef<KawaiInfoPanelCellTemplateContext>>;
 }): InfoPanelTableView {
   const { table, templates } = params;
 
   const columns = table.columns.map(column);
-  const align = (index: number): InfoTableAlign => columns[index]?.align ?? 'start';
+  const align = (index: number): KawaiInfoPanelTableAlign => columns[index]?.align ?? 'start';
   const cells = (params: {
-    row: InfoTableRow;
-    section: InfoPanelCellTemplateContext['section'];
+    row: KawaiInfoPanelTableRow;
+    section: KawaiInfoPanelCellTemplateContext['section'];
     rowIndex: number;
   }): InfoPanelCellView[] => {
     const { row, section, rowIndex } = params;
@@ -81,7 +81,7 @@ export function tableView(params: {
 
 /** Template names table columns use that no projected `kawaiInfoPanelCell` has. */
 export function missingCellTemplates(params: {
-  items: readonly InfoItem<unknown>[];
+  items: readonly KawaiInfoPanelItem<unknown>[];
   names: ReadonlySet<string>;
 }): string[] {
   const { items, names } = params;

@@ -28,19 +28,19 @@ changes are marked **Breaking**, each with what to change in your app.
     from another, and `class` adds a class to the host. Without `extends`, a state you leave out
     takes your own value without that state, except disabled, read-only and error, which take the
     component's default variant's colors so they never look idle. Register new names for type
-    checking: `declare module 'kawai-ui' { interface KawaiButtonVariants { brand: true } }`. A
+    checking: `declare module 'kawai-ui' { interface KawaiButtonVariantRegistry { brand: true } }`. A
     name no level defines warns in dev mode and falls back to the name a farther level chose, then
     to the default.
   - A size's values are fallbacks of the `--kawai-comp-*` length tokens, so a token still wins.
     New ones: `--kawai-comp-info-panel-font-size`, `--kawai-comp-number-stepper-font-size`,
     `--kawai-comp-number-stepper-min-size`, `--kawai-comp-progress-bar-font-size`,
     `--kawai-comp-segmented-control-font-size` and `--kawai-comp-text-field-font-size`.
-  - Exported types, per component: `<Component>Variant`, `<Component>BuiltInVariant`,
-    `<Component>VariantValues` (every field a variant has), `<Component>VariantConfig`,
-    `Kawai<Component>Variants`, `<Component>Size`, `<Component>BuiltInSize`,
-    `<Component>SizeOptions` and `Kawai<Component>Sizes` (`ButtonVariantValues`,
-    `KawaiSwitchSizes`, …), with `ButtonColors`, `KawaiVariantBase`, `KawaiVariantConfig` and
-    `KawaiSharedSize`.
+  - Exported types, per component: `Kawai<Component>Variant`, `Kawai<Component>BuiltInVariant`,
+    `Kawai<Component>VariantValues` (every field a variant has), `Kawai<Component>VariantConfig`,
+    `Kawai<Component>VariantRegistry`, `Kawai<Component>Size`, `Kawai<Component>BuiltInSize`,
+    `Kawai<Component>SizeOptions` and `Kawai<Component>SizeRegistry` (`KawaiButtonVariantValues`,
+    `KawaiSwitchSizeRegistry`, …), with `KawaiButtonColors`, `KawaiVariantBase`,
+    `KawaiVariantConfig` and `KawaiSharedSize`.
 - **Button**: variants `secondary` (filled with the secondary color, see Changed),
   `secondary-hollow`, `danger` and `danger-hollow`, which replace `tone` (see Removed), and `bare`:
   no fill, border or padding, in the color of the text around it, for a clickable word or icon.
@@ -58,7 +58,7 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Tooltip**: `variant` (`tertiary`, the default, or `danger`) and `size` as options:
   `[kawaiTooltip]="{ text: 'Not saved', variant: 'danger' }"`. Also through
   `provideKawaiDefaults({ tooltip: { variant, size, variants, sizes } })`. Its built-ins are
-  exported as `KAWAI_TOOLTIP_STYLE_DEFAULTS` (`TooltipStyleDefaults`).
+  exported as `KAWAI_TOOLTIP_STYLE_DEFAULTS` (`KawaiTooltipStyleDefaults`).
 - **Theme**: `--kawai-sys-size-control-sm`, `-md` and `-lg` (24, 32 and 40px), the shared height
   scale. `--kawai-sys-color-secondary-hover` and `--kawai-sys-color-on-secondary` (light
   `#3f434b` and white, dark `#aab1bf` and `#0c0e14`), for the filled `secondary` button. A palette
@@ -66,19 +66,35 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Changed
 
+- **Breaking** **All components and directives**: every exported class, interface and type now
+  starts with `Kawai` and the full name of its component or directive, so they no longer clash
+  with your own names or get auto-imported by mistake. Rename your imports:
+  - Most take the prefix: `ButtonComponent` is `KawaiButtonComponent`, `TooltipPosition`
+    `KawaiTooltipPosition`, `LabelDirective` `KawaiLabelDirective`, `SliderFormat`
+    `KawaiSliderFormat`. Classes keep their `Component` or `Directive` suffix.
+  - The info panel's `Info*` types are `KawaiInfoPanel*` (`InfoLink` is `KawaiInfoPanelLink`,
+    `InfoTableColumn` `KawaiInfoPanelTableColumn`), and the breadcrumbs' `Breadcrumb*` types
+    `KawaiBreadcrumbs*` (`BreadcrumbItem` is `KawaiBreadcrumbsItem`, `BreadcrumbBase`
+    `KawaiBreadcrumbsItemBase`).
+  - `SliderRange` is `KawaiRangeSliderValue`, and `SegmentedOption`
+    `KawaiSegmentedControlOption`.
+  - Names that already started with `Kawai` (`KawaiLabelOptions`, `KawaiHeadingLevel`,
+    `KawaiDefaultsConfig`, the token types), `provideKawaiDefaults()`, the `KAWAI_*` constants,
+    the selectors and the inputs and outputs don't change.
 - **Breaking** **Button**: `secondary` is now a button filled with the secondary color. The
   outlined look it had is `primary-hollow`, the new default: replace `variant="secondary"` with
   `variant="primary-hollow"`, or leave it out. `primary` and `tertiary` look as before. The host
   classes `kawai-button-primary`, `-secondary`, `-tertiary` and `-danger` are gone: give your
   variant a `class` to target it from CSS.
-- **Breaking** **Button**: `size` takes only registered names (`ButtonSize`). A size of your own
-  in `button.sizes` needs
-  `declare module 'kawai-ui' { interface KawaiButtonSizes { xl: true } }`, or `size="xl"` no
-  longer compiles.
+- **Breaking** **Button**: `size` takes only registered names (`KawaiButtonSize`). A size of your
+  own in `button.sizes` needs
+  `declare module 'kawai-ui' { interface KawaiButtonSizeRegistry { xl: true } }`, or `size="xl"`
+  no longer compiles.
 - **Breaking** **Spinner**: its shape is now `shape`; `variant` is its color (see Added). Replace
   `variant="comet"` with `shape="comet"`, and `provideKawaiDefaults({ spinner: { variant } })`
-  with `{ spinner: { shape } }`. The types are now `SpinnerShape` and `SpinnerBuiltInShape`;
-  `SpinnerVariant` and `SpinnerBuiltInVariant` name the colors.
+  with `{ spinner: { shape } }`. The types are now `KawaiSpinnerShape` and
+  `KawaiSpinnerBuiltInShape`; `KawaiSpinnerVariant` and `KawaiSpinnerBuiltInVariant` name the
+  colors.
 - **Breaking** **Number stepper**: at least 32px tall (`--kawai-sys-size-control-md`), like the
   button, where it was about 24px, with 6px at the sides of its field (was 4px). For the old look,
   set `--kawai-comp-number-stepper-min-size: 1.5rem` and
@@ -94,8 +110,8 @@ changes are marked **Breaking**, each with what to change in your app.
 - **All components and directives**: their private members are renamed, each now starting with
   `_`, so code that reads one anyway no longer compiles or finds it (a number stepper's
   `stepper['clamp']` is now `stepper['_clamp']`). They were never public API, and may change in
-  any release: use the inputs, outputs and public methods. The public API, including protected
-  members, keeps every name and type. Every class is also laid out the same way (injections,
+  any release: use the inputs, outputs and public methods. Protected members keep their names
+  and types (the renamed public types aside, see above). Every class is also laid out the same way (injections,
   inputs and outputs, queries, state, derived state, lifecycle, then methods), so the shipped code
   and its type declarations read alike from one component to the next.
 
@@ -117,7 +133,7 @@ changes are marked **Breaking**, each with what to change in your app.
   ```
 
   A level in a component's `providers` replaces a token set on a subtree; for one instance, pass
-  a variant of your own. `<Component>VariantValues` lists every field.
+  a variant of your own. `Kawai<Component>VariantValues` lists every field.
 
 - **Breaking** **Button**: `tone` and `ButtonTone`. `tone="danger"` on a `primary` button is
   `variant="danger"`, on a `secondary` one `variant="danger-hollow"`. For a text-only one, add a

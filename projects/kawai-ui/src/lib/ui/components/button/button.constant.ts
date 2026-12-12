@@ -1,5 +1,5 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { ButtonDefaults } from './button.model';
+import type { KawaiButtonDefaults } from './button.model';
 
 /**
  * Library defaults for every button configuration input: the bottom of the chain
@@ -7,7 +7,7 @@ import type { ButtonDefaults } from './button.model';
  * references, so a theme still controls them, and so are the variants' colors, which follow light
  * and dark mode.
  */
-export const KAWAI_BUTTON_DEFAULTS: Readonly<ButtonDefaults> = {
+export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
   variant: 'primary-hollow',
   variants: {

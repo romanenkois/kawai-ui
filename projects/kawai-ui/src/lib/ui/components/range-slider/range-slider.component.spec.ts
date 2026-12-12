@@ -5,9 +5,9 @@ import { FormField, disabled, form, readonly } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { RangeSliderHandleDirective } from './range-slider-templates.directive';
-import { RangeSliderComponent } from './range-slider.component';
-import { RangeSliderCollision, SliderRange } from './range-slider.model';
+import { KawaiRangeSliderHandleDirective } from './range-slider-templates.directive';
+import { KawaiRangeSliderComponent } from './range-slider.component';
+import { KawaiRangeSliderCollision, KawaiRangeSliderValue } from './range-slider.model';
 
 // jsdom has no pointer capture; browsers do.
 beforeAll(() => {
@@ -116,7 +116,7 @@ function key(params: {
       [step]="20"
     />
   `,
-  imports: [RangeSliderComponent],
+  imports: [KawaiRangeSliderComponent],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center' },
@@ -125,10 +125,10 @@ function key(params: {
   ],
 })
 class HostComponent {
-  readonly ranks = signal<SliderRange>({ start: 3, end: 6 });
+  readonly ranks = signal<KawaiRangeSliderValue>({ start: 3, end: 6 });
 }
 
-describe('RangeSliderComponent', () => {
+describe('KawaiRangeSliderComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -216,7 +216,7 @@ describe('RangeSliderComponent', () => {
   });
 });
 
-describe('RangeSliderComponent handles', () => {
+describe('KawaiRangeSliderComponent handles', () => {
   @Component({
     template: `
       <div [attr.dir]="dir()">
@@ -231,15 +231,15 @@ describe('RangeSliderComponent handles', () => {
         />
       </div>
     `,
-    imports: [RangeSliderComponent],
+    imports: [KawaiRangeSliderComponent],
   })
   class HandlesComponent {
-    readonly value = signal<SliderRange>({ start: 20, end: 60 });
+    readonly value = signal<KawaiRangeSliderValue>({ start: 20, end: 60 });
     readonly minGap = signal<number>(0);
-    readonly collision = signal<RangeSliderCollision>('block');
+    readonly collision = signal<KawaiRangeSliderCollision>('block');
     readonly dir = signal<'ltr' | 'rtl'>('ltr');
     readonly orientation = signal<'horizontal' | 'vertical'>('horizontal');
-    readonly commits: SliderRange[] = [];
+    readonly commits: KawaiRangeSliderValue[] = [];
   }
 
   let fixture: ComponentFixture<HandlesComponent>;
@@ -256,7 +256,7 @@ describe('RangeSliderComponent handles', () => {
     handle: HTMLInputElement;
     name: string;
     shiftKey?: boolean;
-  }): Promise<SliderRange> {
+  }): Promise<KawaiRangeSliderValue> {
     const { handle, name, shiftKey = false } = params;
 
     key({ handle: handle, name: name, shiftKey: shiftKey });
@@ -446,7 +446,7 @@ describe('RangeSliderComponent handles', () => {
   });
 });
 
-describe('RangeSliderComponent fields', () => {
+describe('KawaiRangeSliderComponent fields', () => {
   @Component({
     template: `
       <kawai-range-slider
@@ -460,12 +460,12 @@ describe('RangeSliderComponent fields', () => {
         (touch)="touches = touches + 1"
       /><button id="after">After</button>
     `,
-    imports: [RangeSliderComponent],
+    imports: [KawaiRangeSliderComponent],
   })
   class FieldsComponent {
-    readonly value = signal<SliderRange>({ start: 10, end: 50 });
+    readonly value = signal<KawaiRangeSliderValue>({ start: 10, end: 50 });
     readonly disabled = signal<boolean>(false);
-    readonly commits: SliderRange[] = [];
+    readonly commits: KawaiRangeSliderValue[] = [];
     touches = 0;
   }
 
@@ -553,7 +553,7 @@ describe('RangeSliderComponent fields', () => {
   });
 });
 
-describe('RangeSliderComponent states and scale', () => {
+describe('KawaiRangeSliderComponent states and scale', () => {
   @Component({
     template: `
       <fieldset [disabled]="fieldsetDisabled()">
@@ -572,10 +572,10 @@ describe('RangeSliderComponent states and scale', () => {
         />
       </fieldset>
     `,
-    imports: [RangeSliderComponent],
+    imports: [KawaiRangeSliderComponent],
   })
   class StatesComponent {
-    readonly value = signal<SliderRange>({ start: 20, end: 60 });
+    readonly value = signal<KawaiRangeSliderValue>({ start: 20, end: 60 });
     readonly ceiling = signal<number>(100);
     readonly step = signal<number>(1);
     readonly minGap = signal<number>(0);
@@ -659,10 +659,10 @@ describe('RangeSliderComponent states and scale', () => {
   it('shows the whole scale for a null form value, and tabbing through writes nothing', async () => {
     @Component({
       template: `<kawai-range-slider label="Ranks" display="field" [formControl]="ranks" />`,
-      imports: [RangeSliderComponent, ReactiveFormsModule],
+      imports: [KawaiRangeSliderComponent, ReactiveFormsModule],
     })
     class NullComponent {
-      readonly ranks = new FormControl<SliderRange | null>(null);
+      readonly ranks = new FormControl<KawaiRangeSliderValue | null>(null);
     }
     const nullFixture = TestBed.createComponent(NullComponent);
     await nullFixture.whenStable();
@@ -673,14 +673,17 @@ describe('RangeSliderComponent states and scale', () => {
   });
 });
 
-describe('RangeSliderComponent in forms', () => {
+describe('KawaiRangeSliderComponent in forms', () => {
   it('works with a reactive FormControl', async () => {
     @Component({
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [formControl]="ranks" />`,
-      imports: [RangeSliderComponent, ReactiveFormsModule],
+      imports: [KawaiRangeSliderComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
-      readonly ranks = new FormControl<SliderRange>({ start: 2, end: 5 }, { nonNullable: true });
+      readonly ranks = new FormControl<KawaiRangeSliderValue>(
+        { start: 2, end: 5 },
+        { nonNullable: true },
+      );
     }
     const fixture = TestBed.createComponent(ReactiveComponent);
     await fixture.whenStable();
@@ -699,10 +702,10 @@ describe('RangeSliderComponent in forms', () => {
   it('works with ngModel', async () => {
     @Component({
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [(ngModel)]="ranks" />`,
-      imports: [RangeSliderComponent, FormsModule],
+      imports: [KawaiRangeSliderComponent, FormsModule],
     })
     class NgModelComponent {
-      ranks: SliderRange = { start: 2, end: 5 };
+      ranks: KawaiRangeSliderValue = { start: 2, end: 5 };
     }
     const fixture = TestBed.createComponent(NgModelComponent);
     await fixture.whenStable();
@@ -715,12 +718,12 @@ describe('RangeSliderComponent in forms', () => {
   it('works with Signal Forms [formField], with named paths and readonly / disabled', async () => {
     @Component({
       template: `<kawai-range-slider label="Ranks" [ceiling]="8" [formField]="filter.ranks" />`,
-      imports: [RangeSliderComponent, FormField],
+      imports: [KawaiRangeSliderComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
       readonly frozen = signal<boolean>(false);
-      readonly model = signal<{ ranks: SliderRange }>({ ranks: { start: 3, end: 6 } });
+      readonly model = signal<{ ranks: KawaiRangeSliderValue }>({ ranks: { start: 3, end: 6 } });
       readonly filter = form(this.model, (path) => {
         disabled(path.ranks, { when: () => this.locked() });
         readonly(path.ranks, { when: () => this.frozen() });
@@ -752,7 +755,7 @@ describe('RangeSliderComponent in forms', () => {
   });
 });
 
-describe('RangeSliderComponent handle', () => {
+describe('KawaiRangeSliderComponent handle', () => {
   @Component({
     template: `
       <kawai-range-slider id="diamond" label="Diamond" handle="diamond" />
@@ -763,7 +766,7 @@ describe('RangeSliderComponent handle', () => {
         </ng-template>
       </kawai-range-slider>
     `,
-    imports: [RangeSliderComponent, RangeSliderHandleDirective],
+    imports: [KawaiRangeSliderComponent, KawaiRangeSliderHandleDirective],
   })
   class HandleComponent {}
 

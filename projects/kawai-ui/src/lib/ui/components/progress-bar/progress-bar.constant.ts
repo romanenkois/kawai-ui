@@ -1,12 +1,12 @@
 import { KAWAI_LABEL_DEFAULTS } from '../../directives/label/label.constant';
-import type { ProgressBarDefaults } from './progress-bar.model';
+import type { KawaiProgressBarDefaults } from './progress-bar.model';
 
 /**
  * Library defaults for every progress bar configuration input: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these. `format` writes a rounded
  * percentage ("58 %").
  */
-export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<ProgressBarDefaults> = {
+export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
   variant: 'primary',
   variants: {
     primary: {

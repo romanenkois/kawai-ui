@@ -8,18 +8,18 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  AccordionBodyDirective,
-  AccordionComponent,
-  AccordionHeadingDirective,
-  type AccordionHeadingOptions,
-  AccordionIndicatorDirective,
-  type AccordionIndicatorOptions,
-  type AccordionLayoutOptions,
-  type AccordionOverflow,
+  KawaiAccordionBodyDirective,
+  KawaiAccordionComponent,
+  KawaiAccordionHeadingDirective,
+  type KawaiAccordionHeadingOptions,
+  KawaiAccordionIndicatorDirective,
+  type KawaiAccordionIndicatorOptions,
+  type KawaiAccordionLayoutOptions,
+  type KawaiAccordionOverflow,
   type KawaiDeepPartial,
   type KawaiHeadingLevel,
   type KawaiLabelAlign,
-  type TooltipPosition,
+  type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
 
@@ -27,23 +27,23 @@ import {
 interface Args {
   headingText: string;
   headingTruncate: boolean;
-  headingTooltip: TooltipPosition | 'none';
+  headingTooltip: KawaiTooltipPosition | 'none';
   headingAlign: KawaiLabelAlign;
   headingLevel: KawaiHeadingLevel;
   indicatorPosition: 'start' | 'end' | 'none';
   indicatorRotate: 'default' | 'on' | 'off';
-  layoutBody: AccordionLayoutOptions['body'];
-  layoutInnerCorners: AccordionLayoutOptions['innerCorners'];
+  layoutBody: KawaiAccordionLayoutOptions['body'];
+  layoutInnerCorners: KawaiAccordionLayoutOptions['innerCorners'];
   layoutBorder: boolean;
   expanded: boolean;
-  overflow: AccordionOverflow;
+  overflow: KawaiAccordionOverflow;
   region: boolean;
   disabled: boolean;
   content: string;
   expandedChange: (expanded: boolean) => void;
 }
 
-function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
+function headingOptions(args: Args): KawaiDeepPartial<KawaiAccordionHeadingOptions> {
   return {
     text: args.headingText,
     truncate: args.headingTruncate,
@@ -52,7 +52,7 @@ function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
   };
 }
 
-function indicatorOptions(args: Args): KawaiDeepPartial<AccordionIndicatorOptions> | null {
+function indicatorOptions(args: Args): KawaiDeepPartial<KawaiAccordionIndicatorOptions> | null {
   if (args.indicatorPosition === 'none') {
     return null;
   }
@@ -61,7 +61,7 @@ function indicatorOptions(args: Args): KawaiDeepPartial<AccordionIndicatorOption
     : { position: args.indicatorPosition, rotate: args.indicatorRotate === 'on' };
 }
 
-function layoutOptions(args: Args): KawaiDeepPartial<AccordionLayoutOptions> {
+function layoutOptions(args: Args): KawaiDeepPartial<KawaiAccordionLayoutOptions> {
   return {
     body: args.layoutBody,
     innerCorners: args.layoutInnerCorners,
@@ -100,10 +100,14 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
 
 const meta: Meta<Args> = {
   title: 'Components/Accordion',
-  component: AccordionComponent,
+  component: KawaiAccordionComponent,
   decorators: [
     moduleMetadata({
-      imports: [AccordionBodyDirective, AccordionHeadingDirective, AccordionIndicatorDirective],
+      imports: [
+        KawaiAccordionBodyDirective,
+        KawaiAccordionHeadingDirective,
+        KawaiAccordionIndicatorDirective,
+      ],
     }),
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],

@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { RangeSliderHandleContext } from './range-slider.model';
+import { KawaiRangeSliderHandleContext } from './range-slider.model';
 
 /**
  * Replaces both drawn handles:
@@ -11,15 +11,15 @@ import { RangeSliderHandleContext } from './range-slider.model';
  * Screen readers don't see it: they hear each value from its handle.
  */
 @Directive({ selector: 'ng-template[kawaiRangeSliderHandle]' })
-export class RangeSliderHandleDirective {
-  readonly template = inject<TemplateRef<RangeSliderHandleContext>>(TemplateRef);
+export class KawaiRangeSliderHandleDirective {
+  readonly template = inject<TemplateRef<KawaiRangeSliderHandleContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: RangeSliderHandleDirective,
+    _directive: KawaiRangeSliderHandleDirective,
     _context: unknown,
-  ): _context is RangeSliderHandleContext {
+  ): _context is KawaiRangeSliderHandleContext {
     return true;
   }
 

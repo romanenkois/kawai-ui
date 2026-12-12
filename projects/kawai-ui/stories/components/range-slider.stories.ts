@@ -10,20 +10,20 @@ import { fn } from 'storybook/test';
 
 import {
   type KawaiDeepPartial,
-  type RangeSliderCollision,
-  RangeSliderComponent,
-  RangeSliderHandleDirective,
-  type SliderDisplayAlign,
-  type SliderDisplayKind,
-  type SliderDisplayOptions,
-  type SliderDisplayPosition,
-  type SliderEndLabels,
-  type SliderFormat,
-  type SliderHandleShape,
-  type SliderOrientation,
-  type SliderRange,
-  type SliderReadonlyStyle,
-  type SliderTickOptions,
+  type KawaiRangeSliderCollision,
+  KawaiRangeSliderComponent,
+  KawaiRangeSliderHandleDirective,
+  type KawaiRangeSliderValue,
+  type KawaiSliderDisplayAlign,
+  type KawaiSliderDisplayKind,
+  type KawaiSliderDisplayOptions,
+  type KawaiSliderDisplayPosition,
+  type KawaiSliderEndLabels,
+  type KawaiSliderFormat,
+  type KawaiSliderHandleShape,
+  type KawaiSliderOrientation,
+  type KawaiSliderReadonlyStyle,
+  type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -38,40 +38,40 @@ import {
  * `endLabelsValue`): Storybook copies story props onto the component instance.
  */
 interface Args extends LabelArgs {
-  value: SliderRange;
+  value: KawaiRangeSliderValue;
   floor: number;
   ceiling: number;
   step: number;
   minGap: number;
-  collision: RangeSliderCollision;
+  collision: KawaiRangeSliderCollision;
   disabled: boolean;
   readonly: boolean;
-  handle: SliderHandleShape;
-  readonlyStyle: SliderReadonlyStyle;
+  handle: KawaiSliderHandleShape;
+  readonlyStyle: KawaiSliderReadonlyStyle;
   invalid: boolean;
-  displayKind: SliderDisplayKind | 'none';
-  displayPosition: SliderDisplayPosition;
-  displayAlign: SliderDisplayAlign;
+  displayKind: KawaiSliderDisplayKind | 'none';
+  displayPosition: KawaiSliderDisplayPosition;
+  displayAlign: KawaiSliderDisplayAlign;
   tooltip: boolean;
   ticksAt: 'none' | 'steps' | 'ends and middle';
   ticksLabelled: boolean;
   tickMax: number;
-  endLabels: SliderEndLabels | 'none';
-  orientation: SliderOrientation;
+  endLabels: KawaiSliderEndLabels | 'none';
+  orientation: KawaiSliderOrientation;
   /** Story only: `--kawai-comp-range-slider-label-width`. */
   labelWidth: string;
-  valueChange: (value: SliderRange) => void;
-  valueCommit: (value: SliderRange) => void;
+  valueChange: (value: KawaiRangeSliderValue) => void;
+  valueCommit: (value: KawaiRangeSliderValue) => void;
 }
 
-function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | null {
+function displayOptions(args: Args): KawaiDeepPartial<KawaiSliderDisplayOptions> | null {
   if (args.displayKind === 'none') {
     return null;
   }
   return { kind: args.displayKind, position: args.displayPosition, align: args.displayAlign };
 }
 
-function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
+function tickOptions(args: Args): KawaiDeepPartial<KawaiSliderTickOptions> | null {
   if (args.ticksAt === 'none') {
     return null;
   }
@@ -82,7 +82,7 @@ function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
 
 const meta: Meta<Args> = {
   title: 'Components/Range slider',
-  component: RangeSliderComponent,
+  component: KawaiRangeSliderComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
   ],
@@ -246,7 +246,7 @@ export const DecimalsWithFormat: Story = {
     props: {
       ...args,
       label: labelOptions(args),
-      format: ((value: number): string => `${value.toFixed(1)}×`) satisfies SliderFormat,
+      format: ((value: number): string => `${value.toFixed(1)}×`) satisfies KawaiSliderFormat,
     },
     template: `
       <kawai-range-slider
@@ -390,7 +390,7 @@ export const InForm: Story = {
     props: {
       ...args,
       label: labelOptions(args),
-      price: new FormControl<SliderRange>({ start: 20, end: 60 }, { nonNullable: true }),
+      price: new FormControl<KawaiRangeSliderValue>({ start: 20, end: 60 }, { nonNullable: true }),
     },
     template: `
       <kawai-range-slider
@@ -440,7 +440,7 @@ export const VerticalHandleShapes: Story = {
 
 /** Custom handles: one `kawaiRangeSliderHandle` template for both handles; `handle` says which it is. */
 export const CustomHandle: Story = {
-  decorators: [moduleMetadata({ imports: [RangeSliderHandleDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiRangeSliderHandleDirective] })],
   render: (args) => ({
     props: { ...args, label: labelOptions(args) },
     template: `

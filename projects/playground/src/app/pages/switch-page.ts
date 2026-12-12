@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { SwitchComponent } from 'kawai-ui';
+import { KawaiSwitchComponent } from 'kawai-ui';
 
 /** How long the fake slow apply takes, in milliseconds. */
 const APPLY_TIME = 3000;
@@ -10,7 +10,7 @@ const APPLY_TIME = 3000;
  */
 @Component({
   selector: 'app-switch-page',
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
   template: `
     <section class="page">
       <h1>Switch</h1>

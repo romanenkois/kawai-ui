@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'kawai-ui';
+import { KawaiLabelDirective, KawaiNumberStepperComponent, provideKawaiDefaults } from 'kawai-ui';
 
 /**
  * `kawaiLabel` on the app's own form labels, next to a library component. The page sets the
@@ -8,7 +8,7 @@ import { LabelDirective, NumberStepperComponent, provideKawaiDefaults } from 'ka
  */
 @Component({
   selector: 'app-label-page',
-  imports: [LabelDirective, NumberStepperComponent],
+  imports: [KawaiLabelDirective, KawaiNumberStepperComponent],
   providers: [provideKawaiDefaults({ label: { align: 'end', position: 'start' } })],
   template: `
     <section class="page">

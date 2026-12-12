@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
-import { TooltipDirective } from 'kawai-ui';
+import { KawaiTooltipDirective } from 'kawai-ui';
 
 /** A described button, and text that only gets a tooltip while it is cut off. */
 @Component({
   selector: 'app-tooltip-page',
-  imports: [TooltipDirective],
+  imports: [KawaiTooltipDirective],
   template: `
     <section class="page">
       <h1>Tooltip</h1>

@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
-import { NumberStepperComponent } from 'kawai-ui';
+import { KawaiNumberStepperComponent } from 'kawai-ui';
 
 const UNIT_PRICE = 6;
 
@@ -10,7 +10,7 @@ const UNIT_PRICE = 6;
  */
 @Component({
   selector: 'app-number-stepper-page',
-  imports: [NumberStepperComponent, FormField],
+  imports: [KawaiNumberStepperComponent, FormField],
   template: `
     <section class="page">
       <h1>Number stepper</h1>

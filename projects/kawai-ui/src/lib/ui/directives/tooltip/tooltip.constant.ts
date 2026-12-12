@@ -1,10 +1,10 @@
-import type { TooltipOptions, TooltipStyleDefaults } from './tooltip.model';
+import type { KawaiTooltipOptions, KawaiTooltipStyleDefaults } from './tooltip.model';
 
 /**
  * Library defaults for the tooltip's looks: the built-in variants and sizes, the bottom of the
  * `tooltip.variants` and `tooltip.sizes` registries.
  */
-export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<TooltipStyleDefaults> = {
+export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> = {
   variant: 'tertiary',
   variants: {
     tertiary: {
@@ -47,7 +47,7 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<TooltipStyleDefaults> = {
  * Library defaults for `kawaiTooltip`: the bottom of the chain
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
-export const KAWAI_TOOLTIP_DEFAULTS: Readonly<TooltipOptions> = {
+export const KAWAI_TOOLTIP_DEFAULTS: Readonly<KawaiTooltipOptions> = {
   text: '',
   position: 'bottom',
   onlyWhenTruncated: false,

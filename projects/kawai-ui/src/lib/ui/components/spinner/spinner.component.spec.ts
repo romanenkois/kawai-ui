@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { SpinnerComponent } from './spinner.component';
-import { SpinnerBuiltInShape, SpinnerShape } from './spinner.model';
+import { KawaiSpinnerComponent } from './spinner.component';
+import { KawaiSpinnerBuiltInShape, KawaiSpinnerShape } from './spinner.model';
 
 /** An app's own spinner drawing. */
 @Component({
@@ -20,14 +20,14 @@ class LogoSpinnerComponent {}
     <kawai-spinner class="inner" />
     <kawai-spinner class="inner-own" shape="breathing" />
   `,
-  imports: [SpinnerComponent],
+  imports: [KawaiSpinnerComponent],
 })
 class WrappingSpinnerComponent {}
 
 /** App level `breathing`, then two local levels: `comet`, and nearer the wrapping component. */
 @Component({
   template: `<kawai-spinner id="wrapping" />`,
-  imports: [SpinnerComponent],
+  imports: [KawaiSpinnerComponent],
   providers: [
     provideKawaiDefaults({ spinner: { shape: 'comet' } }),
     provideKawaiDefaults({ spinner: { shape: WrappingSpinnerComponent } }),
@@ -43,15 +43,15 @@ class WrappingHostComponent {}
     <kawai-spinner id="own" [shape]="shape()" [ghost]="false" />
     <kawai-spinner id="attr-ghost" shape="arc" ghost />
   `,
-  imports: [SpinnerComponent],
+  imports: [KawaiSpinnerComponent],
   providers: [provideKawaiDefaults({ spinner: { ghost: true } })],
 })
 class HostComponent {
   readonly name = signal<string>('Loading results');
-  readonly shape = signal<SpinnerShape>('comet');
+  readonly shape = signal<KawaiSpinnerShape>('comet');
 }
 
-describe('SpinnerComponent', () => {
+describe('KawaiSpinnerComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -144,7 +144,7 @@ describe('SpinnerComponent', () => {
   });
 
   it('draws each built-in shape, with a faint copy of it as the ghost', async () => {
-    const shapes: [SpinnerBuiltInShape, string, string][] = [
+    const shapes: [KawaiSpinnerBuiltInShape, string, string][] = [
       ['dual', 'svg.dual circle', 'svg.ring.ghost'],
       ['orbit', 'svg.orbit circle', 'svg.ring.ghost'],
       ['pulse', 'svg.pulse circle', 'svg.ring.ghost'],

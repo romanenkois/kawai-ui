@@ -9,82 +9,97 @@ import {
 } from '@angular/core';
 
 import type {
-  AccordionDefaultsConfig,
-  AccordionSize,
+  KawaiAccordionDefaultsConfig,
+  KawaiAccordionSize,
 } from '../ui/components/accordion/accordion.model';
 import type {
-  BreadcrumbsDefaultsConfig,
-  BreadcrumbsSize,
+  KawaiBreadcrumbsDefaultsConfig,
+  KawaiBreadcrumbsSize,
 } from '../ui/components/breadcrumbs/breadcrumbs.model';
-import type { ButtonDefaultsConfig, ButtonSize } from '../ui/components/button/button.model';
 import type {
-  InfoPanelDefaultsConfig,
-  InfoPanelSize,
+  KawaiButtonDefaultsConfig,
+  KawaiButtonSize,
+} from '../ui/components/button/button.model';
+import type {
+  KawaiInfoPanelDefaultsConfig,
+  KawaiInfoPanelSize,
 } from '../ui/components/info-panel/info-panel.model';
 import type {
-  NumberStepperDefaultsConfig,
-  NumberStepperSize,
+  KawaiNumberStepperDefaultsConfig,
+  KawaiNumberStepperSize,
 } from '../ui/components/number-stepper/number-stepper.model';
 import type {
-  ProgressBarDefaultsConfig,
-  ProgressBarSize,
+  KawaiProgressBarDefaultsConfig,
+  KawaiProgressBarSize,
 } from '../ui/components/progress-bar/progress-bar.model';
 import type {
-  RangeSliderDefaultsConfig,
-  RangeSliderSize,
+  KawaiRangeSliderDefaultsConfig,
+  KawaiRangeSliderSize,
 } from '../ui/components/range-slider/range-slider.model';
 import type {
-  SegmentedControlDefaultsConfig,
-  SegmentedControlSize,
+  KawaiSegmentedControlDefaultsConfig,
+  KawaiSegmentedControlSize,
 } from '../ui/components/segmented-control/segmented-control.model';
-import type { SliderDefaultsConfig, SliderSize } from '../ui/components/slider/slider.model';
-import type { SpinnerDefaultsConfig, SpinnerSize } from '../ui/components/spinner/spinner.model';
-import type { SwitchDefaultsConfig, SwitchSize } from '../ui/components/switch/switch.model';
 import type {
-  TextFieldDefaultsConfig,
-  TextFieldSize,
+  KawaiSliderDefaultsConfig,
+  KawaiSliderSize,
+} from '../ui/components/slider/slider.model';
+import type {
+  KawaiSpinnerDefaultsConfig,
+  KawaiSpinnerSize,
+} from '../ui/components/spinner/spinner.model';
+import type {
+  KawaiSwitchDefaultsConfig,
+  KawaiSwitchSize,
+} from '../ui/components/switch/switch.model';
+import type {
+  KawaiTextFieldDefaultsConfig,
+  KawaiTextFieldSize,
 } from '../ui/components/text-field/text-field.model';
 import type { KawaiLabelDefaultsConfig } from '../ui/directives/label/label.model';
-import type { TooltipDefaultsConfig, TooltipSize } from '../ui/directives/tooltip/tooltip.model';
+import type {
+  KawaiTooltipDefaultsConfig,
+  KawaiTooltipSize,
+} from '../ui/directives/tooltip/tooltip.model';
 
 /**
  * A size name every component and the tooltip have: what the shared `size` key in
  * {@link KawaiDefaultsConfig} takes. Built in: `sm`, `md` and `lg`. A name an app adds counts
- * once it is registered in every component's sizes interface (`KawaiButtonSizes`, …).
+ * once it is registered in every component's sizes interface (`KawaiButtonSizeRegistry`, …).
  */
-export type KawaiSharedSize = AccordionSize &
-  BreadcrumbsSize &
-  ButtonSize &
-  InfoPanelSize &
-  NumberStepperSize &
-  ProgressBarSize &
-  RangeSliderSize &
-  SegmentedControlSize &
-  SliderSize &
-  SpinnerSize &
-  SwitchSize &
-  TextFieldSize &
-  TooltipSize;
+export type KawaiSharedSize = KawaiAccordionSize &
+  KawaiBreadcrumbsSize &
+  KawaiButtonSize &
+  KawaiInfoPanelSize &
+  KawaiNumberStepperSize &
+  KawaiProgressBarSize &
+  KawaiRangeSliderSize &
+  KawaiSegmentedControlSize &
+  KawaiSliderSize &
+  KawaiSpinnerSize &
+  KawaiSwitchSize &
+  KawaiTextFieldSize &
+  KawaiTooltipSize;
 
 /**
  * Defaults for kawai-ui components, given to {@link provideKawaiDefaults}. Every field is
  * optional; a field left out comes from the level above, and finally from the library.
  */
 export interface KawaiDefaultsConfig {
-  accordion?: AccordionDefaultsConfig;
-  breadcrumbs?: BreadcrumbsDefaultsConfig;
-  button?: ButtonDefaultsConfig;
-  infoPanel?: InfoPanelDefaultsConfig;
+  accordion?: KawaiAccordionDefaultsConfig;
+  breadcrumbs?: KawaiBreadcrumbsDefaultsConfig;
+  button?: KawaiButtonDefaultsConfig;
+  infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A
    * component's own key (`numberStepper.label`, `accordion.heading`) beats this one, whichever
    * level either is set at.
    */
   label?: KawaiLabelDefaultsConfig;
-  numberStepper?: NumberStepperDefaultsConfig;
-  progressBar?: ProgressBarDefaultsConfig;
-  rangeSlider?: RangeSliderDefaultsConfig;
-  segmentedControl?: SegmentedControlDefaultsConfig;
+  numberStepper?: KawaiNumberStepperDefaultsConfig;
+  progressBar?: KawaiProgressBarDefaultsConfig;
+  rangeSlider?: KawaiRangeSliderDefaultsConfig;
+  segmentedControl?: KawaiSegmentedControlDefaultsConfig;
   /**
    * The size of every component below this level (`sm`, `md` or `lg` built in): a dense section
    * sets `size: 'sm'` once. A component's own key (`button.size`) beats this one, whichever level
@@ -92,16 +107,16 @@ export interface KawaiDefaultsConfig {
    * registered (and defined) for each of them.
    */
   size?: KawaiSharedSize;
-  slider?: SliderDefaultsConfig;
+  slider?: KawaiSliderDefaultsConfig;
   /**
    * Every `kawai-spinner`. The ones in a loading `kawai-button` and `kawai-switch` follow `shape`
    * and `ghost` too, but always use the `current` variant and the `md` size, so they take their
    * host's text color and font size.
    */
-  spinner?: SpinnerDefaultsConfig;
-  switch?: SwitchDefaultsConfig;
-  textField?: TextFieldDefaultsConfig;
-  tooltip?: TooltipDefaultsConfig;
+  spinner?: KawaiSpinnerDefaultsConfig;
+  switch?: KawaiSwitchDefaultsConfig;
+  textField?: KawaiTextFieldDefaultsConfig;
+  tooltip?: KawaiTooltipDefaultsConfig;
 }
 
 /** Every `provideKawaiDefaults()` level visible to an injector, farthest (app) first. */

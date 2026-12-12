@@ -5,7 +5,7 @@ import type {
   KawaiLabelAlign,
   KawaiLabelOptions,
   KawaiLabelPosition,
-  TooltipPosition,
+  KawaiTooltipPosition,
 } from '../../src/public-api';
 
 /**
@@ -16,7 +16,7 @@ import type {
 export interface LabelArgs {
   labelText: string;
   labelTruncate: boolean;
-  labelTooltipPosition: TooltipPosition | 'none';
+  labelTooltipPosition: KawaiTooltipPosition | 'none';
   labelAlign: KawaiLabelAlign;
   labelPosition: KawaiLabelPosition;
 }

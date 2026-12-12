@@ -1,4 +1,4 @@
-import type { SliderFormat, SliderTickOptions } from '../slider/slider.model';
+import type { KawaiSliderFormat, KawaiSliderTickOptions } from '../../shared/slider/slider.model';
 
 /** The range slider's bounds (`floor`, `ceiling`) and step, as resolved from its inputs. */
 export interface RangeSliderScale {
@@ -95,7 +95,7 @@ export function defaultLargeStep(scale: RangeSliderScale): number {
 }
 
 /** The default `format`: the number with as many decimals as the scale has. */
-export function decimalFormat(scale: RangeSliderScale): SliderFormat {
+export function decimalFormat(scale: RangeSliderScale): KawaiSliderFormat {
   const decimals = scaleDecimals(scale);
   return (value) => value.toFixed(decimals);
 }
@@ -107,7 +107,7 @@ export function decimalFormat(scale: RangeSliderScale): SliderFormat {
  * within `floor`..`ceiling`.
  */
 export function ticksOf(params: {
-  options: SliderTickOptions;
+  options: KawaiSliderTickOptions;
   scale: RangeSliderScale;
 }): RangeSliderTick[] {
   const { options, scale } = params;

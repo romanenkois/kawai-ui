@@ -1,4 +1,4 @@
-import type { BreadcrumbItem } from './breadcrumbs.model';
+import type { KawaiBreadcrumbsItem } from './breadcrumbs.model';
 
 /** Less than a browser's smallest layout unit (1/64 px), more than a floating point error. */
 export const ROUNDING_PX = 0.01;
@@ -8,8 +8,8 @@ export const ROUNDING_PX = 0.01;
  * rebuild the array for other reasons too, and that must not scroll or collapse the path again.
  */
 export function samePath(
-  a: readonly BreadcrumbItem<unknown>[],
-  b: readonly BreadcrumbItem<unknown>[],
+  a: readonly KawaiBreadcrumbsItem<unknown>[],
+  b: readonly KawaiBreadcrumbsItem<unknown>[],
 ): boolean {
   return (
     a.length === b.length &&

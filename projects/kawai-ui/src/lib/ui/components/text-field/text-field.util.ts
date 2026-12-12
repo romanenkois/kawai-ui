@@ -1,4 +1,4 @@
-import { TextFieldCounter } from './text-field.model';
+import { KawaiTextFieldCounter } from './text-field.model';
 
 const LINE_BREAK = /\r\n|\r|\n/g;
 
@@ -40,7 +40,10 @@ export function pastedOnOneLine(text: string): string {
 }
 
 /** How many characters must be there before the counter shows. */
-export function counterThreshold(params: { counter: TextFieldCounter; maxLength: number }): number {
+export function counterThreshold(params: {
+  counter: KawaiTextFieldCounter;
+  maxLength: number;
+}): number {
   const { counter, maxLength } = params;
   return typeof counter === 'number' ? counter : (parseFloat(counter) / 100) * maxLength;
 }

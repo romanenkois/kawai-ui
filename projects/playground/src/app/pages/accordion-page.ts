@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { AccordionBodyDirective, AccordionComponent } from 'kawai-ui';
+import { KawaiAccordionBodyDirective, KawaiAccordionComponent } from 'kawai-ui';
 
 interface Section {
   id: string;
@@ -10,7 +10,7 @@ interface Section {
 /** A small FAQ. The page owns which section is open, so only one is open at a time. */
 @Component({
   selector: 'app-accordion-page',
-  imports: [AccordionComponent, AccordionBodyDirective],
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
   template: `
     <section class="page">
       <h1>Accordion</h1>

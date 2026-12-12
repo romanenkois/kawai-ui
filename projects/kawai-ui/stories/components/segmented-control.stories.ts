@@ -9,12 +9,12 @@ import {
 import { fn } from 'storybook/test';
 
 import {
-  type SegmentedControlArrowKeys,
-  SegmentedControlComponent,
-  type SegmentedControlOptionAlign,
-  type SegmentedControlOrientation,
-  type SegmentedControlSemantics,
-  type SegmentedOption,
+  type KawaiSegmentedControlArrowKeys,
+  KawaiSegmentedControlComponent,
+  type KawaiSegmentedControlOption,
+  type KawaiSegmentedControlOptionAlign,
+  type KawaiSegmentedControlOrientation,
+  type KawaiSegmentedControlSemantics,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -25,14 +25,14 @@ import {
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
-  options: SegmentedOption<string>[];
+  options: KawaiSegmentedControlOption<string>[];
   value: string | null;
   deselectable: boolean;
   /** Left out (`undefined`): from the defaults chain. */
-  semantics: SegmentedControlSemantics | undefined;
-  arrowKeys: SegmentedControlArrowKeys | undefined;
-  orientation: SegmentedControlOrientation;
-  optionAlign: SegmentedControlOptionAlign | undefined;
+  semantics: KawaiSegmentedControlSemantics | undefined;
+  arrowKeys: KawaiSegmentedControlArrowKeys | undefined;
+  orientation: KawaiSegmentedControlOrientation;
+  optionAlign: KawaiSegmentedControlOptionAlign | undefined;
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
@@ -45,7 +45,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Segmented control',
-  component: SegmentedControlComponent,
+  component: KawaiSegmentedControlComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],

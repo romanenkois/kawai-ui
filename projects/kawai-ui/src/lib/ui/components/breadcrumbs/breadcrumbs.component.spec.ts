@@ -4,15 +4,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
 import {
-  BreadcrumbsIconDirective,
-  BreadcrumbsSeparatorDirective,
+  KawaiBreadcrumbsIconDirective,
+  KawaiBreadcrumbsSeparatorDirective,
 } from './breadcrumbs-templates.directive';
-import { BreadcrumbsComponent } from './breadcrumbs.component';
+import { KawaiBreadcrumbsComponent } from './breadcrumbs.component';
 import {
-  BreadcrumbButtonItem,
-  BreadcrumbItem,
-  BreadcrumbLinkClick,
-  BreadcrumbsOverflow,
+  KawaiBreadcrumbsButtonItem,
+  KawaiBreadcrumbsItem,
+  KawaiBreadcrumbsLinkClick,
+  KawaiBreadcrumbsOverflow,
 } from './breadcrumbs.model';
 import { crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 
@@ -20,7 +20,7 @@ import { crumbsToCut, crumbsToHide, samePath } from './breadcrumbs.util';
 const CRUMB_WIDTH = 50;
 const MORE_WIDTH = 30;
 
-function tiles(count: number): BreadcrumbItem<number>[] {
+function tiles(count: number): KawaiBreadcrumbsItem<number>[] {
   return Array.from({ length: count }, (_, index) => ({ text: `Tile ${index}`, value: index }));
 }
 
@@ -41,24 +41,24 @@ function tiles(count: number): BreadcrumbItem<number>[] {
     </kawai-breadcrumbs>
     <button id="outside" type="button">Outside</button>
   `,
-  imports: [BreadcrumbsComponent, BreadcrumbsIconDirective],
+  imports: [KawaiBreadcrumbsComponent, KawaiBreadcrumbsIconDirective],
 })
 class HostComponent {
-  readonly items = signal<BreadcrumbItem<number>[]>(tiles(5));
-  readonly overflow = signal<BreadcrumbsOverflow | undefined>(undefined);
+  readonly items = signal<KawaiBreadcrumbsItem<number>[]>(tiles(5));
+  readonly overflow = signal<KawaiBreadcrumbsOverflow | undefined>(undefined);
   readonly name = signal<string>('Tile');
   readonly clicked: number[] = [];
   readonly followed: string[] = [];
   /** Runs when a crumb is clicked, after the path changed. */
   afterStep: () => void = () => undefined;
 
-  stepTo(item: BreadcrumbButtonItem<number>): void {
+  stepTo(item: KawaiBreadcrumbsButtonItem<number>): void {
     this.clicked.push(item.value);
     this.items.update((items) => items.slice(0, items.indexOf(item) + 1));
     this.afterStep();
   }
 
-  follow({ item, event }: BreadcrumbLinkClick<number>): void {
+  follow({ item, event }: KawaiBreadcrumbsLinkClick<number>): void {
     event.preventDefault();
     this.followed.push(item.link);
   }
@@ -72,14 +72,14 @@ class HostComponent {
       <ng-template kawaiBreadcrumbsSeparator><b>dot</b></ng-template>
     </kawai-breadcrumbs>
   `,
-  imports: [BreadcrumbsComponent, BreadcrumbsSeparatorDirective],
+  imports: [KawaiBreadcrumbsComponent, KawaiBreadcrumbsSeparatorDirective],
   providers: [provideKawaiDefaults({ breadcrumbs: { labels: { path: 'Pfad' } } })],
 })
 class DefaultsComponent {
   readonly items = tiles(3);
 }
 
-describe('BreadcrumbsComponent', () => {
+describe('KawaiBreadcrumbsComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
   let rowWidth: number;
@@ -112,8 +112,8 @@ describe('BreadcrumbsComponent', () => {
   }
 
   async function show(params: {
-    items: BreadcrumbItem<number>[];
-    overflow?: BreadcrumbsOverflow;
+    items: KawaiBreadcrumbsItem<number>[];
+    overflow?: KawaiBreadcrumbsOverflow;
   }): Promise<void> {
     const { items, overflow } = params;
 
@@ -562,7 +562,9 @@ describe('BreadcrumbsComponent', () => {
   });
 
   it('samePath compares texts, links and values', () => {
-    const path = (id: number): BreadcrumbItem<number>[] => [{ text: 'Alex', link: `/users/${id}` }];
+    const path = (id: number): KawaiBreadcrumbsItem<number>[] => [
+      { text: 'Alex', link: `/users/${id}` },
+    ];
     expect(samePath(path(1), path(1))).toBe(true);
     expect(samePath(path(1), path(2))).toBe(false);
     expect(samePath(tiles(2), tiles(2))).toBe(true);

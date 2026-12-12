@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { TextFieldTemplateContext } from './text-field.model';
+import { KawaiTextFieldTemplateContext } from './text-field.model';
 
 /**
  * What goes inside the box before the text: an icon, a fixed part, a button.
@@ -10,15 +10,15 @@ import { TextFieldTemplateContext } from './text-field.model';
  * isn't interactive focuses the field.
  */
 @Directive({ selector: 'ng-template[kawaiTextFieldPrefix]' })
-export class TextFieldPrefixDirective {
-  readonly template = inject<TemplateRef<TextFieldTemplateContext>>(TemplateRef);
+export class KawaiTextFieldPrefixDirective {
+  readonly template = inject<TemplateRef<KawaiTextFieldTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: TextFieldPrefixDirective,
+    _directive: KawaiTextFieldPrefixDirective,
     _context: unknown,
-  ): _context is TextFieldTemplateContext {
+  ): _context is KawaiTextFieldTemplateContext {
     return true;
   }
 
@@ -28,18 +28,18 @@ export class TextFieldPrefixDirective {
 /**
  * What goes inside the box after the text, before the clear and show/hide buttons:
  * `<ng-template kawaiTextFieldSuffix>.json</ng-template>`. Otherwise like
- * {@link TextFieldPrefixDirective}.
+ * {@link KawaiTextFieldPrefixDirective}.
  */
 @Directive({ selector: 'ng-template[kawaiTextFieldSuffix]' })
-export class TextFieldSuffixDirective {
-  readonly template = inject<TemplateRef<TextFieldTemplateContext>>(TemplateRef);
+export class KawaiTextFieldSuffixDirective {
+  readonly template = inject<TemplateRef<KawaiTextFieldTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: TextFieldSuffixDirective,
+    _directive: KawaiTextFieldSuffixDirective,
     _context: unknown,
-  ): _context is TextFieldTemplateContext {
+  ): _context is KawaiTextFieldTemplateContext {
     return true;
   }
 

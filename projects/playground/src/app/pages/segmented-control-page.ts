@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { SegmentedControlComponent, SegmentedOption } from 'kawai-ui';
+import { KawaiSegmentedControlComponent, KawaiSegmentedControlOption } from 'kawai-ui';
 
 type Range = 'day' | 'week' | 'month';
 type Size = 'small' | 'medium' | 'large';
@@ -14,7 +14,7 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
  */
 @Component({
   selector: 'app-segmented-control-page',
-  imports: [SegmentedControlComponent],
+  imports: [KawaiSegmentedControlComponent],
   template: `
     <section class="page">
       <h1>Segmented control</h1>
@@ -48,21 +48,21 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
   `,
 })
 export class SegmentedControlPage {
-  protected readonly ranges: SegmentedOption<Range>[] = [
+  protected readonly ranges: KawaiSegmentedControlOption<Range>[] = [
     { value: 'day', label: 'Day' },
     { value: 'week', label: 'Week' },
     { value: 'month', label: 'Month' },
   ];
   protected readonly range = signal<Range | null>('week');
 
-  protected readonly sizes: SegmentedOption<Size>[] = [
+  protected readonly sizes: KawaiSegmentedControlOption<Size>[] = [
     { value: 'small', label: 'Small' },
     { value: 'medium', label: 'Medium' },
     { value: 'large', label: 'Large' },
   ];
   protected readonly size = signal<Size | null>(null);
 
-  protected readonly layers: SegmentedOption<Layer>[] = [
+  protected readonly layers: KawaiSegmentedControlOption<Layer>[] = [
     { value: 'terrain', label: 'Terrain' },
     { value: 'latitude', label: 'Latitude' },
     { value: 'biome', label: 'Biome' },

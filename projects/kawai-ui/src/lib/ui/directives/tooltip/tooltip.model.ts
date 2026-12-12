@@ -1,30 +1,30 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
-export type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
+export type KawaiTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 
 /**
  * The tooltip variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ tooltip: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `tertiary` (the default), filled
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), filled
  * with the raised surface color; and `danger`, for an error explanation on a field or button.
  */
-export interface KawaiTooltipVariants {
+export interface KawaiTooltipVariantRegistry {
   tertiary: true;
   danger: true;
 }
 
-/** A tooltip variant name: a built-in one or one an app registered in {@link KawaiTooltipVariants}. */
-export type TooltipVariant = Extract<keyof KawaiTooltipVariants, string>;
+/** A tooltip variant name: a built-in one or one an app registered in {@link KawaiTooltipVariantRegistry}. */
+export type KawaiTooltipVariant = Extract<keyof KawaiTooltipVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type TooltipBuiltInVariant = 'tertiary' | 'danger';
+export type KawaiTooltipBuiltInVariant = 'tertiary' | 'danger';
 
 /**
  * Every color of a tooltip variant. Values are CSS values, normally `var(--kawai-sys-…)`
  * references.
  */
-export interface TooltipVariantValues {
+export interface KawaiTooltipVariantValues {
   background: string;
   color: string;
   shadow: string;
@@ -37,29 +37,32 @@ export interface TooltipVariantValues {
  * `extends` to start from another variant, `class` for a class on the tooltip. See
  * {@link KawaiVariantConfig}.
  */
-export type TooltipVariantConfig = KawaiVariantConfig<TooltipVariantValues, TooltipVariant>;
+export type KawaiTooltipVariantConfig = KawaiVariantConfig<
+  KawaiTooltipVariantValues,
+  KawaiTooltipVariant
+>;
 
 /**
- * The tooltip sizes, for declaration merging (see {@link KawaiTooltipVariants}). Built in: `sm`,
+ * The tooltip sizes, for declaration merging (see {@link KawaiTooltipVariantRegistry}). Built in: `sm`,
  * `md` (the default, today's look) and `lg`.
  */
-export interface KawaiTooltipSizes {
+export interface KawaiTooltipSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** A tooltip size name: a built-in one or one an app registered in {@link KawaiTooltipSizes}. */
-export type TooltipSize = Extract<keyof KawaiTooltipSizes, string>;
+/** A tooltip size name: a built-in one or one an app registered in {@link KawaiTooltipSizeRegistry}. */
+export type KawaiTooltipSize = Extract<keyof KawaiTooltipSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type TooltipBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiTooltipBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What a tooltip size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-tooltip-*` still wins.
  */
-export interface TooltipSizeOptions {
+export interface KawaiTooltipSizeOptions {
   /** The padding at the tooltip's start and end. */
   paddingX: string;
   /** The padding above and below the text. */
@@ -70,14 +73,14 @@ export interface TooltipSizeOptions {
 }
 
 /** Options for `kawaiTooltip`. Pass the text alone as a shorthand, or any subset of these. */
-export interface TooltipOptions {
+export interface KawaiTooltipOptions {
   /** Plain text shown in the tooltip. Empty shows nothing. */
   text: string;
   /**
    * Preferred side. Flips to the opposite side when it would leave the viewport or cover the
    * control the host labels (a field label's tooltip never hides its button or input).
    */
-  position: TooltipPosition;
+  position: KawaiTooltipPosition;
   /**
    * Only open when the host's own content is clipped, checked when it would open: cut off at the
    * end of the line (`scrollWidth > clientWidth`) or, for text that wraps, at the bottom
@@ -99,31 +102,31 @@ export interface TooltipOptions {
   hideDelay: number;
   /**
    * The look: a name from `tooltip.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
-   * {@link KawaiTooltipVariants}.
+   * {@link KawaiTooltipVariantRegistry}.
    */
-  variant: TooltipVariant;
+  variant: KawaiTooltipVariant;
   /**
    * A name from `tooltip.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
-   * in. See {@link KawaiTooltipSizes}.
+   * in. See {@link KawaiTooltipSizeRegistry}.
    */
-  size: TooltipSize;
+  size: KawaiTooltipSize;
 }
 
 /** The variant and size registries the tooltip's library defaults hold. */
-export interface TooltipStyleDefaults {
-  variant: TooltipVariant;
-  variants: Record<TooltipBuiltInVariant, TooltipVariantValues>;
-  size: TooltipSize;
-  sizes: Record<TooltipBuiltInSize, TooltipSizeOptions>;
+export interface KawaiTooltipStyleDefaults {
+  variant: KawaiTooltipVariant;
+  variants: Record<KawaiTooltipBuiltInVariant, KawaiTooltipVariantValues>;
+  size: KawaiTooltipSize;
+  sizes: Record<KawaiTooltipBuiltInSize, KawaiTooltipSizeOptions>;
 }
 
 /**
  * The `tooltip` part of `provideKawaiDefaults()`: the options minus content (`text`), plus the
  * `variants` and `sizes` registries. Anything left out comes from the level above.
  */
-export type TooltipDefaultsConfig = KawaiDeepPartial<Omit<TooltipOptions, 'text'>> & {
+export type KawaiTooltipDefaultsConfig = KawaiDeepPartial<Omit<KawaiTooltipOptions, 'text'>> & {
   /** New variants, or changes to existing ones, merged value by value per level. */
-  variants?: Partial<Record<TooltipVariant, TooltipVariantConfig>>;
+  variants?: Partial<Record<KawaiTooltipVariant, KawaiTooltipVariantConfig>>;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<TooltipSize, Partial<TooltipSizeOptions>>>;
+  sizes?: Partial<Record<KawaiTooltipSize, Partial<KawaiTooltipSizeOptions>>>;
 };

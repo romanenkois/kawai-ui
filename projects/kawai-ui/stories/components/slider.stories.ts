@@ -10,18 +10,18 @@ import { fn } from 'storybook/test';
 
 import {
   type KawaiDeepPartial,
-  SliderComponent,
-  type SliderDisplayAlign,
-  type SliderDisplayKind,
-  type SliderDisplayOptions,
-  type SliderDisplayPosition,
-  type SliderEndLabels,
-  type SliderFormat,
-  SliderHandleDirective,
-  type SliderHandleShape,
-  type SliderOrientation,
-  type SliderReadonlyStyle,
-  type SliderTickOptions,
+  KawaiSliderComponent,
+  type KawaiSliderDisplayAlign,
+  type KawaiSliderDisplayKind,
+  type KawaiSliderDisplayOptions,
+  type KawaiSliderDisplayPosition,
+  type KawaiSliderEndLabels,
+  type KawaiSliderFormat,
+  KawaiSliderHandleDirective,
+  type KawaiSliderHandleShape,
+  type KawaiSliderOrientation,
+  type KawaiSliderReadonlyStyle,
+  type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -40,18 +40,18 @@ interface Args extends LabelArgs {
   largeStep: number;
   disabled: boolean;
   readonly: boolean;
-  handle: SliderHandleShape;
-  readonlyStyle: SliderReadonlyStyle;
+  handle: KawaiSliderHandleShape;
+  readonlyStyle: KawaiSliderReadonlyStyle;
   invalid: boolean;
-  displayKind: SliderDisplayKind | 'none';
-  displayPosition: SliderDisplayPosition;
-  displayAlign: SliderDisplayAlign;
+  displayKind: KawaiSliderDisplayKind | 'none';
+  displayPosition: KawaiSliderDisplayPosition;
+  displayAlign: KawaiSliderDisplayAlign;
   tooltip: boolean;
   ticksAt: 'none' | 'steps' | 'ends and middle';
   ticksLabelled: boolean;
   tickMax: number;
-  endLabels: SliderEndLabels | 'none';
-  orientation: SliderOrientation;
+  endLabels: KawaiSliderEndLabels | 'none';
+  orientation: KawaiSliderOrientation;
   /** Story only: `--kawai-comp-slider-label-width`. */
   labelWidth: string;
   /** Story only: `--kawai-comp-slider-track-length`. */
@@ -61,7 +61,7 @@ interface Args extends LabelArgs {
 }
 
 /** Rebuilds `display` from the flattened controls. */
-function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | null {
+function displayOptions(args: Args): KawaiDeepPartial<KawaiSliderDisplayOptions> | null {
   if (args.displayKind === 'none') {
     return null;
   }
@@ -69,7 +69,7 @@ function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | nu
 }
 
 /** Rebuilds `ticks` from the flattened controls. */
-function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
+function tickOptions(args: Args): KawaiDeepPartial<KawaiSliderTickOptions> | null {
   if (args.ticksAt === 'none') {
     return null;
   }
@@ -79,7 +79,7 @@ function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
 
 const meta: Meta<Args> = {
   title: 'Components/Slider',
-  component: SliderComponent,
+  component: KawaiSliderComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
   ],
@@ -240,7 +240,7 @@ export const DecimalsWithFormat: Story = {
     props: {
       ...args,
       label: labelOptions(args),
-      format: ((value: number): string => `${value.toFixed(2)}×`) satisfies SliderFormat,
+      format: ((value: number): string => `${value.toFixed(2)}×`) satisfies KawaiSliderFormat,
     },
     template: `
       <kawai-slider
@@ -485,7 +485,7 @@ export const VerticalHandleShapes: Story = {
 
 /** Custom handles: a `kawaiSliderHandle` template: the value in a tag. `color` is the handle's color. */
 export const CustomHandle: Story = {
-  decorators: [moduleMetadata({ imports: [SliderHandleDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiSliderHandleDirective] })],
   render: (args) => ({
     props: { ...args, label: labelOptions(args) },
     template: `

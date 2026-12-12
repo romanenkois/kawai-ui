@@ -3,14 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { ProgressBarCheckpointDirective } from './progress-bar-templates.directive';
-import { ProgressBarComponent } from './progress-bar.component';
+import { KawaiProgressBarCheckpointDirective } from './progress-bar-templates.directive';
+import { KawaiProgressBarComponent } from './progress-bar.component';
 import {
-  ProgressBarAnnounceOptions,
-  ProgressBarCheckpoint,
-  ProgressBarCheckpointShape,
-  ProgressBarCheckpointStyle,
-  ProgressBarStatus,
+  KawaiProgressBarAnnounceOptions,
+  KawaiProgressBarCheckpoint,
+  KawaiProgressBarCheckpointShape,
+  KawaiProgressBarCheckpointStyle,
+  KawaiProgressBarStatus,
 } from './progress-bar.model';
 import { crossesMilestone, fillTemplate, trackSegments } from './progress-bar.util';
 
@@ -50,7 +50,7 @@ function shownText(root: HTMLElement): string {
       endMark="false"
     />
   `,
-  imports: [ProgressBarComponent],
+  imports: [KawaiProgressBarComponent],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -62,7 +62,7 @@ class DefaultsHostComponent {
   readonly format = (value: number, _min: number, max: number): string => `${value} of ${max}`;
 }
 
-describe('ProgressBarComponent defaults', () => {
+describe('KawaiProgressBarComponent defaults', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<DefaultsHostComponent>;
 
@@ -169,7 +169,7 @@ describe('ProgressBarComponent defaults', () => {
     />
     <p id="why">Why it failed</p>
   `,
-  imports: [ProgressBarComponent],
+  imports: [KawaiProgressBarComponent],
 })
 class TaskHostComponent {
   readonly label = signal<string>('Generating planet');
@@ -177,14 +177,14 @@ class TaskHostComponent {
   readonly indeterminate = signal<boolean>(false);
   readonly min = signal<number>(0);
   readonly max = signal<number>(100);
-  readonly status = signal<ProgressBarStatus>('active');
+  readonly status = signal<KawaiProgressBarStatus>('active');
   readonly buffer = signal<number | undefined>(undefined);
   readonly segments = signal<number | readonly number[] | undefined>(undefined);
-  readonly checkpoints = signal<readonly ProgressBarCheckpoint[]>([]);
+  readonly checkpoints = signal<readonly KawaiProgressBarCheckpoint[]>([]);
   readonly checkpointStyle = signal<
-    ProgressBarCheckpointShape | Partial<ProgressBarCheckpointStyle> | undefined
+    KawaiProgressBarCheckpointShape | Partial<KawaiProgressBarCheckpointStyle> | undefined
   >(undefined);
-  readonly announce = signal<number | Partial<ProgressBarAnnounceOptions> | null | undefined>(
+  readonly announce = signal<number | Partial<KawaiProgressBarAnnounceOptions> | null | undefined>(
     undefined,
   );
   readonly display = signal<null | undefined>(undefined);
@@ -210,7 +210,7 @@ class TaskHostComponent {
       [checkpointLabels]="{ reached: '{label}!' }"
     />
   `,
-  imports: [ProgressBarComponent],
+  imports: [KawaiProgressBarComponent],
   providers: [
     provideKawaiDefaults({
       progressBar: {
@@ -223,8 +223,8 @@ class TaskHostComponent {
 })
 class WordingHostComponent {
   readonly value = signal<number>(0);
-  readonly status = signal<ProgressBarStatus>('active');
-  readonly checkpoints: ProgressBarCheckpoint[] = [{ value: 10, label: 'Faces' }];
+  readonly status = signal<KawaiProgressBarStatus>('active');
+  readonly checkpoints: KawaiProgressBarCheckpoint[] = [{ value: 10, label: 'Faces' }];
 }
 
 /** App level `number` and `overlay`; the first bar draws its own checkpoints. */
@@ -256,20 +256,20 @@ class WordingHostComponent {
       [checkpoints]="checkpoints"
     />
   `,
-  imports: [ProgressBarCheckpointDirective, ProgressBarComponent],
+  imports: [KawaiProgressBarCheckpointDirective, KawaiProgressBarComponent],
   providers: [
     provideKawaiDefaults({ progressBar: { checkpointStyle: { onSegments: 'overlay' } } }),
     provideKawaiDefaults({ progressBar: { checkpointStyle: 'number' } }),
   ],
 })
 class CheckpointTemplateHostComponent {
-  readonly checkpoints: ProgressBarCheckpoint[] = [
+  readonly checkpoints: KawaiProgressBarCheckpoint[] = [
     { value: 10, label: 'Faces' },
     { value: 70, label: 'Meshing' },
   ];
 }
 
-describe('ProgressBarComponent checkpoint template', () => {
+describe('KawaiProgressBarComponent checkpoint template', () => {
   let root: HTMLElement;
 
   beforeEach(async () => {
@@ -303,7 +303,7 @@ describe('ProgressBarComponent checkpoint template', () => {
   });
 });
 
-describe('ProgressBarComponent', () => {
+describe('KawaiProgressBarComponent', () => {
   let fixture: ComponentFixture<TaskHostComponent>;
   let task: TaskHostComponent;
   let root: HTMLElement;

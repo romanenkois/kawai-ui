@@ -2,11 +2,11 @@ import { Component } from '@angular/core';
 import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
 import {
-  ButtonComponent,
-  type SpinnerBuiltInShape,
-  SpinnerComponent,
-  type SpinnerSize,
-  type SpinnerVariant,
+  KawaiButtonComponent,
+  type KawaiSpinnerBuiltInShape,
+  KawaiSpinnerComponent,
+  type KawaiSpinnerSize,
+  type KawaiSpinnerVariant,
   provideKawaiDefaults,
 } from '../../src/public-api';
 
@@ -59,7 +59,7 @@ import {
 class DotsSpinnerComponent {}
 
 /** Every built-in style, in the order the docs list them. */
-const SHAPES: SpinnerBuiltInShape[] = [
+const SHAPES: KawaiSpinnerBuiltInShape[] = [
   'arc',
   'breathing',
   'comet',
@@ -81,17 +81,17 @@ const SHAPES: SpinnerBuiltInShape[] = [
  */
 interface Args {
   accessibleName: string;
-  spinnerShape: SpinnerBuiltInShape;
+  spinnerShape: KawaiSpinnerBuiltInShape;
   spinnerGhost: boolean;
-  spinnerVariant: SpinnerVariant;
-  spinnerSizeName: SpinnerSize;
+  spinnerVariant: KawaiSpinnerVariant;
+  spinnerSizeName: KawaiSpinnerSize;
   /** Story only: `--kawai-comp-spinner-size`. */
   spinnerSize: string;
 }
 
 const meta: Meta<Args> = {
   title: 'Components/Spinner',
-  component: SpinnerComponent,
+  component: KawaiSpinnerComponent,
   args: {
     accessibleName: 'Loading results',
     spinnerShape: 'arc',
@@ -226,7 +226,7 @@ export const AppDefaults: Story = {
     applicationConfig({
       providers: [provideKawaiDefaults({ spinner: { shape: 'comet', ghost: true } })],
     }),
-    moduleMetadata({ imports: [ButtonComponent] }),
+    moduleMetadata({ imports: [KawaiButtonComponent] }),
   ],
   render: () => ({
     template: `

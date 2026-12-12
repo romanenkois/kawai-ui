@@ -2,7 +2,7 @@ import { Directive, afterRenderEffect, computed, input, untracked } from '@angul
 
 import { KawaiDeepPartial } from '../../../utils/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Text field internal, not exported: the hint or error in the bottom border. Writes the text,
@@ -31,7 +31,7 @@ export class TextFieldMessageDirective {
   // #region Internal state
 
   protected readonly tooltip = new TooltipController({
-    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: true,
     })),

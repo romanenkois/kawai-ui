@@ -48,7 +48,7 @@ npm install kawai-ui
 Set `kawai-theme="light|dark|auto"` on `<html>`, then:
 
 ```ts
-import { SwitchComponent } from 'kawai-ui';
+import { KawaiSwitchComponent } from 'kawai-ui';
 ```
 
 ```html

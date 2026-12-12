@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { ButtonStatusTemplateContext } from './button.model';
+import { KawaiButtonStatusTemplateContext } from './button.model';
 
 /**
  * Replaces the spinner shown while `status` is `loading`:
@@ -9,15 +9,15 @@ import { ButtonStatusTemplateContext } from './button.model';
  * hidden from screen readers: the button announces the status itself.
  */
 @Directive({ selector: 'ng-template[kawaiButtonLoading]' })
-export class ButtonLoadingDirective {
-  readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
+export class KawaiButtonLoadingDirective {
+  readonly template = inject<TemplateRef<KawaiButtonStatusTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: ButtonLoadingDirective,
+    _directive: KawaiButtonLoadingDirective,
     _context: unknown,
-  ): _context is ButtonStatusTemplateContext {
+  ): _context is KawaiButtonStatusTemplateContext {
     return true;
   }
 
@@ -29,15 +29,15 @@ export class ButtonLoadingDirective {
  * transparent content, and hidden from screen readers like the mark.
  */
 @Directive({ selector: 'ng-template[kawaiButtonSuccess]' })
-export class ButtonSuccessDirective {
-  readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
+export class KawaiButtonSuccessDirective {
+  readonly template = inject<TemplateRef<KawaiButtonStatusTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: ButtonSuccessDirective,
+    _directive: KawaiButtonSuccessDirective,
     _context: unknown,
-  ): _context is ButtonStatusTemplateContext {
+  ): _context is KawaiButtonStatusTemplateContext {
     return true;
   }
 
@@ -50,15 +50,15 @@ export class ButtonSuccessDirective {
  * wrong: show the app's own error message in text next to the button too.
  */
 @Directive({ selector: 'ng-template[kawaiButtonError]' })
-export class ButtonErrorDirective {
-  readonly template = inject<TemplateRef<ButtonStatusTemplateContext>>(TemplateRef);
+export class KawaiButtonErrorDirective {
+  readonly template = inject<TemplateRef<KawaiButtonStatusTemplateContext>>(TemplateRef);
 
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: ButtonErrorDirective,
+    _directive: KawaiButtonErrorDirective,
     _context: unknown,
-  ): _context is ButtonStatusTemplateContext {
+  ): _context is KawaiButtonStatusTemplateContext {
     return true;
   }
 

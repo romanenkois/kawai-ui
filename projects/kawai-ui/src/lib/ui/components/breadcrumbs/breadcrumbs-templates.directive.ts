@@ -1,6 +1,6 @@
 import { Directive, TemplateRef, inject, input } from '@angular/core';
 
-import { BreadcrumbsIconTemplateContext } from './breadcrumbs.model';
+import { KawaiBreadcrumbsIconTemplateContext } from './breadcrumbs.model';
 
 /**
  * The icon of every crumb that names it: `<ng-template kawaiBreadcrumbsIcon="home">…</ng-template>`,
@@ -8,8 +8,8 @@ import { BreadcrumbsIconTemplateContext } from './breadcrumbs.model';
  * from screen readers, since the crumb's `text` is its name.
  */
 @Directive({ selector: 'ng-template[kawaiBreadcrumbsIcon]' })
-export class BreadcrumbsIconDirective {
-  readonly template = inject<TemplateRef<BreadcrumbsIconTemplateContext>>(TemplateRef);
+export class KawaiBreadcrumbsIconDirective {
+  readonly template = inject<TemplateRef<KawaiBreadcrumbsIconTemplateContext>>(TemplateRef);
 
   // #region Inputs
 
@@ -21,9 +21,9 @@ export class BreadcrumbsIconDirective {
   // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: BreadcrumbsIconDirective,
+    _directive: KawaiBreadcrumbsIconDirective,
     _context: unknown,
-  ): _context is BreadcrumbsIconTemplateContext {
+  ): _context is KawaiBreadcrumbsIconTemplateContext {
     return true;
   }
 
@@ -35,6 +35,6 @@ export class BreadcrumbsIconDirective {
  * a context. Mirroring it in right-to-left layouts is up to the app.
  */
 @Directive({ selector: 'ng-template[kawaiBreadcrumbsSeparator]' })
-export class BreadcrumbsSeparatorDirective {
+export class KawaiBreadcrumbsSeparatorDirective {
   readonly template = inject<TemplateRef<unknown>>(TemplateRef);
 }

@@ -2,7 +2,7 @@ import { Directive, computed, input } from '@angular/core';
 
 import { KawaiDeepPartial } from '../../../utils/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Info panel internal, not exported: text that truncates to one line, with its full value in a
@@ -32,7 +32,7 @@ export class InfoPanelTextDirective {
   // #region Internal state
 
   protected readonly tooltip = new TooltipController({
-    options: computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
       text: String(this.text()),
       onlyWhenTruncated: true,
     })),

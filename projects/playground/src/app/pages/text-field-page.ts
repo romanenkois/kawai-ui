@@ -1,6 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
-import { ButtonComponent, TextFieldComponent, TextFieldPrefixDirective } from 'kawai-ui';
+import {
+  KawaiButtonComponent,
+  KawaiTextFieldComponent,
+  KawaiTextFieldPrefixDirective,
+} from 'kawai-ui';
 
 const TILES: ReadonlySet<string> = new Set<string>(['07-mb', '12-ka', '31-zz']);
 
@@ -10,7 +14,12 @@ const TILES: ReadonlySet<string> = new Set<string>(['07-mb', '12-ka', '31-zz']);
  */
 @Component({
   selector: 'app-text-field-page',
-  imports: [ButtonComponent, FormField, TextFieldComponent, TextFieldPrefixDirective],
+  imports: [
+    KawaiButtonComponent,
+    FormField,
+    KawaiTextFieldComponent,
+    KawaiTextFieldPrefixDirective,
+  ],
   template: `
     <section class="page">
       <h1>Text field</h1>

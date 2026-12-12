@@ -8,14 +8,14 @@ import {
 } from '@storybook/angular';
 
 import {
-  type ProgressBarCheckpoint,
-  ProgressBarCheckpointDirective,
-  type ProgressBarCheckpointOnSegments,
-  type ProgressBarCheckpointShape,
-  ProgressBarComponent,
-  type ProgressBarDisplayAlign,
-  type ProgressBarDisplayPosition,
-  type ProgressBarStatus,
+  type KawaiProgressBarCheckpoint,
+  KawaiProgressBarCheckpointDirective,
+  type KawaiProgressBarCheckpointOnSegments,
+  type KawaiProgressBarCheckpointShape,
+  KawaiProgressBarComponent,
+  type KawaiProgressBarDisplayAlign,
+  type KawaiProgressBarDisplayPosition,
+  type KawaiProgressBarStatus,
   provideKawaiDefaults,
 } from '../../src/public-api';
 import {
@@ -30,17 +30,17 @@ interface Args extends LabelArgs {
   indeterminate: boolean;
   min: number;
   max: number;
-  status: ProgressBarStatus;
+  status: KawaiProgressBarStatus;
   buffer: number | undefined;
   segments: number | number[] | undefined;
-  checkpoints: ProgressBarCheckpoint[];
+  checkpoints: KawaiProgressBarCheckpoint[];
   /** `checkpointStyle.shape`. */
-  checkpointShape: ProgressBarCheckpointShape;
+  checkpointShape: KawaiProgressBarCheckpointShape;
   /** `checkpointStyle.onSegments`. */
-  checkpointOnSegments: ProgressBarCheckpointOnSegments;
+  checkpointOnSegments: KawaiProgressBarCheckpointOnSegments;
   /** `display.position`; `none` is `display: null`. */
-  displayPosition: ProgressBarDisplayPosition | 'none';
-  displayAlign: ProgressBarDisplayAlign;
+  displayPosition: KawaiProgressBarDisplayPosition | 'none';
+  displayAlign: KawaiProgressBarDisplayAlign;
   /** `statusLabels.success`. */
   statusSuccess: string;
   /** `statusLabels.error`. */
@@ -59,7 +59,7 @@ interface Args extends LabelArgs {
   labelWidth: string;
 }
 
-const STAGES: ProgressBarCheckpoint[] = [
+const STAGES: KawaiProgressBarCheckpoint[] = [
   { value: 10, label: 'Faces' },
   { value: 40, label: 'Subdivide' },
   { value: 70, label: 'Meshing' },
@@ -67,7 +67,7 @@ const STAGES: ProgressBarCheckpoint[] = [
 
 const meta: Meta<Args> = {
   title: 'Components/Progress bar',
-  component: ProgressBarComponent,
+  component: KawaiProgressBarComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
   ],
@@ -252,7 +252,7 @@ export const UnknownThenKnown: Story = {
     // Signals: the timers below then update the view.
     const progress = signal<number>(0);
     const preparing = signal<boolean>(false);
-    const result = signal<ProgressBarStatus>('active');
+    const result = signal<KawaiProgressBarStatus>('active');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = (): void => {
       preparing.set(false);
@@ -457,7 +457,7 @@ export const CheckpointShapes: Story = {
  * width, so the gaps and the pointer target fit it. Tooltip, focus and name stay the same.
  */
 export const CheckpointTemplate: Story = {
-  decorators: [moduleMetadata({ imports: [ProgressBarCheckpointDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiProgressBarCheckpointDirective] })],
   render: () => ({
     props: { stages: STAGES, ends: [10, 40, 70, 100] },
     template: `

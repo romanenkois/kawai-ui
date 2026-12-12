@@ -3,15 +3,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { ButtonComponent } from '../../components/button/button.component';
-import { NumberStepperComponent } from '../../components/number-stepper/number-stepper.component';
-import { ProgressBarComponent } from '../../components/progress-bar/progress-bar.component';
-import { RangeSliderComponent } from '../../components/range-slider/range-slider.component';
-import { SegmentedControlComponent } from '../../components/segmented-control/segmented-control.component';
-import { SliderComponent } from '../../components/slider/slider.component';
-import { SwitchComponent } from '../../components/switch/switch.component';
+import { KawaiButtonComponent } from '../../components/button/button.component';
+import { KawaiNumberStepperComponent } from '../../components/number-stepper/number-stepper.component';
+import { KawaiProgressBarComponent } from '../../components/progress-bar/progress-bar.component';
+import { KawaiRangeSliderComponent } from '../../components/range-slider/range-slider.component';
+import { KawaiSegmentedControlComponent } from '../../components/segmented-control/segmented-control.component';
+import { KawaiSliderComponent } from '../../components/slider/slider.component';
+import { KawaiSwitchComponent } from '../../components/switch/switch.component';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';
-import { LabelDirective } from './label.directive';
+import { KawaiLabelDirective } from './label.directive';
 import { resolveHeadingChain, resolveLabelChain } from './label.util';
 
 /**
@@ -28,14 +28,14 @@ import { resolveHeadingChain, resolveLabelChain } from './label.util';
     <span id="silent" data-scroll-width="200" [kawaiLabel]="{ text: 'Quiet', tooltip: null }">
     </span>
   `,
-  imports: [LabelDirective],
+  imports: [KawaiLabelDirective],
   providers: [provideKawaiDefaults({ label: { tooltip: { position: 'top' } } })],
 })
 class HostComponent {
   readonly text = signal<string>('Email address');
 }
 
-describe('LabelDirective', () => {
+describe('KawaiLabelDirective', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -183,13 +183,13 @@ describe('resolveLabelChain', () => {
     <kawai-switch id="switch-border" [label]="{ text: 'Border', position: 'border' }" />
   `,
   imports: [
-    ButtonComponent,
-    NumberStepperComponent,
-    ProgressBarComponent,
-    RangeSliderComponent,
-    SegmentedControlComponent,
-    SliderComponent,
-    SwitchComponent,
+    KawaiButtonComponent,
+    KawaiNumberStepperComponent,
+    KawaiProgressBarComponent,
+    KawaiRangeSliderComponent,
+    KawaiSegmentedControlComponent,
+    KawaiSliderComponent,
+    KawaiSwitchComponent,
   ],
   providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
 })

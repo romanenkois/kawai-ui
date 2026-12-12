@@ -5,15 +5,15 @@ import type {
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** The native kinds of text field. Only `text` can grow; the others always scroll sideways. */
-export type TextFieldType = 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
+export type KawaiTextFieldType = 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
 
 /** What text wider than the box does: scrolls sideways, or wraps while the field gets taller. */
-export type TextFieldOverflowMode = 'scroll' | 'grow';
+export type KawaiTextFieldOverflowMode = 'scroll' | 'grow';
 
 /** Options for the text field's `overflow`. Pass the mode alone as a shorthand. */
-export interface TextFieldOverflowOptions {
+export interface KawaiTextFieldOverflowOptions {
   /** The shorthand: `overflow="grow"`. */
-  mode: TextFieldOverflowMode;
+  mode: KawaiTextFieldOverflowMode;
   /** Height of an empty growing field, in lines. */
   minLines: number;
   /** The most lines it grows to; then it scrolls up and down. `null`: no limit. */
@@ -24,20 +24,20 @@ export interface TextFieldOverflowOptions {
  * Where the hint or the error goes: in the bottom border, on one line, or below the box, wrapping.
  * More places may come later.
  */
-export type TextFieldMessagePosition = 'border' | 'below';
+export type KawaiTextFieldMessagePosition = 'border' | 'below';
 
 /**
  * What happens at `maxLength`:
  * - `allow`: the text may be longer, and the field is then invalid.
  * - `stop`: nothing more can be typed, and pasted text is cut off (the native `maxlength`).
  */
-export type TextFieldAtMaxLength = 'allow' | 'stop';
+export type KawaiTextFieldAtMaxLength = 'allow' | 'stop';
 
 /** When the counter appears: after this many typed characters, or this share of `maxLength`. */
-export type TextFieldCounter = number | `${number}%`;
+export type KawaiTextFieldCounter = number | `${number}%`;
 
 /** What screen readers hear for the counter. `{count}` is replaced; worded to need no plural. */
-export interface TextFieldCounterLabels {
+export interface KawaiTextFieldCounterLabels {
   /** Up to the limit. */
   left: string;
   /** Over the limit. */
@@ -45,7 +45,7 @@ export interface TextFieldCounterLabels {
 }
 
 /** Texts of the show/hide password button. `{label}` is replaced with the label text. */
-export interface TextFieldPasswordLabels {
+export interface KawaiTextFieldPasswordLabels {
   /** Name of the button while the password is hidden. */
   show: string;
   /** Name of the button while the password is visible. */
@@ -60,13 +60,13 @@ export interface TextFieldPasswordLabels {
  * One entry of `errors`, as Angular's forms hand it over. Signal Forms errors may carry a
  * `message`; reactive forms and `ngModel` give only the `kind`.
  */
-export interface TextFieldError {
+export interface KawaiTextFieldError {
   readonly kind: string;
   readonly message?: string;
 }
 
 /** What the prefix and suffix templates get: `let-value`, `let-disabled="disabled"`. */
-export interface TextFieldTemplateContext {
+export interface KawaiTextFieldTemplateContext {
   /** The current text. */
   $implicit: string;
   /** The current text. */
@@ -80,23 +80,23 @@ export interface TextFieldTemplateContext {
 /**
  * The text field variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ textField: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `primary-hollow` (the default), an outlined field on the page's background.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the default), an outlined field on the page's background.
  */
-export interface KawaiTextFieldVariants {
+export interface KawaiTextFieldVariantRegistry {
   'primary-hollow': true;
 }
 
-/** A text field variant name: a built-in one or one an app registered in {@link KawaiTextFieldVariants}. */
-export type TextFieldVariant = Extract<keyof KawaiTextFieldVariants, string>;
+/** A text field variant name: a built-in one or one an app registered in {@link KawaiTextFieldVariantRegistry}. */
+export type KawaiTextFieldVariant = Extract<keyof KawaiTextFieldVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type TextFieldBuiltInVariant = 'primary-hollow';
+export type KawaiTextFieldBuiltInVariant = 'primary-hollow';
 
 /**
  * Every color of a text field variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
-export interface TextFieldVariantValues {
+export interface KawaiTextFieldVariantValues {
   color: string;
   background: string;
   borderColor: string;
@@ -154,28 +154,31 @@ export interface TextFieldVariantValues {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type TextFieldVariantConfig = KawaiVariantConfig<TextFieldVariantValues, TextFieldVariant>;
+export type KawaiTextFieldVariantConfig = KawaiVariantConfig<
+  KawaiTextFieldVariantValues,
+  KawaiTextFieldVariant
+>;
 
 /**
- * The text field sizes, for declaration merging (see {@link KawaiTextFieldVariants}). Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the button. The label, hint, error and counter stay 12px at `sm` and `md`, 14px at `lg`.
+ * The text field sizes, for declaration merging (see {@link KawaiTextFieldVariantRegistry}). Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the button. The label, hint, error and counter stay 12px at `sm` and `md`, 14px at `lg`.
  */
-export interface KawaiTextFieldSizes {
+export interface KawaiTextFieldSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** A text field size name: a built-in one or one an app registered in {@link KawaiTextFieldSizes}. */
-export type TextFieldSize = Extract<keyof KawaiTextFieldSizes, string>;
+/** A text field size name: a built-in one or one an app registered in {@link KawaiTextFieldSizeRegistry}. */
+export type KawaiTextFieldSize = Extract<keyof KawaiTextFieldSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type TextFieldBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiTextFieldBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What a text field size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-text-field-*` still wins.
  */
-export interface TextFieldSizeOptions {
+export interface KawaiTextFieldSizeOptions {
   /** The field's smallest height. */
   minSize: string;
   /** The padding at the field's start and end. */
@@ -197,24 +200,24 @@ export interface TextFieldSizeOptions {
 }
 
 /** The text field's configuration with every value filled in: the shape of its library defaults. */
-export interface TextFieldDefaults {
-  variant: TextFieldVariant;
-  variants: Record<TextFieldBuiltInVariant, TextFieldVariantValues>;
-  size: TextFieldSize;
-  sizes: Record<TextFieldBuiltInSize, TextFieldSizeOptions>;
+export interface KawaiTextFieldDefaults {
+  variant: KawaiTextFieldVariant;
+  variants: Record<KawaiTextFieldBuiltInVariant, KawaiTextFieldVariantValues>;
+  size: KawaiTextFieldSize;
+  sizes: Record<KawaiTextFieldBuiltInSize, KawaiTextFieldSizeOptions>;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
-  hintPosition: TextFieldMessagePosition;
+  hintPosition: KawaiTextFieldMessagePosition;
   /** Where the error goes. In the border it takes the place of a hint there. */
-  errorPosition: TextFieldMessagePosition;
+  errorPosition: KawaiTextFieldMessagePosition;
   /** What text wider than the box does. */
-  overflow: TextFieldOverflowOptions;
+  overflow: KawaiTextFieldOverflowOptions;
   /** What happens at `maxLength`. */
-  atMaxLength: TextFieldAtMaxLength;
+  atMaxLength: KawaiTextFieldAtMaxLength;
   /** When the counter appears, with a `maxLength`: `0` always, `null` never. */
-  counter: TextFieldCounter | null;
+  counter: KawaiTextFieldCounter | null;
   /** What screen readers hear for the counter. */
-  counterLabels: TextFieldCounterLabels;
+  counterLabels: KawaiTextFieldCounterLabels;
   /** Whether there is a clear button, shown while there is text that can be edited. */
   clearButton: boolean;
   /** Whether `type="password"` has a show/hide button. */
@@ -222,7 +225,7 @@ export interface TextFieldDefaults {
   /** Name of the clear button. `{label}` is replaced with the label text. */
   clearLabel: string;
   /** Texts of the show/hide password button. */
-  passwordLabels: TextFieldPasswordLabels;
+  passwordLabels: KawaiTextFieldPasswordLabels;
 }
 
 /**
@@ -230,27 +233,27 @@ export interface TextFieldDefaults {
  * (`label.text`, `hint`, `error`) and `lineBreaks`, which is set on the instance only. Anything
  * left out comes from the level above.
  */
-export interface TextFieldDefaultsConfig {
+export interface KawaiTextFieldDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: TextFieldVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link TextFieldVariantConfig}. */
-  variants?: Partial<Record<TextFieldVariant, TextFieldVariantConfig>>;
+  variant?: KawaiTextFieldVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiTextFieldVariantConfig}. */
+  variants?: Partial<Record<KawaiTextFieldVariant, KawaiTextFieldVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: TextFieldSize;
+  size?: KawaiTextFieldSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<TextFieldSize, Partial<TextFieldSizeOptions>>>;
+  sizes?: Partial<Record<KawaiTextFieldSize, Partial<KawaiTextFieldSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
-  hintPosition?: TextFieldMessagePosition;
-  errorPosition?: TextFieldMessagePosition;
-  overflow?: TextFieldOverflowMode | Partial<TextFieldOverflowOptions>;
-  atMaxLength?: TextFieldAtMaxLength;
-  counter?: TextFieldCounter | null;
-  counterLabels?: Partial<TextFieldCounterLabels>;
+  hintPosition?: KawaiTextFieldMessagePosition;
+  errorPosition?: KawaiTextFieldMessagePosition;
+  overflow?: KawaiTextFieldOverflowMode | Partial<KawaiTextFieldOverflowOptions>;
+  atMaxLength?: KawaiTextFieldAtMaxLength;
+  counter?: KawaiTextFieldCounter | null;
+  counterLabels?: Partial<KawaiTextFieldCounterLabels>;
   clearButton?: boolean;
   passwordButton?: boolean;
   clearLabel?: string;
-  passwordLabels?: Partial<TextFieldPasswordLabels>;
+  passwordLabels?: Partial<KawaiTextFieldPasswordLabels>;
 }

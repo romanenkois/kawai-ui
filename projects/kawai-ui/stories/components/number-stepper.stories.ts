@@ -8,7 +8,7 @@ import {
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { NumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
+import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -31,7 +31,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Number stepper',
-  component: NumberStepperComponent,
+  component: KawaiNumberStepperComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 16rem">${story}</div>`),
   ],

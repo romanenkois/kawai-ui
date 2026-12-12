@@ -5,23 +5,23 @@ import { Router, RouterLink, provideRouter } from '@angular/router';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { TooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import {
-  ButtonErrorDirective,
-  ButtonLoadingDirective,
-  ButtonSuccessDirective,
+  KawaiButtonErrorDirective,
+  KawaiButtonLoadingDirective,
+  KawaiButtonSuccessDirective,
 } from './button-templates.directive';
-import { ButtonComponent } from './button.component';
-import { ButtonSize, ButtonStatus, ButtonWidth } from './button.model';
+import { KawaiButtonComponent } from './button.component';
+import { KawaiButtonSize, KawaiButtonStatus, KawaiButtonWidth } from './button.model';
 
 // The names the tests register, as an app does. `giant` is registered but given values nowhere.
 declare module './button.model' {
-  interface KawaiButtonSizes {
+  interface KawaiButtonSizeRegistry {
     xl: true;
     huge: true;
     giant: true;
   }
-  interface KawaiButtonVariants {
+  interface KawaiButtonVariantRegistry {
     cta: true;
     plain: true;
     loop: true;
@@ -88,11 +88,11 @@ declare module './button.model' {
     >
   `,
   imports: [
-    ButtonComponent,
-    ButtonLoadingDirective,
-    ButtonSuccessDirective,
-    ButtonErrorDirective,
-    TooltipDirective,
+    KawaiButtonComponent,
+    KawaiButtonLoadingDirective,
+    KawaiButtonSuccessDirective,
+    KawaiButtonErrorDirective,
+    KawaiTooltipDirective,
   ],
   providers: [
     provideKawaiDefaults({
@@ -107,14 +107,14 @@ declare module './button.model' {
 class HostComponent {
   clicks = 0;
   submits = 0;
-  readonly status = signal<ButtonStatus>('default');
+  readonly status = signal<KawaiButtonStatus>('default');
   readonly disabled = signal<boolean>(false);
-  readonly size = signal<ButtonSize>('sm');
-  readonly width = signal<ButtonWidth>('12rem');
+  readonly size = signal<KawaiButtonSize>('sm');
+  readonly width = signal<KawaiButtonWidth>('12rem');
   readonly describedBy = signal<string | undefined>(undefined);
 }
 
-describe('ButtonComponent', () => {
+describe('KawaiButtonComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
   let warn: ReturnType<typeof vi.spyOn>;
@@ -315,7 +315,7 @@ describe('ButtonComponent', () => {
           Own
         </kawai-button>
       `,
-      imports: [ButtonComponent],
+      imports: [KawaiButtonComponent],
       providers: [
         provideKawaiDefaults({
           button: { variant: 'tertiary', width: 'full', statusLabels: { loading: 'Lädt' } },
@@ -387,7 +387,7 @@ describe('ButtonComponent', () => {
     it('lets its own key beat the shared one from a farther level', () => {
       @Component({
         template: `<kawai-button id="near">Near</kawai-button>`,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
         providers: [provideKawaiDefaults({ size: 'lg' })],
       })
       class NearComponent {}
@@ -657,7 +657,7 @@ describe('ButtonComponent', () => {
 
     it('focuses the inner button from focus()', () => {
       const component = fixture.debugElement.query(By.css('#plain'))
-        .componentInstance as ButtonComponent;
+        .componentInstance as KawaiButtonComponent;
       component.focus();
       expect(document.activeElement).toBe(button('plain'));
     });
@@ -690,7 +690,7 @@ describe('ButtonComponent', () => {
             >Save</kawai-button
           >
         `,
-        imports: [ButtonComponent, TooltipDirective],
+        imports: [KawaiButtonComponent, KawaiTooltipDirective],
       })
       class BoundComponent {
         readonly open = signal<boolean>(false);
@@ -714,7 +714,7 @@ describe('ButtonComponent', () => {
     it('warns in dev mode when the button has no text', async () => {
       @Component({
         template: `<kawai-button />`,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
       })
       class EmptyComponent {}
       const empty = TestBed.createComponent(EmptyComponent);
@@ -729,7 +729,7 @@ describe('ButtonComponent', () => {
           <kawai-button><svg role="img" aria-label="Delete"></svg></kawai-button>
           <kawai-button aria-label="Close"><svg aria-hidden="true"></svg></kawai-button>
         `,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
       })
       class IconComponent {}
       const icons = TestBed.createComponent(IconComponent);
@@ -757,7 +757,7 @@ describe('ButtonComponent', () => {
       });
       @Component({
         template: `<kawai-button label="Profile photo for this account">Upload</kawai-button>`,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
       })
       class ClippedComponent {}
       const clipped = TestBed.createComponent(ClippedComponent);
@@ -786,11 +786,11 @@ describe('ButtonComponent', () => {
           <kawai-button id="cut" overflow="truncate" [status]="status()">{{ text() }}</kawai-button>
           <kawai-button id="whole">Wraps</kawai-button>
         `,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
       })
       class TruncateComponent {
         readonly text = signal<string>('Open the quarterly report');
-        readonly status = signal<ButtonStatus>('default');
+        readonly status = signal<KawaiButtonStatus>('default');
       }
       const cut = TestBed.createComponent(TruncateComponent);
       await cut.whenStable();
@@ -839,7 +839,7 @@ describe('ButtonComponent', () => {
           <kawai-button id="own" overflow="wrap">Wraps</kawai-button>
           <kawai-button id="bad" [overflow]="{ lines: 0 }">Wraps</kawai-button>
         `,
-        imports: [ButtonComponent],
+        imports: [KawaiButtonComponent],
         providers: [provideKawaiDefaults({ button: { overflow: { lines: 2 } } })],
       })
       class OverflowComponent {}
@@ -880,7 +880,7 @@ describe('ButtonComponent', () => {
             Open the quarterly report
           </kawai-button>
         `,
-        imports: [ButtonComponent, TooltipDirective],
+        imports: [KawaiButtonComponent, KawaiTooltipDirective],
       })
       class BothComponent {
         readonly hint = signal<string | { text: string; onlyWhenTruncated: boolean } | null>(
@@ -950,7 +950,7 @@ class PageComponent {}
     </a>
     <span id="hint">Free for 30 days</span>
   `,
-  imports: [ButtonComponent, RouterLink],
+  imports: [KawaiButtonComponent, RouterLink],
 })
 class LinkHostComponent {
   readonly disabled = signal<boolean>(false);
@@ -960,7 +960,7 @@ class LinkHostComponent {
   template: `<a kawai-button href="/docs" label="Docs" status="loading" type="submit"
     >Read the docs</a
   >`,
-  imports: [ButtonComponent],
+  imports: [KawaiButtonComponent],
 })
 class MisusedLinkComponent {}
 
@@ -983,7 +983,7 @@ class MisusedLinkComponent {}
     <span id="second">Second</span>
     <span id="menu">Menu</span>
   `,
-  imports: [ButtonComponent],
+  imports: [KawaiButtonComponent],
 })
 class BoundLinkComponent {
   readonly hint = signal<string>('first');
@@ -991,7 +991,7 @@ class BoundLinkComponent {
   readonly name = signal<string | undefined>('Open the menu');
 }
 
-describe('ButtonComponent on a link', () => {
+describe('KawaiButtonComponent on a link', () => {
   let fixture: ComponentFixture<LinkHostComponent>;
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -1080,7 +1080,7 @@ describe('ButtonComponent on a link', () => {
 
   it('focuses the link from focus()', () => {
     const component = fixture.debugElement.query(By.css('#link'))
-      .componentInstance as ButtonComponent;
+      .componentInstance as KawaiButtonComponent;
     component.focus();
     expect(document.activeElement).toBe(link());
   });

@@ -7,23 +7,23 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 /**
  * The number stepper variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ numberStepper: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariants`). Built in: `primary-hollow` (the default), bordered, with primary-colored − and + buttons.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the default), bordered, with primary-colored − and + buttons.
  */
-export interface KawaiNumberStepperVariants {
+export interface KawaiNumberStepperVariantRegistry {
   'primary-hollow': true;
 }
 
-/** A number stepper variant name: a built-in one or one an app registered in {@link KawaiNumberStepperVariants}. */
-export type NumberStepperVariant = Extract<keyof KawaiNumberStepperVariants, string>;
+/** A number stepper variant name: a built-in one or one an app registered in {@link KawaiNumberStepperVariantRegistry}. */
+export type KawaiNumberStepperVariant = Extract<keyof KawaiNumberStepperVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type NumberStepperBuiltInVariant = 'primary-hollow';
+export type KawaiNumberStepperBuiltInVariant = 'primary-hollow';
 
 /**
  * Every color of a number stepper variant, by part and state. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
-export interface NumberStepperVariantValues {
+export interface KawaiNumberStepperVariantValues {
   borderColor: string;
   focusRingColor: string;
   label: {
@@ -55,34 +55,34 @@ export interface NumberStepperVariantValues {
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type NumberStepperVariantConfig = KawaiVariantConfig<
-  NumberStepperVariantValues,
-  NumberStepperVariant
+export type KawaiNumberStepperVariantConfig = KawaiVariantConfig<
+  KawaiNumberStepperVariantValues,
+  KawaiNumberStepperVariant
 >;
 
 /**
- * The number stepper sizes, for declaration merging (see {@link KawaiNumberStepperVariants}).
+ * The number stepper sizes, for declaration merging (see {@link KawaiNumberStepperVariantRegistry}).
  * Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the text field and the
  * button. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for (its − and +
  * buttons are narrower): using it is the app's choice.
  */
-export interface KawaiNumberStepperSizes {
+export interface KawaiNumberStepperSizeRegistry {
   sm: true;
   md: true;
   lg: true;
 }
 
-/** A number stepper size name: a built-in one or one an app registered in {@link KawaiNumberStepperSizes}. */
-export type NumberStepperSize = Extract<keyof KawaiNumberStepperSizes, string>;
+/** A number stepper size name: a built-in one or one an app registered in {@link KawaiNumberStepperSizeRegistry}. */
+export type KawaiNumberStepperSize = Extract<keyof KawaiNumberStepperSizeRegistry, string>;
 
 /** The sizes the library defines. */
-export type NumberStepperBuiltInSize = 'sm' | 'md' | 'lg';
+export type KawaiNumberStepperBuiltInSize = 'sm' | 'md' | 'lg';
 
 /**
  * What a number stepper size sets. Any CSS value, `var(...)` and `clamp()` included. They only become
  * fallbacks of the comp tokens, so an app's `--kawai-comp-number-stepper-*` still wins.
  */
-export interface NumberStepperSizeOptions {
+export interface KawaiNumberStepperSizeOptions {
   /** The smallest height of the field and its buttons. */
   minSize: string;
   /** The font size of the field and its buttons. */
@@ -96,11 +96,11 @@ export interface NumberStepperSizeOptions {
 }
 
 /** The stepper's configuration with every value filled in: the shape of its library defaults. */
-export interface NumberStepperDefaults {
-  variant: NumberStepperVariant;
-  variants: Record<NumberStepperBuiltInVariant, NumberStepperVariantValues>;
-  size: NumberStepperSize;
-  sizes: Record<NumberStepperBuiltInSize, NumberStepperSizeOptions>;
+export interface KawaiNumberStepperDefaults {
+  variant: KawaiNumberStepperVariant;
+  variants: Record<KawaiNumberStepperBuiltInVariant, KawaiNumberStepperVariantValues>;
+  size: KawaiNumberStepperSize;
+  sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
   label: KawaiLabelOptions;
   /**
    * Accessible name of the − button. `{label}` is replaced with the label text, so a
@@ -115,18 +115,18 @@ export interface NumberStepperDefaults {
  * The `numberStepper` part of `provideKawaiDefaults()`. Same values as the inputs, minus content
  * (`label.text`). Anything left out comes from the level above.
  */
-export interface NumberStepperDefaultsConfig {
+export interface KawaiNumberStepperDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: NumberStepperVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link NumberStepperVariantConfig}. */
-  variants?: Partial<Record<NumberStepperVariant, NumberStepperVariantConfig>>;
+  variant?: KawaiNumberStepperVariant;
+  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiNumberStepperVariantConfig}. */
+  variants?: Partial<Record<KawaiNumberStepperVariant, KawaiNumberStepperVariantConfig>>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
    */
-  size?: NumberStepperSize;
+  size?: KawaiNumberStepperSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
-  sizes?: Partial<Record<NumberStepperSize, Partial<NumberStepperSizeOptions>>>;
+  sizes?: Partial<Record<KawaiNumberStepperSize, Partial<KawaiNumberStepperSizeOptions>>>;
   label?: KawaiLabelDefaultsConfig;
   decreaseLabel?: string;
   increaseLabel?: string;

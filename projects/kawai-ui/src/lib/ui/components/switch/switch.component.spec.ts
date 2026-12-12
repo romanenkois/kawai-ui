@@ -5,7 +5,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { SwitchComponent } from './switch.component';
+import { KawaiSwitchComponent } from './switch.component';
 
 /** The parts of the first switch under `root`. */
 function parts(params: { root: HTMLElement; selector?: string }): {
@@ -58,7 +58,7 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
       [value]="true"
     />
   `,
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
   providers: [
     provideKawaiDefaults({
       label: { align: 'center', truncate: true },
@@ -70,7 +70,7 @@ class HostComponent {
   readonly value = signal<boolean>(false);
 }
 
-describe('SwitchComponent', () => {
+describe('KawaiSwitchComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -220,7 +220,7 @@ describe('SwitchComponent', () => {
       />
     </form>
   `,
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
 })
 class ToggleComponent {
   readonly on = signal<boolean>(false);
@@ -231,7 +231,7 @@ class ToggleComponent {
   submits = 0;
 }
 
-describe('SwitchComponent toggling', () => {
+describe('KawaiSwitchComponent toggling', () => {
   let fixture: ComponentFixture<ToggleComponent>;
   let app: ToggleComponent;
 
@@ -332,14 +332,14 @@ describe('SwitchComponent toggling', () => {
     [loading]="loading()"
     [statusAnnounceDelay]="delay()"
   />`,
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
 })
 class LoadingComponent {
   readonly loading = signal<boolean>(false);
   readonly delay = signal<number | undefined>(undefined);
 }
 
-describe('SwitchComponent loading announcement', () => {
+describe('KawaiSwitchComponent loading announcement', () => {
   let fixture: ComponentFixture<LoadingComponent>;
 
   function message(): string {
@@ -459,7 +459,7 @@ describe('SwitchComponent loading announcement', () => {
       (valueChange)="gridChanges.push($event)"
     />
   `,
-  imports: [SwitchComponent],
+  imports: [KawaiSwitchComponent],
 })
 class ApplyComponent {
   readonly bounds = signal<boolean>(false);
@@ -470,7 +470,7 @@ class ApplyComponent {
   readonly gridChanges: boolean[] = [];
 }
 
-describe('SwitchComponent after loading', () => {
+describe('KawaiSwitchComponent after loading', () => {
   let fixture: ComponentFixture<ApplyComponent>;
   let app: ApplyComponent;
 
@@ -521,7 +521,7 @@ describe('SwitchComponent after loading', () => {
   });
 });
 
-describe('SwitchComponent in forms', () => {
+describe('KawaiSwitchComponent in forms', () => {
   it('works with a reactive FormControl: value, changes, disabled, invalid and touched', async () => {
     @Component({
       template: `<kawai-switch
@@ -529,7 +529,7 @@ describe('SwitchComponent in forms', () => {
           [formControl]="accept"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
-      imports: [SwitchComponent, ReactiveFormsModule],
+      imports: [KawaiSwitchComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       // Reactive forms fill `required` only from `Validators.required`, never `requiredTrue`.
@@ -574,7 +574,7 @@ describe('SwitchComponent in forms', () => {
   it('works with ngModel', async () => {
     @Component({
       template: `<kawai-switch label="Show grid" [(ngModel)]="grid" />`,
-      imports: [SwitchComponent, FormsModule],
+      imports: [KawaiSwitchComponent, FormsModule],
     })
     class NgModelComponent {
       grid = true;
@@ -593,7 +593,7 @@ describe('SwitchComponent in forms', () => {
       template: `<kawai-switch label="Freeze LOD" [formField]="debug.freeze" /><button id="after">
           After
         </button>`,
-      imports: [SwitchComponent, FormField],
+      imports: [KawaiSwitchComponent, FormField],
     })
     class SignalFormComponent {
       readonly fixed = signal<boolean>(false);
@@ -647,7 +647,7 @@ describe('SwitchComponent in forms', () => {
   it('is touched by a click while focus is outside, as on macOS Safari', async () => {
     @Component({
       template: `<kawai-switch label="Wireframe" (touch)="touches = touches + 1" />`,
-      imports: [SwitchComponent],
+      imports: [KawaiSwitchComponent],
     })
     class ClickComponent {
       touches = 0;
@@ -670,7 +670,7 @@ describe('SwitchComponent in forms', () => {
         <p id="grid-hint">Shows tile edges</p>
         <p id="bounds-hint">Shows chunk bounds</p>
       `,
-      imports: [SwitchComponent],
+      imports: [KawaiSwitchComponent],
     })
     class DescribedComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -687,7 +687,7 @@ describe('SwitchComponent in forms', () => {
   it('warns in dev mode when the label has no text', async () => {
     @Component({
       template: `<kawai-switch label="" />`,
-      imports: [SwitchComponent],
+      imports: [KawaiSwitchComponent],
     })
     class EmptyLabelComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

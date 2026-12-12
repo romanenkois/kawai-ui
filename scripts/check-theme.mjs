@@ -6,7 +6,8 @@
 //  5. component stylesheets follow component-guide.md §7 and §8: comp tokens with a fallback,
 //     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
 //  6. every component and directive folder is registered (component-guide.md §11): its barrels,
-//     defaults key, axe check, story and playground page.
+//     defaults key, axe check, story and playground page;
+//  7. every public name starts with `Kawai` and its folder's name (component-guide.md §2).
 // Run with `npm run check:theme`. Exits 1 on any failure.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -378,11 +379,52 @@ for (const kind of ['components', 'directives']) {
   }
 }
 
+// 7. Public names (component-guide.md §2): every class, interface, type and constant a folder's
+// barrel exports starts with `Kawai` and the folder's full name (`KawaiRangeSliderValue`,
+// `KAWAI_RANGE_SLIDER_DEFAULTS`). A shared folder's names only need the prefix, since they take
+// their own name (`KawaiHeadingLevel`, `KawaiVariantBase`). ESLint checks the bare prefix in the
+// editor; this also checks the folder's name.
+const pascalCase = (kebab) => camelCase(kebab).replace(/^[a-z]/, (c) => c.toUpperCase());
+const EXPORTED = /^export\s+(?:declare\s+)?(?:abstract\s+)?(class|interface|type|const)\s+(\w+)/gm;
+let publicNames = 0;
+for (const kind of ['components', 'directives', 'shared']) {
+  const folderNames = readdirSync(join(UI, kind), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  for (const name of folderNames) {
+    const dir = join(UI, kind, name);
+    const typePrefix = kind === 'shared' ? 'Kawai' : `Kawai${pascalCase(name)}`;
+    const constPrefix =
+      kind === 'shared' ? 'KAWAI_' : `KAWAI_${name.toUpperCase().replaceAll('-', '_')}_`;
+    const files = [
+      ...(read(join(dir, 'index.ts')) ?? '').matchAll(/^export \* from '\.\/([\w.-]+)';$/gm),
+    ];
+    for (const [, file] of files) {
+      const source = read(join(dir, `${file}.ts`));
+      if (source === null) {
+        failures.push(`${kind}/${name}/index.ts: exports ./${file}, which doesn't exist`);
+        continue;
+      }
+      for (const [, declaration, exported] of source.matchAll(EXPORTED)) {
+        publicNames++;
+        const prefix = declaration === 'const' ? constPrefix : typePrefix;
+        const follows = declaration === 'const' ? '' : '(?=[A-Z]|$)';
+        if (!new RegExp(`^${prefix}${follows}`).test(exported)) {
+          failures.push(
+            `${kind}/${name}/${file}.ts: \`${exported}\` is public, so it starts with \`${prefix}\``,
+          );
+        }
+      }
+    }
+  }
+}
+
 if (failures.length) {
   console.error(failures.map((f) => `✗ ${f}`).join('\n'));
   process.exit(1);
 }
 console.log(
   `✓ ${listed.size} tokens in sync and named by the rules; light and dark palettes pass WCAG AA; ` +
-    `${stylesheets.length} stylesheets follow the styling rules; ${folders} folders registered.`,
+    `${stylesheets.length} stylesheets follow the styling rules; ${folders} folders registered; ` +
+    `${publicNames} public names prefixed.`,
 );
