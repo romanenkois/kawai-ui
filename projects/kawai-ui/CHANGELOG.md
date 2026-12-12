@@ -91,6 +91,13 @@ changes are marked **Breaking**, each with what to change in your app.
   they took the size of the text around them. In an app whose text isn't 14px they change size.
   To keep taking it, set `--kawai-comp-<component>-font-size: 1em`
   (`--kawai-comp-info-panel-font-size: 1em`).
+- **All components and directives**: their private members are renamed, each now starting with
+  `_`, so code that reads one anyway no longer compiles or finds it (a number stepper's
+  `stepper['clamp']` is now `stepper['_clamp']`). They were never public API, and may change in
+  any release: use the inputs, outputs and public methods. The public API, including protected
+  members, keeps every name and type. Every class is also laid out the same way (injections,
+  inputs and outputs, queries, state, derived state, lifecycle, then methods), so the shipped code
+  and its type declarations read alike from one component to the next.
 
 ### Removed
 
