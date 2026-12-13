@@ -24,6 +24,11 @@ function pageCount() {
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
+/** The alpha of a computed color: `rgb()` / `rgba()`, or `color(srgb … / a)` from `color-mix()`. */
+const alphaOf = (color) => {
+  const match = color.match(/\/\s*([\d.]+)\)$/) ?? color.match(/^rgba\(.*,\s*([\d.]+)\)$/);
+  return match ? Number(match[1]) : 1;
+};
 
 /**
  * Components that fill their container in their `Default` story, so their `Sizes` story must not
@@ -1398,6 +1403,26 @@ const CHECKS = [
       `glass ${glass.background}, blur ${glass.backdropFilter}, shadow ${glass.boxShadow}, ` +
         `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
         `${gradient.borderInlineStartWidth}px`,
+  },
+  {
+    story: 'components-number-stepper--glass',
+    name: 'Glass: clear by default, a see-through tint with a faint border',
+    elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 60) &&
+        alphaOf(field.borderColor) < 1 &&
+        box.backdropFilter.includes('blur(16px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-number-stepper--glass-solid',
+    name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
+    elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 90) &&
+        alphaOf(field.borderColor) === 1 &&
+        box.backdropFilter.includes('blur(12px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
   },
   {
     story: 'components-accordion--indicator-at-start',

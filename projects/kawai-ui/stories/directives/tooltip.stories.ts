@@ -1,7 +1,7 @@
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
 
 import { KawaiTooltipDirective, type KawaiTooltipPosition } from '../../src/public-api';
-import { glassBackdrop } from '../shared/glass-backdrop';
+import { glassBackdrop, solidGlassBackdrop } from '../shared/glass-backdrop';
 
 /** `kawaiTooltip` options flattened into separate controls. */
 interface Args {
@@ -53,7 +53,8 @@ export const Default: Story = {
  * focus a button to see it over the backdrop.
  */
 export const Glass: Story = {
-  tags: ['screenshot'],
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
     template: `
@@ -67,6 +68,16 @@ export const Glass: Story = {
       </div>
     `,
   }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = {
+  ...Glass,
+  tags: [],
+  decorators: [solidGlassBackdrop],
 };
 
 /** The shorthand: just the text, every other option at its default. */

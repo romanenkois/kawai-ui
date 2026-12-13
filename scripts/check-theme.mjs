@@ -122,31 +122,32 @@ for (const mode of ['light', 'dark']) {
   }
 }
 
-// The built-in `glass` tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
-// `--kawai-sys-glass-hover-opacity`) over
-// pure black and pure white: text on glass 4.5:1, the border of glass controls 3:1, whatever lies
-// behind it. Text on glass is only ever `text`, `text-muted`, or `danger` for error text.
-const glassOpacity = (name) => {
-  const match = css.match(new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`));
+// The `solid` glass level's tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
+// `--kawai-sys-glass-hover-opacity`) over pure black and pure white: text on glass 4.5:1 and the
+// border of glass controls 3:1 (all `text-muted` there, so the text check covers it), whatever
+// lies behind it. Text on glass is only ever `text`, `text-muted`, or `danger` for error text.
+// The default `clear` level is see-through on purpose and not checked.
+const solidGlass = css.match(/\[kawai-glass='solid'\] \{([^}]*)\}/)?.[1];
+if (!solidGlass) {
+  failures.push("kawai-theme.css: no [kawai-glass='solid'] block");
+}
+const glassPercentage = (name) => {
+  const match = solidGlass?.match(new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`));
   if (!match) {
-    failures.push(`kawai-theme.css: --kawai-sys-${name} is not a percentage`);
+    failures.push(`kawai-theme.css: solid --kawai-sys-${name} is not a percentage`);
   }
   return match ? Number(match[1]) : null;
 };
 const glassTints = [
-  ['surface', glassOpacity('glass-opacity')],
-  ['surface-hover', glassOpacity('glass-hover-opacity')],
+  ['surface', glassPercentage('glass-opacity')],
+  ['surface-hover', glassPercentage('glass-hover-opacity')],
 ];
-/** The ref role a sys color maps to in a mode (its first declaration in that mode's block). */
-const sysRef = (mode, name) => {
-  const match = css.match(
-    new RegExp(`--kawai-sys-color-${name}:\\s*var\\(--kawai-ref-${mode}-([a-z-]+)\\)\\s*;`),
+const solidBorderMix = glassPercentage('glass-border-mix');
+if (solidBorderMix !== null && solidBorderMix !== 100) {
+  failures.push(
+    `kawai-theme.css: solid --kawai-sys-glass-border-mix is ${solidBorderMix}%, needs 100%`,
   );
-  if (!match) {
-    throw new Error(`--kawai-sys-color-${name} does not map to a ${mode} ref color`);
-  }
-  return match[1];
-};
+}
 /** `hex` at `alpha` over the opaque `under`, as a browser composites it. */
 const composite = (hex, under, alpha) =>
   `#${[1, 3, 5]
@@ -163,7 +164,6 @@ for (const mode of ['light', 'dark']) {
     ['text', 4.5],
     ['text-muted', 4.5],
     ['danger', 4.5],
-    [sysRef(mode, 'glass-border'), 3],
   ];
   for (const [tint, opacity] of glassTints) {
     if (opacity === null) {

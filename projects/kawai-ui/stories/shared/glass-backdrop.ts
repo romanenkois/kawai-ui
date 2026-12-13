@@ -7,6 +7,11 @@ import { componentWrapperDecorator } from '@storybook/angular';
  */
 export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropAround(story));
 
+/** `glassBackdrop` inside `kawai-glass="solid"`, for the opaque glass level. */
+export const solidGlassBackdrop = componentWrapperDecorator(
+  (story) => `<div kawai-glass="solid">${glassBackdropAround(story)}</div>`,
+);
+
 /** The backdrop of `glassBackdrop` around any markup, for a story that shows glass in one part. */
 export function glassBackdropAround(content: string): string {
   return `

@@ -23,13 +23,23 @@ const MIME = {
 
 /** Every story of the built Storybook. Exits 1 when it hasn't been built. */
 export function readStories() {
+  return readEntries('story');
+}
+
+/** Every docs page of the built Storybook (autodocs and MDX). Exits 1 when it hasn't been built. */
+export function readDocs() {
+  return readEntries('docs');
+}
+
+/** The index entries of one `type` (`story` or `docs`). Exits 1 when Storybook isn't built. */
+function readEntries(type) {
   const indexPath = join(STORYBOOK, 'index.json');
   if (!existsSync(indexPath)) {
     console.error(`✗ ${indexPath} not found. Run \`npm run build-storybook\` first.`);
     process.exit(1);
   }
   return Object.values(JSON.parse(readFileSync(indexPath, 'utf8')).entries).filter(
-    (entry) => entry.type === 'story',
+    (entry) => entry.type === type,
   );
 }
 

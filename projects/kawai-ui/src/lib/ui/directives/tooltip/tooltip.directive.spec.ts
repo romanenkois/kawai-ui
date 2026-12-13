@@ -225,6 +225,39 @@ describe('KawaiTooltipDirective', () => {
     expect(openTooltip().textContent).toBe('Frosted');
   });
 
+  it('takes the theme and glass level of the nearest ancestors that set them', async () => {
+    @Component({
+      template: `<div kawai-glass="solid">
+        <div kawai-theme="dark">
+          <button id="themed" type="button" [kawaiTooltip]="{ text: 'Saved', showDelay: 0 }">
+            Save
+          </button>
+        </div>
+      </div>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class ThemedComponent {}
+    const themed = TestBed.createComponent(ThemedComponent);
+    await themed.whenStable();
+    const button = (themed.nativeElement as HTMLElement).querySelector<HTMLElement>('#themed');
+    if (!button) {
+      throw new Error('#themed not rendered');
+    }
+
+    hover(button);
+
+    expect(openTooltip().getAttribute('kawai-theme')).toBe('dark');
+    expect(openTooltip().getAttribute('kawai-glass')).toBe('solid');
+  });
+
+  it('copies no theme or glass level when no ancestor sets one', () => {
+    vi.useFakeTimers();
+    hover(element('plain'));
+    vi.advanceTimersByTime(300);
+    expect(openTooltip().hasAttribute('kawai-theme')).toBe(false);
+    expect(openTooltip().hasAttribute('kawai-glass')).toBe(false);
+  });
+
   it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
     hover(element('instant'));
     expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
