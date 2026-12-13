@@ -87,6 +87,7 @@
                   size="sm"
                   width="content"
                   overflow="truncate"
+                  [motion]="styling.motion()"
                   (clicked)="linkClicked.emit(link)"
                 >
                   {{ link.text }}
@@ -212,6 +213,7 @@
           size="sm"
           width="content"
           overflow="truncate"
+          [motion]="styling.motion()"
           (clicked)="linkClicked.emit(item.link)"
         >
           {{ item.link.text }}

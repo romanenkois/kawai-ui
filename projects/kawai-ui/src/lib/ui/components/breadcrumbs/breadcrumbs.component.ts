@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   PLATFORM_ID,
+  Signal,
   TemplateRef,
   afterRenderEffect,
   computed,
@@ -23,6 +24,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
@@ -95,6 +97,12 @@ interface Crumb<T> {
   styleUrl: './breadcrumbs.component.scss',
   templateUrl: './breadcrumbs.component.html',
   imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiBreadcrumbsComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',

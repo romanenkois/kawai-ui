@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -18,6 +19,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -128,6 +130,12 @@ let nextId = 0;
   styleUrl: './slider.component.scss',
   templateUrl: './slider.component.html',
   imports: [KawaiLabelDirective, NgTemplateOutlet],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSliderComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',

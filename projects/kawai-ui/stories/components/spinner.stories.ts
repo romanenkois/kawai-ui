@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
 import {
+  KAWAI_SPINNER_MOTION,
   KawaiButtonComponent,
   type KawaiSpinnerBuiltInShape,
   KawaiSpinnerComponent,
@@ -12,8 +13,8 @@ import {
 
 /**
  * An app's own spinner drawing, for the custom stories: three dots that bounce in turn. It fills
- * the spinner's box, draws in `currentColor` and slows down under reduced motion, as an app
- * component should.
+ * the spinner's box, draws in `currentColor`, slows down under reduced motion and stands still
+ * under `motion: 'none'` (read from `KAWAI_SPINNER_MOTION`), as an app component should.
  */
 @Component({
   selector: 'kawai-sb-dots-spinner',
@@ -41,6 +42,9 @@ import {
         animation-duration: 2.7s;
       }
     }
+    :host(.still) span {
+      animation: none;
+    }
     @keyframes kawai-sb-dots-bounce {
       0%,
       80%,
@@ -55,8 +59,11 @@ import {
     }
   `,
   template: `<span></span><span></span><span></span>`,
+  host: { '[class.still]': "motion() === 'none'" },
 })
-class DotsSpinnerComponent {}
+class DotsSpinnerComponent {
+  protected readonly motion = inject(KAWAI_SPINNER_MOTION);
+}
 
 /** Every built-in style, in the order the docs list them. */
 const SHAPES: KawaiSpinnerBuiltInShape[] = [

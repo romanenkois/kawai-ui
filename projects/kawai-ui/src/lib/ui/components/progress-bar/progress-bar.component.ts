@@ -5,6 +5,7 @@ import {
   ElementRef,
   NgZone,
   PLATFORM_ID,
+  Signal,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -22,6 +23,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -131,6 +133,12 @@ interface CheckpointView {
   styleUrl: './progress-bar.component.scss',
   templateUrl: './progress-bar.component.html',
   imports: [KawaiLabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiProgressBarComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',

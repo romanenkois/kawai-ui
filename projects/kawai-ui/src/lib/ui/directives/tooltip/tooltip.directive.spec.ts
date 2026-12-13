@@ -1,8 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, Signal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { HOST_MOTION } from '../../../utils/motion';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiTooltipDirective } from './tooltip.directive';
 
 /**
@@ -463,6 +465,8 @@ describe('KawaiTooltipDirective', () => {
 
   it('flips to the other side rather than cover the control its host names', () => {
     // jsdom has no layout: a 1000px viewport, the group above its label, a 100 × 20 tooltip.
+    // Its rectangle is still scaled to 96% (an expressive tooltip opening): placing goes by the
+    // layout size, so the tooltip above `clipped` still ends 6px above it.
     const rects: Record<string, [left: number, top: number, width: number, height: number]> = {
       'group-label': [50, 100, 100, 20],
       group: [50, 60, 200, 35],
@@ -472,7 +476,7 @@ describe('KawaiTooltipDirective', () => {
       this: Element,
     ): DOMRect {
       const [left, top, width, height] = this.classList.contains('kawai-tooltip')
-        ? [0, 0, 100, 20]
+        ? [0, 0, 96, 19.2]
         : (rects[this.id] ?? [0, 0, 0, 0]);
       return {
         left: left,
@@ -486,6 +490,16 @@ describe('KawaiTooltipDirective', () => {
     for (const size of ['clientWidth', 'clientHeight'] as const) {
       vi.spyOn(Element.prototype, size, 'get').mockImplementation(function (this: Element): number {
         return this === document.documentElement ? 1000 : 0;
+      });
+    }
+    for (const [size, tooltipSize] of [
+      ['offsetWidth', 100],
+      ['offsetHeight', 20],
+    ] as const) {
+      vi.spyOn(HTMLElement.prototype, size, 'get').mockImplementation(function (
+        this: HTMLElement,
+      ): number {
+        return this.classList.contains('kawai-tooltip') ? tooltipSize : 0;
       });
     }
 
@@ -543,5 +557,65 @@ describe('KawaiTooltipDirective', () => {
     keyboardFocus(element('plain'));
     expect(element('plain').getAttribute('aria-describedby')).toContain(openTooltip().id);
     await expectNoAxeViolations(document.body);
+  });
+});
+
+/** Stands in for a library component: gives the tooltips in its template its `motion`. */
+@Component({
+  selector: 'kawai-test-motion-host',
+  template: `
+    <button id="inherits" type="button" kawaiTooltip="Inherits">Inherits</button>
+    <button id="own" type="button" [kawaiTooltip]="{ text: 'Own', motion: 'expressive' }">
+      Own
+    </button>
+  `,
+  imports: [KawaiTooltipDirective],
+  viewProviders: [
+    { provide: HOST_MOTION, useFactory: (): Signal<KawaiMotion | undefined> => HOST_MOTION_INPUT },
+  ],
+})
+class MotionHostComponent {}
+
+/** The stand-in component's `motion` input. */
+const HOST_MOTION_INPUT = signal<KawaiMotion | undefined>('none');
+
+describe('KawaiTooltipDirective in a component with a motion input', () => {
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("takes the component's motion when set, after its own and before the tooltip chain", async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ tooltip: { motion: 'subtle' } })],
+    });
+    HOST_MOTION_INPUT.set('none');
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    /** The motion classes of the tooltip that opens on keyboard focus of `id`. */
+    const classes = (id: string): string[] => {
+      const target = root.querySelector<HTMLElement>(`#${id}`);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      target?.focus();
+      const open = document.body.querySelector('.kawai-tooltip');
+      if (!open) {
+        throw new Error(`no tooltip opened on #${id}`);
+      }
+      const motion = Array.from(open.classList).filter((name) => name.startsWith('kawai-motion-'));
+      target?.blur();
+      return motion;
+    };
+    expect(classes('inherits')).toEqual(['kawai-motion-none']);
+    expect(classes('own')).toEqual(['kawai-motion-expressive']);
+
+    // Left out on the component, the tooltip chain decides: `subtle` has no class.
+    HOST_MOTION_INPUT.set(undefined);
+    await fixture.whenStable();
+    expect(classes('inherits')).toEqual([]);
   });
 });

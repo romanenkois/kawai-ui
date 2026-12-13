@@ -37,7 +37,14 @@
     />
     <!-- `motion: 'expressive'`: the old value rolls out as the new one rolls in, a picture only. -->
     @for (roll of rolls(); track roll.id) {
-      <span class="roll" [class.up]="roll.up" aria-hidden="true" (animationend)="rolled(roll.id)">
+      <span
+        #rollOverlay
+        class="roll"
+        [class.up]="roll.up"
+        aria-hidden="true"
+        (animationend)="rolled(roll.id)"
+        (animationcancel)="rolled(roll.id)"
+      >
         <span class="from">{{ roll.from }}</span>
         <span class="to">{{ roll.to }}</span>
       </span>

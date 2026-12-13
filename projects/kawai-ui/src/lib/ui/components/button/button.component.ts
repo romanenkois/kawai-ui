@@ -2,7 +2,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
   afterEveryRender,
+  afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -13,11 +15,13 @@ import {
   isDevMode,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -119,6 +123,12 @@ const NATIVE_ATTRIBUTES = [
   styleUrl: './button.component.scss',
   templateUrl: './button.component.html',
   imports: [NgTemplateOutlet, KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiButtonComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',
@@ -127,6 +137,7 @@ const NATIVE_ATTRIBUTES = [
     '[class.kawai-button-loading]': "statusValue() === 'loading'",
     '[class.kawai-button-success]': "statusValue() === 'success'",
     '[class.kawai-button-error]': "statusValue() === 'error'",
+    '[class.status-changed]': 'statusChanged()',
     '[class.kawai-button-full]': 'spansRow()',
     '[class.kawai-button-truncate]': 'overflowLines() === 1',
     '[class.kawai-button-clamp]': 'clampLines() !== null',
@@ -249,6 +260,14 @@ export class KawaiButtonComponent {
   protected readonly buttonId = `${this._idBase}-button`;
   /** The content's text, read after each render while it may be cut off, for its tooltip. */
   private readonly _contentText = signal<string>('');
+  /**
+   * True once the status changes after the first render. Only then the success check draws and
+   * the error shakes (`motion: 'expressive'`), so a status there from the start, such as a saved
+   * state restored on a route, doesn't play on page load.
+   */
+  protected readonly statusChanged = signal<boolean>(false);
+  /** Set after the first render, for {@link statusChanged}. */
+  private _rendered = false;
 
   // #endregion Internal state
 
@@ -449,6 +468,17 @@ export class KawaiButtonComponent {
         host.removeAttribute(name);
       }
     }
+
+    // The first run is before the first render, so the status shown on it never counts.
+    afterNextRender(() => {
+      this._rendered = true;
+    });
+    effect(() => {
+      this.statusValue();
+      if (this._rendered && !untracked(this.statusChanged)) {
+        this.statusChanged.set(true);
+      }
+    });
 
     // Projected content changes without a signal, so its text is read after every render.
     afterEveryRender({

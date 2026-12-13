@@ -4,6 +4,7 @@ import {
   ElementRef,
   OnChanges,
   PLATFORM_ID,
+  Signal,
   SimpleChanges,
   booleanAttribute,
   computed,
@@ -19,6 +20,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -84,6 +86,12 @@ let nextId = 0;
   styleUrl: './switch.component.scss',
   templateUrl: './switch.component.html',
   imports: [KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSwitchComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',

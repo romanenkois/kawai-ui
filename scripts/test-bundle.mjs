@@ -57,7 +57,12 @@ async function linkedLibrary() {
     babelrc: false,
     compact: false,
   });
-  return result.code;
+  // A component's `providers` / `viewProviders` link to a `ɵɵProvidersFeature()` call inside its
+  // static `ɵcmp`, which esbuild alone must keep as a possible side effect, and with it every
+  // component. An app's production build wraps every class with a `ɵcmp` in a pure IIFE whatever
+  // it holds (`@angular/build`, `angularStaticsToWrap` in `oxc-transform.js`), so it drops them.
+  // Marking the call pure measures what that build keeps.
+  return result.code.replaceAll('i0.ɵɵProvidersFeature(', '/*@__PURE__*/ i0.ɵɵProvidersFeature(');
 }
 
 /** Minified and gzipped bytes of an app that imports only `name` from the library. */

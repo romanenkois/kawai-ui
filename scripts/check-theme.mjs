@@ -6,7 +6,8 @@
 //  5. component stylesheets follow component-guide.md §7 and §8: comp tokens with a fallback,
 //     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
 //  6. every component and directive folder is registered (component-guide.md §11): its barrels,
-//     defaults key, axe check, story and playground page;
+//     defaults key, axe check, story and playground page, and each component gives its `motion`
+//     to the tooltips in its template (`HOST_MOTION` in its `viewProviders`);
 //  7. every public name starts with `Kawai` and its folder's name (component-guide.md §2).
 // Run with `npm run check:theme`. Exits 1 on any failure.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -356,6 +357,15 @@ for (const kind of ['components', 'directives']) {
     ) {
       failures.push(
         `${where}: has a model but no \`${camelCase(name)}\` key in KawaiDefaultsConfig`,
+      );
+    }
+    const source = read(join(dir, `${name}.${type}.ts`)) ?? '';
+    const hostMotion =
+      /viewProviders:\s*\[\s*\{\s*provide: HOST_MOTION,\s*useFactory:\s*\(\): Signal<KawaiMotion \| undefined> =>\s*inject\(Kawai\w+Component\)\.motion,?\s*\}/;
+    if (type === 'component' && !hostMotion.test(source)) {
+      failures.push(
+        `${where}: no \`viewProviders: [{ provide: HOST_MOTION, … }]\`, so the tooltips in its ` +
+          'template ignore its `motion`',
       );
     }
     const spec = read(join(dir, `${name}.${type}.spec.ts`));

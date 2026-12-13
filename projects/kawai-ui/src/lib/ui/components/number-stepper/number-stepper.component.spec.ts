@@ -5,6 +5,7 @@ import { FormField, disabled, form, max, min, readonly, required } from '@angula
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiNumberStepperComponent } from './number-stepper.component';
 
 /**
@@ -560,13 +561,14 @@ describe('KawaiNumberStepperComponent limits and state', () => {
 
 @Component({
   template: `
-    <kawai-number-stepper label="Seats" motion="expressive" [(value)]="value" />
+    <kawai-number-stepper label="Seats" [motion]="motion()" [(value)]="value" />
     <kawai-number-stepper id="subtle" label="Rooms" [value]="1" />
   `,
   imports: [KawaiNumberStepperComponent],
 })
 class RollHostComponent {
   readonly value = signal<number | null>(2);
+  readonly motion = signal<KawaiMotion>('expressive');
 }
 
 describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
@@ -636,6 +638,48 @@ describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
     field.dispatchEvent(new Event('input'));
     await fixture.whenStable();
     expect(rolled()).toEqual(['7', '8']);
+  });
+
+  it('ends the roll when it is cancelled, or the value or motion changes from outside', async () => {
+    const increase = (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1];
+
+    increase.click();
+    await fixture.whenStable();
+    roll()?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A form reset mid-roll shows the new value, not the roll's.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.value.set(0);
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A roll that stops showing doesn't come back with `expressive`.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('subtle');
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('expressive');
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+  });
+
+  it('ends the roll at once when app CSS turns its animation off', async () => {
+    // jsdom has no Web Animations API: here the overlay has it, with nothing running.
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value: (): Animation[] => [],
+    });
+    try {
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1].click();
+      await fixture.whenStable();
+      expect(roll()).toBeNull();
+      expect(fixture.componentInstance.value()).toBe(3);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
   });
 
   it("doesn't roll under reduced motion, nor with another motion level", async () => {

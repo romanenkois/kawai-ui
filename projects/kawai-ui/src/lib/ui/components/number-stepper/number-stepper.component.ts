@@ -2,6 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
+  afterRenderEffect,
   booleanAttribute,
   computed,
   effect,
@@ -16,6 +18,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -79,6 +82,12 @@ interface NumberStepperRoll {
   styleUrl: './number-stepper.component.scss',
   templateUrl: './number-stepper.component.html',
   imports: [KawaiLabelDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiNumberStepperComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',
@@ -176,6 +185,7 @@ export class KawaiNumberStepperComponent {
   // #region Queries
 
   private readonly _field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly _rollOverlay = viewChild<ElementRef<HTMLElement>>('rollOverlay');
 
   // #endregion Queries
 
@@ -260,6 +270,30 @@ export class KawaiNumberStepperComponent {
       host.removeAttribute(name);
     }
 
+    // A roll ends on `animationend`. App CSS that turns animations off never sends it, and the
+    // overlay would stay over the field's own text: with no animation running, it ends at once.
+    afterRenderEffect({
+      read: () => {
+        const roll = this.rolls().at(0);
+        const overlay = this._rollOverlay()?.nativeElement;
+        // Missing in engines without the Web Animations API (and in jsdom).
+        if (!roll || !overlay || typeof overlay.getAnimations !== 'function') {
+          return;
+        }
+        if (!overlay.getAnimations({ subtree: true }).length) {
+          this.rolled(roll.id);
+        }
+      },
+    });
+    // A value set from outside mid-roll (a form reset) shows at once, and a roll that stops
+    // showing as motion leaves `expressive` never replays when it comes back.
+    effect(() => {
+      const roll = this.roll();
+      if (roll && (this.value() !== roll.to || this.styling.motion() !== 'expressive')) {
+        this.roll.set(null);
+      }
+    });
+
     if (isDevMode()) {
       effect(() => {
         if (this.labelOptions().text) {
@@ -332,7 +366,7 @@ export class KawaiNumberStepperComponent {
     }
   }
 
-  /** A roll ended; a newer one may already run. */
+  /** A roll ended or was cancelled; a newer one may already run. */
   protected rolled(id: number): void {
     if (this.roll()?.id === id) {
       this.roll.set(null);

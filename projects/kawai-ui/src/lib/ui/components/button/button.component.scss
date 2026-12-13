@@ -305,14 +305,18 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   scale: 0.97;
 }
 
-/* The success check draws itself (`pathLength="1"` makes the dash the path's whole length). */
-:host(.kawai-motion-expressive) .mark.success path {
+/*
+ * The success check draws itself (`pathLength="1"` makes the dash the path's whole length). Both
+ * marks play only once the status changes after the first render (`status-changed`), never on
+ * page load.
+ */
+:host(.kawai-motion-expressive.status-changed) .mark.success path {
   stroke-dasharray: 1;
   animation: kawai-button-draw $mark-duration $easing both;
 }
 
 /* A short shake, once, when an error starts. */
-:host(.kawai-motion-expressive.kawai-button-error) .button {
+:host(.kawai-motion-expressive.status-changed.kawai-button-error) .button {
   animation: kawai-button-shake $mark-duration $easing;
 }
 
@@ -364,9 +368,11 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
     transition: none;
   }
 
+  /* As specific as the shake and the check: a media query adds no specificity. */
   :host(.kawai-motion-expressive) .button,
   :host(a.kawai-motion-expressive),
-  :host(.kawai-motion-expressive) .mark.success path {
+  :host(.kawai-motion-expressive.status-changed.kawai-button-error) .button,
+  :host(.kawai-motion-expressive.status-changed) .mark.success path {
     transition: none;
     animation: none;
   }

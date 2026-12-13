@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   OnChanges,
+  Signal,
   SimpleChanges,
   afterNextRender,
   afterRenderEffect,
@@ -20,6 +21,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -70,6 +72,12 @@ let nextId = 0;
   styleUrl: './accordion.component.scss',
   templateUrl: './accordion.component.html',
   imports: [NgTemplateOutlet, KawaiLabelDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiAccordionComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',

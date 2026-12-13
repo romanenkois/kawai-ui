@@ -11,6 +11,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
@@ -153,6 +154,8 @@ export class TooltipController {
   private readonly _document = inject(DOCUMENT);
 
   private readonly _defaultLevels = injectKawaiDefaults();
+  /** The motion input of the component whose template renders this tooltip, if any. */
+  private readonly _hostMotion = inject(HOST_MOTION, { optional: true });
 
   // #region Internal state
 
@@ -215,6 +218,7 @@ export class TooltipController {
 
     // Only this tooltip's own `variant`, `size` and `motion` count as the input: the levels are
     // read by the styling itself, so the shared `size` and `motion` keys apply to tooltips too.
+    // Inside a component's template, its instance `motion` stands in for a missing own one.
     this._styling = injectKawaiStyling<KawaiTooltipVariantValues, KawaiTooltipSizeOptions>({
       component: 'tooltip',
       key: (level) => level.tooltip,
@@ -228,7 +232,7 @@ export class TooltipController {
       }),
       motion: computed<KawaiMotion | undefined>(() => {
         const own = options();
-        return isPlainObject(own) ? own.motion : undefined;
+        return (isPlainObject(own) ? own.motion : undefined) ?? this._hostMotion?.();
       }),
       defaults: KAWAI_TOOLTIP_STYLE_DEFAULTS,
     });
@@ -649,7 +653,9 @@ export class TooltipController {
     const { host, tooltip, preferred } = params;
 
     const anchor = host.getBoundingClientRect();
-    const { width, height } = tooltip.getBoundingClientRect();
+    // Its layout size: the rectangle includes `scale`, still 0.96 as an expressive tooltip opens.
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
     const viewWidth = this._document.documentElement.clientWidth;
     const viewHeight = this._document.documentElement.clientHeight;
     const obstacle =

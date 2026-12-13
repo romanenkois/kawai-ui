@@ -320,3 +320,38 @@ describe('KawaiInfoPanelComponent tables and links', () => {
     await expectNoAxeViolations(root());
   });
 });
+
+const MOTION_ITEMS: KawaiInfoPanelItem[] = [
+  { type: 'fields', fields: [{ label: 'Go to', links: [{ text: 'Mars', value: 'mars' }] }] },
+  { type: 'button', link: { text: 'Open', value: 'open' } },
+];
+
+@Component({
+  template: `
+    <kawai-info-panel id="still" motion="none" [items]="items" />
+    <kawai-info-panel id="shared" [items]="items" />
+  `,
+  imports: [KawaiInfoPanelComponent],
+  providers: [provideKawaiDefaults({ motion: 'expressive', button: { motion: 'subtle' } })],
+})
+class MotionHostComponent {
+  readonly items = MOTION_ITEMS;
+}
+
+describe('KawaiInfoPanelComponent motion', () => {
+  it('gives its motion to its link buttons, over the button defaults', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const classes = (id: string): DOMTokenList[] =>
+      Array.from(root.querySelectorAll(`#${id} kawai-button`), (button) => button.classList);
+    expect(classes('still')).toHaveLength(2);
+    for (const list of classes('still')) {
+      expect(list).toContain('kawai-motion-none');
+    }
+    for (const list of classes('shared')) {
+      expect(list).toContain('kawai-motion-expressive');
+    }
+  });
+});

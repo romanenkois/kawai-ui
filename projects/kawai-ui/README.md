@@ -351,9 +351,25 @@ provideKawaiDefaults({ motion: 'expressive' }); // every component below
 provideKawaiDefaults({ button: { motion: 'none' } }); // only buttons; beats the shared key at any level
 ```
 
+A component's own `motion` also reaches the parts it renders: its spinner, its inner buttons and
+the tooltips it opens (a truncated label's full text, the switch's state). Left out on the
+instance, those tooltips follow `tooltip.motion` and the shared key, like any tooltip. A
+`kawaiTooltip` you put on a component yourself is yours, and always follows the tooltip chain.
+
+A spinner `shape` that is your own component can't be stopped by the spinner's stylesheet. Read
+the spinner's level from `KAWAI_SPINNER_MOTION` and stand still under `none`:
+
+```ts
+protected readonly motion = inject(KAWAI_SPINNER_MOTION); // '[class.still]': "motion() === 'none'"
+```
+
 Under `prefers-reduced-motion: reduce` the animations are off whatever `motion` says; the spinner
-and the running stripe keep a calmer reduced form there. Durations come from the
-`--kawai-comp-<component>-motion-duration` and `-motion-easing` tokens.
+and the running stripe keep a calmer reduced form there. Most durations and easings come from the
+`--kawai-comp-<component>-motion-duration` and `-motion-easing` tokens (the progress bar has a
+pair each for its `fill` and `stripe`). The button's success check and error shake take
+`--kawai-comp-button-mark-motion-duration` and the button's easing. The info panel has no tokens of
+its own, since only its link buttons move, and the theme fade of `injectKawaiTheme()` takes
+`--kawai-sys-motion-duration-lg`.
 
 ### Custom themes
 

@@ -1,8 +1,18 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, InjectionToken, Injector, Type, computed, inject, input } from '@angular/core';
+import {
+  Component,
+  InjectionToken,
+  Injector,
+  Signal,
+  Type,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
@@ -24,6 +34,23 @@ import {
  * draw itself again and again, forever.
  */
 const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
+
+/**
+ * The motion level of the `kawai-spinner` that draws an app component as its shape (see
+ * {@link KawaiSpinnerShape}): its `motion` input (which a loading `kawai-button` or `kawai-switch`
+ * sets to its own level), else `spinner.motion` and the shared `motion` key. The spinner's
+ * stylesheet can't reach into the app component, so the component reads this and stands still
+ * under `none`:
+ *
+ * ```ts
+ * protected readonly motion = inject(KAWAI_SPINNER_MOTION);
+ * // In its `host`: '[class.still]': "motion() === 'none'", and in its styles,
+ * // `:host(.still) * { animation: none; }`.
+ * ```
+ *
+ * Provided only to the shape's component and what it contains.
+ */
+export const KAWAI_SPINNER_MOTION = new InjectionToken<Signal<KawaiMotion>>('KAWAI_SPINNER_MOTION');
 
 /**
  * An indeterminate loading indicator. With the default `current` variant and `md` size it is
@@ -50,6 +77,12 @@ const INSIDE_APP_SPINNER = new InjectionToken<boolean>('INSIDE_APP_SPINNER');
   styleUrl: './spinner.component.scss',
   templateUrl: './spinner.component.html',
   imports: [NgComponentOutlet],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSpinnerComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
     '[class]': 'styling.hostClass()',
@@ -108,10 +141,16 @@ export class KawaiSpinnerComponent {
 
   // #region Internal state
 
-  /** The injector an app component is created with: this spinner's, plus the marker above. */
+  /**
+   * The injector an app component is created with: this spinner's, plus the marker and the
+   * motion above (a factory: `styling` is set up after this field).
+   */
   protected readonly appComponentInjector = Injector.create({
     parent: this._injector,
-    providers: [{ provide: INSIDE_APP_SPINNER, useValue: true }],
+    providers: [
+      { provide: INSIDE_APP_SPINNER, useValue: true },
+      { provide: KAWAI_SPINNER_MOTION, useFactory: (): Signal<KawaiMotion> => this.styling.motion },
+    ],
   });
   /** The three dots or bars, each a step later than the one before. */
   protected readonly threeSteps: readonly number[] = [0, 1, 2];
