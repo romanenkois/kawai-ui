@@ -151,8 +151,20 @@ $counter-font-size: var(
   padding: var(--kawai-sys-border-width);
   border-radius: var(--_kawai-text-field-radius);
   line-height: var(--kawai-sys-line-height-normal);
+}
 
+/*
+ * The frame's looks (`looks.scss`), only while the variant draws looks (`has-looks`): the part
+ * makes the frame a stacking context, which would hold the app's popups in the prefix or suffix
+ * under what follows the field, so a variant without looks keeps none.
+ */
+:host(.has-looks) .frame {
   @include looks.part(none, var(--_kawai-text-field-shadow));
+}
+
+:host(:not(.has-looks)) .frame::before,
+:host(:not(.has-looks)) .frame > .looks {
+  display: none;
 }
 
 .frame:hover {

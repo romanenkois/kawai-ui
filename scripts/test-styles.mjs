@@ -1486,6 +1486,20 @@ const CHECKS = [
       `host ${host.position} ${host.isolation}`,
   },
   {
+    story: 'components-text-field--default',
+    name: 'Looks: a text field whose variant draws none makes no stacking context for its frame',
+    elements: { frame: 'kawai-text-field .frame' },
+    verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
+  },
+  {
+    story: 'components-text-field--glass',
+    name: 'Looks: a glass text field holds its layers in its frame, its own stacking context',
+    elements: { frame: '#glass-field .frame' },
+    verify: ({ frame }) =>
+      (frame.isolation === 'isolate' && frame.position === 'relative') ||
+      `frame ${frame.position} ${frame.isolation}`,
+  },
+  {
     story: 'directives-tooltip--glass',
     name: 'Glass: the tooltip is the clear tint, its looks layer first',
     elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
