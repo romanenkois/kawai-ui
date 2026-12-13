@@ -1,0 +1,104 @@
+/*
+ * The `.looks` layer of a surface part (component guide §7): one decorative
+ * `<span class="looks" aria-hidden="true">` inside each part a variant gives looks to. It covers
+ * the part's border box, under its content:
+ * - `::before` is the hover crossfade: the hover background under the hover border color, fading
+ *   in by `opacity`, so any two backgrounds (gradients too) fade into each other. The part's own
+ *   background and border color stay as they are on hover; the layer covers them.
+ * - `::after` is the gradient border: the `borderGradient`, masked to a ring the border's width.
+ *   With none set it draws nothing.
+ *
+ * The part itself takes `@include looks.part(…)`: its blur and shadow, and what the layer needs
+ * (a stacking context, a containing block). The part's hover rule sets `opacity: 1` on
+ * `.looks::before`. Under forced colors the layer, the blur and the shadow are gone, and the
+ * part's real border (transparent under a gradient) takes the system color.
+ */
+
+/// The part: blur, shadow, and the box the layer sits in. `$position: null` for a part that is
+/// already positioned (absolute), so it keeps its own.
+@mixin part($backdrop-filter, $shadow, $position: relative) {
+  position: $position;
+  isolation: isolate;
+  box-shadow: $shadow;
+  backdrop-filter: $backdrop-filter;
+
+  @media (forced-colors: active) {
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+}
+
+/// The `.looks` span of a part. `$hover-shadow` is the part's shadow while hovered: the crossfade
+/// repeats it, so its inset part (an edge highlight) stays on top of the hover background; the
+/// layer clips the outer part. `$fade: false` for a part whose hover always switched at once: the
+/// crossfade then switches at once too (`subtle` motion gains no new animation). A part with no
+/// border (`$border-width: 0px`) draws its gradient border as a ring inside it, `$ring-width`
+/// wide.
+@mixin layer(
+  $border-width,
+  $hover-background,
+  $hover-border-color,
+  $hover-shadow,
+  $border-gradient,
+  $duration,
+  $easing,
+  $fade: true,
+  $ring-width: $border-width
+) {
+  position: absolute;
+  inset: calc(-1 * #{$border-width});
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  &::before {
+    border: $border-width solid $hover-border-color;
+    background: $hover-background;
+    box-shadow: $hover-shadow;
+    opacity: 0;
+
+    /* Its colors ease too, so a state change while hovered (a toggle) blends as before. */
+    @if $fade {
+      transition:
+        opacity $duration $easing,
+        background-color $duration $easing,
+        border-color $duration $easing;
+    }
+  }
+
+  &::after {
+    padding: $ring-width;
+    background: $border-gradient;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+
+  @if $fade {
+    @media (prefers-reduced-motion: reduce) {
+      &::before {
+        transition: none;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+}
+
+/// `motion: 'none'`: the crossfade switches at once. Include it under `:host(.kawai-motion-none)`.
+@mixin still {
+  &::before {
+    transition: none;
+  }
+}

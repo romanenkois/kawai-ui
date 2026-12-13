@@ -1,4 +1,4 @@
-import type { BreadcrumbItem } from './breadcrumbs.model';
+import type { KawaiBreadcrumbsItem } from './breadcrumbs.model';
 
 /** Less than a browser's smallest layout unit (1/64 px), more than a floating point error. */
 export const ROUNDING_PX = 0.01;
@@ -8,8 +8,8 @@ export const ROUNDING_PX = 0.01;
  * rebuild the array for other reasons too, and that must not scroll or collapse the path again.
  */
 export function samePath(
-  a: readonly BreadcrumbItem<unknown>[],
-  b: readonly BreadcrumbItem<unknown>[],
+  a: readonly KawaiBreadcrumbsItem<unknown>[],
+  b: readonly KawaiBreadcrumbsItem<unknown>[],
 ): boolean {
   return (
     a.length === b.length &&
@@ -33,14 +33,21 @@ export function crumbsToHide(params: {
   row: number;
 }): number {
   const { crumbs, more, row } = params;
+
   const most = Math.max(0, crumbs.length - 2);
   let width = crumbs.reduce((sum, crumb) => sum + crumb, 0);
-  if (width <= row + ROUNDING_PX) return 0;
+  if (width <= row + ROUNDING_PX) {
+    return 0;
+  }
+
   width += more;
   for (let hidden = 1; hidden <= most; hidden++) {
     width -= crumbs[hidden];
-    if (width <= row + ROUNDING_PX) return hidden;
+    if (width <= row + ROUNDING_PX) {
+      return hidden;
+    }
   }
+
   return most;
 }
 
@@ -53,6 +60,8 @@ export function crumbsToCut(params: { first: number; current: number; room: numb
   current: boolean;
 } {
   const { first, current, room } = params;
-  if (first + current <= room + ROUNDING_PX) return { first: false, current: false };
+  if (first + current <= room + ROUNDING_PX) {
+    return { first: false, current: false };
+  }
   return { first: first > room / 2, current: current > room / 2 };
 }

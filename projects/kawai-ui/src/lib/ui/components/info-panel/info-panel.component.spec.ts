@@ -3,11 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { InfoPanelCellDirective } from './info-panel-templates.directive';
-import { InfoPanelComponent } from './info-panel.component';
-import { InfoItem } from './info-panel.model';
+import { KawaiInfoPanelCellDirective } from './info-panel-templates.directive';
+import { KawaiInfoPanelComponent } from './info-panel.component';
+import { KawaiInfoPanelItem } from './info-panel.model';
 
-const ITEMS: InfoItem[] = [
+const ITEMS: KawaiInfoPanelItem[] = [
   { type: 'title', text: 'Order' },
   {
     type: 'fields',
@@ -33,18 +33,18 @@ const ITEMS: InfoItem[] = [
  * of `T`, so 0.1.0 handlers keep compiling.
  */
 @Component({
-  imports: [InfoPanelComponent],
   template: `
     <kawai-info-panel id="plain" [items]="items" (linkClicked)="open($event.value)" />
     <kawai-info-panel
       id="panel"
       [items]="items"
       linksOverflow="wrap"
-      [titleLevel]="5"
+      [headingLevel]="5"
       truncatedTabStops="false"
     />
     <kawai-info-panel id="own-stops" [items]="items" truncatedTabStops="true" />
   `,
+  imports: [KawaiInfoPanelComponent],
 })
 class HostComponent {
   readonly items = ITEMS;
@@ -57,15 +57,15 @@ class HostComponent {
 
 /** A local level under the app level. */
 @Component({
-  imports: [InfoPanelComponent],
-  providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
   template: `<kawai-info-panel id="local" [items]="items" />`,
+  imports: [KawaiInfoPanelComponent],
+  providers: [provideKawaiDefaults({ infoPanel: { truncatedTabStops: true } })],
 })
 class LocalComponent {
   readonly items = ITEMS;
 }
 
-describe('InfoPanelComponent', () => {
+describe('KawaiInfoPanelComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
@@ -79,7 +79,9 @@ describe('InfoPanelComponent', () => {
   /** Whether the body cell of the table in panel `id` is a tab stop. */
   function cellTabStop(id: string): boolean {
     const cell = (fixture.nativeElement as HTMLElement).querySelector(`#${id} tbody td`);
-    if (!cell) throw new Error(`#${id} tbody td not rendered`);
+    if (!cell) {
+      throw new Error(`#${id} tbody td not rendered`);
+    }
     return cell.getAttribute('tabindex') === '0';
   }
 
@@ -131,12 +133,29 @@ describe('InfoPanelComponent', () => {
     }
   });
 
+  it('draws its buttons outlined (primary-hollow), whatever the button variant default', async () => {
+    appDefaults.set({ button: { variant: 'secondary' } });
+    await fixture.whenStable();
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+      '#plain kawai-button',
+    );
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of Array.from(buttons)) {
+      expect(button.style.getPropertyValue('--_kawai-button-variant-background')).toBe(
+        'transparent',
+      );
+      expect(button.style.getPropertyValue('--_kawai-button-variant-color')).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
+    }
+  });
+
   it('renders titles at the resolved level', async () => {
     const title = (id: string): string | undefined =>
       (fixture.nativeElement as HTMLElement).querySelector(`#${id} .title`)?.tagName;
     expect(title('plain')).toBe('H3'); // library default
     expect(title('panel')).toBe('H5'); // instance
-    appDefaults.set({ infoPanel: { titleLevel: 2 } });
+    appDefaults.set({ infoPanel: { headingLevel: 2 } });
     await fixture.whenStable();
     expect(title('plain')).toBe('H2'); // app level
     expect(title('panel')).toBe('H5');
@@ -176,7 +195,7 @@ interface Planet {
   id: number;
 }
 
-const TABLE: InfoItem<Planet | null>[] = [
+const TABLE: KawaiInfoPanelItem<Planet | null>[] = [
   {
     type: 'table',
     columns: [
@@ -206,11 +225,10 @@ const TABLE: InfoItem<Planet | null>[] = [
 ];
 
 /**
- * Typed link values: `picked` only compiles if `linkClicked` emits `InfoLink<Planet | null>`,
+ * Typed link values: `picked` only compiles if `linkClicked` emits `KawaiInfoPanelLink<Planet | null>`,
  * inferred from `items`.
  */
 @Component({
-  imports: [InfoPanelComponent, InfoPanelCellDirective],
   template: `
     <kawai-info-panel [items]="items" (linkClicked)="picked = $event.value">
       <ng-template kawaiInfoPanelCell="status" let-value let-row="row" let-section="section">
@@ -218,13 +236,14 @@ const TABLE: InfoItem<Planet | null>[] = [
       </ng-template>
     </kawai-info-panel>
   `,
+  imports: [KawaiInfoPanelComponent, KawaiInfoPanelCellDirective],
 })
 class TableHostComponent {
   readonly items = TABLE;
   picked: Planet | null | undefined;
 }
 
-describe('InfoPanelComponent tables and links', () => {
+describe('KawaiInfoPanelComponent tables and links', () => {
   let fixture: ComponentFixture<TableHostComponent>;
   let warn: ReturnType<typeof vi.spyOn>;
 
@@ -234,9 +253,13 @@ describe('InfoPanelComponent tables and links', () => {
   function cells(selector: string): HTMLElement[] {
     return Array.from(root().querySelectorAll<HTMLElement>(selector));
   }
-  function nth(selector: string, index: number): HTMLElement {
+  function nth(params: { selector: string; index: number }): HTMLElement {
+    const { selector, index } = params;
+
     const element = cells(selector).at(index);
-    if (!element) throw new Error(`${selector} #${index} not rendered`);
+    if (!element) {
+      throw new Error(`${selector} #${index} not rendered`);
+    }
     return element;
   }
 
@@ -265,33 +288,70 @@ describe('InfoPanelComponent tables and links', () => {
   });
 
   it('shows numbers as text, in cells and field values', () => {
-    expect(nth('tbody td', 0).textContent.trim()).toBe('2');
-    expect(nth('dd', 0).textContent.trim()).toBe('2');
+    expect(nth({ selector: 'tbody td', index: 0 }).textContent.trim()).toBe('2');
+    expect(nth({ selector: 'dd', index: 0 }).textContent.trim()).toBe('2');
   });
 
   it("renders a column's cells with its template and context, without a tooltip tab stop", () => {
-    const status = nth('tbody td', 1);
+    const status = nth({ selector: 'tbody td', index: 1 });
     expect(status.querySelector('.status')?.textContent.trim()).toBe('ok Mars body');
-    expect(nth('tfoot td', 1).querySelector('.status')?.textContent.trim()).toBe('ok Total footer');
-    expect(nth('tbody td', 0).getAttribute('tabindex')).toBe('0'); // a clipped text cell
+    expect(
+      nth({ selector: 'tfoot td', index: 1 }).querySelector('.status')?.textContent.trim(),
+    ).toBe('ok Total footer');
+    expect(nth({ selector: 'tbody td', index: 0 }).getAttribute('tabindex')).toBe('0'); // a clipped text cell
     expect(status.hasAttribute('tabindex')).toBe(false); // the template's content is the app's
   });
 
   it('warns about a template name nothing provides, and shows the text', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('`missing`'));
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('``'));
-    expect(nth('tbody td', 2).textContent.trim()).toBe('dusty');
-    expect(nth('tbody td', 3).textContent.trim()).toBe('red');
+    expect(nth({ selector: 'tbody td', index: 2 }).textContent.trim()).toBe('dusty');
+    expect(nth({ selector: 'tbody td', index: 3 }).textContent.trim()).toBe('red');
   });
 
   it("emits links with the app's own value type", () => {
-    nth('dd.links button', 0).click();
+    nth({ selector: 'dd.links button', index: 0 }).click();
     expect(fixture.componentInstance.picked).toEqual({ id: 4 });
-    nth('dd.links button', 1).click();
+    nth({ selector: 'dd.links button', index: 1 }).click();
     expect(fixture.componentInstance.picked).toBeNull();
   });
 
   it('has no axe violations', async () => {
     await expectNoAxeViolations(root());
+  });
+});
+
+const MOTION_ITEMS: KawaiInfoPanelItem[] = [
+  { type: 'fields', fields: [{ label: 'Go to', links: [{ text: 'Mars', value: 'mars' }] }] },
+  { type: 'button', link: { text: 'Open', value: 'open' } },
+];
+
+@Component({
+  template: `
+    <kawai-info-panel id="still" motion="none" [items]="items" />
+    <kawai-info-panel id="shared" [items]="items" />
+  `,
+  imports: [KawaiInfoPanelComponent],
+  providers: [provideKawaiDefaults({ motion: 'expressive', button: { motion: 'subtle' } })],
+})
+class MotionHostComponent {
+  readonly items = MOTION_ITEMS;
+}
+
+describe('KawaiInfoPanelComponent motion', () => {
+  it('gives its motion to its link buttons, over the button defaults', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const classes = (id: string): DOMTokenList[] =>
+      Array.from(root.querySelectorAll(`#${id} kawai-button`), (button) => button.classList);
+    expect(classes('still')).toHaveLength(2);
+    for (const list of classes('still')) {
+      expect(list).toContain('kawai-motion-none');
+    }
+    for (const list of classes('shared')) {
+      expect(list).toContain('kawai-motion-expressive');
+    }
   });
 });

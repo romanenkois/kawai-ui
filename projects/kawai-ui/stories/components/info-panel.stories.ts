@@ -1,22 +1,26 @@
 import {
-  componentWrapperDecorator,
-  moduleMetadata,
   type Meta,
   type StoryObj,
+  componentWrapperDecorator,
+  moduleMetadata,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { InfoPanelCellDirective, InfoPanelComponent, type InfoItem } from '../../src/public-api';
+import {
+  KawaiInfoPanelCellDirective,
+  KawaiInfoPanelComponent,
+  type KawaiInfoPanelItem,
+} from '../../src/public-api';
 
-const meta: Meta<InfoPanelComponent> = {
+const meta: Meta<KawaiInfoPanelComponent> = {
   title: 'Components/Info panel',
-  component: InfoPanelComponent,
+  component: KawaiInfoPanelComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],
   args: { linkClicked: fn() },
   argTypes: {
-    titleLevel: {
+    headingLevel: {
       description: 'Heading element of `title` items: `3` is `<h3>`.',
       control: 'inline-radio',
       options: [1, 2, 3, 4, 5, 6],
@@ -34,9 +38,9 @@ const meta: Meta<InfoPanelComponent> = {
   },
 };
 export default meta;
-type Story = StoryObj<InfoPanelComponent>;
+type Story = StoryObj<KawaiInfoPanelComponent>;
 
-const ALL_ITEMS: InfoItem[] = [
+const ALL_ITEMS: KawaiInfoPanelItem[] = [
   { type: 'title', text: 'Order #1042' },
   { type: 'simple-text', text: 'Placed yesterday, ships in 2 days.' },
   { type: 'simple-text', text: 'No notes for this order.', muted: true },
@@ -67,7 +71,7 @@ const ALL_ITEMS: InfoItem[] = [
 ];
 
 /** Every item type in one panel. */
-export const AllItemTypes: Story = { args: { items: ALL_ITEMS } };
+export const AllItemTypes: Story = { tags: ['modes', 'screenshot'], args: { items: ALL_ITEMS } };
 
 /**
  * Text that does not fit is truncated; hover it to see the full value in a tooltip. Clipped
@@ -186,7 +190,7 @@ export const PanelLinksScroll: Story = {
  * here the status template shows a mark and the value as text.
  */
 export const TableColumns: Story = {
-  decorators: [moduleMetadata({ imports: [InfoPanelCellDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiInfoPanelCellDirective] })],
   args: {
     items: [
       {
@@ -215,6 +219,35 @@ export const TableColumns: Story = {
           }
         </ng-template>
       </kawai-info-panel>
+    `,
+  }),
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `infoPanel.sizes`.
+ */
+export const Sizes: Story = {
+  render: () => ({
+    props: {
+      items: [
+        { type: 'title', text: 'Tile 07-mb' },
+        {
+          type: 'fields',
+          fields: [
+            { label: 'Rank', value: '8' },
+            { label: 'Biome', value: 'Tundra' },
+          ],
+        },
+      ],
+    },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-info-panel id="size-sm" size="sm" [items]="items" />
+        <kawai-info-panel id="size-md" size="md" [items]="items" />
+        <kawai-info-panel id="size-lg" size="lg" [items]="items" />
+      </div>
     `,
   }),
 };

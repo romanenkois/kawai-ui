@@ -8,6 +8,11 @@
 // `npm run test:pack` removes the temp folder when it passes and keeps it when it fails.
 // `npm run test:pack -- --keep` always keeps it.
 //
+// `--ssr` (only `npm run release:check` passes it) also renders the app on the server: the
+// consumer app prerenders every playground page at build time, and the check fails on an error
+// while rendering, or a page whose component or directive is missing from the HTML. That catches
+// browser-only code (`window`, `document`, layout) running where there is no browser.
+//
 // The consumer app gets this workspace's Angular version, unless `--angular <version>` pins
 // every `@angular/*` package to another one. `--angular floor` (`npm run test:pack:floor`) uses
 // the lowest version the library's `@angular/core` peer range allows, so that floor is tested:
@@ -19,8 +24,8 @@ import {
   lstatSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -33,6 +38,9 @@ const LIB = join(ROOT, 'projects/kawai-ui');
 const DIST = join(ROOT, 'dist/kawai-ui');
 const PLAYGROUND = join(ROOT, 'projects/playground');
 const KEEP = process.argv.includes('--keep');
+const SSR = process.argv.includes('--ssr');
+/** What a server render needs on top of the browser app. */
+const SSR_DEPENDENCIES = ['@angular/platform-server', '@angular/ssr'];
 const ANGULAR_ARG = process.argv[process.argv.indexOf('--angular') + 1];
 const ANGULAR = process.argv.includes('--angular') ? ANGULAR_ARG : undefined;
 /** What the consumer app needs to build, taken from this workspace so the versions match. */
@@ -56,12 +64,80 @@ function fail(message) {
 function run(title, command, args, cwd) {
   console.log(`\n▸ ${title}`);
   const result = spawnSync(command, args, {
-    cwd,
+    cwd: cwd,
     stdio: 'inherit',
     shell: process.platform === 'win32',
     env: { ...process.env, NG_CLI_ANALYTICS: 'false' },
   });
-  if (result.status !== 0) fail(`${title} failed.`);
+  if (result.status !== 0) {
+    fail(`${title} failed.`);
+  }
+}
+
+/**
+ * Like `run()`, but also shows and returns the output, for checks on what it logged. Its lines
+ * are printed once it ends.
+ */
+function runCaptured(title, command, args, cwd) {
+  console.log(`\n▸ ${title}`);
+  const result = spawnSync(command, args, {
+    cwd: cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32',
+    env: { ...process.env, NG_CLI_ANALYTICS: 'false', FORCE_COLOR: '0' },
+  });
+  const output = `${result.stdout}${result.stderr}`;
+  console.log(output);
+  if (result.status !== 0) {
+    fail(`${title} failed.`);
+  }
+  return output;
+}
+
+/** The playground's routes: one per component and directive folder of the library. */
+function pageRoutes() {
+  const folders = (kind) =>
+    readdirSync(join(LIB, `src/lib/ui/${kind}`), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => ({ route: entry.name, kind: kind }));
+  return [...folders('components'), ...folders('directives')];
+}
+
+/**
+ * Checks the prerendered HTML of every page: the page is there, and so is what it shows: a
+ * component's element with content, or for `kawaiLabel` the class it sets.
+ */
+function checkPrerenderedPages(output) {
+  console.log('\n▸ Check the server-rendered pages');
+  const errors = output.split('\n').filter((line) => /\bERROR\b|Error:/.test(line));
+  if (errors.length) {
+    fail(`The server render logged errors:\n  ${errors.join('\n  ')}`);
+  }
+  const problems = [];
+  for (const { route, kind } of pageRoutes()) {
+    let html;
+    try {
+      html = readFileSync(join(app, 'dist/app/browser', route, 'index.html'), 'utf8');
+    } catch {
+      problems.push(`/${route}: not prerendered`);
+      continue;
+    }
+    if (!html.includes(`<app-${route}-page`)) {
+      problems.push(`/${route}: the page didn't render`);
+      continue;
+    }
+    if (kind === 'components' && !new RegExp(`<kawai-${route}[^>]*>\\s*<`).test(html)) {
+      problems.push(`/${route}: no rendered <kawai-${route}>`);
+    }
+    if (route === 'label' && !html.includes('kawai-label-truncate')) {
+      problems.push('/label: kawaiLabel set nothing on its labels');
+    }
+  }
+  if (problems.length) {
+    fail(`Server-rendered pages are wrong:\n  ${problems.join('\n  ')}`);
+  }
+  console.log(`  ${pageRoutes().length} pages rendered on the server.`);
 }
 
 function writeJson(path, value) {
@@ -72,13 +148,21 @@ const workspace = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 
 /** The Angular version the consumer app pins, or `undefined` for the workspace's own. */
 function angularVersion() {
-  if (ANGULAR === undefined) return undefined;
-  if (!ANGULAR || ANGULAR.startsWith('--')) fail('--angular needs a version, or `floor`.');
-  if (ANGULAR !== 'floor') return ANGULAR;
+  if (ANGULAR === undefined) {
+    return undefined;
+  }
+  if (!ANGULAR || ANGULAR.startsWith('--')) {
+    fail('--angular needs a version, or `floor`.');
+  }
+  if (ANGULAR !== 'floor') {
+    return ANGULAR;
+  }
   const { peerDependencies } = JSON.parse(readFileSync(join(LIB, 'package.json'), 'utf8'));
   const range = peerDependencies['@angular/core'];
   const floor = /^[\^~]?(\d+\.\d+\.\d+)$/.exec(range)?.[1];
-  if (!floor) fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  if (!floor) {
+    fail(`Can't read a floor from the @angular/core peer range \`${range}\`.`);
+  }
   return floor;
 }
 const angular = angularVersion();
@@ -94,11 +178,15 @@ function typescriptRange() {
     ['view', `@angular/compiler-cli@${angular}`, 'peerDependencies.typescript', '--json'],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' },
   );
-  if (view.status !== 0) fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  if (view.status !== 0) {
+    fail(`Can't read the TypeScript range of Angular ${angular}.`);
+  }
   // A version range (`--angular ~22.1.0`) lists one value per version: the newest is last.
   const ranges = [JSON.parse(view.stdout)].flat();
   const range = ranges.at(-1);
-  if (typeof range !== 'string') fail(`Angular ${angular} names no TypeScript range.`);
+  if (typeof range !== 'string') {
+    fail(`Angular ${angular} names no TypeScript range.`);
+  }
   return range;
 }
 
@@ -107,8 +195,12 @@ function typescriptRange() {
  * it and TypeScript to the range it supports.
  */
 function versionOf(name, version) {
-  if (!angular) return version;
-  if (name.startsWith('@angular/')) return angular;
+  if (!angular) {
+    return version;
+  }
+  if (name.startsWith('@angular/')) {
+    return angular;
+  }
   return name === 'typescript' ? typescriptRange() : version;
 }
 
@@ -121,11 +213,15 @@ const pack = spawnSync('npm', ['pack', '--json', '--pack-destination', temp], {
   stdio: ['ignore', 'pipe', 'inherit'],
   shell: process.platform === 'win32',
 });
-if (pack.status !== 0) fail('Pack it failed.');
+if (pack.status !== 0) {
+  fail('Pack it failed.');
+}
 /** @type {{ files: { path: string }[] }[]} */
 const [packed] = JSON.parse(pack.stdout);
 const tarball = readdirSync(temp).find((file) => file.endsWith('.tgz'));
-if (!packed || !tarball) fail('npm pack produced no tarball.');
+if (!packed || !tarball) {
+  fail('npm pack produced no tarball.');
+}
 
 // The license has to ship. GitHub reads the root LICENSE.txt; ng-packagr only copies a file named
 // LICENSE from the library folder, so projects/kawai-ui/LICENSE is a copy that must match it.
@@ -135,7 +231,9 @@ if (
 ) {
   fail('projects/kawai-ui/LICENSE differs from LICENSE.txt. Copy LICENSE.txt over it.');
 }
-if (!packed.files.some((file) => file.path === 'LICENSE')) fail('The tarball has no LICENSE.');
+if (!packed.files.some((file) => file.path === 'LICENSE')) {
+  fail('The tarball has no LICENSE.');
+}
 // The changelog ships too (an `ng-package.json` asset), so apps can read it when upgrading.
 if (!packed.files.some((file) => file.path === 'CHANGELOG.md')) {
   fail('The tarball has no CHANGELOG.md.');
@@ -162,6 +260,13 @@ writeJson(join(app, 'package.json'), {
         versionOf(name, version),
       ]),
     ),
+    ...(SSR &&
+      Object.fromEntries(
+        SSR_DEPENDENCIES.map((name) => [
+          name,
+          versionOf(name, workspace.devDependencies['@angular/build']),
+        ]),
+      )),
     'kawai-ui': `file:../${tarball}`,
   },
   devDependencies: Object.fromEntries(
@@ -175,13 +280,47 @@ writeJson(join(app, 'package.json'), {
 // Same compiler options as the workspace, minus the path mapping: `kawai-ui` must come from
 // node_modules here.
 const { config: tsconfig, error } = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile);
-if (error) fail('Could not read the workspace tsconfig.json.');
+if (error) {
+  fail('Could not read the workspace tsconfig.json.');
+}
 delete tsconfig.compilerOptions.paths;
 delete tsconfig.references;
 delete tsconfig.files;
 tsconfig.compilerOptions.types = [];
 tsconfig.include = ['src/**/*.ts'];
 writeJson(join(app, 'tsconfig.json'), tsconfig);
+
+if (SSR) {
+  writeFileSync(
+    join(app, 'src/main.server.ts'),
+    [
+      "import { BootstrapContext, bootstrapApplication } from '@angular/platform-browser';",
+      '',
+      "import { App } from './app/app';",
+      "import { serverConfig } from './app/app.config.server';",
+      '',
+      'const bootstrap = (context: BootstrapContext) =>',
+      '  bootstrapApplication(App, serverConfig, context);',
+      '',
+      'export default bootstrap;',
+      '',
+    ].join('\n'),
+  );
+  writeFileSync(
+    join(app, 'src/app/app.config.server.ts'),
+    [
+      "import { ApplicationConfig, mergeApplicationConfig } from '@angular/core';",
+      "import { RenderMode, provideServerRendering, withRoutes } from '@angular/ssr';",
+      '',
+      "import { appConfig } from './app.config';",
+      '',
+      'export const serverConfig: ApplicationConfig = mergeApplicationConfig(appConfig, {',
+      "  providers: [provideServerRendering(withRoutes([{ path: '**', renderMode: RenderMode.Prerender }]))],",
+      '});',
+      '',
+    ].join('\n'),
+  );
+}
 
 writeJson(join(app, 'angular.json'), {
   version: 1,
@@ -201,6 +340,8 @@ writeJson(join(app, 'angular.json'), {
             assets: [{ glob: '**/*', input: 'public' }],
             styles: ['src/kawai-theme.css', 'src/styles.scss'],
             define: { KAWAI_UI_MODE: '"packed"' },
+            // Every page prerendered at build time: a server render of each.
+            ...(SSR && { server: 'src/main.server.ts', outputMode: 'static' }),
           },
         },
       },
@@ -218,9 +359,15 @@ run(
 if (lstatSync(join(app, 'node_modules/kawai-ui')).isSymbolicLink()) {
   fail('kawai-ui was linked instead of installed from the tarball.');
 }
-run('Build the consumer app', 'npx', ['ng', 'build'], app);
+if (SSR) {
+  checkPrerenderedPages(
+    runCaptured('Build the consumer app and render it on the server', 'npx', ['ng', 'build'], app),
+  );
+} else {
+  run('Build the consumer app', 'npx', ['ng', 'build'], app);
+}
 
-const on = angular ? ` on Angular ${angular}` : '';
+const on = `${angular ? ` on Angular ${angular}` : ''}${SSR ? ', and renders on the server' : ''}`;
 if (KEEP) {
   console.log(`\n✓ The packed library installs and builds${on}. Kept: ${temp}`);
 } else {

@@ -25,13 +25,17 @@ function git(...args) {
 }
 
 function output(values) {
-  if (!process.env.GITHUB_OUTPUT) return;
+  if (!process.env.GITHUB_OUTPUT) {
+    return;
+  }
   const lines = Object.entries(values).map(([key, value]) => `${key}=${value}\n`);
   appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
 }
 
 const tag = process.argv[2];
-if (!tag) fail('usage: node scripts/check-release.mjs <tag>');
+if (!tag) {
+  fail('usage: node scripts/check-release.mjs <tag>');
+}
 
 const { name, version } = JSON.parse(
   readFileSync(join(ROOT, 'projects/kawai-ui/package.json'), 'utf8'),
@@ -62,13 +66,14 @@ try {
   }).trim();
 } catch (error) {
   // E404 is the expected answer for a new version; anything else means npm couldn't be asked.
-  if (!String(error.stderr).includes('E404'))
+  if (!String(error.stderr).includes('E404')) {
     fail(`npm view ${name}@${version} failed:\n${error.stderr}`);
+  }
 }
 if (published === version) {
   console.log(`- ${name}@${version} is already on npm: nothing to publish.`);
-  output({ version, publish: 'false' });
+  output({ version: version, publish: 'false' });
 } else {
   console.log(`✓ ${name}@${version} isn't on npm yet.`);
-  output({ version, publish: 'true' });
+  output({ version: version, publish: 'true' });
 }

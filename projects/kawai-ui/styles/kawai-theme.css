@@ -16,6 +16,13 @@
  *   (none) light, never reads the OS setting
  *   light | dark   that mode, also sets `color-scheme`
  *   auto           follows the OS `prefers-color-scheme`
+ * The `glass` variants come in two levels. Set `kawai-glass` on <html> or any element:
+ *   (none) | clear  see-through: a frosted tint and faint hairline borders. The pretty one, but
+ *                   text and control borders can lose contrast over a busy or matching backdrop:
+ *                   it does not meet WCAG AA there
+ *   solid           opaque enough that text and control borders on the glass keep 4.5:1 and
+ *                   3:1 over anything
+ * Both turn opaque under `prefers-reduced-transparency` and forced colors.
  * Components assume they sit on --kawai-sys-color-surface; contrast is checked against it.
  */
 
@@ -32,6 +39,8 @@
     --kawai-ref-light-primary-hover: #be0e2e;
     --kawai-ref-light-on-primary: #ffffff;
     --kawai-ref-light-secondary: #545a64;
+    --kawai-ref-light-secondary-hover: #3f434b;
+    --kawai-ref-light-on-secondary: #ffffff;
     --kawai-ref-light-border: #7f8798;
     --kawai-ref-light-shadow: rgb(0 0 0 / 0.16);
     --kawai-ref-light-success: #1f7a3a;
@@ -51,6 +60,8 @@
     --kawai-ref-dark-primary-hover: #f88fa3;
     --kawai-ref-dark-on-primary: #0c0e14;
     --kawai-ref-dark-secondary: #8c94a5;
+    --kawai-ref-dark-secondary-hover: #aab1bf;
+    --kawai-ref-dark-on-secondary: #0c0e14;
     --kawai-ref-dark-border: #6b7280;
     --kawai-ref-dark-shadow: rgb(0 0 0 / 0.5);
     --kawai-ref-dark-success: #4ac26b;
@@ -86,6 +97,13 @@
     --kawai-sys-focus-ring-offset: 1px;
     /* Smallest height of a pointer target: 24px, WCAG 2.2 AA (2.5.8). */
     --kawai-sys-size-target-min: 1.5rem;
+    /*
+     * The shared size scale: a control's outer height at each built-in size (`size: 'sm'`, `md`,
+     * `lg`). `sm` is the target minimum; components that follow the scale line up at each size.
+     */
+    --kawai-sys-size-control-sm: 1.5rem;
+    --kawai-sys-size-control-md: 2rem;
+    --kawai-sys-size-control-lg: 2.5rem;
 
     /* sys: motion. Components switch transitions off under prefers-reduced-motion. */
     --kawai-sys-motion-duration-sm: 120ms;
@@ -108,6 +126,8 @@
     --kawai-sys-color-primary-hover: var(--kawai-ref-light-primary-hover);
     --kawai-sys-color-on-primary: var(--kawai-ref-light-on-primary);
     --kawai-sys-color-secondary: var(--kawai-ref-light-secondary);
+    --kawai-sys-color-secondary-hover: var(--kawai-ref-light-secondary-hover);
+    --kawai-sys-color-on-secondary: var(--kawai-ref-light-on-secondary);
     --kawai-sys-color-border: var(--kawai-ref-light-border);
     --kawai-sys-color-shadow: var(--kawai-ref-light-shadow);
     --kawai-sys-color-success: var(--kawai-ref-light-success);
@@ -116,6 +136,13 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-light-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-light-on-danger);
     --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+    --kawai-sys-color-glass-edge: color-mix(
+      in srgb,
+      var(--kawai-ref-light-surface) 50%,
+      transparent
+    );
+    --kawai-sys-shadow-glass:
+      inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
   }
 
   [kawai-theme='light'] {
@@ -139,6 +166,8 @@
     --kawai-sys-color-primary-hover: var(--kawai-ref-dark-primary-hover);
     --kawai-sys-color-on-primary: var(--kawai-ref-dark-on-primary);
     --kawai-sys-color-secondary: var(--kawai-ref-dark-secondary);
+    --kawai-sys-color-secondary-hover: var(--kawai-ref-dark-secondary-hover);
+    --kawai-sys-color-on-secondary: var(--kawai-ref-dark-on-secondary);
     --kawai-sys-color-border: var(--kawai-ref-dark-border);
     --kawai-sys-color-shadow: var(--kawai-ref-dark-shadow);
     --kawai-sys-color-success: var(--kawai-ref-dark-success);
@@ -147,6 +176,9 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
     --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+    --kawai-sys-color-glass-edge: color-mix(in srgb, var(--kawai-ref-dark-text) 12%, transparent);
+    --kawai-sys-shadow-glass:
+      inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -161,6 +193,8 @@
       --kawai-sys-color-primary-hover: var(--kawai-ref-dark-primary-hover);
       --kawai-sys-color-on-primary: var(--kawai-ref-dark-on-primary);
       --kawai-sys-color-secondary: var(--kawai-ref-dark-secondary);
+      --kawai-sys-color-secondary-hover: var(--kawai-ref-dark-secondary-hover);
+      --kawai-sys-color-on-secondary: var(--kawai-ref-dark-on-secondary);
       --kawai-sys-color-border: var(--kawai-ref-dark-border);
       --kawai-sys-color-shadow: var(--kawai-ref-dark-shadow);
       --kawai-sys-color-success: var(--kawai-ref-dark-success);
@@ -169,6 +203,82 @@
       --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
       --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
       --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+      --kawai-sys-color-glass-edge: color-mix(in srgb, var(--kawai-ref-dark-text) 12%, transparent);
+      --kawai-sys-shadow-glass:
+        inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
+    }
+  }
+
+  /*
+   * sys: glass, the built-in `glass` variants, in two levels the app picks with `kawai-glass` (see
+   * the top of this file). Each level sets how opaque the surface tint is (the hover tint at its
+   * own, a little more: surface-hover is lighter in dark, darker in light), how opaque the hover
+   * layer is (painted over the tint on hover, so the two stack: 25% over 60% shows 70%, 50% over
+   * 90% shows 95%), how much of `text-muted` the border of glass controls takes (the rest is the
+   * faint edge) and the blur. The blur costs frames over a moving backdrop: set the filter to
+   * `none` there.
+   */
+  :root,
+  [kawai-glass='clear'] {
+    --kawai-sys-glass-opacity: 60%;
+    --kawai-sys-glass-hover-opacity: 70%;
+    --kawai-sys-glass-hover-layer-opacity: 25%;
+    --kawai-sys-glass-border-mix: 0%;
+    --kawai-sys-glass-backdrop-filter: blur(16px) saturate(1.8);
+  }
+
+  /* Opaque enough that text and control borders on the glass keep 4.5:1 and 3:1 over any backdrop
+   * (`check:theme`). */
+  [kawai-glass='solid'] {
+    --kawai-sys-glass-opacity: 90%;
+    --kawai-sys-glass-hover-opacity: 95%;
+    --kawai-sys-glass-hover-layer-opacity: 50%;
+    --kawai-sys-glass-border-mix: 100%;
+    --kawai-sys-glass-backdrop-filter: blur(12px) saturate(1.4);
+  }
+
+  /*
+   * The glass colors, from the mode's colors and the level's values. Declared wherever either can
+   * change, since a custom property resolves its `var()`s on the element that declares it.
+   */
+  :root,
+  [kawai-theme],
+  [kawai-glass] {
+    --kawai-sys-color-glass: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface) var(--kawai-sys-glass-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface-hover) var(--kawai-sys-glass-hover-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-hover-layer: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface-hover) var(--kawai-sys-glass-hover-layer-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-border: color-mix(
+      in srgb,
+      var(--kawai-sys-color-text-muted) var(--kawai-sys-glass-border-mix),
+      var(--kawai-sys-color-glass-edge)
+    );
+  }
+
+  /*
+   * Both levels turn opaque, with real borders, where see-through surfaces hurt: under reduced
+   * transparency, and under forced colors (which force the tint to Canvas but keep its alpha).
+   * After the levels, so it wins over a `kawai-glass` on the same element.
+   */
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root,
+    [kawai-glass] {
+      --kawai-sys-glass-opacity: 100%;
+      --kawai-sys-glass-hover-opacity: 100%;
+      --kawai-sys-glass-hover-layer-opacity: 100%;
+      --kawai-sys-glass-border-mix: 100%;
+      --kawai-sys-glass-backdrop-filter: none;
     }
   }
 }
@@ -177,7 +287,9 @@
  * Tooltip created by the `kawaiTooltip` directive in <body>, outside any component, so it can't
  * use component styles. It is opened as a popover, so it sits in the top layer and needs no
  * z-index; `inset`, `margin`, `border` and `overflow` undo the browser's popover defaults. The
- * directive sets only its `left`/`top`. It takes pointer events so it stays open while hovered.
+ * directive sets its `left`/`top`, and its variant's colors and size's lengths as private properties
+ * (`--_kawai-tooltip-variant-*`, `--_kawai-tooltip-size-*`) that this rule reads. It takes pointer
+ * events so it stays open while hovered.
  */
 .kawai-tooltip {
   position: fixed;
@@ -188,24 +300,83 @@
   max-inline-size: min(24rem, calc(100vw - 1rem));
   padding: var(
     --kawai-comp-tooltip-padding,
-    var(--kawai-comp-tooltip-padding-y, var(--kawai-sys-space-xs))
-      var(--kawai-comp-tooltip-padding-x, var(--kawai-sys-space-md))
+    var(--kawai-comp-tooltip-padding-y, var(--_kawai-tooltip-size-padding-y))
+      var(--kawai-comp-tooltip-padding-x, var(--_kawai-tooltip-size-padding-x))
   );
-  border-radius: var(--kawai-comp-tooltip-radius, var(--kawai-sys-radius-sm));
-  background: var(--kawai-comp-tooltip-background, var(--kawai-sys-color-surface-raised));
-  color: var(--kawai-comp-tooltip-color, var(--kawai-sys-color-text));
+  border-radius: var(--kawai-comp-tooltip-radius, var(--_kawai-tooltip-size-radius));
+  background: var(--_kawai-tooltip-variant-background);
+  color: var(--_kawai-tooltip-variant-color);
   font-family: var(--kawai-sys-font-family);
-  font-size: var(--kawai-comp-tooltip-font-size, var(--kawai-sys-font-size-sm));
+  font-size: var(--kawai-comp-tooltip-font-size, var(--_kawai-tooltip-size-font-size));
   line-height: var(--kawai-sys-line-height-tight);
   overflow-wrap: anywhere;
-  box-shadow: var(--kawai-comp-tooltip-shadow, var(--kawai-sys-shadow-raised));
+  box-shadow: var(--_kawai-tooltip-variant-shadow);
+  backdrop-filter: var(--_kawai-tooltip-variant-backdrop-filter, none);
+  isolation: isolate;
 }
 
-/* Forced colors drop the shadow, so the tooltip needs an edge of its own. */
+/*
+ * The variant's gradient border: a ring inside the edge, drawn on the empty `.looks` layer the
+ * controller puts first in the tooltip, under its text (as the components' `looks.scss` does).
+ * The mask's colors only give it alpha.
+ */
+.kawai-tooltip > .looks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.kawai-tooltip > .looks::after {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: var(--kawai-sys-border-width);
+  border-radius: inherit;
+  background: var(--_kawai-tooltip-variant-border-gradient, none);
+  content: '';
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Forced colors drop the shadow, so the tooltip needs an edge of its own; no blur, no gradient. */
 @media (forced-colors: active) {
   .kawai-tooltip {
     border: var(--kawai-sys-border-width) solid CanvasText;
+    backdrop-filter: none;
   }
+
+  .kawai-tooltip > .looks {
+    display: none;
+  }
+}
+
+/*
+ * `motion: 'expressive'`: the tooltip fades and grows in as it opens, and fades out before the
+ * controller removes it (`.kawai-tooltip-closing`, which no longer takes the pointer). Its text
+ * is in the page, and linked, from the first frame: only the picture fades.
+ */
+.kawai-tooltip.kawai-motion-expressive {
+  transition:
+    opacity var(--kawai-comp-tooltip-motion-duration, var(--kawai-sys-motion-duration-sm))
+      var(--kawai-comp-tooltip-motion-easing, var(--kawai-sys-motion-easing-standard)),
+    scale var(--kawai-comp-tooltip-motion-duration, var(--kawai-sys-motion-duration-sm))
+      var(--kawai-comp-tooltip-motion-easing, var(--kawai-sys-motion-easing-standard));
+}
+
+@starting-style {
+  .kawai-tooltip.kawai-motion-expressive {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.kawai-tooltip.kawai-tooltip-closing {
+  opacity: 0;
+  scale: 0.96;
+  pointer-events: none;
 }
 
 /*
@@ -214,7 +385,7 @@
  */
 [data-kawai-truncated]:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-tooltip-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-tooltip-variant-focus-ring-color, var(--kawai-sys-color-primary));
   outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
 }
 
@@ -245,4 +416,50 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * A theme switch by `injectKawaiTheme()`: the classes are on `<html>` only while its view
+ * transition runs, so an app's own view transitions (route changes) keep their look. A crossfade
+ * of the whole page at the slow motion speed, or, with `from`, the new look growing in a circle
+ * over the old one (`--_kawai-theme-reveal-*`, set on `<html>` by the function).
+ */
+:root.kawai-theme-switching::view-transition-old(root),
+:root.kawai-theme-switching::view-transition-new(root) {
+  animation-duration: var(--kawai-sys-motion-duration-lg);
+  animation-timing-function: var(--kawai-sys-motion-easing-standard);
+}
+
+:root.kawai-theme-reveal::view-transition-old(root) {
+  animation: none;
+}
+
+:root.kawai-theme-reveal::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: kawai-theme-reveal var(--kawai-sys-motion-duration-lg)
+    var(--kawai-sys-motion-easing-standard);
+}
+
+@keyframes kawai-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--_kawai-theme-reveal-x) var(--_kawai-theme-reveal-y));
+  }
+
+  to {
+    clip-path: circle(
+      var(--_kawai-theme-reveal-radius) at var(--_kawai-theme-reveal-x) var(--_kawai-theme-reveal-y)
+    );
+  }
+}
+
+/* `injectKawaiTheme()` doesn't fade at all here; the rest of the library's motion is off too. */
+@media (prefers-reduced-motion: reduce) {
+  .kawai-tooltip.kawai-motion-expressive {
+    transition: none;
+  }
+
+  :root.kawai-theme-switching::view-transition-old(root),
+  :root.kawai-theme-switching::view-transition-new(root) {
+    animation: none;
+  }
 }

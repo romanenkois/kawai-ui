@@ -1,9 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, Signal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { TooltipDirective } from './tooltip.directive';
+import { HOST_MOTION } from '../../../utils/motion';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { KawaiTooltipDirective } from './tooltip.directive';
 
 /**
  * jsdom has no layout, so `data-scroll-width` stands in for a clipped element: its
@@ -11,7 +13,6 @@ import { TooltipDirective } from './tooltip.directive';
  * for `scrollHeight`.
  */
 @Component({
-  imports: [TooltipDirective],
   template: `
     <span id="hint">Hint</span>
     <button id="plain" type="button" aria-describedby="hint" kawaiTooltip="Saves the draft">
@@ -73,6 +74,7 @@ import { TooltipDirective } from './tooltip.directive';
       <button id="late-control" type="button" aria-labelledby="late-label">Go</button>
     }
   `,
+  imports: [KawaiTooltipDirective],
 })
 class HostComponent {
   readonly text = signal<string>('First');
@@ -85,7 +87,7 @@ class HostComponent {
   readonly lateControl = signal<boolean>(false);
 
   truncated(text: string): { text: string; onlyWhenTruncated: boolean } {
-    return { text, onlyWhenTruncated: true };
+    return { text: text, onlyWhenTruncated: true };
   }
 }
 
@@ -103,15 +105,17 @@ class FakeResizeObserver {
   observe(): void {
     // Nothing to watch in jsdom.
   }
+
   unobserve(): void {
     // Nothing to watch in jsdom.
   }
+
   disconnect(): void {
     // Nothing to watch in jsdom.
   }
 }
 
-describe('TooltipDirective', () => {
+describe('KawaiTooltipDirective', () => {
   let fixture: ComponentFixture<HostComponent>;
 
   beforeAll(() => {
@@ -125,13 +129,17 @@ describe('TooltipDirective', () => {
   /** Reports a resize of `target` to the shared observer, as the browser would. */
   function resize(target: HTMLElement): void {
     const callback = FakeResizeObserver.callback;
-    if (!callback) throw new Error('no resize observer was created');
-    callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    if (!callback) {
+      throw new Error('no resize observer was created');
+    }
+    callback([{ target: target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
   }
 
   function element(id: string): HTMLElement {
     const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!found) throw new Error(`#${id} not rendered`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
     return found;
   }
   function tooltip(): HTMLElement | null {
@@ -150,7 +158,9 @@ describe('TooltipDirective', () => {
   }
   function openTooltip(): HTMLElement {
     const open = tooltip();
-    if (!open) throw new Error('tooltip not open');
+    if (!open) {
+      throw new Error('tooltip not open');
+    }
     return open;
   }
 
@@ -185,6 +195,175 @@ describe('TooltipDirective', () => {
     vi.advanceTimersByTime(1);
     expect(openTooltip().textContent).toBe('Saves the draft');
     expect(openTooltip().getAttribute('popover')).toBe('manual');
+  });
+
+  it('puts the glass looks on the tooltip, with the gradient layer before its text', async () => {
+    @Component({
+      template: `<button
+        id="glass"
+        type="button"
+        [kawaiTooltip]="{ text: 'Frosted', showDelay: 0, hideDelay: 0, variant: 'glass' }"
+      >
+        Save
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class GlassComponent {}
+    const glass = TestBed.createComponent(GlassComponent);
+    await glass.whenStable();
+    const button = (glass.nativeElement as HTMLElement).querySelector<HTMLElement>('#glass');
+    if (!button) {
+      throw new Error('#glass not rendered');
+    }
+    hover(button);
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-backdrop-filter')).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+    const looks = openTooltip().firstElementChild;
+    expect(looks?.className).toBe('looks');
+    expect(looks?.getAttribute('aria-hidden')).toBe('true');
+    expect(openTooltip().textContent).toBe('Frosted');
+  });
+
+  it('takes the theme and glass level of the nearest ancestors that set them', async () => {
+    @Component({
+      template: `<div kawai-glass="solid">
+        <div kawai-theme="dark">
+          <button id="themed" type="button" [kawaiTooltip]="{ text: 'Saved', showDelay: 0 }">
+            Save
+          </button>
+        </div>
+      </div>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class ThemedComponent {}
+    const themed = TestBed.createComponent(ThemedComponent);
+    await themed.whenStable();
+    const button = (themed.nativeElement as HTMLElement).querySelector<HTMLElement>('#themed');
+    if (!button) {
+      throw new Error('#themed not rendered');
+    }
+
+    hover(button);
+
+    expect(openTooltip().getAttribute('kawai-theme')).toBe('dark');
+    expect(openTooltip().getAttribute('kawai-glass')).toBe('solid');
+  });
+
+  it('copies no theme or glass level when no ancestor sets one', () => {
+    vi.useFakeTimers();
+    hover(element('plain'));
+    vi.advanceTimersByTime(300);
+    expect(openTooltip().hasAttribute('kawai-theme')).toBe(false);
+    expect(openTooltip().hasAttribute('kawai-glass')).toBe(false);
+  });
+
+  it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
+    hover(element('instant'));
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
+      'var(--kawai-sys-color-surface-raised)',
+    );
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-size-font-size')).toBe(
+      'var(--kawai-sys-font-size-sm)',
+    );
+    element('instant').dispatchEvent(new FocusEvent('focusout')); // closes it at once
+    expect(tooltip()).toBeNull();
+
+    @Component({
+      template: `<button
+        id="danger"
+        type="button"
+        [kawaiTooltip]="{
+          text: 'Careful',
+          showDelay: 0,
+          hideDelay: 0,
+          variant: 'danger',
+          size: 'lg',
+        }"
+      >
+        Delete
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class DangerComponent {}
+    const danger = TestBed.createComponent(DangerComponent);
+    await danger.whenStable();
+    const button = (danger.nativeElement as HTMLElement).querySelector<HTMLElement>('#danger');
+    if (!button) {
+      throw new Error('#danger not rendered');
+    }
+    hover(button);
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(
+      'var(--kawai-sys-color-danger)',
+    );
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-size-font-size')).toBe(
+      'var(--kawai-sys-font-size-md)',
+    );
+    leave(button);
+  });
+
+  it("fades in and out with motion 'expressive', giving its id up while it fades", async () => {
+    @Component({
+      template: `<button
+        id="lively"
+        type="button"
+        [kawaiTooltip]="{ text: 'Lively', showDelay: 0, hideDelay: 0, motion: 'expressive' }"
+      >
+        Go
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class LivelyComponent {}
+    const lively = TestBed.createComponent(LivelyComponent);
+    await lively.whenStable();
+    const button = (lively.nativeElement as HTMLElement).querySelector<HTMLElement>('#lively');
+    if (!button) {
+      throw new Error('#lively not rendered');
+    }
+
+    let endFade: () => void = () => undefined;
+    const fade = {
+      finished: new Promise<void>((resolve) => {
+        endFade = resolve;
+      }),
+    };
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', {
+      configurable: true,
+      value: () => [fade],
+    });
+
+    try {
+      hover(button);
+      const open = openTooltip();
+      expect(open.classList).toContain('kawai-motion-expressive');
+      const id = open.id;
+
+      leave(button);
+      expect(open.isConnected).toBe(true);
+      expect(open.classList).toContain('kawai-tooltip-closing');
+      expect(open.hasAttribute('id')).toBe(false);
+      expect(open.getAttribute('aria-hidden')).toBe('true');
+      expect(button.getAttribute('aria-describedby')).toBeNull();
+
+      hover(button); // opens anew while the old one fades
+      expect(document.querySelectorAll(`#${id}`)).toHaveLength(1);
+
+      endFade();
+      await fade.finished;
+      await Promise.resolve();
+      expect(open.isConnected).toBe(false);
+      leave(button);
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+    }
+  });
+
+  it('has no motion class by default, and closes at once', () => {
+    hover(element('instant'));
+    const open = openTooltip();
+    expect(open.className).toBe('kawai-tooltip');
+    element('instant').dispatchEvent(new FocusEvent('focusout'));
+    expect(open.isConnected).toBe(false);
   });
 
   it('does not open when the pointer leaves before the show delay', () => {
@@ -347,6 +526,8 @@ describe('TooltipDirective', () => {
 
   it('flips to the other side rather than cover the control its host names', () => {
     // jsdom has no layout: a 1000px viewport, the group above its label, a 100 × 20 tooltip.
+    // Its rectangle is still scaled to 96% (an expressive tooltip opening): placing goes by the
+    // layout size, so the tooltip above `clipped` still ends 6px above it.
     const rects: Record<string, [left: number, top: number, width: number, height: number]> = {
       'group-label': [50, 100, 100, 20],
       group: [50, 60, 200, 35],
@@ -356,13 +537,30 @@ describe('TooltipDirective', () => {
       this: Element,
     ): DOMRect {
       const [left, top, width, height] = this.classList.contains('kawai-tooltip')
-        ? [0, 0, 100, 20]
+        ? [0, 0, 96, 19.2]
         : (rects[this.id] ?? [0, 0, 0, 0]);
-      return { left, top, width, height, right: left + width, bottom: top + height } as DOMRect;
+      return {
+        left: left,
+        top: top,
+        width: width,
+        height: height,
+        right: left + width,
+        bottom: top + height,
+      } as DOMRect;
     });
     for (const size of ['clientWidth', 'clientHeight'] as const) {
       vi.spyOn(Element.prototype, size, 'get').mockImplementation(function (this: Element): number {
         return this === document.documentElement ? 1000 : 0;
+      });
+    }
+    for (const [size, tooltipSize] of [
+      ['offsetWidth', 100],
+      ['offsetHeight', 20],
+    ] as const) {
+      vi.spyOn(HTMLElement.prototype, size, 'get').mockImplementation(function (
+        this: HTMLElement,
+      ): number {
+        return this.classList.contains('kawai-tooltip') ? tooltipSize : 0;
       });
     }
 
@@ -420,5 +618,65 @@ describe('TooltipDirective', () => {
     keyboardFocus(element('plain'));
     expect(element('plain').getAttribute('aria-describedby')).toContain(openTooltip().id);
     await expectNoAxeViolations(document.body);
+  });
+});
+
+/** Stands in for a library component: gives the tooltips in its template its `motion`. */
+@Component({
+  selector: 'kawai-test-motion-host',
+  template: `
+    <button id="inherits" type="button" kawaiTooltip="Inherits">Inherits</button>
+    <button id="own" type="button" [kawaiTooltip]="{ text: 'Own', motion: 'expressive' }">
+      Own
+    </button>
+  `,
+  imports: [KawaiTooltipDirective],
+  viewProviders: [
+    { provide: HOST_MOTION, useFactory: (): Signal<KawaiMotion | undefined> => HOST_MOTION_INPUT },
+  ],
+})
+class MotionHostComponent {}
+
+/** The stand-in component's `motion` input. */
+const HOST_MOTION_INPUT = signal<KawaiMotion | undefined>('none');
+
+describe('KawaiTooltipDirective in a component with a motion input', () => {
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("takes the component's motion when set, after its own and before the tooltip chain", async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ tooltip: { motion: 'subtle' } })],
+    });
+    HOST_MOTION_INPUT.set('none');
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    /** The motion classes of the tooltip that opens on keyboard focus of `id`. */
+    const classes = (id: string): string[] => {
+      const target = root.querySelector<HTMLElement>(`#${id}`);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      target?.focus();
+      const open = document.body.querySelector('.kawai-tooltip');
+      if (!open) {
+        throw new Error(`no tooltip opened on #${id}`);
+      }
+      const motion = Array.from(open.classList).filter((name) => name.startsWith('kawai-motion-'));
+      target?.blur();
+      return motion;
+    };
+    expect(classes('inherits')).toEqual(['kawai-motion-none']);
+    expect(classes('own')).toEqual(['kawai-motion-expressive']);
+
+    // Left out on the component, the tooltip chain decides: `subtle` has no class.
+    HOST_MOTION_INPUT.set(undefined);
+    await fixture.whenStable();
+    expect(classes('inherits')).toEqual([]);
   });
 });

@@ -1,11 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
-import { RangeSliderComponent, type SliderRange } from 'kawai-ui';
+import { KawaiRangeSliderComponent, type KawaiRangeSliderValue } from 'kawai-ui';
 
-/** A rank filter bound two-way, a price range in a Signal Forms field, and a vertical one. */
+/** A rank filter bound two-way, a price range in a Signal Forms field, and a vertical one. *
+ * Last, the `glass` variant on a busy backdrop.
+ */
 @Component({
   selector: 'app-range-slider-page',
-  imports: [RangeSliderComponent, FormField],
+  imports: [KawaiRangeSliderComponent, FormField],
   template: `
     <section class="page">
       <h1>Range slider</h1>
@@ -37,14 +39,27 @@ import { RangeSliderComponent, type SliderRange } from 'kawai-ui';
 
       <h2>Vertical</h2>
       <kawai-range-slider label="Altitude" orientation="vertical" tooltip [(value)]="altitude" />
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-range-slider
+          variant="glass"
+          [label]="{ text: 'Ranks', position: 'hidden' }"
+          tooltip
+          [display]="null"
+          [(value)]="ranks"
+        />
+      </div>
     </section>
   `,
 })
 export class RangeSliderPage {
-  protected readonly ranks = signal<SliderRange>({ start: 3, end: 6 });
-  protected readonly committed = signal<SliderRange>({ start: 3, end: 6 });
-  protected readonly altitude = signal<SliderRange>({ start: 20, end: 70 });
+  protected readonly ranks = signal<KawaiRangeSliderValue>({ start: 3, end: 6 });
+  protected readonly committed = signal<KawaiRangeSliderValue>({ start: 3, end: 6 });
+  protected readonly altitude = signal<KawaiRangeSliderValue>({ start: 20, end: 70 });
 
-  private readonly searchModel = signal<{ price: SliderRange }>({ price: { start: 20, end: 60 } });
+  private readonly searchModel = signal<{ price: KawaiRangeSliderValue }>({
+    price: { start: 20, end: 60 },
+  });
   protected readonly search = form(this.searchModel);
 }

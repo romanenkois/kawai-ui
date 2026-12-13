@@ -1,47 +1,48 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  ButtonComponent,
-  TextFieldComponent,
-  TextFieldPrefixDirective,
-  TextFieldSuffixDirective,
+  KawaiButtonComponent,
+  type KawaiTextFieldAtMaxLength,
+  KawaiTextFieldComponent,
+  type KawaiTextFieldCounter,
+  type KawaiTextFieldMessagePosition,
+  type KawaiTextFieldOverflowMode,
+  KawaiTextFieldPrefixDirective,
+  KawaiTextFieldSuffixDirective,
+  type KawaiTextFieldType,
   provideKawaiDefaults,
-  type TextFieldAtMaxLength,
-  type TextFieldCounter,
-  type TextFieldMessagePosition,
-  type TextFieldOverflowMode,
-  type TextFieldType,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
   value: string;
-  type: TextFieldType;
+  type: KawaiTextFieldType;
   placeholder: string;
   hint: string;
-  hintPosition: TextFieldMessagePosition;
+  hintPosition: KawaiTextFieldMessagePosition;
   error: string;
-  errorPosition: TextFieldMessagePosition;
-  overflowMode: TextFieldOverflowMode;
+  errorPosition: KawaiTextFieldMessagePosition;
+  overflowMode: KawaiTextFieldOverflowMode;
   minLines: number;
   maxLines: number | null;
   lineBreaks: boolean;
   maxLength: number | undefined;
-  atMaxLength: TextFieldAtMaxLength;
-  counter: TextFieldCounter | null;
+  atMaxLength: KawaiTextFieldAtMaxLength;
+  counter: KawaiTextFieldCounter | null;
   clearButton: boolean;
   passwordButton: boolean;
   autocomplete: string;
@@ -105,10 +106,10 @@ const withTemplates =
 
 const meta: Meta<Args> = {
   title: 'Components/Text field',
-  component: TextFieldComponent,
+  component: KawaiTextFieldComponent,
   decorators: [
     moduleMetadata({
-      imports: [ButtonComponent, TextFieldPrefixDirective, TextFieldSuffixDirective],
+      imports: [KawaiButtonComponent, KawaiTextFieldPrefixDirective, KawaiTextFieldSuffixDirective],
     }),
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],
@@ -197,7 +198,48 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['screenshot'] };
+
+/**
+ * `glass`: a frosted, see-through field for a form over an image or a busy background. The texts
+ * in its border (label, hint, counter, error) get the same tint and blur, so they read as inside
+ * the field; the labels here sit in the border too. Usable with a hint and counter, with an
+ * error, read-only and disabled.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1.5rem; justify-self: stretch">
+        <kawai-text-field
+          id="glass-field"
+          variant="glass"
+          [label]="{ text: 'Tile', position: 'border' }"
+          value="07-mb"
+          hint="For example 07-mb"
+          [maxLength]="10"
+        />
+        <kawai-text-field
+          id="glass-field-error"
+          variant="glass"
+          [label]="{ text: 'Go to tile', position: 'border' }"
+          value="99-xx"
+          error="No tile 99-xx on this map"
+        />
+        <kawai-text-field id="glass-field-readonly" variant="glass" [label]="{ text: 'Map', position: 'border' }" value="Harbour" readonly />
+        <kawai-text-field id="glass-field-disabled" variant="glass" [label]="{ text: 'Seed', position: 'border' }" value="4127" disabled />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** The hint sits in the bottom border, on one line. */
 export const Hint: Story = { args: { labelText: 'Go to tile', hint: 'For example 07-mb' } };
@@ -253,6 +295,7 @@ export const TooLong: Story = {
 
 /** The app's own templates inside the box: fixed parts of a value here. */
 export const PrefixAndSuffix: Story = {
+  tags: ['modes'],
   args: { labelText: 'Export to', value: 'maps/harbour' },
   render: withTemplates(`
     <ng-template kawaiTextFieldPrefix>https://</ng-template>
@@ -390,6 +433,7 @@ export const InDisabledFieldset: Story = {
 
 /** `label.position: 'start'`: level with the first line; messages stay in the box's column. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: {
     labelPosition: 'start',
     labelWidth: '6rem',
@@ -422,7 +466,11 @@ export const AppDefaults: Story = {
       providers: [
         provideKawaiDefaults({
           label: { position: 'border' },
-          textField: { clearButton: true, errorPosition: 'below', clearLabel: '{label} leeren' },
+          textField: {
+            clearButton: true,
+            errorPosition: 'below',
+            strings: { clear: '{label} leeren' },
+          },
         }),
       ],
     }),
@@ -459,6 +507,40 @@ export const InForm: Story = {
         [formControl]="name"
         [error]="name.touched && name.invalid ? 'Give the save a name' : undefined"
       />
+    `,
+  }),
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `textField.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, values: { sm: 'Tundra', md: 'Tundra', lg: 'Tundra' } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-text-field id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-text-field id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-text-field id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `motion: 'expressive'`: a hint or error that appears later fades and slides in, and the clear
+ * button fades in and out as the text fills and empties. Type, then empty the field.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: '', expressive: '' } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-text-field id="motion-subtle" motion="subtle" label="Subtle" clearButton [value]="values.subtle" [error]="values.subtle.length > 5 ? 'At most 5 letters' : undefined" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-text-field id="motion-expressive" motion="expressive" label="Expressive" clearButton [value]="values.expressive" [error]="values.expressive.length > 5 ? 'At most 5 letters' : undefined" (valueChange)="values.expressive = $event; valueChange($event)" />
+      </div>
     `,
   }),
 };

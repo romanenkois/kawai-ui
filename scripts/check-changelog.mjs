@@ -21,7 +21,9 @@ const changelog = readFileSync(join(LIB, 'CHANGELOG.md'), 'utf8');
 const heading = new RegExp(`^## \\[${version.replaceAll('.', '\\.')}\\] - (.*)$`, 'm').exec(
   changelog,
 );
-if (!heading) fail(`no "## [${version}] - <date>" section for the version in package.json.`);
+if (!heading) {
+  fail(`no "## [${version}] - <date>" section for the version in package.json.`);
+}
 const date = heading[1].trim();
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
   fail(`the ${version} section says "${date}", not a date. Set the release date (YYYY-MM-DD).`);
@@ -30,12 +32,16 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
 const start = heading.index + heading[0].length;
 const end = changelog.slice(start).search(/^## /m);
 const section = changelog.slice(start, end === -1 ? undefined : start + end);
-if (!/^- /m.test(section)) fail(`the ${version} section has no entries.`);
+if (!/^- /m.test(section)) {
+  fail(`the ${version} section has no entries.`);
+}
 
 const notesFlag = process.argv.indexOf('--notes');
 if (notesFlag !== -1) {
   const file = process.argv[notesFlag + 1];
-  if (!file) fail('--notes needs a file to write to.');
+  if (!file) {
+    fail('--notes needs a file to write to.');
+  }
   // The link definitions at the bottom of the file follow the last section; leave them out.
   writeFileSync(file, `${section.replace(/^\[[^\]]+\]: .*$/gm, '').trim()}\n`);
 }

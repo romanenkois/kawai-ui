@@ -1,6 +1,6 @@
 import type { KawaiDefaultsConfig } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
-import type { TooltipOptions } from '../tooltip/tooltip.model';
+import type { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model';
 
 /**
@@ -8,13 +8,15 @@ import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model'
  * `position: 'hidden'` has no tooltip: clipped to nothing, it would always count as truncated.
  * The component puts the `kawai-label-hidden` class on that label's element.
  */
-export function resolveLabelChain(
-  levels: readonly KawaiDefaultsConfig[],
-  own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined,
-  input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined,
-  defaults: KawaiLabelOptions,
-): KawaiLabelOptions {
-  const label = resolveHeadingChain(levels, own, input, defaults);
+export function resolveLabelChain(params: {
+  levels: readonly KawaiDefaultsConfig[];
+  own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined;
+  input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined;
+  defaults: KawaiLabelOptions;
+}): KawaiLabelOptions {
+  const { levels, own, input, defaults } = params;
+
+  const label = resolveHeadingChain({ levels: levels, own: own, input: input, defaults: defaults });
   return label.position === 'hidden' ? { ...label, tooltip: null } : label;
 }
 
@@ -26,17 +28,19 @@ export function resolveLabelChain(
  *
  * `own` picks the component's key from a level: `(level) => level.numberStepper?.label`.
  */
-export function resolveHeadingChain(
-  levels: readonly KawaiDefaultsConfig[],
-  own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined,
-  input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined,
-  defaults: KawaiLabelOptions,
-): KawaiLabelOptions {
-  return resolveOptionsChain(
-    [...levels.map((level) => level.label), ...levels.map(own), input],
-    defaults,
-    'text',
-  );
+export function resolveHeadingChain(params: {
+  levels: readonly KawaiDefaultsConfig[];
+  own: (level: KawaiDefaultsConfig) => KawaiLabelDefaultsConfig | undefined;
+  input: string | KawaiDeepPartial<KawaiLabelOptions> | undefined;
+  defaults: KawaiLabelOptions;
+}): KawaiLabelOptions {
+  const { levels, own, input, defaults } = params;
+
+  return resolveOptionsChain({
+    levels: [...levels.map((level) => level.label), ...levels.map(own), input],
+    defaults: defaults,
+    shorthandKey: 'text',
+  });
 }
 
 /**
@@ -44,7 +48,9 @@ export function resolveHeadingChain(
  * truncated. `null` when the label doesn't truncate or its tooltip is off. Fields the label
  * leaves out (e.g. position) fall through to the tooltip defaults.
  */
-export function labelTooltip(label: KawaiLabelOptions): KawaiDeepPartial<TooltipOptions> | null {
+export function labelTooltip(
+  label: KawaiLabelOptions,
+): KawaiDeepPartial<KawaiTooltipOptions> | null {
   const { text, truncate, tooltip } = label;
-  return truncate && tooltip ? { ...tooltip, text, onlyWhenTruncated: true } : null;
+  return truncate && tooltip ? { ...tooltip, text: text, onlyWhenTruncated: true } : null;
 }

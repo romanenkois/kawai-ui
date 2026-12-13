@@ -1,34 +1,35 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  provideKawaiDefaults,
-  SliderComponent,
-  SliderHandleDirective,
   type KawaiDeepPartial,
-  type SliderDisplayAlign,
-  type SliderDisplayKind,
-  type SliderDisplayOptions,
-  type SliderDisplayPosition,
-  type SliderEndLabels,
-  type SliderFormat,
-  type SliderHandleShape,
-  type SliderOrientation,
-  type SliderReadonlyStyle,
-  type SliderTickOptions,
+  KawaiSliderComponent,
+  type KawaiSliderDisplayAlign,
+  type KawaiSliderDisplayKind,
+  type KawaiSliderDisplayOptions,
+  type KawaiSliderDisplayPosition,
+  type KawaiSliderEndLabels,
+  type KawaiSliderFormat,
+  KawaiSliderHandleDirective,
+  type KawaiSliderHandleShape,
+  type KawaiSliderOrientation,
+  type KawaiSliderReadonlyStyle,
+  type KawaiSliderTickOptions,
+  provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -40,18 +41,18 @@ interface Args extends LabelArgs {
   largeStep: number;
   disabled: boolean;
   readonly: boolean;
-  handle: SliderHandleShape;
-  readonlyStyle: SliderReadonlyStyle;
+  handle: KawaiSliderHandleShape;
+  readonlyStyle: KawaiSliderReadonlyStyle;
   invalid: boolean;
-  displayKind: SliderDisplayKind | 'none';
-  displayPosition: SliderDisplayPosition;
-  displayAlign: SliderDisplayAlign;
+  displayKind: KawaiSliderDisplayKind | 'none';
+  displayPosition: KawaiSliderDisplayPosition;
+  displayAlign: KawaiSliderDisplayAlign;
   tooltip: boolean;
   ticksAt: 'none' | 'steps' | 'ends and middle';
   ticksLabelled: boolean;
   tickMax: number;
-  endLabels: SliderEndLabels | 'none';
-  orientation: SliderOrientation;
+  endLabels: KawaiSliderEndLabels | 'none';
+  orientation: KawaiSliderOrientation;
   /** Story only: `--kawai-comp-slider-label-width`. */
   labelWidth: string;
   /** Story only: `--kawai-comp-slider-track-length`. */
@@ -61,21 +62,25 @@ interface Args extends LabelArgs {
 }
 
 /** Rebuilds `display` from the flattened controls. */
-function displayOptions(args: Args): KawaiDeepPartial<SliderDisplayOptions> | null {
-  if (args.displayKind === 'none') return null;
+function displayOptions(args: Args): KawaiDeepPartial<KawaiSliderDisplayOptions> | null {
+  if (args.displayKind === 'none') {
+    return null;
+  }
   return { kind: args.displayKind, position: args.displayPosition, align: args.displayAlign };
 }
 
 /** Rebuilds `ticks` from the flattened controls. */
-function tickOptions(args: Args): KawaiDeepPartial<SliderTickOptions> | null {
-  if (args.ticksAt === 'none') return null;
+function tickOptions(args: Args): KawaiDeepPartial<KawaiSliderTickOptions> | null {
+  if (args.ticksAt === 'none') {
+    return null;
+  }
   const at = args.ticksAt === 'steps' ? 'steps' : [args.min, (args.min + args.max) / 2, args.max];
-  return { at, labels: args.ticksLabelled, max: args.tickMax };
+  return { at: at, labels: args.ticksLabelled, max: args.tickMax };
 }
 
 const meta: Meta<Args> = {
   title: 'Components/Slider',
-  component: SliderComponent,
+  component: KawaiSliderComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
   ],
@@ -90,7 +95,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'outlined',
+    readonlyStyle: 'hollow',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -139,7 +144,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['outlined', 'normal', 'track'],
+      options: ['hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" (it is touched here).' },
     displayKind: {
@@ -224,7 +229,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * Decimals with a `format`: every value shown or heard reads "1.25×". `valueCommit` (in the
@@ -236,7 +241,7 @@ export const DecimalsWithFormat: Story = {
     props: {
       ...args,
       label: labelOptions(args),
-      format: ((value: number): string => `${value.toFixed(2)}×`) satisfies SliderFormat,
+      format: ((value: number): string => `${value.toFixed(2)}×`) satisfies KawaiSliderFormat,
     },
     template: `
       <kawai-slider
@@ -254,6 +259,54 @@ export const DecimalsWithFormat: Story = {
     `,
   }),
 };
+
+/**
+ * `glass`: the primary fill and handle on a frosted, see-through track, for a slider over an image
+ * or a busy background; the value tooltip is glass too (focus a handle with Tab to see it). Usable,
+ * read-only and disabled. The label and display would sit on the backdrop itself, so they are left
+ * out here.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-slider
+          id="glass-slider"
+          variant="glass"
+          [label]="{ text: 'Volume', position: 'hidden' }"
+          [value]="40"
+          [display]="null"
+          tooltip
+        />
+        <kawai-slider
+          id="glass-slider-readonly"
+          variant="glass"
+          [label]="{ text: 'Balance', position: 'hidden' }"
+          [value]="60"
+          [display]="null"
+          readonly
+        />
+        <kawai-slider
+          id="glass-slider-disabled"
+          variant="glass"
+          [label]="{ text: 'Bass', position: 'hidden' }"
+          [value]="30"
+          [display]="null"
+          disabled
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `display: 'field'`: type an exact number; it applies once the field is left or on Enter. */
 export const TypedField: Story = {
@@ -312,7 +365,7 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`: `min` and `max` before and after the track. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
-/** `readonlyStyle: 'outlined'` (the default): the fill and handle only outlined. */
+/** `readonlyStyle: 'hollow'` (the default): the fill and handle only outlined. */
 export const ReadOnly: Story = { args: { readonly: true } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
@@ -382,6 +435,7 @@ export const LongLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the slider. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start', labelWidth: '6rem' },
 };
 
@@ -481,7 +535,7 @@ export const VerticalHandleShapes: Story = {
 
 /** Custom handles: a `kawaiSliderHandle` template: the value in a tag. `color` is the handle's color. */
 export const CustomHandle: Story = {
-  decorators: [moduleMetadata({ imports: [SliderHandleDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiSliderHandleDirective] })],
   render: (args) => ({
     props: { ...args, label: labelOptions(args) },
     template: `
@@ -510,4 +564,22 @@ export const OppositeHandleWithTicks: Story = {
     ticksLabelled: true,
     tooltip: true,
   },
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `slider.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, values: { sm: 40, md: 40, lg: 40 } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-slider id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-slider id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-slider id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
 };

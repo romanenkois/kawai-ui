@@ -3,13 +3,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { AccordionBodyDirective } from './accordion-templates.directive';
-import { AccordionComponent } from './accordion.component';
+import { KawaiAccordionBodyDirective } from './accordion-templates.directive';
+import { KawaiAccordionComponent } from './accordion.component';
 
 /** A local level under the app level, plus instances with and without their own inputs. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
-  providers: [provideKawaiDefaults({ accordion: { layout: { innerCorners: 'square' } } })],
   template: `
     <kawai-accordion id="plain" heading="Plain" [expanded]="true">
       <ng-template kawaiAccordionBody>Body</ng-template>
@@ -34,28 +32,32 @@ import { AccordionComponent } from './accordion.component';
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { layout: { innerCorners: 'square' } } })],
 })
 class HostComponent {}
 
 /** A local level that turns `region` back on under an app level that turned it off. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
-  providers: [provideKawaiDefaults({ accordion: { region: true } })],
   template: `
     <kawai-accordion id="local" heading="Local" [expanded]="true">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+  providers: [provideKawaiDefaults({ accordion: { region: true } })],
 })
 class LocalRegionComponent {}
 
-describe('AccordionComponent defaults chain', () => {
+describe('KawaiAccordionComponent defaults chain', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
   function accordion(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
@@ -93,7 +95,9 @@ describe('AccordionComponent defaults chain', () => {
   describe('region', () => {
     function body(id: string): HTMLElement {
       const element = accordion(id).querySelector<HTMLElement>('.body');
-      if (!element) throw new Error(`#${id} .body not rendered`);
+      if (!element) {
+        throw new Error(`#${id} .body not rendered`);
+      }
       return element;
     }
 
@@ -146,25 +150,65 @@ describe('AccordionComponent defaults chain', () => {
 
 /** The parent owns `expanded` through `[(expanded)]`. */
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
   template: `
     <kawai-accordion heading="Two-way" [(expanded)]="open">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
 })
 class TwoWayComponent {
   readonly open = signal<boolean>(false);
 }
 
-describe('AccordionComponent events', () => {
+/** No `[expanded]` at all: the accordion keeps its own state and only reports it. */
+@Component({
+  template: `
+    <kawai-accordion heading="Unbound" (expandedChange)="changes.push($event)">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+})
+class UnboundComponent {
+  readonly changes: boolean[] = [];
+}
+
+/**
+ * One-way `[expanded]`: a group that keeps one section open refuses to close the open one, and
+ * `follow` decides whether its handler accepts a press at all.
+ */
+@Component({
+  template: `
+    <kawai-accordion heading="One-way" [expanded]="open()" (expandedChange)="changed($event)">
+      <ng-template kawaiAccordionBody>Body</ng-template>
+    </kawai-accordion>
+  `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+})
+class OneWayComponent {
+  readonly open = signal<boolean>(true);
+  readonly follow = signal<boolean>(false);
+  readonly changes: boolean[] = [];
+
+  changed(expanded: boolean): void {
+    this.changes.push(expanded);
+    if (this.follow()) {
+      this.open.set(expanded);
+    }
+  }
+}
+
+describe('KawaiAccordionComponent events', () => {
   it('emits the next expanded value, so [(expanded)] works', async () => {
     const fixture = TestBed.createComponent(TwoWayComponent);
     await fixture.whenStable();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'button',
     );
-    if (!button) throw new Error('header button not rendered');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
 
     button.click();
     await fixture.whenStable();
@@ -175,29 +219,95 @@ describe('AccordionComponent events', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
   });
+
+  it('opens and closes by itself with no binding, collapsed by default', async () => {
+    const fixture = TestBed.createComponent(UnboundComponent);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const button = host.querySelector<HTMLButtonElement>('button');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.changes).toEqual([true]);
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.changes).toEqual([true, false]);
+  });
+
+  it('goes back to a one-way [expanded] the parent refused, and emits it', async () => {
+    const fixture = TestBed.createComponent(OneWayComponent);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.componentInstance.changes).toEqual([false, true]);
+  });
+
+  it('keeps a press the one-way parent follows, now or later', async () => {
+    const fixture = TestBed.createComponent(OneWayComponent);
+    fixture.componentInstance.follow.set(true);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button',
+    );
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
+
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.changes).toEqual([false]);
+
+    // Refused at first, then accepted later (after a save).
+    fixture.componentInstance.follow.set(false);
+    button.click();
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    fixture.componentInstance.open.set(true);
+    await fixture.whenStable();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
 });
 
 @Component({
-  imports: [AccordionComponent, AccordionBodyDirective],
   template: `
     <kawai-accordion heading="Locked" [(expanded)]="open" [disabled]="disabled()">
       <ng-template kawaiAccordionBody>Body</ng-template>
     </kawai-accordion>
   `,
+  imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
 })
 class DisabledAccordionComponent {
   readonly open = signal<boolean>(true);
   readonly disabled = signal<boolean>(true);
 }
 
-describe('AccordionComponent disabled', () => {
+describe('KawaiAccordionComponent disabled', () => {
   it('keeps the header button focusable but never toggles', async () => {
     const fixture = TestBed.createComponent(DisabledAccordionComponent);
     await fixture.whenStable();
     const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
       'button',
     );
-    if (!button) throw new Error('header button not rendered');
+    if (!button) {
+      throw new Error('header button not rendered');
+    }
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.disabled).toBe(false);
     button.click();
@@ -211,5 +321,95 @@ describe('AccordionComponent disabled', () => {
     button.click();
     await fixture.whenStable();
     expect(fixture.componentInstance.open()).toBe(false);
+  });
+});
+
+describe('KawaiAccordionComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
+    `,
+    imports: [KawaiAccordionComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          accordion: { variants: { tertiary: { shadow: '0 0 4px red' } } },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-accordion-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-accordion-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-accordion-variant-shadow' })).toBe('0 0 4px red');
+    expect(style({ id: 'plain', name: '--_kawai-accordion-variant-backdrop-filter' })).toBe(''); // never set
+  });
+});
+
+describe('KawaiAccordionComponent has-looks', () => {
+  @Component({
+    template: `
+      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
+    `,
+    imports: [KawaiAccordionComponent],
+  })
+  class HasLooksHostComponent {}
+
+  let fixture: ComponentFixture<HasLooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      // A look of `none` draws nothing.
+      providers: [
+        provideKawaiDefaults({ accordion: { variants: { tertiary: { shadow: 'none' } } } }),
+      ],
+    });
+    fixture = TestBed.createComponent(HasLooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  // The class sets up the looks layer, a stacking context the app's popups in the body would sit in.
+  it('is set only while the variant draws looks', () => {
+    expect(host('glass').classList.contains('has-looks')).toBe(true);
+    expect(host('plain').classList.contains('has-looks')).toBe(false);
   });
 });

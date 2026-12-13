@@ -1,19 +1,27 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-accordion-motion-duration, var(--kawai-sys-motion-duration-md));
 $easing: var(--kawai-comp-accordion-motion-easing, var(--kawai-sys-motion-easing-standard));
 $radius: var(--kawai-comp-accordion-radius, var(--kawai-sys-radius-sm));
-$background: var(--kawai-comp-accordion-background, var(--kawai-sys-color-surface));
-$border: var(--kawai-comp-accordion-border-width, var(--kawai-sys-border-width)) solid
-  var(--kawai-comp-accordion-border-color, var(--kawai-sys-color-border));
+$background: var(--_kawai-accordion-variant-background);
+$border-width: var(--kawai-comp-accordion-border-width, var(--kawai-sys-border-width));
+$border: $border-width solid var(--_kawai-accordion-variant-border-color);
+$backdrop-filter: var(--_kawai-accordion-variant-backdrop-filter, none);
+$shadow: var(--_kawai-accordion-variant-shadow, none);
+$border-gradient: var(--_kawai-accordion-variant-border-gradient, none);
 
 :host {
+  /* The border's width where the item has one: the gradient border's ring is as wide. */
+  --_kawai-accordion-border-width: 0px;
+
   display: block;
   inline-size: 100%;
   box-sizing: border-box;
   border-radius: $radius;
   background: $background;
-  color: var(--kawai-comp-accordion-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-accordion-variant-color);
   font-family: var(--kawai-sys-font-family);
-  font-size: var(--kawai-comp-accordion-font-size, var(--kawai-sys-font-size-sm));
+  font-size: var(--kawai-comp-accordion-font-size, var(--_kawai-accordion-size-font-size));
   line-height: var(--kawai-sys-line-height-normal);
   pointer-events: auto;
 }
@@ -26,12 +34,68 @@ $border: var(--kawai-comp-accordion-border-width, var(--kawai-sys-border-width))
 
 /* Attached (default): one box; the line between header and body sits on the body's top edge,
    so it collapses with the body. */
+:host(.bordered) {
+  --_kawai-accordion-border-width: #{$border-width};
+}
+
 :host(.bordered:not(.separated)) {
   border: $border;
 }
 
+/* The line between header and body takes the gradient border too, as a border image. */
 :host(.bordered:not(.separated)) .body {
   border-block-start: $border;
+  border-image: $border-gradient 1;
+}
+
+/*
+ * The item's looks (`looks.scss`): on the host in the attached layout, on the header and the body
+ * in the separated one. No hover state, so the crossfade stays empty. Only while the variant draws
+ * looks (`has-looks`): the layer makes its box a stacking context, which would hold the app's
+ * popups in the body under the next item, so a variant without looks keeps none.
+ */
+:host(.has-looks:not(.separated)) {
+  @include looks.part($backdrop-filter, $shadow);
+}
+
+:host(.has-looks.separated) .heading,
+:host(.has-looks.separated) .body {
+  @include looks.part($backdrop-filter, $shadow);
+}
+
+.looks {
+  @include looks.layer(
+    var(--_kawai-accordion-border-width),
+    transparent,
+    transparent,
+    none,
+    $border-gradient,
+    $duration,
+    $easing,
+    $fade: false
+  );
+}
+
+:host(:not(.has-looks)) .looks,
+:host(.separated) > .looks,
+:host(:not(.separated)) .heading > .looks,
+:host(:not(.separated)) .clip > .looks {
+  display: none;
+}
+
+/*
+ * The separated body's layer sits beside it in the collapse clip, which would clip it inside the
+ * body: it covers the body's box (below the gap) and its radius, over the body's background.
+ */
+.clip > .looks {
+  inset: var(--kawai-comp-accordion-body-gap, var(--kawai-sys-space-md)) 0 0;
+  z-index: auto; // above the content before it, as the last positioned child
+  border-radius: $radius;
+}
+
+:host(.separated.square-inner) .clip > .looks {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 /* Separated: header and body are their own boxes with a gap, which collapses with the body. */
@@ -76,8 +140,8 @@ button {
   inline-size: 100%;
   padding: var(
     --kawai-comp-accordion-header-padding,
-    var(--kawai-comp-accordion-header-padding-y, var(--kawai-sys-space-sm))
-      var(--kawai-comp-accordion-header-padding-x, var(--kawai-sys-space-lg))
+    var(--kawai-comp-accordion-header-padding-y, var(--_kawai-accordion-size-header-padding-y))
+      var(--kawai-comp-accordion-header-padding-x, var(--_kawai-accordion-size-header-padding-x))
   );
   border: 0;
   border-radius: inherit;
@@ -96,13 +160,12 @@ button {
  */
 button[aria-disabled='true'],
 button:disabled {
-  color: var(--kawai-comp-accordion-header-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-accordion-variant-header-color-disabled);
   cursor: default;
 }
 
 button:focus-visible {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-accordion-focus-ring-color, var(--kawai-sys-color-primary));
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-accordion-variant-focus-ring-color);
   outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
 }
 
@@ -115,7 +178,7 @@ button:focus-visible {
 .indicator {
   display: inline-flex;
   flex: none;
-  color: var(--kawai-comp-accordion-indicator-color, currentColor);
+  color: var(--_kawai-accordion-variant-indicator-color);
   transition: rotate $duration $easing;
 }
 
@@ -164,11 +227,17 @@ button:focus-visible {
   overflow: hidden;
 }
 
+/* The separated body's layer is positioned in the clip (above). */
+:host(.has-looks.separated) .clip {
+  position: relative;
+  isolation: isolate;
+}
+
 .body {
   padding: var(
     --kawai-comp-accordion-body-padding,
-    var(--kawai-comp-accordion-body-padding-y, var(--kawai-sys-space-md))
-      var(--kawai-comp-accordion-body-padding-x, var(--kawai-sys-space-lg))
+    var(--kawai-comp-accordion-body-padding-y, var(--_kawai-accordion-size-body-padding-y))
+      var(--kawai-comp-accordion-body-padding-x, var(--_kawai-accordion-size-body-padding-x))
   );
   overflow: hidden;
 }
@@ -178,8 +247,7 @@ button:focus-visible {
 }
 
 .body.scroll:focus-visible {
-  outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-accordion-focus-ring-color, var(--kawai-sys-color-primary));
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-accordion-variant-focus-ring-color);
   outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
 }
 
@@ -189,6 +257,13 @@ button:focus-visible {
   button:disabled {
     color: GrayText;
   }
+}
+
+/* `motion: 'none'`: opens and closes at once. */
+:host(.kawai-motion-none) .panel,
+:host(.kawai-motion-none) .indicator,
+:host(.kawai-motion-none.separated) .heading {
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,17 @@
+{
+  "KawaiAccordionComponent": 42800,
+  "KawaiBreadcrumbsComponent": 47600,
+  "KawaiButtonComponent": 80300,
+  "KawaiInfoPanelComponent": 101400,
+  "KawaiNumberStepperComponent": 43900,
+  "KawaiProgressBarComponent": 67100,
+  "KawaiRangeSliderComponent": 91800,
+  "KawaiSegmentedControlComponent": 44500,
+  "KawaiSliderComponent": 79500,
+  "KawaiSpinnerComponent": 24900,
+  "KawaiSwitchComponent": 72600,
+  "KawaiTextFieldComponent": 83500,
+  "KawaiLabelDirective": 20300,
+  "KawaiTooltipDirective": 19700,
+  "provideKawaiDefaults": 1300
+}

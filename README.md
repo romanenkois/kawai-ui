@@ -9,7 +9,7 @@ Accessible, themable Angular components. Signals and CSS tokens.
 ## What it is
 
 - **Angular 22+**, signal inputs, no NgModules
-- **Stateless**: your app owns the state, `[(value)]` binds it
+- **State where you want it**: components keep what the user changes; `[(value)]` or `[(expanded)]` binds it to yours
 - **Form controls** work with Signal Forms, reactive forms and `ngModel`
 - **Themed by CSS tokens**: light, dark or auto; restyle per app, subtree or instance
 - **App-wide defaults** with `provideKawaiDefaults()`, overridable per route
@@ -48,7 +48,7 @@ npm install kawai-ui
 Set `kawai-theme="light|dark|auto"` on `<html>`, then:
 
 ```ts
-import { SwitchComponent } from 'kawai-ui';
+import { KawaiSwitchComponent } from 'kawai-ui';
 ```
 
 ```html
@@ -73,24 +73,30 @@ The playground (`projects/playground`) imports only `'kawai-ui'`. Its header bad
 
 ## Check
 
-| Command                    | Checks                                                |
-| -------------------------- | ----------------------------------------------------- |
-| `npm run lint`             | ESLint, template a11y, component rules                |
-| `npm test`                 | unit tests, axe in jsdom                              |
-| `npm run check:theme`      | tokens, contrast, stylesheet rules, registration      |
-| `npm run build`            | library build                                         |
-| `npm run build:playground` | playground compiles                                   |
-| `npm run test:a11y`        | axe on every story, light and dark, real browser      |
-| `npm run test:styles`      | layout and token precedence, after `test:a11y`        |
-| `npm run test:pack`        | the tarball installs into a clean app and builds      |
-| `npm run test:pack:floor`  | the same, on the lowest Angular the peer range allows |
+| Command                      | Checks                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run lint`               | ESLint, template a11y, component rules, `scripts/`                                                    |
+| `npm test`                   | unit tests, axe in jsdom                                                                              |
+| `npm run check:theme`        | tokens, contrast, stylesheet rules, registration                                                      |
+| `npm run build`              | library build                                                                                         |
+| `npm run test:bundle`        | each component's bundle size, after `npm run build`                                                   |
+| `npm run build:playground`   | playground compiles                                                                                   |
+| `npm run test:a11y`          | axe on every story, light and dark, real browser; key stories also right to left and in forced colors |
+| `npm run test:styles`        | layout and token precedence, after `test:a11y`                                                        |
+| `npm run test:screenshots`   | key stories against baseline PNGs, in Docker, after `test:a11y`                                       |
+| `npm run test:storybook-dev` | `storybook dev` starts and renders a story of every component, with no console errors (not in CI)     |
+| `npm run test:pack`          | the tarball installs into a clean app and builds (`-- --ssr`: and renders on the server)              |
+| `npm run test:pack:floor`    | the same, on the lowest Angular the peer range allows                                                 |
 
-Browser checks need `npx playwright install chromium-headless-shell` once.
-CI runs all but `test:pack` on every push and pull request.
+Browser checks need `npx playwright install chromium-headless-shell` once. `test:screenshots`
+runs in the Playwright Docker image, so its baselines match CI's: it needs Docker
+(`KAWAI_DOCKER="sudo docker" npm run test:screenshots` where Docker needs sudo). After an intended look change, `npm run test:screenshots -- --update` rewrites them.
+CI runs all but `test:pack` on every push to `dev` and `master` and every pull request; a release
+runs `test:pack -- --ssr` too.
 
 ## Releasing
 
-Push a `v<version>` tag on `master`; CI publishes. Steps and setup: [RELEASING.md](RELEASING.md).
+Work goes into `dev`; a release is one merge of `dev` into `master`, tagged `v<version>`, and CI publishes. Steps and setup: [RELEASING.md](RELEASING.md).
 
 ## License
 

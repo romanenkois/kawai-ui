@@ -2,6 +2,7 @@
 <ng-template #projected><ng-content /></ng-template>
 
 @if (isLink) {
+  <span class="looks" aria-hidden="true"></span>
   <ng-container [ngTemplateOutlet]="projected" />
 } @else {
   @if (labelOptions(); as label) {
@@ -26,10 +27,11 @@
     [attr.aria-describedby]="ariaDescribedby() ?? null"
     (click)="activate($event)"
   >
+    <span class="looks" aria-hidden="true"></span>
     <span #content class="content" [id]="contentId" [kawaiTooltip]="contentTooltip()">
       <ng-container [ngTemplateOutlet]="projected" />
     </span>
-    @if (statusValue() !== 'default') {
+    @if (statusValue() !== 'idle') {
       <!-- Over the transparent content. The status region below says what it means. -->
       <span class="status" aria-hidden="true">
         @switch (statusValue()) {
@@ -40,7 +42,7 @@
                 [ngTemplateOutletContext]="context()"
               />
             } @else {
-              <kawai-spinner />
+              <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
             }
           }
           @case ('success') {
@@ -50,8 +52,8 @@
                 [ngTemplateOutletContext]="context()"
               />
             } @else {
-              <svg class="mark" viewBox="0 0 16 16" focusable="false">
-                <path d="M3 8.5l3.5 3.5 6.5-7.5" />
+              <svg class="mark success" viewBox="0 0 16 16" focusable="false">
+                <path d="M3 8.5l3.5 3.5 6.5-7.5" pathLength="1" />
               </svg>
             }
           }

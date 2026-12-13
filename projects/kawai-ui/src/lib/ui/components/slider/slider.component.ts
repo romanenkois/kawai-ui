@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -18,23 +19,32 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { injectKawaiStyling } from '../../../utils/styling';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
-import { SliderHandleDirective } from './slider-templates.directive';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import {
+  KawaiSliderDisplayKind,
+  KawaiSliderDisplayOptions,
+  KawaiSliderEndLabels,
+  KawaiSliderFormat,
+  KawaiSliderHandleContext,
+  KawaiSliderHandleShape,
+  KawaiSliderOrientation,
+  KawaiSliderReadonlyStyle,
+  KawaiSliderTickOptions,
+} from '../../shared/slider/slider.model';
+import { KawaiSliderHandleDirective } from './slider-templates.directive';
 import { KAWAI_SLIDER_DEFAULTS, KAWAI_SLIDER_TICK_DEFAULTS } from './slider.constant';
 import {
-  SliderDefaultsConfig,
-  SliderDisplayKind,
-  SliderDisplayOptions,
-  SliderEndLabels,
-  SliderFormat,
-  SliderHandleContext,
-  SliderHandleShape,
-  SliderOrientation,
-  SliderReadonlyStyle,
-  SliderTickOptions,
+  KawaiSliderDefaultsConfig,
+  KawaiSliderSize,
+  KawaiSliderSizeOptions,
+  KawaiSliderVariant,
+  KawaiSliderVariantValues,
 } from './slider.model';
 import {
   SliderScale,
@@ -117,12 +127,23 @@ let nextId = 0;
  */
 @Component({
   selector: 'kawai-slider',
+  styleUrl: './slider.component.scss',
+  templateUrl: './slider.component.html',
+  imports: [KawaiLabelDirective, NgTemplateOutlet],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSliderComponent).motion,
+    },
+  ],
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.readonly-outlined]': "readonly() && readonlyStyleValue() === 'outlined'",
+    '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging()',
     '[class.jumping]': 'jumping()',
@@ -141,18 +162,22 @@ let nextId = 0;
     '[class.end-labels-beside]': "endLabelsValue() === 'beside'",
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective, NgTemplateOutlet],
-  templateUrl: './slider.component.html',
-  styleUrl: './slider.component.scss',
 })
-export class SliderComponent {
+export class KawaiSliderComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the handle and the field. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
    * The current value. Two-way: `[(value)]`. Dragging, keys and the field emit `valueChange` on
    * every change, live; a value set from outside (a binding or a form) doesn't. A value off the
    * scale is shown at the nearest step within `min`..`max` (so `min` when none is bound), but
-   * stays as it is until the user changes it.
+   * stays as it is until the user changes it. A one-way `[value]` with no handler doesn't hold
+   * what is shown: the user's change still shows.
    */
   readonly value = model<number>(DEFAULT_MIN);
   /**
@@ -201,12 +226,14 @@ export class SliderComponent {
    * readers hear. Default (or `null`): the number with as many decimals as `step`. The typed
    * field shows the raw number instead.
    */
-  readonly format = input<SliderFormat | null>();
+  readonly format = input<KawaiSliderFormat | null>();
   /**
    * The value next to the track: `text` (default), `field` (a box to type into), or
-   * {@link SliderDisplayOptions} for its place; `null` for none.
+   * {@link KawaiSliderDisplayOptions} for its place; `null` for none.
    */
-  readonly display = input<SliderDisplayKind | KawaiDeepPartial<SliderDisplayOptions> | null>();
+  readonly display = input<
+    KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null
+  >();
   /**
    * The value above the handle (beside it when vertical) while dragging or keyboard-focused;
    * Escape hides it. Default `false`.
@@ -216,30 +243,30 @@ export class SliderComponent {
   });
   /**
    * Tick marks: `steps` (one per step, thinned to at most 25), a list of values, or
-   * {@link SliderTickOptions} (with `labels: true` for their values); `null` (default) for none.
+   * {@link KawaiSliderTickOptions} (with `labels: true` for their values); `null` (default) for none.
    */
-  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<SliderTickOptions> | null>();
+  readonly ticks = input<'steps' | number[] | KawaiDeepPartial<KawaiSliderTickOptions> | null>();
   /**
    * The formatted `min` and `max` at the track's ends: `below` or `beside` them; `null`
    * (default) for none.
    */
-  readonly endLabels = input<SliderEndLabels | null>();
+  readonly endLabels = input<KawaiSliderEndLabels | null>();
   /**
    * The handle's shape: `circle` (default), `square`, `bar` or `diamond` on the line, or
    * `triangle` or `pin` pointing at it from above
    * (`triangle-opposite`, `pin-opposite`: from below). A `kawaiSliderHandle` template replaces it.
    */
-  readonly handle = input<SliderHandleShape>();
+  readonly handle = input<KawaiSliderHandleShape>();
   /**
-   * How a read-only slider looks: `outlined` (default), `normal` or `track` (no handle). Best set
+   * How a read-only slider looks: `hollow` (default), `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
-  readonly readonlyStyle = input<SliderReadonlyStyle>();
+  readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
   /**
    * `horizontal` (default) or `vertical`: a column with `min` at the bottom, its track as long
    * as `--kawai-comp-slider-track-length` (default 12rem).
    */
-  readonly orientation = input<SliderOrientation>();
+  readonly orientation = input<KawaiSliderOrientation>();
   /** Native `aria-describedby` of the handle and field, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
@@ -249,84 +276,147 @@ export class SliderComponent {
    */
   readonly valueCommit = output<number>();
   /**
+   * The look: a name from `slider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * {@link KawaiSliderVariantRegistry}.
+   */
+  readonly variant = input<KawaiSliderVariant>();
+  /**
+   * A name from `slider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiSliderSizeRegistry}.
+   */
+  readonly size = input<KawaiSliderSize>();
+  /**
+   * How much the slider moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `slider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
   readonly touch = output<void>();
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly handleInput = viewChild<ElementRef<HTMLInputElement>>('handleInput');
+  // #endregion Inputs
 
+  // #region Queries
+
+  private readonly _handleInput = viewChild<ElementRef<HTMLInputElement>>('handleInput');
+  protected readonly handleTemplate = contentChild<KawaiSliderHandleDirective>(
+    KawaiSliderHandleDirective,
+  );
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  /** A drag is in progress: the handle follows the pointer, with no animation. */
+  protected readonly dragging = signal<boolean>(false);
+  /** The handle was sent to a pressed point on the track: that move animates. */
+  protected readonly jumping = signal<boolean>(false);
+  /**
+   * A press focused the handle: no focus ring or tooltip until a key is pressed. Browsers count a
+   * handle focused from code during a press as keyboard focus (`:focus-visible`).
+   */
+  protected readonly pointerFocus = signal<boolean>(false);
+  /** Escape hid the tooltip, until the next key or press, or focus leaves the handle. */
+  protected readonly tooltipDismissed = signal<boolean>(false);
+  private _gesture: Gesture | null = null;
+  /** `value` before a change a screen reader made through the native input, until `change`. */
+  private _assistStart: { value: number } | null = null;
+  private readonly _id = nextId++;
+  protected readonly inputId = `kawai-slider-${this._id}`;
+  protected readonly labelId = `kawai-slider-${this._id}-label`;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<KawaiSliderVariantValues, KawaiSliderSizeOptions>(
+    {
+      component: 'slider',
+      key: (level) => level.slider,
+      variant: this.variant,
+      size: this.size,
+      motion: this.motion,
+      defaults: KAWAI_SLIDER_DEFAULTS,
+    },
+  );
   /** `disabled` or `readonly`: nothing may change the value. */
-  private readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
+  private readonly _blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-
   protected readonly scale = computed<SliderScale>(() => {
     const min = this.min() ?? DEFAULT_MIN;
     const max = Math.max(this.max() ?? DEFAULT_MAX, min);
     const step = this.step() ?? DEFAULT_STEP;
-    return { min, max, step: step > 0 ? step : DEFAULT_STEP };
+    return { min: min, max: max, step: step > 0 ? step : DEFAULT_STEP };
   });
   /** The largest value the handle reaches: `max`, or the last step below it. */
   protected readonly top = computed<number>(() => gridTop(this.scale()));
   /** The value the handle shows: `value`, on the scale. */
-  protected readonly shown = computed<number>(() => snapToScale(this.value(), this.scale()));
+  protected readonly shown = computed<number>(() =>
+    snapToScale({ value: this.value(), scale: this.scale() }),
+  );
   /** Where the handle sits along the track, 0 to 1. */
-  protected readonly fraction = computed<number>(() => fractionOf(this.shown(), this.scale()));
-  private readonly largeStepValue = computed<number>(() => {
+  protected readonly fraction = computed<number>(() =>
+    fractionOf({ value: this.shown(), scale: this.scale() }),
+  );
+  private readonly _largeStepValue = computed<number>(() => {
     const largeStep = this.largeStep();
     return largeStep !== undefined && largeStep > 0 ? largeStep : defaultLargeStep(this.scale());
   });
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** `provideKawaiDefaults()` levels above this slider, app level first. */
-  private readonly defaults = computed<readonly (SliderDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.slider),
+  private readonly _defaults = computed<readonly (KawaiSliderDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.slider),
   );
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this.defaultLevels(),
-      (level) => level.slider?.label,
-      this.label(),
-      KAWAI_SLIDER_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.slider?.label,
+      input: this.label(),
+      defaults: KAWAI_SLIDER_DEFAULTS.label,
+    }),
   );
-  protected readonly displayOptions = computed<SliderDisplayOptions | null>(() =>
-    resolveOptionsChain(
-      [...this.defaults().map((level) => level?.display), this.display()],
-      KAWAI_SLIDER_DEFAULTS.display,
-      'kind',
-    ),
+  protected readonly displayOptions = computed<KawaiSliderDisplayOptions | null>(() =>
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.display), this.display()],
+      defaults: KAWAI_SLIDER_DEFAULTS.display,
+      shorthandKey: 'kind',
+    }),
   );
   protected readonly tooltipValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.tooltip), this.tooltip()],
-      KAWAI_SLIDER_DEFAULTS.tooltip,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.tooltip), this.tooltip()],
+      fallback: KAWAI_SLIDER_DEFAULTS.tooltip,
+    }),
   );
-  private readonly tickOptions = computed<SliderTickOptions | null>(() =>
-    resolveOptionsChain(
-      [KAWAI_SLIDER_DEFAULTS.ticks, ...this.defaults().map((level) => level?.ticks), this.ticks()],
-      KAWAI_SLIDER_TICK_DEFAULTS,
-      'at',
-    ),
+  private readonly _tickOptions = computed<KawaiSliderTickOptions | null>(() =>
+    resolveOptionsChain({
+      levels: [
+        KAWAI_SLIDER_DEFAULTS.ticks,
+        ...this._defaults().map((level) => level?.ticks),
+        this.ticks(),
+      ],
+      defaults: KAWAI_SLIDER_TICK_DEFAULTS,
+      shorthandKey: 'at',
+    }),
   );
-  protected readonly endLabelsValue = computed<SliderEndLabels | null>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.endLabels), this.endLabels()],
-      KAWAI_SLIDER_DEFAULTS.endLabels,
-    ),
+  protected readonly endLabelsValue = computed<KawaiSliderEndLabels | null>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.endLabels), this.endLabels()],
+      fallback: KAWAI_SLIDER_DEFAULTS.endLabels,
+    }),
   );
-  protected readonly handleTemplate = contentChild<SliderHandleDirective>(SliderHandleDirective);
-  protected readonly handleShape = computed<SliderHandleShape>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.handle), this.handle()],
-      KAWAI_SLIDER_DEFAULTS.handle,
-    ),
+  protected readonly handleShape = computed<KawaiSliderHandleShape>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.handle), this.handle()],
+      fallback: KAWAI_SLIDER_DEFAULTS.handle,
+    }),
   );
   /** The handle drawn: a built-in shape, or `custom` for a template. */
-  protected readonly handleClass = computed<SliderHandleShape | 'custom'>(() =>
+  protected readonly handleClass = computed<KawaiSliderHandleShape | 'custom'>(() =>
     this.handleTemplate() ? 'custom' : this.handleShape(),
   );
   /** The drawn shape that points at the line from beside it, whichever side; `null` for others. */
@@ -342,7 +432,7 @@ export class SliderComponent {
         return null;
     }
   });
-  protected readonly handleContext = computed<SliderHandleContext>(() => ({
+  protected readonly handleContext = computed<KawaiSliderHandleContext>(() => ({
     $implicit: this.shown(),
     value: this.shown(),
     text: this.valueText(),
@@ -350,37 +440,41 @@ export class SliderComponent {
     disabled: this.disabled(),
     readonly: this.readonly(),
   }));
-  protected readonly readonlyStyleValue = computed<SliderReadonlyStyle>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
-      KAWAI_SLIDER_DEFAULTS.readonlyStyle,
-    ),
+  protected readonly readonlyStyleValue = computed<KawaiSliderReadonlyStyle>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.readonlyStyle), this.readonlyStyle()],
+      fallback: KAWAI_SLIDER_DEFAULTS.readonlyStyle,
+    }),
   );
-  protected readonly orientationValue = computed<SliderOrientation>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.orientation), this.orientation()],
-      KAWAI_SLIDER_DEFAULTS.orientation,
-    ),
+  protected readonly orientationValue = computed<KawaiSliderOrientation>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.orientation), this.orientation()],
+      fallback: KAWAI_SLIDER_DEFAULTS.orientation,
+    }),
   );
-  private readonly formatValue = computed<SliderFormat>(
+  private readonly _formatValue = computed<KawaiSliderFormat>(
     () =>
-      resolveValueChain(
-        [...this.defaults().map((level) => level?.format), this.format()],
-        KAWAI_SLIDER_DEFAULTS.format,
-      ) ?? decimalFormat(this.scale()),
+      resolveValueChain({
+        levels: [...this._defaults().map((level) => level?.format), this.format()],
+        fallback: KAWAI_SLIDER_DEFAULTS.format,
+      }) ?? decimalFormat(this.scale()),
   );
-
   /** The shown value as text: the display, tooltip and `aria-valuetext`. */
-  protected readonly valueText = computed<string>(() => this.formatValue()(this.shown()));
-  protected readonly minText = computed<string>(() => this.formatValue()(this.scale().min));
-  protected readonly maxText = computed<string>(() => this.formatValue()(this.scale().max));
+  protected readonly valueText = computed<string>(() => this._formatValue()(this.shown()));
+  protected readonly minText = computed<string>(() => this._formatValue()(this.scale().min));
+  protected readonly maxText = computed<string>(() => this._formatValue()(this.scale().max));
   protected readonly ticksShown = computed<ShownTick[]>(() => {
-    const options = this.tickOptions();
-    if (!options) return [];
-    const format = this.formatValue();
-    return ticksOf(options, this.scale()).map((tick) => ({ ...tick, text: format(tick.value) }));
+    const options = this._tickOptions();
+    if (!options) {
+      return [];
+    }
+    const format = this._formatValue();
+    return ticksOf({ options: options, scale: this.scale() }).map((tick) => ({
+      ...tick,
+      text: format(tick.value),
+    }));
   });
-  protected readonly tickLabels = computed<boolean>(() => this.tickOptions()?.labels ?? false);
+  protected readonly tickLabels = computed<boolean>(() => this._tickOptions()?.labels ?? false);
   /** The typed field's width in characters: the longest raw value on the scale. */
   protected readonly fieldChars = computed<number>(() => {
     const { min, step } = this.scale();
@@ -388,126 +482,176 @@ export class SliderComponent {
     return Math.max(...[min, this.top()].map((value) => value.toFixed(decimals).length));
   });
 
-  /** A drag is in progress: the handle follows the pointer, with no animation. */
-  protected readonly dragging = signal<boolean>(false);
-  /** The handle was sent to a pressed point on the track: that move animates. */
-  protected readonly jumping = signal<boolean>(false);
-  /**
-   * A press focused the handle: no focus ring or tooltip until a key is pressed. Browsers count a
-   * handle focused from code during a press as keyboard focus (`:focus-visible`).
-   */
-  protected readonly pointerFocus = signal<boolean>(false);
-  /** Escape hid the tooltip, until the next key or press, or focus leaves the handle. */
-  protected readonly tooltipDismissed = signal<boolean>(false);
-  private gesture: Gesture | null = null;
-  /** `value` before a change a screen reader made through the native input, until `change`. */
-  private assistStart: { value: number } | null = null;
+  // #endregion Derived state
 
-  private readonly id = nextId++;
-  protected readonly inputId = `kawai-slider-${this.id}`;
-  protected readonly labelId = `kawai-slider-${this.id}-label`;
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    const host = this._elementRef.nativeElement;
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn('kawai-slider: `label` has no text, so the slider has no accessible name.');
       });
-      warnAboutHostAria(host, 'kawai-slider', NATIVE_ATTRIBUTES, 'handle');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-slider',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'handle',
+      });
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the handle: e.g. to the first invalid field after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.handleInput()?.nativeElement.focus(options);
+    this._handleInput()?.nativeElement.focus(options);
   }
 
+  // #endregion Public methods
+
+  // #region Template methods
+
   /** A press on the track or handle: focus the handle, and move it there unless on it already. */
-  protected pressed(event: PointerEvent, rail: HTMLElement): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
+  protected pressed(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+
     // One pointer at a time: a second finger never takes over a drag.
-    if (this.gesture && this.gesture.pointerId !== event.pointerId) return;
-    const handle = this.handleInput()?.nativeElement;
+    if (this._gesture && this._gesture.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const handle = this._handleInput()?.nativeElement;
     // Inside a `<fieldset disabled>`: nothing at all. The input's own `disabled` is false there.
-    if (!handle || handle.matches(':disabled')) return;
+    if (!handle || handle.matches(':disabled')) {
+      return;
+    }
+
     // No text selection, and focus stays on the handle.
     event.preventDefault();
     handle.focus({ preventScroll: true });
     this.pointerFocus.set(true);
     this.tooltipDismissed.set(false);
-    if (this.blocked()) return;
+
+    if (this._blocked()) {
+      return;
+    }
 
     const target = event.target;
-    const place = this.placeOf(event, rail);
+
+    const place = this._placeOf({ event: event, rail: rail });
     const offset = place ? place.at - this.fraction() : 0;
     const onHandle =
       (target instanceof Element && target.closest('.handle') !== null) ||
       (place !== null && Math.abs(offset) * place.length <= HANDLE_REACH);
+
     const waiting = event.pointerType === 'touch';
+
     const zone = event.currentTarget;
-    if (zone instanceof Element) zone.setPointerCapture(event.pointerId);
-    this.gesture = {
+    if (zone instanceof Element) {
+      zone.setPointerCapture(event.pointerId);
+    }
+
+    this._gesture = {
       pointerId: event.pointerId,
       start: this.value(),
-      onHandle,
+      onHandle: onHandle,
       offset: onHandle ? offset : 0,
       x: event.clientX,
       y: event.clientY,
-      waiting,
+      waiting: waiting,
     };
-    if (waiting && !onHandle) return;
+
+    if (waiting && !onHandle) {
+      return;
+    }
+
     this.dragging.set(true);
     if (!onHandle) {
       this.jumping.set(true);
-      this.moveTo(event, rail, this.gesture);
+      this._moveTo({ event: event, rail: rail, gesture: this._gesture });
     }
   }
 
-  protected moved(event: PointerEvent, rail: HTMLElement): void {
-    const gesture = this.gestureOf(event);
-    if (!gesture) return;
+  protected moved(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
+    const gesture = this._gestureOf(event);
+    if (!gesture) {
+      return;
+    }
+
     if (gesture.waiting) {
-      const { along, across } = this.travelOf(event, gesture);
-      if (along <= DRAG_SLOP || along <= across) return;
+      const { along, across } = this._travelOf({ event: event, gesture: gesture });
+      if (along <= DRAG_SLOP || along <= across) {
+        return;
+      }
+
       gesture.waiting = false;
     }
+
     this.dragging.set(true);
     this.jumping.set(false);
-    this.moveTo(event, rail, gesture);
+    this._moveTo({ event: event, rail: rail, gesture: gesture });
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
-  protected released(event: PointerEvent, rail: HTMLElement): void {
-    const gesture = this.gestureOf(event);
-    if (!gesture) return;
-    const tapped = this.travelOf(event, gesture).across <= TAP_SLOP;
+  protected released(params: { event: PointerEvent; rail: HTMLElement }): void {
+    const { event, rail } = params;
+
+    const gesture = this._gestureOf(event);
+    if (!gesture) {
+      return;
+    }
+
+    const tapped = this._travelOf({ event: event, gesture: gesture }).across <= TAP_SLOP;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the handle goes there.
       this.jumping.set(true);
-      this.moveTo(event, rail, gesture);
+      this._moveTo({ event: event, rail: rail, gesture: gesture });
     }
-    this.endGesture();
+
+    this._endGesture();
   }
 
   /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
   protected cancelled(event: PointerEvent): void {
-    const gesture = this.gestureOf(event);
-    if (!gesture) return;
-    this.change(gesture.start);
-    this.endGesture();
+    const gesture = this._gestureOf(event);
+    if (!gesture) {
+      return;
+    }
+    this._change(gesture.start);
+    this._endGesture();
   }
 
   /** Capture was lost some other way: what was dragged so far counts. */
   protected captureLost(event: PointerEvent): void {
-    if (this.gestureOf(event)) this.endGesture();
+    if (this._gestureOf(event)) {
+      this._endGesture();
+    }
   }
 
-  protected keyed(event: KeyboardEvent, handle: HTMLInputElement): void {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+  protected keyed(params: { event: KeyboardEvent; handle: HTMLInputElement }): void {
+    const { event, handle } = params;
+
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
     if (event.key === 'Escape') {
       // Only while it shows, so Escape still closes a dialog around the slider.
       const shows = this.dragging() || !this.pointerFocus();
@@ -517,12 +661,14 @@ export class SliderComponent {
       }
       return;
     }
+
     const { step } = this.scale();
-    const large = this.largeStepValue();
+    const large = this._largeStepValue();
     const by = event.shiftKey ? large : step;
     const vertical = this.orientationValue() === 'vertical';
     const forward = !vertical && getComputedStyle(handle).direction === 'rtl' ? -1 : 1;
     const shown = this.shown();
+
     let next: number;
     switch (event.key) {
       case 'ArrowRight':
@@ -552,14 +698,21 @@ export class SliderComponent {
       default:
         return;
     }
+
     // Also at the ends and while blocked, so the page doesn't scroll instead.
     event.preventDefault();
     this.jumping.set(false);
     this.tooltipDismissed.set(false);
     this.pointerFocus.set(false);
-    if (this.blocked()) return;
-    const snapped = snapToScale(next, this.scale());
-    if (this.change(snapped)) this.valueCommit.emit(snapped);
+
+    if (this._blocked()) {
+      return;
+    }
+
+    const snapped = snapToScale({ value: next, scale: this.scale() });
+    if (this._change(snapped)) {
+      this.valueCommit.emit(snapped);
+    }
   }
 
   /**
@@ -567,19 +720,21 @@ export class SliderComponent {
    * or down). Blocked, it is put back.
    */
   protected assisted(handle: HTMLInputElement): void {
-    if (this.blocked()) {
+    if (this._blocked()) {
       handle.value = `${this.shown()}`;
       return;
     }
-    this.assistStart ??= { value: this.value() };
-    this.change(snapToScale(handle.valueAsNumber, this.scale()));
+    this._assistStart ??= { value: this.value() };
+    this._change(snapToScale({ value: handle.valueAsNumber, scale: this.scale() }));
   }
 
   /** The end of a screen reader's adjustment. */
   protected assistedEnd(): void {
-    const start = this.assistStart;
-    this.assistStart = null;
-    if (start && start.value !== this.value()) this.valueCommit.emit(this.shown());
+    const start = this._assistStart;
+    this._assistStart = null;
+    if (start && start.value !== this.value()) {
+      this.valueCommit.emit(this.shown());
+    }
   }
 
   /**
@@ -591,8 +746,10 @@ export class SliderComponent {
   protected typed(field: HTMLInputElement): void {
     const typedValue = field.valueAsNumber;
     if (Number.isFinite(typedValue) && typedValue !== this.shown()) {
-      const next = snapToScale(typedValue, this.scale());
-      if (this.change(next)) this.valueCommit.emit(next);
+      const next = snapToScale({ value: typedValue, scale: this.scale() });
+      if (this._change(next)) {
+        this.valueCommit.emit(next);
+      }
     }
     field.value = `${this.shown()}`;
   }
@@ -601,32 +758,62 @@ export class SliderComponent {
   protected leave(event: FocusEvent): void {
     this.pointerFocus.set(false);
     this.tooltipDismissed.set(false);
+
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
+      return;
+    }
+
     this.touch.emit();
   }
 
+  // #endregion Template methods
+
+  // #region Private methods
+
   /** Moves the handle to the pointer's place along the rail, less where it was grabbed. */
-  private moveTo(event: PointerEvent, rail: HTMLElement, gesture: Gesture): void {
-    const place = this.placeOf(event, rail);
-    if (place) this.change(valueAt(place.at - gesture.offset, this.scale()));
+  private _moveTo(params: { event: PointerEvent; rail: HTMLElement; gesture: Gesture }): void {
+    const { event, rail, gesture } = params;
+
+    const place = this._placeOf({ event: event, rail: rail });
+    if (place) {
+      this._change(valueAt({ fraction: place.at - gesture.offset, scale: this.scale() }));
+    }
   }
 
   /** Where the pointer is along the rail (0 at its start) and the rail's length; `null` without one. */
-  private placeOf(event: PointerEvent, rail: HTMLElement): { at: number; length: number } | null {
+  private _placeOf(params: {
+    event: PointerEvent;
+    rail: HTMLElement;
+  }): { at: number; length: number } | null {
+    const { event, rail } = params;
+
     const box = rail.getBoundingClientRect();
+
     if (this.orientationValue() === 'vertical') {
-      if (box.height <= 0) return null;
+      if (box.height <= 0) {
+        return null;
+      }
       return { at: (box.bottom - event.clientY) / box.height, length: box.height };
     }
-    if (box.width <= 0) return null;
+
+    if (box.width <= 0) {
+      return null;
+    }
+
     const at = (event.clientX - box.left) / box.width;
     const rtl = getComputedStyle(rail).direction === 'rtl';
+
     return { at: rtl ? 1 - at : at, length: box.width };
   }
 
   /** How far a gesture has moved from where it began, along the track and across it, in px. */
-  private travelOf(event: PointerEvent, gesture: Gesture): { along: number; across: number } {
+  private _travelOf(params: { event: PointerEvent; gesture: Gesture }): {
+    along: number;
+    across: number;
+  } {
+    const { event, gesture } = params;
+
     const x = Math.abs(event.clientX - gesture.x);
     const y = Math.abs(event.clientY - gesture.y);
     return this.orientationValue() === 'vertical'
@@ -635,21 +822,27 @@ export class SliderComponent {
   }
 
   /** The drag or press this pointer event belongs to, if any. */
-  private gestureOf(event: PointerEvent): Gesture | null {
-    return this.gesture?.pointerId === event.pointerId ? this.gesture : null;
+  private _gestureOf(event: PointerEvent): Gesture | null {
+    return this._gesture?.pointerId === event.pointerId ? this._gesture : null;
   }
 
-  private endGesture(): void {
-    const gesture = this.gesture;
-    this.gesture = null;
+  private _endGesture(): void {
+    const gesture = this._gesture;
+    this._gesture = null;
     this.dragging.set(false);
-    if (gesture && gesture.start !== this.value()) this.valueCommit.emit(this.shown());
+    if (gesture && gesture.start !== this.value()) {
+      this.valueCommit.emit(this.shown());
+    }
   }
 
   /** Sets the value; whether it changed. */
-  private change(next: number): boolean {
-    if (this.blocked() || next === this.value()) return false;
+  private _change(next: number): boolean {
+    if (this._blocked() || next === this.value()) {
+      return false;
+    }
     this.value.set(next);
     return true;
   }
+
+  // #endregion Private methods
 }

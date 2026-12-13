@@ -2,87 +2,128 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Injector,
+  OnChanges,
+  Signal,
+  SimpleChanges,
+  afterNextRender,
   afterRenderEffect,
   booleanAttribute,
   computed,
   contentChild,
+  inject,
   input,
   isDevMode,
   linkedSignal,
-  output,
+  model,
   viewChild,
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
-import { LabelDirective } from '../../directives/label/label.directive';
-import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import { injectKawaiStyling } from '../../../utils/styling';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { resolveHeadingChain } from '../../directives/label/label.util';
+import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
-  AccordionBodyDirective,
-  AccordionHeadingDirective,
-  AccordionIndicatorDirective,
+  KawaiAccordionBodyDirective,
+  KawaiAccordionHeadingDirective,
+  KawaiAccordionIndicatorDirective,
 } from './accordion-templates.directive';
-import {
-  AccordionHeadingOptions,
-  AccordionIndicatorOptions,
-  AccordionIndicatorPosition,
-  AccordionBodyLayout,
-  AccordionDefaultsConfig,
-  AccordionLayoutOptions,
-  AccordionOverflow,
-  AccordionTemplateContext,
-} from './accordion.model';
 import { KAWAI_ACCORDION_DEFAULTS } from './accordion.constant';
+import {
+  KawaiAccordionBodyLayout,
+  KawaiAccordionDefaultsConfig,
+  KawaiAccordionHeadingOptions,
+  KawaiAccordionIndicatorOptions,
+  KawaiAccordionIndicatorPosition,
+  KawaiAccordionLayoutOptions,
+  KawaiAccordionOverflow,
+  KawaiAccordionSize,
+  KawaiAccordionSizeOptions,
+  KawaiAccordionTemplateContext,
+  KawaiAccordionVariant,
+  KawaiAccordionVariantValues,
+} from './accordion.model';
 
 let nextId = 0;
 
 /**
- * Collapsible section with a header button inside a heading (`headingLevel`). Stateless: the
- * parent owns `expanded` and updates it from `expandedChange` (so `[(expanded)]` works). The body is an `<ng-template kawaiAccordionBody>`; it renders on first expand,
- * then stays so expanding and collapsing can animate its height (instant with reduced motion).
+ * Collapsible section with a header button inside a heading (`headingLevel`). Unbound, the
+ * header button opens and closes it by itself; bind `[(expanded)]` to read or set the state, or
+ * `[expanded]` with `(expandedChange)` to decide each press (see `expanded`). The body is an
+ * `<ng-template kawaiAccordionBody>`; it renders on first expand, then stays so expanding and
+ * collapsing can animate its height (instant with reduced motion).
  *
  * The expanded body is a `region` landmark named by the header button, unless `region` is off
  * (for pages with many accordions).
  *
  * `heading`, `indicator` and `layout` take a shorthand or an options object; see
- * {@link AccordionHeadingOptions}, {@link AccordionIndicatorOptions} and
- * {@link AccordionLayoutOptions}. Bordered and attached by default. Configuration inputs left
+ * {@link KawaiAccordionHeadingOptions}, {@link KawaiAccordionIndicatorOptions} and
+ * {@link KawaiAccordionLayoutOptions}. Bordered and attached by default. Configuration inputs left
  * out come from `provideKawaiDefaults()` levels, then `KAWAI_ACCORDION_DEFAULTS`. Templates marked
  * `kawaiAccordionHeading` and `kawaiAccordionIndicator` replace the heading text and the chevron.
  */
 @Component({
   selector: 'kawai-accordion',
-  imports: [NgTemplateOutlet, LabelDirective],
+  styleUrl: './accordion.component.scss',
+  templateUrl: './accordion.component.html',
+  imports: [NgTemplateOutlet, KawaiLabelDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiAccordionComponent).motion,
+    },
+  ],
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.hostClass()',
     '[class.expanded]': 'expanded()',
     '[class.disabled]': 'disabled()',
     '[class.bordered]': 'layoutOptions().border',
     '[class.separated]': "layoutOptions().body === 'separated'",
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
+    '[class.has-looks]': 'styling.drawsLooks()',
   },
-  templateUrl: './accordion.component.html',
-  styleUrl: './accordion.component.scss',
 })
-export class AccordionComponent {
-  /** Heading text, or {@link AccordionHeadingOptions}. Optional with a heading template. */
-  readonly heading = input<string | KawaiDeepPartial<AccordionHeadingOptions>>();
+export class KawaiAccordionComponent implements OnChanges {
+  private readonly _injector = inject(Injector);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
+  /** Heading text, or {@link KawaiAccordionHeadingOptions}. Optional with a heading template. */
+  readonly heading = input<string | KawaiDeepPartial<KawaiAccordionHeadingOptions>>();
   /**
    * Level of the heading element around the header button: `2` renders `<h2>`. Set it to fit
    * the page outline where the accordion sits. Default `2`.
    */
   readonly headingLevel = input<KawaiHeadingLevel>();
-  /** Indicator position, {@link AccordionIndicatorOptions}, or `null` for no indicator. */
+  /** Indicator position, {@link KawaiAccordionIndicatorOptions}, or `null` for no indicator. */
   readonly indicator = input<
-    AccordionIndicatorPosition | KawaiDeepPartial<AccordionIndicatorOptions> | null
+    KawaiAccordionIndicatorPosition | KawaiDeepPartial<KawaiAccordionIndicatorOptions> | null
   >();
-  /** Body layout (`attached` or `separated`), or {@link AccordionLayoutOptions}. */
-  readonly layout = input<AccordionBodyLayout | KawaiDeepPartial<AccordionLayoutOptions>>();
-  /** Whether the body is shown. Owned by the parent: bind `[(expanded)]`, or update it yourself. */
-  readonly expanded = input.required<boolean>();
+  /** Body layout (`attached` or `separated`), or {@link KawaiAccordionLayoutOptions}. */
+  readonly layout = input<
+    KawaiAccordionBodyLayout | KawaiDeepPartial<KawaiAccordionLayoutOptions>
+  >();
+  /**
+   * Whether the body is shown. A press of the header button toggles it (unless `disabled`) and
+   * emits `expandedChange`, so `[(expanded)]` keeps a parent's signal in step. Default `false`.
+   *
+   * Without a binding, the accordion keeps the state itself. A bound `[expanded]` decides: when
+   * the parent doesn't follow a press (a one-way `[expanded]` with no handler, or a handler that
+   * refuses, such as keeping one section of a group open), the accordion goes back to the bound
+   * value and emits it in `expandedChange`, so ignore a change equal to your own value. A parent
+   * that follows later (after a save) shows it once it binds the new value.
+   */
+  readonly expanded = model<boolean>(false);
   /** What the body does with content wider than the accordion. Default `hidden`. */
-  readonly overflow = input<AccordionOverflow>();
+  readonly overflow = input<KawaiAccordionOverflow>();
   /**
    * Whether the expanded body is a `region` landmark named by the header button, as the ARIA
    * accordion pattern suggests. Default `true`. Set it to `false` where many accordions can be
@@ -96,71 +137,125 @@ export class AccordionComponent {
    * current state. State, not configuration: no `provideKawaiDefaults()` key.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
-  /** The value `expanded` should take after a press of the header button. */
-  readonly expandedChange = output<boolean>();
+  /**
+   * The look: a name from `accordion.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiAccordionVariantRegistry}.
+   */
+  readonly variant = input<KawaiAccordionVariant>();
+  /**
+   * A name from `accordion.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiAccordionSizeRegistry}.
+   */
+  readonly size = input<KawaiAccordionSize>();
+  /**
+   * How much the accordion moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `accordion.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
 
-  protected readonly bodyTemplate =
-    contentChild.required<AccordionBodyDirective>(AccordionBodyDirective);
-  protected readonly headingTemplate =
-    contentChild<AccordionHeadingDirective>(AccordionHeadingDirective);
-  protected readonly indicatorTemplate = contentChild<AccordionIndicatorDirective>(
-    AccordionIndicatorDirective,
+  // #endregion Inputs
+
+  // #region Queries
+
+  protected readonly bodyTemplate = contentChild.required<KawaiAccordionBodyDirective>(
+    KawaiAccordionBodyDirective,
   );
+  protected readonly headingTemplate = contentChild<KawaiAccordionHeadingDirective>(
+    KawaiAccordionHeadingDirective,
+  );
+  protected readonly indicatorTemplate = contentChild<KawaiAccordionIndicatorDirective>(
+    KawaiAccordionIndicatorDirective,
+  );
+  private readonly _label = viewChild.required<ElementRef<HTMLElement>>('label');
 
-  private readonly defaultLevels = injectKawaiDefaults();
+  // #endregion Queries
+
+  // #region Internal state
+
+  /** False until the first expand, then stays true so collapsing can animate. */
+  protected readonly bodyRendered = linkedSignal<boolean, boolean>({
+    source: this.expanded,
+    computation: (expanded, previous) => expanded || (previous?.value ?? false),
+  });
+  protected readonly buttonId = `kawai-accordion-${nextId}-button`;
+  protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
+
+  /** The value last bound from outside; `undefined` while nothing binds `expanded`. */
+  private _boundExpanded: boolean | undefined;
+  /** A press the parent hasn't answered with a new bound value yet. */
+  private _pressPending = false;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<
+    KawaiAccordionVariantValues,
+    KawaiAccordionSizeOptions
+  >({
+    component: 'accordion',
+    key: (level) => level.accordion,
+    variant: this.variant,
+    size: this.size,
+    motion: this.motion,
+    defaults: KAWAI_ACCORDION_DEFAULTS,
+  });
   /** `provideKawaiDefaults()` levels above this accordion, app level first. */
-  private readonly defaults = computed<readonly (AccordionDefaultsConfig | undefined)[]>(() =>
-    this.defaultLevels().map((level) => level.accordion),
+  private readonly _defaults = computed<readonly (KawaiAccordionDefaultsConfig | undefined)[]>(() =>
+    this._defaultLevels().map((level) => level.accordion),
   );
-
-  protected readonly headingOptions = computed<AccordionHeadingOptions>(() =>
-    resolveHeadingChain(
-      this.defaultLevels(),
-      (level) => level.accordion?.heading,
-      this.heading(),
-      KAWAI_ACCORDION_DEFAULTS.heading,
-    ),
+  protected readonly headingOptions = computed<KawaiAccordionHeadingOptions>(() =>
+    resolveHeadingChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.accordion?.heading,
+      input: this.heading(),
+      defaults: KAWAI_ACCORDION_DEFAULTS.heading,
+    }),
   );
   protected readonly headingLevelValue = computed<KawaiHeadingLevel>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.headingLevel), this.headingLevel()],
-      KAWAI_ACCORDION_DEFAULTS.headingLevel,
-    ),
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.headingLevel), this.headingLevel()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.headingLevel,
+    }),
   );
-  protected readonly indicatorOptions = computed<AccordionIndicatorOptions | null>(() =>
-    resolveOptionsChain(
-      [...this.defaults().map((level) => level?.indicator), this.indicator()],
+  protected readonly indicatorOptions = computed<KawaiAccordionIndicatorOptions | null>(() =>
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.indicator), this.indicator()],
       // A custom indicator isn't rotated unless some level sets `rotate`.
-      { ...KAWAI_ACCORDION_DEFAULTS.indicator, rotate: !this.indicatorTemplate() },
-      'position',
-    ),
+      defaults: { ...KAWAI_ACCORDION_DEFAULTS.indicator, rotate: !this.indicatorTemplate() },
+      shorthandKey: 'position',
+    }),
   );
-  protected readonly layoutOptions = computed<AccordionLayoutOptions>(() =>
-    resolveOptionsChain(
-      [...this.defaults().map((level) => level?.layout), this.layout()],
-      KAWAI_ACCORDION_DEFAULTS.layout,
-      'body',
-    ),
+  protected readonly layoutOptions = computed<KawaiAccordionLayoutOptions>(() =>
+    resolveOptionsChain({
+      levels: [...this._defaults().map((level) => level?.layout), this.layout()],
+      defaults: KAWAI_ACCORDION_DEFAULTS.layout,
+      shorthandKey: 'body',
+    }),
   );
-  protected readonly overflowValue = computed<AccordionOverflow>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.overflow), this.overflow()],
-      KAWAI_ACCORDION_DEFAULTS.overflow,
-    ),
+  protected readonly overflowValue = computed<KawaiAccordionOverflow>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.overflow), this.overflow()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.overflow,
+    }),
   );
   protected readonly bodyScrolls = computed<boolean>(() => this.overflowValue() === 'scroll');
-  private readonly regionValue = computed<boolean>(() =>
-    resolveValueChain(
-      [...this.defaults().map((level) => level?.region), this.region()],
-      KAWAI_ACCORDION_DEFAULTS.region,
-    ),
+  private readonly _regionValue = computed<boolean>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.region), this.region()],
+      fallback: KAWAI_ACCORDION_DEFAULTS.region,
+    }),
   );
   /**
    * The body's role: a `region` while expanded (unless `region` is off), else a named `group`
    * while it scrolls, since a scrolling body is a tab stop and needs a name. Named by the button.
    */
   protected readonly bodyRole = computed<'region' | 'group' | null>(() => {
-    if (this.expanded() && this.regionValue()) return 'region';
+    if (this.expanded() && this._regionValue()) {
+      return 'region';
+    }
     return this.bodyScrolls() ? 'group' : null;
   });
   /** With a heading template, the heading text labels the button; otherwise its content does. */
@@ -168,25 +263,21 @@ export class AccordionComponent {
     const { text } = this.headingOptions();
     return this.headingTemplate() && text ? text : null;
   });
-  protected readonly context = computed<AccordionTemplateContext>(() => ({
+  protected readonly context = computed<KawaiAccordionTemplateContext>(() => ({
     $implicit: this.expanded(),
     expanded: this.expanded(),
   }));
-  /** False until the first expand, then stays true so collapsing can animate. */
-  protected readonly bodyRendered = linkedSignal<boolean, boolean>({
-    source: this.expanded,
-    computation: (expanded, previous) => expanded || (previous?.value ?? false),
-  });
 
-  protected readonly buttonId = `kawai-accordion-${nextId}-button`;
-  protected readonly bodyId = `kawai-accordion-${nextId++}-body`;
+  // #endregion Derived state
 
-  private readonly label = viewChild.required<ElementRef<HTMLElement>>('label');
+  // #region Lifecycle
 
   constructor() {
     if (isDevMode()) {
       afterRenderEffect(() => {
-        if (this.buttonLabel() || this.label().nativeElement.textContent.trim()) return;
+        if (this.buttonLabel() || this._label().nativeElement.textContent.trim()) {
+          return;
+        }
         console.warn(
           'kawai-accordion: the header button has no accessible name. Pass `heading` text when ' +
             'the heading template has no text of its own.',
@@ -195,8 +286,55 @@ export class AccordionComponent {
     }
   }
 
-  protected toggle(): void {
-    if (this.disabled()) return;
-    this.expandedChange.emit(!this.expanded());
+  /**
+   * Keeps the value last bound from outside. A new bound value answers a pending press, whether
+   * it follows the press (`[(expanded)]`, an accepting handler) or not.
+   */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!('expanded' in changes)) {
+      return;
+    }
+    this._boundExpanded = this.expanded();
+    this._pressPending = false;
   }
+
+  // #endregion Lifecycle
+
+  // #region Template methods
+
+  protected toggle(): void {
+    if (this.disabled()) {
+      return;
+    }
+    this.expanded.set(!this.expanded());
+
+    if (this._boundExpanded === undefined) {
+      return;
+    }
+    // Bound: once the parent has rendered, go back to its value unless it bound a new one.
+    this._pressPending = true;
+    afterNextRender(
+      () => {
+        this._restoreBoundValue();
+      },
+      { injector: this._injector },
+    );
+  }
+
+  // #endregion Template methods
+
+  // #region Private methods
+
+  private _restoreBoundValue(): void {
+    if (!this._pressPending || this._boundExpanded === undefined) {
+      return;
+    }
+    this._pressPending = false;
+    if (this.expanded() === this._boundExpanded) {
+      return;
+    }
+    this.expanded.set(this._boundExpanded);
+  }
+
+  // #endregion Private methods
 }

@@ -1,12 +1,15 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   KAWAI_THEME_ATTRIBUTE,
   KawaiBuiltInTheme,
-  SegmentedControlComponent,
-  SegmentedOption,
+  KawaiMotion,
+  KawaiSegmentedControlComponent,
+  KawaiSegmentedControlOption,
+  injectKawaiTheme,
 } from 'kawai-ui';
+import { playgroundDefaults } from './playground-defaults';
 
 interface NavLink {
   path: string;
@@ -15,7 +18,7 @@ interface NavLink {
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SegmentedControlComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, KawaiSegmentedControlComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -38,22 +41,36 @@ export class App {
     { path: 'text-field', label: 'Text field' },
     { path: 'tooltip', label: 'Tooltip' },
   ];
-  protected readonly themes: SegmentedOption<KawaiBuiltInTheme>[] = [
+  protected readonly themes: KawaiSegmentedControlOption<KawaiBuiltInTheme>[] = [
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' },
     { value: 'auto', label: 'Auto' },
   ];
   protected readonly theme = signal<KawaiBuiltInTheme>('auto');
+  protected readonly motions: KawaiSegmentedControlOption<KawaiMotion>[] = [
+    { value: 'none', label: 'None' },
+    { value: 'subtle', label: 'Subtle' },
+    { value: 'expressive', label: 'Expressive' },
+  ];
+  protected readonly motion = signal<KawaiMotion>('subtle');
 
-  /** The switcher isn't `deselectable`, so it never emits `null`; the type still allows it. */
+  /** Crossfades the page, unless motion is `none` or reduced. */
+  private readonly themeSwitch = injectKawaiTheme();
+
+  /** The switchers aren't `deselectable`, so they never emit `null`; the type still allows it. */
   protected setTheme(theme: KawaiBuiltInTheme | null): void {
-    if (theme) this.theme.set(theme);
+    if (!theme) return;
+    this.theme.set(theme);
+    void this.themeSwitch.set(theme);
+  }
+
+  protected setMotion(motion: KawaiMotion | null): void {
+    if (!motion) return;
+    this.motion.set(motion);
+    playgroundDefaults.set({ motion: motion });
   }
 
   constructor() {
-    const root = inject(DOCUMENT).documentElement;
-    effect(() => {
-      root.setAttribute(KAWAI_THEME_ATTRIBUTE, this.theme());
-    });
+    inject(DOCUMENT).documentElement.setAttribute(KAWAI_THEME_ATTRIBUTE, this.theme());
   }
 }

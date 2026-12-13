@@ -6,6 +6,265 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- **Variants and sizes**: every component and `kawaiTooltip` takes `variant` (its colors) and
+  `size` (its lengths), names from registries in `provideKawaiDefaults()`: `<component>.variants`
+  and `<component>.sizes` (`button.variants`, `switch.sizes`, …).
+  - Built-in variants, each the look so far: the button `primary`, `primary-hollow` (default),
+    `secondary`, `secondary-hollow`, `danger`, `danger-hollow`, `tertiary` and `bare` (below); the
+    number stepper and text field `primary-hollow`; the switch, slider, range slider and progress
+    bar `primary`; the accordion, breadcrumbs, info panel and segmented control `tertiary`; the
+    spinner and tooltip, below. A variant holds every state (hover, checked, disabled, error, …).
+  - Built-in sizes `sm`, `md` (default, the look so far, except the changes below) and `lg`.
+    Controls share one height scale, 24, 32 and 40px, so a button and a text field of one size
+    line up. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+  - The shared `size` key sizes every component and tooltip below its level
+    (`provideKawaiDefaults({ size: 'sm' })` for a dense panel); a component's own `size` beats it
+    at any level. It takes the names every component has (`KawaiSharedSize`).
+  - Add your own, or change a built-in one value by value at any level. `extends` starts a variant
+    from another, and `class` adds a class to the host. Without `extends`, a state you leave out
+    takes your own value without that state, except disabled, read-only and error, which take the
+    component's default variant's colors so they never look idle. Register new names for type
+    checking: `declare module 'kawai-ui' { interface KawaiButtonVariantRegistry { brand: true } }`. A
+    name no level defines warns in dev mode and falls back to the name a farther level chose, then
+    to the default.
+  - A size's values are fallbacks of the `--kawai-comp-*` length tokens, so a token still wins.
+    New ones: `--kawai-comp-info-panel-font-size`, `--kawai-comp-number-stepper-font-size`,
+    `--kawai-comp-number-stepper-min-size`, `--kawai-comp-progress-bar-font-size`,
+    `--kawai-comp-segmented-control-font-size` and `--kawai-comp-text-field-font-size`.
+  - Exported types, per component: `Kawai<Component>Variant`, `Kawai<Component>BuiltInVariant`,
+    `Kawai<Component>VariantValues` (every field a variant has), `Kawai<Component>VariantConfig`,
+    `Kawai<Component>VariantRegistry`, `Kawai<Component>Size`, `Kawai<Component>BuiltInSize`,
+    `Kawai<Component>SizeOptions` and `Kawai<Component>SizeRegistry` (`KawaiButtonVariantValues`,
+    `KawaiSwitchSizeRegistry`, …), with `KawaiButtonColors`, `KawaiVariantBase`,
+    `KawaiVariantConfig` and `KawaiSharedSize`.
+- **Variants**: looks beyond colors. The surface parts of a variant (a button's face, a switch's
+  track and thumb, a slider's track, fill, handle and tooltip, …) take `backdropFilter` (a blur
+  behind the part), `shadow` (`box-shadow`) and `borderGradient` (any CSS gradient drawn as the
+  border, also around a see-through background), in any state (`KawaiVariantLooks`). Set in one
+  state, a look reaches the part's other states; disabled, read-only and error have none unless
+  set.
+  - Hover now paints its background and border color over the idle ones and fades them in, so
+    two gradients fade into each other too. An opaque hover color looks as before; a see-through
+    one stacks on the idle background.
+  - New color fields for the looks: the number stepper's and segmented control's `background` (the
+    box behind the field and buttons, the track behind the options; transparent when left out),
+    and the slider's and range slider's `track.borderColor` (a ring inside the track's edge).
+  - A drawn slider handle (`triangle`, `pin`) or one of your own takes no looks. Under forced
+    colors none is drawn: no blur, no shadow, a plain system-colored border. Contrast over your
+    own blur or gradient is yours to check.
+  - A part that draws looks is its own stacking context: a popup of yours in a glass text field's
+    prefix or suffix, or in a glass accordion's body, stays under what follows it unless it opens
+    as a popover or in an overlay. Without looks, they stack as before.
+  - New types: `KawaiVariantLooks`, `KawaiButtonFace` (a button face's colors and looks) and
+    `KawaiNumberStepperButtonColors`.
+- **Glass**: a built-in `glass` variant, a frosted, see-through surface for controls over an image
+  or a busy background, on the accordion, button, number stepper, progress bar, range slider,
+  segmented control, slider, switch, text field and tooltip (`variant="glass"`). Filled parts keep
+  their colors on it: the switch fills with the primary color when on, the sliders' fill and the
+  progress bar's fill stay as they were, and a `glass` button turns solid green or red on
+  `success` or `error`.
+  - Two levels, chosen with the `kawai-glass` attribute on `<html>` or any element, like
+    `kawai-theme` (`KAWAI_GLASS_ATTRIBUTE`, `KawaiGlassLevel`): `clear`, the default, a 60% tint
+    with faint hairline borders, and `solid`, a 90% tint with real control borders. `clear` does
+    not meet WCAG AA over a busy or matching backdrop: text and control borders can lose
+    contrast there. `solid` keeps 4.5:1 for text and 3:1 for control borders on the glass over
+    any backdrop. A tooltip copies the level of the element it belongs to.
+  - Both turn opaque, with real borders and no blur, under `prefers-reduced-transparency: reduce`
+    and forced colors. The blur costs frames over a moving backdrop: set
+    `--kawai-sys-glass-backdrop-filter: none` there.
+- **Library text**: every text the library writes itself (accessible names, announcements, the
+  switch's `On` and `Off`) is translatable in one place, the shared `strings` key of
+  `provideKawaiDefaults()`, by component (`strings: { button: { status: { loading: 'Lädt' } } }`).
+  The breadcrumbs, button, number stepper, progress bar, range slider, switch and text field also
+  take it as their own `strings` input and `<component>.strings` key, which beat the shared key
+  at any level (they replace the separate text inputs, see Changed). Translate only the components
+  you use: a text left out stays in English. Types: `KawaiStrings` (every text),
+  `KawaiStringsDefaultsConfig` (any subset), `KawaiStringsFor<'button' | …>` (every text of the
+  components named, so the compiler checks a translation is complete for them), and per component
+  `Kawai<Component>Strings` (`KawaiButtonStrings`, `KawaiTextFieldPasswordStrings`, …).
+  `KAWAI_STRINGS_EN` is the library's English to start from.
+- **Motion**: every component and `kawaiTooltip` takes `motion`: `subtle` (the default, the
+  motion they had so far), `expressive` or `none` (`KawaiMotion`). Set it on one instance, for
+  one component with `<component>.motion` (`tooltip.motion` too), or for everything below a level
+  with the shared `motion` key: `provideKawaiDefaults({ motion: 'expressive' })`. A component's
+  own key beats the shared one at any level.
+  - `expressive` adds press feedback to the button, breadcrumb links, segmented options and the
+    number stepper's − and + (a small shrink; the hit area keeps its size), the tooltip fading and
+    growing in and fading out, the text field's hint and error fading in, the breadcrumbs' hidden
+    crumbs growing in, the segmented control's highlight sliding to the chosen option (in browsers
+    with CSS anchor positioning), the button's success check drawing itself and a shake on error,
+    and the number stepper's value rolling after a step.
+  - `none` stops everything: the accordion opens at once, the progress bar's fill jumps, and the
+    spinner and the running stripe stand still. What they say still reaches screen readers.
+  - A component's `motion` reaches the parts it renders: the spinner in a loading button or
+    switch, the info panel's link buttons, and the tooltips it opens (a truncated label's full
+    text, the switch's state). A `kawaiTooltip` you put on a component yourself follows the
+    tooltip's own chain.
+  - Under `prefers-reduced-motion: reduce` the animations are off whatever `motion` says.
+  - The host gets the class `kawai-motion-none` or `kawai-motion-expressive` (none for `subtle`).
+  - New tokens: `--kawai-comp-<component>-motion-duration` and `-motion-easing` for the
+    breadcrumbs, number stepper, segmented control, text field and tooltip, and
+    `--kawai-comp-button-mark-motion-duration` for the button's check and shake.
+  - A spinner `shape` that is your own component reads the spinner's level from
+    `KAWAI_SPINNER_MOTION` (a signal), to stand still under `none`.
+- **Accordion**: `expanded` is optional, collapsed by default, and the header button opens and
+  closes an accordion with no binding at all. `[(expanded)]` works as before.
+- **Button**: variants `secondary` (filled with the secondary color, see Changed),
+  `secondary-hollow`, `danger` and `danger-hollow`, which replace `tone` (see Removed), and `bare`:
+  no fill, border or padding, in the color of the text around it, for a clickable word or icon.
+  Pair it with the new size `none` (no padding, border or minimum height, in the font of the text
+  around it). Both keep the focus ring, keyboard, `disabled` and the statuses.
+- **Progress bar**: the variant's `fill.color` (with `success` and `error`) is the text on the
+  fill, a reached `number` checkpoint's digits. `segment.complete.background`,
+  `buffer.background` and `checkpoint.reached.background` and `.color` follow the fill (its
+  status included) unless a variant sets them, so a variant that only changes `fill` colors the
+  whole bar.
+- **Segmented control**: `orientation` through `provideKawaiDefaults()`
+  (`segmentedControl: { orientation: 'vertical' }`), like the sliders'. A control's own
+  `orientation` still wins.
+- **Spinner**: `variant`, its color: `current` (default, the text color, as so far) or `primary`,
+  for a spinner on its own. `size`: `sm`, `md` (default) and `lg`, 0.75, 1 and 1.5 times the
+  text's size. The spinner in a loading button or switch keeps `current` and `md` whatever the
+  spinner defaults say, and follows their `shape` and `ghost`.
+- **Tooltip**: `variant` (`tertiary`, the default, or `danger`) and `size` as options:
+  `[kawaiTooltip]="{ text: 'Not saved', variant: 'danger' }"`. Also through
+  `provideKawaiDefaults({ tooltip: { variant, size, variants, sizes } })`. Its built-ins are
+  exported as `KAWAI_TOOLTIP_STYLE_DEFAULTS` (`KawaiTooltipStyleDefaults`).
+- **Theme**: `--kawai-sys-size-control-sm`, `-md` and `-lg` (24, 32 and 40px), the shared height
+  scale. `--kawai-sys-color-secondary-hover` and `--kawai-sys-color-on-secondary` (light
+  `#3f434b` and white, dark `#aab1bf` and `#0c0e14`), for the filled `secondary` button. A palette
+  of your own sets `--kawai-ref-<light|dark>-secondary-hover` and `-on-secondary` too.
+- **Theme**: `injectKawaiTheme()`, to switch themes with a fade instead of a snap.
+  `set(theme, { target, from })` sets `kawai-theme` inside a view transition: a crossfade of the
+  page, or with `from` (an element, such as the toggle pressed, or a point) a circle of the new
+  theme growing from there. `target` puts the attribute on another element than `<html>`. It
+  takes `--kawai-sys-motion-duration-lg`, and doesn't fade on the server, in browsers without view
+  transitions, under reduced motion or with the shared `motion` key set to `none`. Which theme, and
+  remembering it, stays your app's job. Types: `KawaiThemeSwitch`, `KawaiThemeSwitchOptions`.
+- **Theme**: the glass tokens, for the `glass` variants and your own. Colors:
+  `--kawai-sys-color-glass` (the surface at the glass opacity, glass's background),
+  `--kawai-sys-color-glass-hover` (the hover surface at the glass hover opacity, a resting glass
+  that stands out a little), `--kawai-sys-color-glass-hover-layer` (glass's hover background,
+  painted over the tint), `--kawai-sys-color-glass-edge` (the decorative top-edge highlight),
+  `--kawai-sys-color-glass-border` (the border of glass controls) and `--kawai-sys-shadow-glass`.
+  Set by the level: `--kawai-sys-glass-opacity`, `-glass-hover-opacity`,
+  `-glass-hover-layer-opacity`, `-glass-border-mix` (how much `text-muted` the border takes) and
+  `-glass-backdrop-filter` (the blur).
+
+### Changed
+
+- **Breaking** **All components and directives**: every exported class, interface and type now
+  starts with `Kawai` and the full name of its component or directive, so they no longer clash
+  with your own names or get auto-imported by mistake. Rename your imports:
+  - Most take the prefix: `ButtonComponent` is `KawaiButtonComponent`, `TooltipPosition`
+    `KawaiTooltipPosition`, `LabelDirective` `KawaiLabelDirective`, `SliderFormat`
+    `KawaiSliderFormat`. Classes keep their `Component` or `Directive` suffix.
+  - The info panel's `Info*` types are `KawaiInfoPanel*` (`InfoLink` is `KawaiInfoPanelLink`,
+    `InfoTableColumn` `KawaiInfoPanelTableColumn`), and the breadcrumbs' `Breadcrumb*` types
+    `KawaiBreadcrumbs*` (`BreadcrumbItem` is `KawaiBreadcrumbsItem`, `BreadcrumbBase`
+    `KawaiBreadcrumbsItemBase`).
+  - The `*Labels` types of library text are `Kawai*Strings` (`BreadcrumbsLabels` is
+    `KawaiBreadcrumbsStrings`, `TextFieldPasswordLabels` `KawaiTextFieldPasswordStrings`); see the
+    `strings` entry below.
+  - `SliderRange` is `KawaiRangeSliderValue`, and `SegmentedOption`
+    `KawaiSegmentedControlOption`.
+  - Names that already started with `Kawai` (`KawaiLabelOptions`, `KawaiHeadingLevel`,
+    `KawaiDefaultsConfig`, the token types), `provideKawaiDefaults()`, the `KAWAI_*` constants,
+    the selectors and the inputs and outputs don't change with it (a few inputs are renamed:
+    below).
+- **Breaking** **Breadcrumbs**, **Button**, **Number stepper**, **Progress bar**,
+  **Range slider**, **Switch**, **Text field**: the inputs and `provideKawaiDefaults()` keys for
+  library text are one `strings` input and `<component>.strings` key each (see Added). Move the
+  texts into it:
+  - Breadcrumbs: `labels` is `strings` (same `path` and `more`).
+  - Button: `statusLabels` is `strings.status` (`[strings]="{ status: { loading: 'Lädt' } }"`).
+  - Number stepper: `decreaseLabel` and `increaseLabel` are `strings.decrease` and
+    `strings.increase`.
+  - Progress bar: `statusLabels`, `checkpointLabels` and `announceLabels` are `strings.status`,
+    `strings.checkpoint` and `strings.announce`.
+  - Range slider: `startHandleLabel` and `endHandleLabel` are `strings.startHandle` and
+    `strings.endHandle`.
+  - Switch: `stateLabels` is `strings.on` and `strings.off`, and `statusLabels.loading`
+    `strings.status.loading`.
+  - Text field: `clearLabel`, `counterLabels` and `passwordLabels` are `strings.clear`,
+    `strings.counter` and `strings.password`.
+- **Breaking** **Button**: `secondary` is now a button filled with the secondary color. The
+  outlined look it had is `primary-hollow`, the new default: replace `variant="secondary"` with
+  `variant="primary-hollow"`, or leave it out. `primary` and `tertiary` look as before. The host
+  classes `kawai-button-primary`, `-secondary`, `-tertiary` and `-danger` are gone: give your
+  variant a `class` to target it from CSS.
+- **Breaking** **Button**: `size` takes only registered names (`KawaiButtonSize`). A size of your
+  own in `button.sizes` needs
+  `declare module 'kawai-ui' { interface KawaiButtonSizeRegistry { xl: true } }`, or `size="xl"`
+  no longer compiles.
+- **Breaking** **Button**: the status `default` is now `idle` (`KawaiButtonStatus`): replace
+  `status="default"` and `status.set('default')` with `idle`, or leave `status` out.
+- **Breaking** **Info panel**: `titleLevel` is `headingLevel`, as on the accordion, for the input
+  and the `infoPanel` key of `provideKawaiDefaults()`.
+- **Breaking** **Slider**, **Range slider**: `readonlyStyle: 'outlined'` (the default) is
+  `'hollow'`, as on the switch. Only apps that set `outlined` change it.
+- **Breaking** **Spinner**: its shape is now `shape`; `variant` is its color (see Added). Replace
+  `variant="comet"` with `shape="comet"`, and `provideKawaiDefaults({ spinner: { variant } })`
+  with `{ spinner: { shape } }`. The types are now `KawaiSpinnerShape` and
+  `KawaiSpinnerBuiltInShape`; `KawaiSpinnerVariant` and `KawaiSpinnerBuiltInVariant` name the
+  colors.
+- **Breaking** **Number stepper**: at least 32px tall (`--kawai-sys-size-control-md`), like the
+  button, where it was about 24px, with 6px at the sides of its field (was 4px). For the old look,
+  set `--kawai-comp-number-stepper-min-size: 1.5rem` and
+  `--kawai-comp-number-stepper-input-padding-x: 0.25rem`, or use `size="sm"` (smaller text too).
+- **Breaking** **Text field**: 32px tall, like the button (it was about 33px), with 4px by 12px of
+  padding (was 6px by 8px). For the old padding, set
+  `--kawai-comp-text-field-padding: 0.375rem 0.5rem`.
+- **Breaking** **Info panel**, **Number stepper**, **Progress bar**, **Segmented control**,
+  **Text field**: they set their own font size, 14px at `md` (`--kawai-sys-font-size-md`), where
+  they took the size of the text around them. In an app whose text isn't 14px they change size.
+  To keep taking it, set `--kawai-comp-<component>-font-size: 1em`
+  (`--kawai-comp-info-panel-font-size: 1em`).
+- **Accordion**: a bound `[expanded]` decides. When your `(expandedChange)` handler doesn't
+  bind the new value (to keep one section of a group open, say), the accordion goes back to your
+  value once your page has rendered, and emits it in `expandedChange`, so ignore a change equal
+  to your own value. A handler that ignores `$event` and refuses a press is called twice.
+- **All components and directives**: smaller in an app's bundle. Each component's code no longer
+  carries the defaults of the others: `provideKawaiDefaults()` alone went from 20.4 kB to 1.1 kB
+  minified, and each component is about 18 kB smaller (the spinner 40 to 21 kB). `KAWAI_TOKENS`
+  drops out of apps that don't read it.
+- **All components and directives**: their private members are renamed, each now starting with
+  `_`, so code that reads one anyway no longer compiles or finds it (a number stepper's
+  `stepper['clamp']` is now `stepper['_clamp']`). They were never public API, and may change in
+  any release: use the inputs, outputs and public methods. Protected members keep their names
+  and types (the renamed public types aside, see above). Every class is also laid out the same way (injections,
+  inputs and outputs, queries, state, derived state, lifecycle, then methods), so the shipped code
+  and its type declarations read alike from one component to the next.
+
+### Removed
+
+- **Breaking** **Theme**: every color comp token: the `color`, `background`, `border-color`,
+  `shadow` and `focus-ring-color` ones of every component and the tooltip, with
+  `--kawai-comp-breadcrumbs-current-font-weight` and
+  `--kawai-comp-segmented-control-option-font-weight-checked` (171 tokens). Colors come from the
+  variant now. Set what a token set in the component's default variant, or in a variant of your
+  own; the name maps on its fields, states nested
+  (`--kawai-comp-switch-track-background-checked` is `track.checked.background`,
+  `--kawai-comp-text-field-error-color` is `errorText.color`):
+
+  ```ts
+  provideKawaiDefaults({
+    switch: { variants: { primary: { track: { checked: { background: 'var(--brand)' } } } } },
+  });
+  ```
+
+  A level in a component's `providers` replaces a token set on a subtree; for one instance, pass
+  a variant of your own. `Kawai<Component>VariantValues` lists every field.
+
+- **Breaking** **Button**: `tone` and `ButtonTone`. `tone="danger"` on a `primary` button is
+  `variant="danger"`, on a `secondary` one `variant="danger-hollow"`. For a text-only one, add a
+  variant:
+  `{ extends: 'tertiary', color: 'var(--kawai-sys-color-danger)', hover: { color: 'var(--kawai-sys-color-danger-hover)' } }`.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added
@@ -510,6 +769,7 @@ First release.
   and `comp` token tiers.
 - **Peer dependencies**: Angular `^22.2.0`.
 
+[0.4.0]: https://www.npmjs.com/package/kawai-ui/v/0.4.0
 [0.3.0]: https://www.npmjs.com/package/kawai-ui/v/0.3.0
 [0.2.0]: https://www.npmjs.com/package/kawai-ui/v/0.2.0
 [0.1.0]: https://www.npmjs.com/package/kawai-ui/v/0.1.0

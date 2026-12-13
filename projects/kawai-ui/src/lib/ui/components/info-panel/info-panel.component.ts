@@ -1,10 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  Signal,
   TemplateRef,
   computed,
   contentChildren,
   effect,
+  inject,
   input,
   isDevMode,
   output,
@@ -12,58 +14,80 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { resolveValueChain } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
-import { ButtonComponent } from '../button/button.component';
-import { InfoPanelCellDirective } from './info-panel-templates.directive';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { KawaiButtonComponent } from '../button/button.component';
+import { KawaiInfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelTextDirective } from './info-panel-text.directive';
 import { KAWAI_INFO_PANEL_DEFAULTS } from './info-panel.constant';
 import {
-  InfoItem,
-  InfoLink,
-  InfoPanelCellTemplateContext,
-  InfoPanelLinksOverflow,
-  InfoTableItem,
+  KawaiInfoPanelCellTemplateContext,
+  KawaiInfoPanelItem,
+  KawaiInfoPanelLink,
+  KawaiInfoPanelLinksOverflow,
+  KawaiInfoPanelSize,
+  KawaiInfoPanelSizeOptions,
+  KawaiInfoPanelTableItem,
+  KawaiInfoPanelVariant,
+  KawaiInfoPanelVariantValues,
 } from './info-panel.model';
 import { InfoPanelTableView, missingCellTemplates, tableView } from './info-panel.util';
 
 /**
  * Renders a list of typed info items: titles, text, label/value fields, tables and buttons.
  * Stateless: the parent owns `items` and reacts to `linkClicked`, which emits the clicked
- * {@link InfoLink} with the app's own value type `T`, inferred from `items`.
+ * {@link KawaiInfoPanelLink} with the app's own value type `T`, inferred from `items`.
  *
  * Table columns set their alignment, and can render their cells with a projected
- * `<ng-template kawaiInfoPanelCell="name">` ({@link InfoTableColumn}).
- * Links and button items are small secondary `kawai-button`s, as wide as their text and cut off
- * to one line. The panel sets their variant, size, width and overflow, so `button` defaults for
- * those don't reach them; the `sm` size's values (`button.sizes.sm`) and the
- * `--kawai-comp-button-*` tokens do (scope the tokens to the panel to style only its buttons,
- * and the buttons in its cell templates).
+ * `<ng-template kawaiInfoPanelCell="name">` ({@link KawaiInfoPanelTableColumn}).
+ * Links and button items are small outlined `kawai-button`s (`primary-hollow`, `sm`), as wide as
+ * their text and cut off to one line. The panel sets their variant, size, width and overflow, so
+ * `button` defaults for those don't reach them; the values of those entries
+ * (`button.variants['primary-hollow']`, `button.sizes.sm`) and the `--kawai-comp-button-*`
+ * tokens do (scope the tokens to the panel to style only its buttons, and the buttons in its cell
+ * templates).
  * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
  * text is also a tab stop, so the keyboard can open that tooltip, unless `truncatedTabStops` is
  * `false`.
  *
  * `linksOverflow` sets how wide link lists behave for every field that doesn't set its own,
- * `titleLevel` the heading level of titles, and `truncatedTabStops` whether cut-off text is a tab
+ * `headingLevel` the heading level of titles, and `truncatedTabStops` whether cut-off text is a tab
  * stop; left out, they come from `provideKawaiDefaults()` levels, then
  * `KAWAI_INFO_PANEL_DEFAULTS`.
  */
 @Component({
   selector: 'kawai-info-panel',
-  imports: [NgTemplateOutlet, ButtonComponent, InfoPanelTextDirective],
-  templateUrl: './info-panel.component.html',
   styleUrl: './info-panel.component.scss',
+  templateUrl: './info-panel.component.html',
+  imports: [NgTemplateOutlet, KawaiButtonComponent, InfoPanelTextDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiInfoPanelComponent).motion,
+    },
+  ],
+  host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.hostClass()',
+  },
 })
-export class InfoPanelComponent<T = string | null> {
-  /** What to show. Type it as `InfoItem<T>[]` to type the link values `linkClicked` emits. */
-  readonly items = input.required<InfoItem<T>[]>();
+export class KawaiInfoPanelComponent<T = string | null> {
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
+  /** What to show. Type it as `KawaiInfoPanelItem<T>[]` to type the link values `linkClicked` emits. */
+  readonly items = input.required<KawaiInfoPanelItem<T>[]>();
   /** How link lists too wide for their field behave, unless the field sets its own. */
-  readonly linksOverflow = input<InfoPanelLinksOverflow>();
+  readonly linksOverflow = input<KawaiInfoPanelLinksOverflow>();
   /**
    * Level of the heading element `title` items render: `3` renders `<h3>`. Set it to fit the
    * page outline where the panel sits. Default `3`.
    */
-  readonly titleLevel = input<KawaiHeadingLevel>();
+  readonly headingLevel = input<KawaiHeadingLevel>();
   /**
    * Whether cut-off text (titles, text, field labels and values, table cells) becomes a tab stop
    * so the keyboard can open its tooltip. Default `true`. `false` saves a Tab press per cut-off
@@ -73,54 +97,108 @@ export class InfoPanelComponent<T = string | null> {
   readonly truncatedTabStops = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
-  readonly linkClicked = output<InfoLink<T>>();
+  /**
+   * The look: a name from `infoPanel.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * {@link KawaiInfoPanelVariantRegistry}.
+   */
+  readonly variant = input<KawaiInfoPanelVariant>();
+  /**
+   * A name from `infoPanel.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiInfoPanelSizeRegistry}.
+   */
+  readonly size = input<KawaiInfoPanelSize>();
+  /**
+   * How much the info panel moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `infoPanel.motion` and the shared `motion` key in `provideKawaiDefaults()`. Its link buttons
+   * are the parts that move, and they take this level, not `button.motion`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  readonly linkClicked = output<KawaiInfoPanelLink<T>>();
 
-  private readonly cellTemplates = contentChildren<InfoPanelCellDirective>(InfoPanelCellDirective);
-  private readonly templatesByName = computed<
-    ReadonlyMap<string, TemplateRef<InfoPanelCellTemplateContext>>
-  >(() => new Map(this.cellTemplates().map((cell) => [cell.name(), cell.template])));
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _cellTemplates = contentChildren<KawaiInfoPanelCellDirective>(
+    KawaiInfoPanelCellDirective,
+  );
+
+  // #endregion Queries
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<
+    KawaiInfoPanelVariantValues,
+    KawaiInfoPanelSizeOptions
+  >({
+    component: 'info-panel',
+    key: (level) => level.infoPanel,
+    variant: this.variant,
+    size: this.size,
+    motion: this.motion,
+    defaults: KAWAI_INFO_PANEL_DEFAULTS,
+  });
+  private readonly _templatesByName = computed<
+    ReadonlyMap<string, TemplateRef<KawaiInfoPanelCellTemplateContext>>
+  >(() => new Map(this._cellTemplates().map((cell) => [cell.name(), cell.template])));
   /** Every table item, resolved for rendering: column alignment and cell templates. */
-  protected readonly tableViews = computed<ReadonlyMap<InfoTableItem, InfoPanelTableView>>(
+  protected readonly tableViews = computed<
+    ReadonlyMap<KawaiInfoPanelTableItem, InfoPanelTableView>
+  >(
     () =>
       new Map(
         this.items().flatMap((item) =>
-          item.type === 'table' ? [[item, tableView(item, this.templatesByName())] as const] : [],
+          item.type === 'table'
+            ? [[item, tableView({ table: item, templates: this._templatesByName() })] as const]
+            : [],
         ),
       ),
   );
-
-  private readonly defaultLevels = injectKawaiDefaults();
   /** The panel-level links overflow; a field's own `linksOverflow` still wins. */
-  protected readonly linksOverflowValue = computed<InfoPanelLinksOverflow>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.infoPanel?.linksOverflow),
+  protected readonly linksOverflowValue = computed<KawaiInfoPanelLinksOverflow>(() =>
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.linksOverflow),
         this.linksOverflow(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.linksOverflow,
+    }),
   );
   protected readonly truncatedTabStopsValue = computed<boolean>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.truncatedTabStops),
         this.truncatedTabStops(),
       ],
-      KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
-    ),
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.truncatedTabStops,
+    }),
   );
-  protected readonly titleLevelValue = computed<KawaiHeadingLevel>(() =>
-    resolveValueChain(
-      [...this.defaultLevels().map((level) => level.infoPanel?.titleLevel), this.titleLevel()],
-      KAWAI_INFO_PANEL_DEFAULTS.titleLevel,
-    ),
+  protected readonly headingLevelValue = computed<KawaiHeadingLevel>(() =>
+    resolveValueChain({
+      levels: [
+        ...this._defaultLevels().map((level) => level.infoPanel?.headingLevel),
+        this.headingLevel(),
+      ],
+      fallback: KAWAI_INFO_PANEL_DEFAULTS.headingLevel,
+    }),
   );
+
+  // #endregion Derived state
+
+  // #region Lifecycle
 
   constructor() {
     if (isDevMode()) {
       effect(() => {
-        const missing = missingCellTemplates(this.items(), new Set(this.templatesByName().keys()));
-        if (!missing.length) return;
+        const missing = missingCellTemplates({
+          items: this.items(),
+          names: new Set(this._templatesByName().keys()),
+        });
+        if (!missing.length) {
+          return;
+        }
         console.warn(
           `kawai-info-panel: no <ng-template kawaiInfoPanelCell> named ${missing
             .map((name) => `\`${name}\``)
@@ -129,4 +207,6 @@ export class InfoPanelComponent<T = string | null> {
       });
     }
   }
+
+  // #endregion Lifecycle
 }

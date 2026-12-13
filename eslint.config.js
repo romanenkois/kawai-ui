@@ -3,7 +3,9 @@ const eslint = require('@eslint/js');
 const { defineConfig } = require('eslint/config');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
+const importX = require('eslint-plugin-import-x');
 const storybookPlugin = require('eslint-plugin-storybook');
+const globals = require('globals');
 
 /** The plugin is ESM; `require` returns its namespace, so its config is under `default`. */
 const storybook = storybookPlugin.default ?? storybookPlugin;
@@ -70,18 +72,64 @@ const MODEL_EXPORTS = [
   },
 ];
 
+/** `<name>.constant.ts`: no functions, classes or types (component-guide.md §1). */
+const CONSTANT_VALUES_ONLY = {
+  selector:
+    'ExportNamedDeclaration > :matches(FunctionDeclaration, ClassDeclaration, TSEnumDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration), ExportDefaultDeclaration',
+  message:
+    'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`. Types go in `<name>.model.ts`.',
+};
+
+/**
+ * `<name>.constant.ts` and `strings-en.ts`: values built only from literals and other constants
+ * by name. Bundlers keep any top-level value built from a property read (`OTHER.x`), a spread or
+ * a call, and everything it refers to, in every app's bundle, used or not. Functions inside a
+ * value (a default `format`) may do anything.
+ */
+const PLAIN_TOP_LEVEL_VALUES = [
+  'Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator',
+  'Program > VariableDeclaration > VariableDeclarator',
+].map((declarator) => ({
+  selector: `${declarator} :matches(MemberExpression, SpreadElement, CallExpression, NewExpression):not(:function *)`,
+  message:
+    'Build constants from literals and other constants by name: bundlers keep a value built from a property read, spread or call in every app (component-guide.md §5).',
+}));
+
 /** `<name>.constant.ts`: only the library defaults (component-guide.md §1). */
 const CONSTANT_EXPORTS = [
-  {
-    selector:
-      'ExportNamedDeclaration > :matches(FunctionDeclaration, ClassDeclaration, TSEnumDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration), ExportDefaultDeclaration',
-    message:
-      'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`. Types go in `<name>.model.ts`.',
-  },
+  CONSTANT_VALUES_ONLY,
+  ...PLAIN_TOP_LEVEL_VALUES,
   {
     selector:
       'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name!=/^KAWAI_[A-Z0-9_]+_DEFAULTS$/]',
     message: 'A constant file exports only `KAWAI_<COMPONENT>_DEFAULTS`.',
+  },
+];
+
+/**
+ * `shared/strings/strings.constant.ts`: language packs of the library's own text, one per
+ * language, `KAWAI_STRINGS_<LANG>` (component-guide.md §8).
+ */
+const STRINGS_CONSTANT_EXPORTS = [
+  CONSTANT_VALUES_ONLY,
+  ...PLAIN_TOP_LEVEL_VALUES,
+  {
+    selector:
+      'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[id.name!=/^KAWAI_STRINGS_[A-Z]{2}$/]',
+    message: 'The strings constant file exports only language packs, `KAWAI_STRINGS_<LANG>`.',
+  },
+];
+
+/**
+ * Files a barrel exports: every exported class, interface and type starts with `Kawai`
+ * (component-guide.md §2). `check:theme` also checks it goes on with the folder's full name.
+ */
+const PUBLIC_NAMES = [
+  {
+    selector:
+      'ExportNamedDeclaration > :matches(ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name!=/^Kawai/]',
+    message:
+      'Public names start with `Kawai` and the full name of their component or directive (`KawaiButtonSize`).',
   },
 ];
 
@@ -97,6 +145,33 @@ const FOCUSED_TESTS = [
     message: 'Focused or skipped tests (`fit`, `xit`, …) must not be committed.',
   },
 ];
+
+/**
+ * The maintainer's code style (code-styles: general.md, typescript.md) that applies to any
+ * JavaScript or TypeScript: the library's `.ts` files and the `.mjs` scripts alike.
+ */
+const CODE_STYLE_RULES = {
+  // Always braces, also around a one-line guard.
+  curly: ['error', 'all'],
+  // Keys are written out, also when the value has the same name: `{ userId: userId }`.
+  'object-shorthand': ['error', 'never'],
+  // Names inside one import sorted case-sensitively: classes and types first, then functions.
+  // The order of the import lines themselves is `import-x/order`'s.
+  'sort-imports': ['error', { ignoreCase: false, ignoreDeclarationSort: true }],
+  // Angular and third-party packages together, then path aliases, then relative imports,
+  // farther first; one blank line between the groups.
+  'import-x/order': [
+    'error',
+    {
+      groups: [['builtin', 'external'], 'internal', ['parent', 'sibling', 'index']],
+      pathGroups: [{ pattern: '@angular/**', group: 'external', position: 'before' }],
+      pathGroupsExcludedImportTypes: [],
+      distinctGroup: false,
+      'newlines-between': 'always',
+      alphabetize: { order: 'asc', caseInsensitive: false },
+    },
+  ],
+};
 
 /** `['error', …groups]` for `no-restricted-syntax`. */
 const restricted = (...groups) => ['error', ...groups.flat()];
@@ -129,6 +204,7 @@ module.exports = defineConfig([
         tsconfigRootDir: __dirname,
       },
     },
+    plugins: { 'import-x': importX },
     processor: angular.processInlineTemplates,
     rules: {
       // Parameters starting with `_` are deliberately unused, e.g. in `ngTemplateContextGuard(_dir, _context)`.
@@ -137,6 +213,87 @@ module.exports = defineConfig([
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
       // Numbers in template strings (generated ids, px values) are always safe to interpolate.
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+
+      // Code style (the maintainer's code-styles: general.md, typescript.md, angular.md).
+      ...CODE_STYLE_RULES,
+      // Decorator keys in one order: what it is, its files, what it uses, then its host.
+      '@angular-eslint/sort-keys-in-type-decorator': [
+        'error',
+        {
+          Component: [
+            'selector',
+            'exportAs',
+            'styleUrl',
+            'styleUrls',
+            'styles',
+            'templateUrl',
+            'template',
+            'imports',
+            'providers',
+            'viewProviders',
+            'hostDirectives',
+            'host',
+            'inputs',
+            'outputs',
+          ],
+          Directive: [
+            'selector',
+            'exportAs',
+            'providers',
+            'hostDirectives',
+            'host',
+            'inputs',
+            'outputs',
+          ],
+          allowUnconfiguredProperties: true,
+        },
+      ],
+      '@angular-eslint/sort-lifecycle-methods': 'error',
+      // Private members start with `_`, and only they do (typescript.md, angular.md).
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: 'memberLike',
+          modifiers: ['private'],
+          format: null,
+          leadingUnderscore: 'require',
+        },
+        {
+          selector: ['classProperty', 'classMethod', 'accessor', 'parameterProperty'],
+          modifiers: ['public'],
+          format: null,
+          leadingUnderscore: 'forbid',
+        },
+        {
+          selector: ['classProperty', 'classMethod', 'accessor', 'parameterProperty'],
+          modifiers: ['protected'],
+          format: null,
+          leadingUnderscore: 'forbid',
+        },
+      ],
+      // Fields, the constructor, then methods: public, protected, private (angular.md). The rule
+      // can't tell injections, inputs and signals apart, so the order of fields is a review matter,
+      // apart from injections, which `inject-at-top` keeps first.
+      '@typescript-eslint/member-ordering': [
+        'error',
+        {
+          default: [
+            'signature',
+            'call-signature',
+            'field',
+            'static-initialization',
+            'constructor',
+            ['get', 'set'],
+            'public-method',
+            'protected-method',
+            'private-method',
+          ],
+        },
+      ],
+      '@angular-eslint/inject-at-top': [
+        'error',
+        { additionalInjectFunctions: ['injectKawaiDefaults'] },
+      ],
 
       // Types are written out, never left to defaults or inference:
       // signal factories always take explicit type arguments, even when equal to the default.
@@ -234,6 +391,26 @@ module.exports = defineConfig([
         LIBRARY_ONLY,
         DEV_MODE_CONSOLE,
         MODEL_EXPORTS,
+        PUBLIC_NAMES,
+      ),
+    },
+  },
+  {
+    files: [
+      ...inLibrarySource('lib/ui/components/*/*.component.ts'),
+      ...inLibrarySource('lib/ui/components/*/*-templates.directive.ts'),
+      ...inLibrarySource('lib/ui/directives/*/*.directive.ts'),
+      ...inLibrarySource('lib/defaults/kawai-defaults.ts'),
+      ...inLibrarySource('lib/theme/tokens.ts'),
+    ],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-syntax': restricted(
+        TYPE_ARGUMENTS,
+        COMPONENT_METADATA,
+        LIBRARY_ONLY,
+        DEV_MODE_CONSOLE,
+        PUBLIC_NAMES,
       ),
     },
   },
@@ -250,6 +427,30 @@ module.exports = defineConfig([
     },
   },
   {
+    files: inLibrarySource('lib/ui/shared/strings/strings-en.ts'),
+    rules: {
+      'no-restricted-syntax': restricted(
+        TYPE_ARGUMENTS,
+        COMPONENT_METADATA,
+        LIBRARY_ONLY,
+        DEV_MODE_CONSOLE,
+        ...PLAIN_TOP_LEVEL_VALUES,
+      ),
+    },
+  },
+  {
+    files: inLibrarySource('lib/ui/shared/strings/strings.constant.ts'),
+    rules: {
+      'no-restricted-syntax': restricted(
+        TYPE_ARGUMENTS,
+        COMPONENT_METADATA,
+        LIBRARY_ONLY,
+        DEV_MODE_CONSOLE,
+        STRINGS_CONSTANT_EXPORTS,
+      ),
+    },
+  },
+  {
     files: ['**/*.spec.ts'],
     rules: {
       'no-restricted-syntax': restricted(TYPE_ARGUMENTS, COMPONENT_METADATA, FOCUSED_TESTS),
@@ -262,6 +463,23 @@ module.exports = defineConfig([
       // [class.x] and [style.x] bindings, never [ngClass] / [ngStyle] (component-guide.md §2).
       '@angular-eslint/template/prefer-class-binding': 'error',
       '@angular-eslint/template/prefer-style-binding': 'error',
+      // `<kawai-spinner />`, never an empty pair of tags (angular-templates.md).
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+    },
+  },
+  // Repo scripts (`npm run lint` runs `eslint scripts` after `ng lint`). Node modules, but the
+  // functions passed to Playwright's `page.evaluate` run in the browser, so both sets of globals.
+  {
+    files: ['scripts/**/*.mjs'],
+    extends: [eslint.configs.recommended],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+    plugins: { 'import-x': importX },
+    rules: {
+      ...CODE_STYLE_RULES,
+      // Parameters starting with `_` are deliberately unused, as in the `.ts` files.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
   // Story files and .storybook/main.ts.

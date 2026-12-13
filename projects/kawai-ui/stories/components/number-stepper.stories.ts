@@ -1,19 +1,20 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
-import { NumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
+import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -22,8 +23,10 @@ interface Args extends LabelArgs {
   max: number | undefined;
   readonly: boolean;
   disabled: boolean;
-  decreaseLabel: string;
-  increaseLabel: string;
+  /** `strings.decrease`. */
+  stringsDecrease: string;
+  /** `strings.increase`. */
+  stringsIncrease: string;
   /** Story only: `--kawai-comp-number-stepper-label-width`. */
   labelWidth: string;
   valueChange: (value: number | null) => void;
@@ -31,7 +34,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Number stepper',
-  component: NumberStepperComponent,
+  component: KawaiNumberStepperComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 16rem">${story}</div>`),
   ],
@@ -43,8 +46,8 @@ const meta: Meta<Args> = {
     max: 10,
     readonly: false,
     disabled: false,
-    decreaseLabel: '',
-    increaseLabel: '',
+    stringsDecrease: '',
+    stringsIncrease: '',
     labelWidth: '',
     valueChange: fn(),
   },
@@ -64,13 +67,13 @@ const meta: Meta<Args> = {
       description:
         '`disabled`: the field is read-only and the buttons do nothing; all stay focusable (`aria-disabled`).',
     },
-    decreaseLabel: {
+    stringsDecrease: {
       description:
-        'Accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
+        '`strings.decrease`: accessible name of the − button; `{label}` becomes the label text. Empty keeps the default (`Decrease {label}`).',
     },
-    increaseLabel: {
+    stringsIncrease: {
       description:
-        'Accessible name of the + button; `{label}` becomes the label text. Empty keeps the default (`Increase {label}`).',
+        '`strings.increase`: accessible name of the + button; `{label}` becomes the label text. Empty keeps the default (`Increase {label}`).',
     },
     labelWidth: {
       description:
@@ -79,7 +82,14 @@ const meta: Meta<Args> = {
   },
   // The parent owns `value`; this story stores each emitted value, like an app would.
   render: (args) => ({
-    props: { ...args, label: labelOptions(args) },
+    props: {
+      ...args,
+      label: labelOptions(args),
+      strings: {
+        decrease: args.stringsDecrease || undefined,
+        increase: args.stringsIncrease || undefined,
+      },
+    },
     template: `
       <kawai-number-stepper
         [style.--kawai-comp-number-stepper-label-width]="labelWidth || null"
@@ -89,8 +99,7 @@ const meta: Meta<Args> = {
         [max]="max"
         [readonly]="readonly"
         [disabled]="disabled"
-        [decreaseLabel]="decreaseLabel || undefined"
-        [increaseLabel]="increaseLabel || undefined"
+        [strings]="strings"
         (valueChange)="value = $event; valueChange($event)"
       />
     `,
@@ -99,7 +108,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** `disabled`: read-only, and the buttons do nothing; the field and buttons stay focusable. */
 export const Disabled: Story = { args: { disabled: true } };
@@ -145,6 +154,7 @@ export const AlignedLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the control, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 
@@ -152,6 +162,38 @@ export const LabelAtStart: Story = {
 export const HiddenLabel: Story = {
   args: { labelPosition: 'hidden' },
 };
+
+/**
+ * `glass`: a frosted, see-through box in the text color, for a stepper over an image or a busy
+ * background, its border a faint hairline (3:1 in `solid`, below). A visible label would sit on
+ * the backdrop itself, so these are hidden.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-number-stepper
+        id="glass-stepper"
+        variant="glass"
+        [label]="{ text: 'Guests', position: 'hidden' }"
+        [value]="value"
+        [min]="0"
+        [max]="10"
+        (valueChange)="value = $event; valueChange($event)"
+      />
+      <kawai-number-stepper variant="glass" [label]="{ text: 'Rooms', position: 'hidden' }" [value]="1" disabled />
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
  * At the start, the label gets its own column. A fixed width (the label width token) lines up
@@ -171,7 +213,9 @@ export const TranslatedButtonNames: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+          numberStepper: {
+            strings: { decrease: '{label} verringern', increase: '{label} erhöhen' },
+          },
         }),
       ],
     }),
@@ -209,4 +253,40 @@ export const InForm: Story = {
     `,
   }),
   args: { labelText: 'Guests' },
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `numberStepper.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+ */
+export const Sizes: Story = {
+  // `sm` is below the 24px target on purpose: `test:a11y` skips that one rule here.
+  tags: ['small-targets'],
+  render: (args) => ({
+    props: { ...args, values: { sm: 4, md: 4, lg: 4 } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-number-stepper id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-number-stepper id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-number-stepper id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `motion: 'expressive'`: after − or + (or an arrow key) the old value rolls out and the new one
+ * rolls in, up when it grows; typing never rolls. The signs shrink a little while pressed.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: 4, expressive: 4 } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-number-stepper id="motion-subtle" motion="subtle" label="Subtle" [value]="values.subtle" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-number-stepper id="motion-expressive" motion="expressive" label="Expressive" [value]="values.expressive" (valueChange)="values.expressive = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
 };

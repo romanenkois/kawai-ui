@@ -1,0 +1,642 @@
+import { Signal, computed, effect, isDevMode } from '@angular/core';
+
+import { KawaiDefaultsConfig, injectKawaiDefaults } from '../defaults/kawai-defaults';
+import type { KawaiMotion } from '../ui/shared/motion/motion.model';
+import { isPlainObject, merge } from './options';
+
+/**
+ * The state names a variant entry groups values under (component guide §7). Any other object
+ * key in an entry is a part (`track`, `label`); any string is a value.
+ */
+const STATES: ReadonlySet<string> = new Set<string>([
+  'hover',
+  'checked',
+  'complete',
+  'reached',
+  'readonly',
+  'disabled',
+  'loading',
+  'success',
+  'error',
+]);
+
+/**
+ * States a variant's idle look must not stand in for: a disabled, read-only or failed control has
+ * to look different from an idle one. Left out, they take the default variant's value instead.
+ */
+const DISTINCT_STATES: ReadonlySet<string> = new Set<string>(['readonly', 'disabled', 'error']);
+
+/** Fields of a variant entry that aren't values. */
+const ENTRY_KEYS: ReadonlySet<string> = new Set<string>(['extends', 'class']);
+
+/**
+ * The optional looks of a surface part (`KawaiVariantLooks`). Set anywhere on a part, they reach
+ * every state its colors have; a missing distinct state is `none` (see `fillVariant`).
+ */
+const LOOK_FIELDS: ReadonlySet<string> = new Set<string>([
+  'backdropFilter',
+  'shadow',
+  'borderGradient',
+]);
+
+/**
+ * The host classes of each motion level. `subtle` has none: it is the look every stylesheet
+ * starts from.
+ */
+const MOTION_CLASSES: Readonly<Record<KawaiMotion, string | null>> = {
+  none: 'kawai-motion-none',
+  subtle: null,
+  expressive: 'kawai-motion-expressive',
+};
+
+/**
+ * The part of a component's `provideKawaiDefaults()` key that picks and defines its looks and
+ * how much it moves.
+ */
+export interface KawaiStylingLevel {
+  variant?: string;
+  variants?: Readonly<Partial<Record<string, unknown>>>;
+  size?: string;
+  sizes?: Readonly<Partial<Record<string, unknown>>>;
+  motion?: KawaiMotion;
+}
+
+/** What {@link injectKawaiStyling} gives a component: the resolved looks, ready for the host. */
+export interface KawaiStyling {
+  /** The variant in use: the nearest name asked for that some level defines. */
+  readonly variantName: Signal<string>;
+  /** The size in use: the nearest name asked for that some level defines. */
+  readonly sizeName: Signal<string>;
+  /**
+   * Every value of the variant and the size as private properties, for `[style]` on the host:
+   * `--_kawai-<component>-variant-<part>-<property>[-<state>]` and
+   * `--_kawai-<component>-size-<field>`.
+   */
+  readonly style: Signal<Readonly<Record<string, string>>>;
+  /** The variant's `class`, or `null`. */
+  readonly variantClass: Signal<string | null>;
+  /** How much the component moves: the nearest level asked for. */
+  readonly motion: Signal<KawaiMotion>;
+  /**
+   * Whether the variant draws any looks (`backdropFilter`, `shadow` or `borderGradient` other
+   * than `none`, in any part or state), for a stylesheet that sets up the `.looks` layer only
+   * then.
+   */
+  readonly drawsLooks: Signal<boolean>;
+  /**
+   * Every class the styling adds, for `[class]` on the host, or `null`: the variant's `class`,
+   * and `kawai-motion-none` or `kawai-motion-expressive`, which the stylesheets read.
+   */
+  readonly hostClass: Signal<string | null>;
+}
+
+/**
+ * Resolves a component's `variant`, `size` and `motion` through the defaults chain and its
+ * registries (`variants`, `sizes`), for every component the same way. Call it in a field
+ * initializer.
+ *
+ * - Variant name: the input, else the nearest level's `variant`, else `defaults.variant`.
+ * - Size name: the input, else the nearest level's own `size`, else the nearest level's shared
+ *   `size` (a component's own key beats the shared one at any level, as with labels), else
+ *   `defaults.size`.
+ * - Motion: the same way as the size, with the shared `motion` key.
+ * - An entry merges the library's built-in one (if any) with every level's, nearest last; a
+ *   variant then follows `extends`. A name no level defines warns in dev mode and falls back to
+ *   the next name in the order above (a farther level's, then the default). An `extends` that
+ *   loops or names nothing warns too, and the chain stops there.
+ */
+export function injectKawaiStyling<V extends object, S extends object>(params: {
+  /** The component's kebab-case name: the private properties' prefix and the warnings' tag. */
+  component: string;
+  /** The component's key in a defaults level. */
+  key: (level: KawaiDefaultsConfig) => KawaiStylingLevel | undefined;
+  variant: Signal<string | undefined>;
+  size: Signal<string | undefined>;
+  motion: Signal<KawaiMotion | undefined>;
+  defaults: {
+    variant: string;
+    variants: Readonly<Record<string, V>>;
+    size: string;
+    sizes: Readonly<Record<string, S>>;
+    motion: KawaiMotion;
+  };
+}): KawaiStyling {
+  const { component, key, defaults } = params;
+  const levels = injectKawaiDefaults();
+  const own = computed<readonly (KawaiStylingLevel | undefined)[]>(() => levels().map(key));
+
+  /** Every variant name asked for, nearest first: the input, each level's, the default. */
+  const variantNames = computed<readonly string[]>(() =>
+    [
+      params.variant(),
+      ...[...own()].reverse().map((level) => level?.variant),
+      defaults.variant,
+    ].filter((name): name is string => name !== undefined),
+  );
+  /**
+   * Every size name asked for, nearest first: the input, each level's own, each level's shared
+   * one, the default. A component's own key beats the shared one at any level.
+   */
+  const sizeNames = computed<readonly string[]>(() =>
+    [
+      params.size(),
+      ...[...own()].reverse().map((level) => level?.size),
+      ...[...levels()].reverse().map((level) => level.size),
+      defaults.size,
+    ].filter((name): name is string => name !== undefined),
+  );
+
+  /** The input, else each level's own key, else each level's shared one, nearest first. */
+  const motion = computed<KawaiMotion>(
+    () =>
+      [
+        params.motion(),
+        ...[...own()].reverse().map((level) => level?.motion),
+        ...[...levels()].reverse().map((level) => level.motion),
+      ].find((value): value is KawaiMotion => value !== undefined) ?? defaults.motion,
+  );
+
+  /** The nearest variant name some level defines, with its values. */
+  const variant = computed<PickedVariant>(() => {
+    const variants = own().map((level) => level?.variants);
+    const names = variantNames();
+    const problems: string[] = [];
+
+    for (const name of names) {
+      const entry = resolveVariantEntry({
+        name: name,
+        builtIns: defaults.variants,
+        levels: variants,
+      });
+      problems.push(...entry.problems);
+      if (entry.values) {
+        return { name: name, values: entry.values, missing: names[0], problems: problems };
+      }
+    }
+
+    return { name: defaults.variant, values: null, missing: names[0], problems: problems };
+  });
+  const defaultVariant = computed<Record<string, unknown>>(
+    () =>
+      resolveVariantEntry({
+        name: defaults.variant,
+        builtIns: defaults.variants,
+        levels: own().map((level) => level?.variants),
+      }).values ?? {},
+  );
+  /** The nearest size name some level defines, with its values. */
+  const size = computed<{ name: string; values: Record<string, unknown> | null }>(() => {
+    const sizes = own().map((level) => level?.sizes);
+    for (const name of sizeNames()) {
+      const values = registryEntry({ name: name, builtIns: defaults.sizes, levels: sizes });
+      if (values) {
+        return { name: name, values: values };
+      }
+    }
+    return { name: defaults.size, values: null };
+  });
+  const defaultSize = computed<Record<string, unknown>>(
+    () =>
+      registryEntry({
+        name: defaults.size,
+        builtIns: defaults.sizes,
+        levels: own().map((level) => level?.sizes),
+      }) ?? {},
+  );
+
+  const variantValues = computed<Record<string, unknown>>(() =>
+    fillVariant({ values: variant().values ?? defaultVariant(), schema: defaultVariant() }),
+  );
+  const sizeValues = computed<Record<string, unknown>>(() =>
+    merge({ base: defaultSize(), override: size().values ?? {} }),
+  );
+
+  if (isDevMode()) {
+    effect(() => {
+      const { name, missing, problems } = variant();
+      for (const problem of problems) {
+        console.warn(`kawai-${component}: ${problem}`);
+      }
+      if (name === missing) {
+        return;
+      }
+      console.warn(
+        `kawai-${component}: variant \`${missing}\` has no values at any level; using ` +
+          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`variants\`.`,
+      );
+    });
+    effect(() => {
+      const [missing] = sizeNames();
+      const { name } = size();
+      if (name === missing) {
+        return;
+      }
+      console.warn(
+        `kawai-${component}: size \`${missing}\` has no values at any level; using ` +
+          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`sizes\`.`,
+      );
+    });
+  }
+
+  const variantClass = computed<string | null>(() => {
+    const value = variant().values?.['class'];
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  });
+
+  return {
+    variantName: computed<string>(() => variant().name),
+    sizeName: computed<string>(() => size().name),
+    style: computed<Readonly<Record<string, string>>>(() => ({
+      ...styleProperties({ prefix: `--_kawai-${component}-variant`, values: variantValues() }),
+      ...styleProperties({ prefix: `--_kawai-${component}-size`, values: sizeValues() }),
+    })),
+    variantClass: variantClass,
+    motion: motion,
+    drawsLooks: computed<boolean>(() => hasLooks(variantValues())),
+    hostClass: computed<string | null>(() => {
+      const classes = [variantClass(), MOTION_CLASSES[motion()]].filter(
+        (value): value is string => value !== null,
+      );
+      return classes.length ? classes.join(' ') : null;
+    }),
+  };
+}
+
+/** The variant a component uses: the nearest name asked for that some level defines. */
+interface PickedVariant {
+  name: string;
+  /** Its values, `extends` followed; `null` only if not even the default has any. */
+  values: Record<string, unknown> | null;
+  /** The name asked for first; differs from `name` when no level defines it. */
+  missing: string;
+  /** Dev-mode warnings from following `extends`. */
+  problems: readonly string[];
+}
+
+/** A variant entry with `extends` followed, or `null` when no level defines the name. */
+interface ResolvedEntry {
+  values: Record<string, unknown> | null;
+  /** Dev-mode warnings: a loop or an unknown name in `extends`. */
+  problems: readonly string[];
+}
+
+/**
+ * The registry entry `name`: the built-in one merged with each level's (nearest last), or `null`
+ * when none has it. Own keys only, so a name like `constructor` never finds `Object.prototype`.
+ */
+export function registryEntry(params: {
+  name: string;
+  builtIns: Readonly<Record<string, object>>;
+  levels: readonly (Readonly<Partial<Record<string, unknown>>> | undefined)[];
+}): Record<string, unknown> | null {
+  const { name, builtIns, levels } = params;
+
+  const builtIn = Object.hasOwn(builtIns, name) ? builtIns[name] : undefined;
+  const values = levels
+    .map((level) => (level && Object.hasOwn(level, name) ? level[name] : undefined))
+    .filter(isPlainObject);
+  if (!builtIn && !values.length) {
+    return null;
+  }
+
+  return values.reduce<Record<string, unknown>>(
+    (combined, value) => merge({ base: combined, override: value }),
+    builtIn ? merge({ base: {}, override: builtIn }) : {},
+  );
+}
+
+/** Follows a variant's `extends` chain and merges it, farthest ancestor first. */
+export function resolveVariantEntry(params: {
+  name: string;
+  builtIns: Readonly<Record<string, object>>;
+  levels: readonly (Readonly<Partial<Record<string, unknown>>> | undefined)[];
+}): ResolvedEntry {
+  const { builtIns, levels } = params;
+
+  const chain: string[] = [];
+  const entries: Record<string, unknown>[] = [];
+  const problems: string[] = [];
+  let current: string | undefined = params.name;
+
+  while (current !== undefined) {
+    if (chain.includes(current)) {
+      problems.push(
+        `variant \`${chain[chain.length - 1]}\` extends \`${current}\`, which loops back; the ` +
+          'chain stops there.',
+      );
+      break;
+    }
+
+    const entry = registryEntry({ name: current, builtIns: builtIns, levels: levels });
+    if (!entry) {
+      if (!chain.length) {
+        return { values: null, problems: problems };
+      }
+
+      problems.push(
+        `variant \`${chain[chain.length - 1]}\` extends \`${current}\`, which no level defines; ` +
+          'the chain stops there.',
+      );
+      break;
+    }
+
+    chain.push(current);
+    entries.push(entry);
+
+    const parent = entry['extends'];
+    current = typeof parent === 'string' ? parent : undefined;
+  }
+
+  const values = entries
+    .reverse()
+    .reduce<Record<string, unknown>>(
+      (combined, entry) => merge({ base: combined, override: entry }),
+      {},
+    );
+
+  delete values['extends'];
+  return { values: values, problems: problems };
+}
+
+/**
+ * Fills every value the component's default variant (`schema`) has and `values` lacks. A missing
+ * state drops its states one at a time, innermost first, and takes the first value found
+ * (`track.checked.hover.background` → `track.checked.background` → `track.background`). It stops
+ * before dropping `disabled`, `readonly` or `error`, which must not look idle. Anything still
+ * missing is the default variant's value.
+ *
+ * Looks (`backdropFilter`, `shadow`, `borderGradient`) the schema doesn't have come only from
+ * `values`: set anywhere on a part, every state the part has in the schema gets one, the value
+ * with one state fewer, or `none` once a distinct state or nothing is left. A state with a
+ * `borderGradient` draws no `borderColor`: it becomes `transparent`. Where the schema has a look
+ * (the tooltip's `shadow`), it is filled like a color.
+ *
+ * Values the schema doesn't have are kept as they are: optional fields the built-ins leave out,
+ * whose stylesheet falls back to another part (the progress bar's `checkpoint.reached.background`
+ * follows the fill).
+ */
+export function fillVariant(params: {
+  values: Record<string, unknown>;
+  schema: Record<string, unknown>;
+}): Record<string, unknown> {
+  const { values, schema } = params;
+
+  const filled: Record<string, unknown> = {};
+  const fill = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    for (const [field, fallback] of Object.entries(node)) {
+      if (ENTRY_KEYS.has(field)) {
+        continue;
+      }
+
+      const at = [...path, field];
+      if (isPlainObject(fallback)) {
+        fill({ path: at, node: fallback });
+        continue;
+      }
+
+      const value =
+        ownValue({ values: values, path: at }) ??
+        (typeof fallback === 'string' ? fallback : undefined);
+      if (value !== undefined) {
+        setAt({ node: filled, path: at, value: value });
+      }
+    }
+  };
+  fill({ path: [], node: schema });
+
+  fillLooks({ values: values, schema: schema, filled: filled });
+
+  const keep = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    for (const [field, value] of Object.entries(node)) {
+      if (ENTRY_KEYS.has(field)) {
+        continue;
+      }
+      const at = [...path, field];
+      if (isPlainObject(value)) {
+        keep({ path: at, node: value });
+      } else if (typeof value === 'string' && isFree({ node: filled, path: at })) {
+        setAt({ node: filled, path: at, value: value });
+      }
+    }
+  };
+  keep({ path: [], node: values });
+
+  hideGradientBorders(filled);
+
+  const kept = values['class'];
+  if (typeof kept === 'string') {
+    filled['class'] = kept;
+  }
+
+  return filled;
+}
+
+/**
+ * Gives every state of a part the looks `values` sets anywhere on that part (see `fillVariant`).
+ * A part is a path without its states: `track.checked.hover` is the part `track`.
+ */
+function fillLooks(params: {
+  values: Record<string, unknown>;
+  schema: Record<string, unknown>;
+  filled: Record<string, unknown>;
+}): void {
+  const { values, schema, filled } = params;
+
+  const looks = new Map<string, Set<string>>();
+  const collect = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    for (const [field, value] of Object.entries(node)) {
+      if (isPlainObject(value)) {
+        collect({ path: [...path, field], node: value });
+      } else if (LOOK_FIELDS.has(field) && typeof value === 'string') {
+        const part = partKey(path);
+        looks.set(part, (looks.get(part) ?? new Set<string>()).add(field));
+      }
+    }
+  };
+  collect({ path: [], node: values });
+  if (!looks.size) {
+    return;
+  }
+
+  const spread = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    const fields = looks.get(partKey(path));
+    const hasValues = Object.values(node).some((value) => typeof value === 'string');
+    if (fields && hasValues) {
+      for (const field of fields) {
+        if (typeof node[field] === 'string') {
+          continue;
+        }
+        const at = [...path, field];
+        setAt({ node: filled, path: at, value: ownValue({ values: values, path: at }) ?? 'none' });
+      }
+    }
+
+    for (const [field, value] of Object.entries(node)) {
+      if (isPlainObject(value)) {
+        spread({ path: [...path, field], node: value });
+      }
+    }
+  };
+  spread({ path: [], node: schema });
+}
+
+/** Whether `node` sets a look other than `none` at any depth. */
+function hasLooks(node: Record<string, unknown>): boolean {
+  return Object.entries(node).some(([field, value]) => {
+    if (isPlainObject(value)) {
+      return hasLooks(value);
+    }
+    return LOOK_FIELDS.has(field) && typeof value === 'string' && value.trim() !== 'none';
+  });
+}
+
+/** Makes `borderColor` transparent wherever the same state draws a `borderGradient`. */
+function hideGradientBorders(node: Record<string, unknown>): void {
+  const gradient = node['borderGradient'];
+  if (typeof gradient === 'string' && gradient !== 'none' && 'borderColor' in node) {
+    node['borderColor'] = 'transparent';
+  }
+
+  for (const value of Object.values(node)) {
+    if (isPlainObject(value)) {
+      hideGradientBorders(value);
+    }
+  }
+}
+
+/** A part's path without its states, as one key (`track.checked.hover` → `track`). */
+function partKey(path: readonly string[]): string {
+  return path.filter((segment) => !STATES.has(segment)).join('.');
+}
+
+/** The value at `path` in `values`, or the nearest one with fewer states (see `fillVariant`). */
+function ownValue(params: {
+  values: Record<string, unknown>;
+  path: readonly string[];
+}): string | undefined {
+  const { values, path } = params;
+
+  let candidate = path;
+  for (;;) {
+    const value = stringAt({ node: values, path: candidate });
+    if (value !== undefined) {
+      return value;
+    }
+
+    let innermost = candidate.length - 1;
+    while (innermost >= 0 && !STATES.has(candidate[innermost])) {
+      innermost--;
+    }
+
+    if (innermost < 0 || DISTINCT_STATES.has(candidate[innermost])) {
+      return undefined;
+    }
+
+    candidate = candidate.filter((_segment, index) => index !== innermost);
+  }
+}
+
+/**
+ * Turns resolved values into private properties: a path of parts, states and a value name
+ * becomes `<prefix>-<parts>-<name>[-<state>]` in kebab case (`track.checked.background` →
+ * `<prefix>-track-background-checked`).
+ */
+export function styleProperties(params: {
+  prefix: string;
+  values: Record<string, unknown>;
+}): Record<string, string> {
+  const { prefix, values } = params;
+
+  const properties: Record<string, string> = {};
+  const walk = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    for (const [field, value] of Object.entries(node)) {
+      if (ENTRY_KEYS.has(field)) {
+        continue;
+      }
+      const at = [...path, field];
+      if (isPlainObject(value)) {
+        walk({ path: at, node: value });
+      } else if (typeof value === 'string') {
+        properties[propertyName({ prefix: prefix, path: at })] = value;
+      }
+    }
+  };
+  walk({ path: [], node: values });
+  return properties;
+}
+
+function propertyName(params: { prefix: string; path: readonly string[] }): string {
+  const { prefix, path } = params;
+
+  const states = path.filter((segment) => STATES.has(segment));
+  const rest = path.filter((segment) => !STATES.has(segment));
+  return [prefix, ...rest.map(kebabCase), ...states].join('-');
+}
+
+function kebabCase(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function stringAt(params: {
+  node: Record<string, unknown>;
+  path: readonly string[];
+}): string | undefined {
+  const { node, path } = params;
+
+  let current: unknown = node;
+  for (const segment of path) {
+    if (!isPlainObject(current) || !Object.hasOwn(current, segment)) {
+      return undefined;
+    }
+    current = current[segment];
+  }
+  return typeof current === 'string' ? current : undefined;
+}
+
+/** Whether nothing is at `path` yet, and nothing on the way there is a value. */
+function isFree(params: { node: Record<string, unknown>; path: readonly string[] }): boolean {
+  const { node, path } = params;
+
+  let current: unknown = node;
+  for (const segment of path) {
+    if (!isPlainObject(current)) {
+      return false;
+    }
+    if (!Object.hasOwn(current, segment)) {
+      return true;
+    }
+    current = current[segment];
+  }
+  return false;
+}
+
+function setAt(params: {
+  node: Record<string, unknown>;
+  path: readonly string[];
+  value: string;
+}): void {
+  const { node, path, value } = params;
+
+  let current = node;
+  for (const segment of path.slice(0, -1)) {
+    const next = current[segment];
+    if (isPlainObject(next)) {
+      current = next;
+    } else {
+      const created: Record<string, unknown> = {};
+      current[segment] = created;
+      current = created;
+    }
+  }
+  current[path[path.length - 1]] = value;
+}

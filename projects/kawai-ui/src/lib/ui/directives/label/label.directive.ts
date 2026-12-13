@@ -3,7 +3,7 @@ import { Directive, computed, input } from '@angular/core';
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
 import { TooltipController } from '../tooltip/tooltip.controller';
-import { TooltipOptions } from '../tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';
 import { KawaiLabelOptions } from './label.model';
 import { labelTooltip } from './label.util';
@@ -43,22 +43,38 @@ import { labelTooltip } from './label.util';
     '(focusout)': 'tooltip.hide()',
   },
 })
-export class LabelDirective {
+export class KawaiLabelDirective {
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. */
   readonly options = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>({
     alias: 'kawaiLabel',
   });
 
-  private readonly defaultLevels = injectKawaiDefaults();
-  protected readonly resolved = computed<KawaiLabelOptions>(() =>
-    resolveOptionsChain(
-      [...this.defaultLevels().map((level) => level.label), this.options()],
-      KAWAI_LABEL_DEFAULTS,
-      'text',
-    ),
-  );
+  // #endregion Inputs
+
+  // #region Internal state
+
   /** Full text while truncated. */
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions> | null>(() => labelTooltip(this.resolved())),
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions> | null>(() =>
+      labelTooltip(this.resolved()),
+    ),
+  });
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  protected readonly resolved = computed<KawaiLabelOptions>(() =>
+    resolveOptionsChain({
+      levels: [...this._defaultLevels().map((level) => level.label), this.options()],
+      defaults: KAWAI_LABEL_DEFAULTS,
+      shorthandKey: 'text',
+    }),
   );
+
+  // #endregion Derived state
 }

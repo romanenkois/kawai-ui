@@ -1,38 +1,39 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
+  type KawaiSegmentedControlArrowKeys,
+  KawaiSegmentedControlComponent,
+  type KawaiSegmentedControlOption,
+  type KawaiSegmentedControlOptionAlign,
+  type KawaiSegmentedControlOrientation,
+  type KawaiSegmentedControlSemantics,
   provideKawaiDefaults,
-  SegmentedControlComponent,
-  type SegmentedControlArrowKeys,
-  type SegmentedControlOptionAlign,
-  type SegmentedControlOrientation,
-  type SegmentedControlSemantics,
-  type SegmentedOption,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
-  options: SegmentedOption<string>[];
+  options: KawaiSegmentedControlOption<string>[];
   value: string | null;
   deselectable: boolean;
   /** Left out (`undefined`): from the defaults chain. */
-  semantics: SegmentedControlSemantics | undefined;
-  arrowKeys: SegmentedControlArrowKeys | undefined;
-  orientation: SegmentedControlOrientation;
-  optionAlign: SegmentedControlOptionAlign | undefined;
+  semantics: KawaiSegmentedControlSemantics | undefined;
+  arrowKeys: KawaiSegmentedControlArrowKeys | undefined;
+  orientation: KawaiSegmentedControlOrientation;
+  optionAlign: KawaiSegmentedControlOptionAlign | undefined;
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
@@ -45,7 +46,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Segmented control',
-  component: SegmentedControlComponent,
+  component: KawaiSegmentedControlComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],
@@ -89,7 +90,7 @@ const meta: Meta<Args> = {
     },
     orientation: {
       description:
-        '`orientation`: `horizontal` (the default: a row) or `vertical` (a column; Up/Down move between options). Set on the instance only.',
+        '`orientation`: `horizontal` (the default: a row) or `vertical` (a column; Up/Down move between options). Also `segmentedControl.orientation` in `provideKawaiDefaults()`.',
       control: 'inline-radio',
       options: ['horizontal', 'vertical'],
     },
@@ -145,7 +146,38 @@ type Story = StoryObj<Args>;
  * Radio buttons in a radio group, one Tab stop: screen readers say "List, radio button, selected,
  * 1 of 3". Left/Right (and Up/Down) and Home/End move to an option and select it.
  */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
+
+/**
+ * `glass`: a frosted, see-through track with options in the text color, for a control over an
+ * image or a busy background; the checked option keeps its solid fill. A visible label would sit
+ * on the backdrop itself, so it is hidden here.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-segmented-control
+        id="glass-segmented"
+        variant="glass"
+        style="justify-self: stretch"
+        [label]="{ text: 'View', position: 'hidden' }"
+        [options]="options"
+        [value]="value"
+        (valueChange)="value = $event; valueChange($event)"
+      />
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say
@@ -256,13 +288,26 @@ export const OptionAlign: Story = {
 
 /**
  * Option text at the start in every segmented control of an app, set once with
- * `provideKawaiDefaults()`; `orientation` is set on each control.
+ * `provideKawaiDefaults()`.
  */
 export const AppOptionAlign: Story = {
   args: { optionAlign: undefined },
   decorators: [
     applicationConfig({
       providers: [provideKawaiDefaults({ segmentedControl: { optionAlign: 'start' } })],
+    }),
+  ],
+};
+
+/**
+ * Every segmented control of an app in a column, set once with `provideKawaiDefaults()`, like the
+ * sliders' `orientation`. A control's own `orientation` still wins.
+ */
+export const AppOrientation: Story = {
+  args: { orientation: undefined },
+  decorators: [
+    applicationConfig({
+      providers: [provideKawaiDefaults({ segmentedControl: { orientation: 'vertical' } })],
     }),
   ],
 };
@@ -344,6 +389,7 @@ export const AlignedLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the control, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 
@@ -387,6 +433,51 @@ export const InForm: Story = {
       @if (view.touched && view.invalid) {
         <p id="view-error">Choose a view.</p>
       }
+    `,
+  }),
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `segmentedControl.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: {
+      ...args,
+      values: { sm: 'terrain', md: 'terrain', lg: 'terrain' },
+      options: [
+        { value: 'terrain', label: 'Terrain' },
+        { value: 'rank', label: 'Rank' },
+        { value: 'latitude', label: 'Latitude' },
+      ],
+    },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-segmented-control id="size-sm" size="sm" label="Small" [options]="options" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-segmented-control id="size-md" size="md" label="Medium" [options]="options" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-segmented-control id="size-lg" size="lg" label="Large" [options]="options" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `motion: 'expressive'`: the checked look slides to the option chosen, in a row or a column,
+ * and an option shrinks a little while pressed. Browsers without CSS anchor positioning show the
+ * checked look jump, as with `subtle`. `none` and `subtle` look the same here: the control had no
+ * motion before.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: 'list', row: 'list', column: 'list' } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-segmented-control id="motion-subtle" motion="subtle" label="Subtle" [options]="options" [value]="values.subtle" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-segmented-control id="motion-expressive" motion="expressive" label="Expressive" [options]="options" [value]="values.row" (valueChange)="values.row = $event; valueChange($event)" />
+        <kawai-segmented-control id="motion-column" motion="expressive" orientation="vertical" label="Expressive column" [options]="options" [value]="values.column" (valueChange)="values.column = $event; valueChange($event)" />
+      </div>
     `,
   }),
 };

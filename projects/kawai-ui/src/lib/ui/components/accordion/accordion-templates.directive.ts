@@ -1,21 +1,25 @@
 import { Directive, TemplateRef, inject } from '@angular/core';
 
-import { AccordionTemplateContext } from './accordion.model';
+import { KawaiAccordionTemplateContext } from './accordion.model';
 
 /**
  * Marks the accordion's body: `<ng-template kawaiAccordionBody>…</ng-template>`. Required.
  * Rendered on first expand, then kept (hidden while collapsed).
  */
 @Directive({ selector: 'ng-template[kawaiAccordionBody]' })
-export class AccordionBodyDirective {
-  readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
+export class KawaiAccordionBodyDirective {
+  readonly template = inject<TemplateRef<KawaiAccordionTemplateContext>>(TemplateRef);
+
+  // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: AccordionBodyDirective,
+    _directive: KawaiAccordionBodyDirective,
     _context: unknown,
-  ): _context is AccordionTemplateContext {
+  ): _context is KawaiAccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -24,15 +28,19 @@ export class AccordionBodyDirective {
  * header button keeps an accessible name.
  */
 @Directive({ selector: 'ng-template[kawaiAccordionHeading]' })
-export class AccordionHeadingDirective {
-  readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
+export class KawaiAccordionHeadingDirective {
+  readonly template = inject<TemplateRef<KawaiAccordionTemplateContext>>(TemplateRef);
+
+  // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: AccordionHeadingDirective,
+    _directive: KawaiAccordionHeadingDirective,
     _context: unknown,
-  ): _context is AccordionTemplateContext {
+  ): _context is KawaiAccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }
 
 /**
@@ -40,13 +48,17 @@ export class AccordionHeadingDirective {
  * Not rotated unless `indicator.rotate` is set. Hidden from screen readers, like the chevron.
  */
 @Directive({ selector: 'ng-template[kawaiAccordionIndicator]' })
-export class AccordionIndicatorDirective {
-  readonly template = inject<TemplateRef<AccordionTemplateContext>>(TemplateRef);
+export class KawaiAccordionIndicatorDirective {
+  readonly template = inject<TemplateRef<KawaiAccordionTemplateContext>>(TemplateRef);
+
+  // #region Template type checking
 
   static ngTemplateContextGuard(
-    _directive: AccordionIndicatorDirective,
+    _directive: KawaiAccordionIndicatorDirective,
     _context: unknown,
-  ): _context is AccordionTemplateContext {
+  ): _context is KawaiAccordionTemplateContext {
     return true;
   }
+
+  // #endregion Template type checking
 }

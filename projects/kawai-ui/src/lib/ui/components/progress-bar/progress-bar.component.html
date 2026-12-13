@@ -51,6 +51,7 @@
           [style.--_kawai-progress-bar-start]="segment.start"
           [style.--_kawai-progress-bar-end]="segment.end"
         >
+          <span class="looks" aria-hidden="true"></span>
           <span class="lane">
             @if (bufferFraction() !== null) {
               <span class="buffer" [class.falling]="bufferFalling()"></span>
@@ -59,9 +60,9 @@
               <span class="end-mark"></span>
             }
             @if (unknown()) {
-              <span class="stripe"></span>
+              <span class="stripe"><span class="looks"></span></span>
             } @else {
-              <span class="fill"></span>
+              <span class="fill"><span class="looks"></span></span>
             }
           </span>
         </span>
@@ -135,14 +136,14 @@
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'success' }"
       />
-      <span class="display-text" [attr.data-text]="statusLabelsValue().success"></span>
+      <span class="display-text" [attr.data-text]="statusStrings().success"></span>
     </span>
     <span class="display-space">
       <ng-container
         [ngTemplateOutlet]="statusMark"
         [ngTemplateOutletContext]="{ $implicit: 'error' }"
       />
-      <span class="display-text" [attr.data-text]="statusLabelsValue().error"></span>
+      <span class="display-text" [attr.data-text]="statusStrings().error"></span>
     </span>
   </span>
 </div>

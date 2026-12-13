@@ -26,14 +26,16 @@
       [attr.aria-readonly]="readonly() || null"
       [attr.aria-invalid]="invalidHeard() || null"
       [attr.aria-describedby]="ariaDescribedby() ?? null"
-      (click)="clicked($event, field)"
-      (keydown.enter)="enter($event, field)"
+      (click)="clicked({ event: $event, field: field })"
+      (keydown.enter)="enter({ event: $event, field: field })"
     />
     <!-- What is seen. Screen readers hear the state from the checkbox instead. -->
     <span class="track" aria-hidden="true">
+      <span class="looks"></span>
       <span class="thumb">
+        <span class="looks"></span>
         @if (loading()) {
-          <kawai-spinner />
+          <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
         } @else if (showIcons()) {
           <svg class="icon" viewBox="0 0 16 16" focusable="false">
             @if (value()) {
@@ -54,8 +56,8 @@
     -->
     <label class="state" [for]="inputId" aria-hidden="true">
       <span class="state-text" [kawaiTooltip]="stateTooltip()">{{ stateText() }}</span>
-      <span class="state-space">{{ stateLabelsValue().on }}</span>
-      <span class="state-space">{{ stateLabelsValue().off }}</span>
+      <span class="state-space">{{ stringsValue().on }}</span>
+      <span class="state-space">{{ stringsValue().off }}</span>
     </label>
   }
 </span>

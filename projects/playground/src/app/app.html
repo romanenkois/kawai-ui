@@ -8,6 +8,13 @@
     [value]="theme()"
     (valueChange)="setTheme($event)"
   />
+  <kawai-segmented-control
+    class="motion"
+    [label]="{ text: 'Motion', position: 'start' }"
+    [options]="motions"
+    [value]="motion()"
+    (valueChange)="setMotion($event)"
+  />
 </header>
 
 <nav aria-label="Components">

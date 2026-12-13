@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-range-slider-motion-duration, var(--kawai-sys-motion-duration-sm));
 $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-easing-standard));
 
@@ -7,8 +9,8 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
  *   one of each handle; `-tick-at` per tick mark; `-display-align` and `-field-chars` from the
  *   display options;
  * - the handle's size, which places the handle, ticks and labels;
- * - the colors of the current state (usable, read-only, disabled), set by the state rules on the
- *   host and read by the fill and handle. So the state rules only ever change these, never fight
+ * - the colors and looks of the current state (usable, read-only, disabled), set by the state
+ *   rules on the host and read by the fill and handle. So the state rules only ever change these, never fight
  *   over specificity with hover, and their order in this file says which wins (disabled last).
  */
 
@@ -16,32 +18,50 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 :host {
   --_kawai-range-slider-handle-size: var(
     --kawai-comp-range-slider-handle-size,
-    calc(4 * var(--kawai-sys-space-xs))
+    var(--_kawai-range-slider-size-handle-size)
   );
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
-  --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-fill-background: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-fill-background);
-  --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-handle-background: var(--_kawai-range-slider-variant-handle-background);
   --_kawai-range-slider-handle-background-hover: var(
-    --kawai-comp-range-slider-handle-background-hover,
-    var(--kawai-sys-color-primary-hover)
+    --_kawai-range-slider-variant-handle-background-hover
   );
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-border-color,
-    var(--kawai-sys-color-surface)
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-border-color);
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
+  /* The looks (`looks.scss`): blur, shadow and gradient border, and the handle's hover ones. */
+  --_kawai-range-slider-fill-backdrop-filter: var(
+    --_kawai-range-slider-variant-fill-backdrop-filter,
+    none
   );
-  --_kawai-range-slider-tick-color-checked: var(
-    --kawai-comp-range-slider-tick-color-checked,
-    var(--kawai-sys-color-on-primary)
+  --_kawai-range-slider-fill-shadow: var(--_kawai-range-slider-variant-fill-shadow, none);
+  --_kawai-range-slider-fill-border-gradient: var(
+    --_kawai-range-slider-variant-fill-border-gradient,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter: var(
+    --_kawai-range-slider-variant-handle-backdrop-filter,
+    none
+  );
+  --_kawai-range-slider-handle-shadow: var(--_kawai-range-slider-variant-handle-shadow, none);
+  --_kawai-range-slider-handle-border-gradient: var(
+    --_kawai-range-slider-variant-handle-border-gradient,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter-hover: var(
+    --_kawai-range-slider-variant-handle-backdrop-filter-hover,
+    none
+  );
+  --_kawai-range-slider-handle-shadow-hover: var(
+    --_kawai-range-slider-variant-handle-shadow-hover,
+    none
+  );
+  --_kawai-range-slider-handle-border-gradient-hover: var(
+    --_kawai-range-slider-variant-handle-border-gradient-hover,
+    none
   );
 
   position: relative;
@@ -61,36 +81,63 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 /* Read-only: no hover. */
 :host(.readonly) {
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
+  --_kawai-range-slider-handle-backdrop-filter-hover: var(
+    --_kawai-range-slider-handle-backdrop-filter
+  );
+  --_kawai-range-slider-handle-shadow-hover: var(--_kawai-range-slider-handle-shadow);
+  --_kawai-range-slider-handle-border-gradient-hover: var(
+    --_kawai-range-slider-handle-border-gradient
+  );
 }
 
 /*
- * `readonlyStyle: 'outlined'` (the default): the fill and handle keep their color only as an
+ * `readonlyStyle: 'hollow'` (the default): the fill and handle keep their color only as an
  * outline, so the slider reads as set but not to be moved.
  */
-:host(.readonly-outlined) {
+:host(.readonly-hollow) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
   --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background-readonly,
-    var(--kawai-sys-color-surface)
+    --_kawai-range-slider-variant-fill-background-readonly
   );
-  --_kawai-range-slider-fill-border-color: var(
-    --kawai-comp-range-slider-fill-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background-readonly,
-    var(--kawai-sys-color-surface)
+    --_kawai-range-slider-variant-handle-background-readonly
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-background,
-    var(--kawai-sys-color-primary)
-  );
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-background);
   /* The fill is the surface here, so its marks take the outline's color. */
   --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
+  --_kawai-range-slider-fill-backdrop-filter: var(
+    --_kawai-range-slider-variant-fill-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-range-slider-fill-shadow: var(--_kawai-range-slider-variant-fill-shadow-readonly, none);
+  --_kawai-range-slider-fill-border-gradient: var(
+    --_kawai-range-slider-variant-fill-border-gradient-readonly,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter: var(
+    --_kawai-range-slider-variant-handle-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-range-slider-handle-shadow: var(
+    --_kawai-range-slider-variant-handle-shadow-readonly,
+    none
+  );
+  --_kawai-range-slider-handle-border-gradient: var(
+    --_kawai-range-slider-variant-handle-border-gradient-readonly,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter-hover: var(
+    --_kawai-range-slider-handle-backdrop-filter
+  );
+  --_kawai-range-slider-handle-shadow-hover: var(--_kawai-range-slider-handle-shadow);
+  --_kawai-range-slider-handle-border-gradient-hover: var(
+    --_kawai-range-slider-handle-border-gradient
+  );
 }
 
 /* Disabled, or inside a `<fieldset disabled>`: muted. Exempt from contrast minimums (1.4.3). */
@@ -98,36 +145,56 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 :host(:has(.input:disabled)) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
-    var(--kawai-sys-space-sm)
+    var(--_kawai-range-slider-size-track-size)
   );
   --_kawai-range-slider-fill-background: var(
-    --kawai-comp-range-slider-fill-background-disabled,
-    var(--kawai-sys-color-text-muted)
+    --_kawai-range-slider-variant-fill-background-disabled
   );
   --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-fill-background);
   --_kawai-range-slider-handle-background: var(
-    --kawai-comp-range-slider-handle-background-disabled,
-    var(--kawai-sys-color-text-muted)
+    --_kawai-range-slider-variant-handle-background-disabled
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(
-    --kawai-comp-range-slider-handle-border-color,
-    var(--kawai-sys-color-surface)
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-border-color);
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
+  --_kawai-range-slider-fill-backdrop-filter: var(
+    --_kawai-range-slider-variant-fill-backdrop-filter-disabled,
+    none
   );
-  --_kawai-range-slider-tick-color-checked: var(
-    --kawai-comp-range-slider-tick-color-checked,
-    var(--kawai-sys-color-on-primary)
+  --_kawai-range-slider-fill-shadow: var(--_kawai-range-slider-variant-fill-shadow-disabled, none);
+  --_kawai-range-slider-fill-border-gradient: var(
+    --_kawai-range-slider-variant-fill-border-gradient-disabled,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter: var(
+    --_kawai-range-slider-variant-handle-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-range-slider-handle-shadow: var(
+    --_kawai-range-slider-variant-handle-shadow-disabled,
+    none
+  );
+  --_kawai-range-slider-handle-border-gradient: var(
+    --_kawai-range-slider-variant-handle-border-gradient-disabled,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter-hover: var(
+    --_kawai-range-slider-handle-backdrop-filter
+  );
+  --_kawai-range-slider-handle-shadow-hover: var(--_kawai-range-slider-handle-shadow);
+  --_kawai-range-slider-handle-border-gradient-hover: var(
+    --_kawai-range-slider-handle-border-gradient
   );
 }
 
 .label {
   min-inline-size: 0;
-  color: var(--kawai-comp-range-slider-label-color, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-label-color);
 }
 
 :host(.disabled) .label,
 :host(:has(.input:disabled)) .label {
-  color: var(--kawai-comp-range-slider-label-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-label-color-disabled);
 }
 
 /* The control and the value display: beside it (`end`), or above or below it. */
@@ -186,8 +253,11 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 .end-label,
 .tick-labels {
-  color: var(--kawai-comp-range-slider-scale-label-color, var(--kawai-sys-color-text-muted));
-  font-size: var(--kawai-comp-range-slider-scale-label-font-size, var(--kawai-sys-font-size-sm));
+  color: var(--_kawai-range-slider-variant-scale-label-color);
+  font-size: var(
+    --kawai-comp-range-slider-scale-label-font-size,
+    var(--_kawai-range-slider-size-scale-label-font-size)
+  );
   line-height: var(--kawai-sys-line-height-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -225,12 +295,39 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   block-size: var(--_kawai-range-slider-handle-size);
 }
 
+/*
+ * The track and the fill have no border: their rings (the track's optional `borderColor`, the
+ * fill's outline) are inset shadows on their `.looks`, so a variant's `shadow` on the part itself
+ * never replaces them, and a gradient border is a ring inside them, as wide.
+ */
 .track {
   position: relative;
   overflow: hidden;
   block-size: var(--_kawai-range-slider-track-size);
   border-radius: var(--kawai-comp-range-slider-track-radius, var(--kawai-sys-radius-sm));
-  background: var(--kawai-comp-range-slider-track-background, var(--kawai-sys-color-border));
+  background: var(--_kawai-range-slider-variant-track-background);
+
+  @include looks.part(
+    var(--_kawai-range-slider-variant-track-backdrop-filter, none),
+    var(--_kawai-range-slider-variant-track-shadow, none)
+  );
+}
+
+.track > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-range-slider-variant-track-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
+
+  box-shadow: inset 0 0 0 var(--kawai-sys-border-width)
+    var(--_kawai-range-slider-variant-track-border-color, transparent);
 }
 
 .fill {
@@ -240,6 +337,27 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   inline-size: calc((var(--_kawai-range-slider-end) - var(--_kawai-range-slider-start)) * 100%);
   border-radius: inherit;
   background: var(--_kawai-range-slider-fill-background);
+
+  @include looks.part(
+    var(--_kawai-range-slider-fill-backdrop-filter),
+    var(--_kawai-range-slider-fill-shadow),
+    $position: null
+  );
+}
+
+.fill > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-range-slider-fill-border-gradient),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
+
   box-shadow: inset 0 0 0 var(--kawai-sys-border-width) var(--_kawai-range-slider-fill-border-color);
 }
 
@@ -263,7 +381,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   margin-block-start: calc(var(--_kawai-range-slider-tick-size) / -2);
   margin-inline-start: calc(var(--_kawai-range-slider-tick-size) / -2);
   border-radius: 50%;
-  background: var(--kawai-comp-range-slider-tick-color, var(--kawai-sys-color-text-muted));
+  background: var(--_kawai-range-slider-variant-tick-color);
 }
 
 /* Over the fill, between the handles. */
@@ -338,6 +456,44 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 .handle:hover .knob,
 .handle-dragged .knob {
   --_kawai-range-slider-knob-fill: var(--_kawai-range-slider-handle-background-hover);
+  --_kawai-range-slider-handle-backdrop-filter: var(
+    --_kawai-range-slider-handle-backdrop-filter-hover
+  );
+  --_kawai-range-slider-handle-shadow: var(--_kawai-range-slider-handle-shadow-hover);
+  --_kawai-range-slider-handle-border-gradient: var(
+    --_kawai-range-slider-handle-border-gradient-hover
+  );
+}
+
+/*
+ * The round, square, bar and diamond handles' looks; the drawn shapes and an app's own handle
+ * take none. The hover color shows on the `.looks`, at once as today.
+ */
+.knob:not(.knob-svg, .knob-custom) {
+  @include looks.part(
+    var(--_kawai-range-slider-handle-backdrop-filter),
+    var(--_kawai-range-slider-handle-shadow),
+    $position: null
+  );
+}
+
+.knob > .looks {
+  @include looks.layer(
+    var(--kawai-comp-range-slider-handle-border-width, calc(2 * var(--kawai-sys-border-width))),
+    var(--_kawai-range-slider-handle-background-hover),
+    var(--_kawai-range-slider-handle-border-color),
+    var(--_kawai-range-slider-handle-shadow-hover),
+    var(--_kawai-range-slider-handle-border-gradient),
+    $duration,
+    $easing,
+    $fade: false
+  );
+}
+
+/* Disabled and read-only show no hover: the layer would paint their background twice. */
+:host(:not(.disabled, .readonly, :has(.input:disabled))) .handle:hover .knob > .looks::before,
+.handle-dragged .knob > .looks::before {
+  opacity: 1;
 }
 
 /* `handle: 'square'`: slightly rounded corners. */
@@ -384,7 +540,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 /* Off the line they need no ring around them; only the read-only outline has its own color. */
-:host(.readonly-outlined:not(.disabled)) .knob-svg {
+:host(.readonly-hollow:not(.disabled)) .knob-svg {
   stroke: var(--_kawai-range-slider-handle-border-color);
 }
 
@@ -438,7 +594,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(:not(.pointer-focus)) .input:focus-visible ~ .knob {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -449,7 +605,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(.readonly-track:not(.pointer-focus)) .zone:has(.input:focus-visible) .track {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -477,16 +633,34 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
       var(--kawai-comp-range-slider-tooltip-padding-x, var(--kawai-sys-space-sm))
   );
   border-radius: var(--kawai-comp-range-slider-tooltip-radius, var(--kawai-sys-radius-sm));
-  background: var(
-    --kawai-comp-range-slider-tooltip-background,
-    var(--kawai-sys-color-surface-raised)
+  background: var(--_kawai-range-slider-variant-tooltip-background);
+  color: var(--_kawai-range-slider-variant-tooltip-color);
+  font-size: var(
+    --kawai-comp-range-slider-tooltip-font-size,
+    var(--_kawai-range-slider-size-tooltip-font-size)
   );
-  color: var(--kawai-comp-range-slider-tooltip-color, var(--kawai-sys-color-text));
-  font-size: var(--kawai-comp-range-slider-tooltip-font-size, var(--kawai-sys-font-size-sm));
   line-height: var(--kawai-sys-line-height-tight);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: var(--kawai-comp-range-slider-tooltip-shadow, var(--kawai-sys-shadow-raised));
+
+  @include looks.part(
+    var(--_kawai-range-slider-variant-tooltip-backdrop-filter, none),
+    var(--_kawai-range-slider-variant-tooltip-shadow)
+  );
+}
+
+.bubble > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-range-slider-variant-tooltip-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
 }
 
 .handle-dragged .bubble-anchor,
@@ -508,7 +682,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   column-gap: var(--kawai-sys-space-xs);
   justify-content: var(--_kawai-range-slider-display-align, end);
   inline-size: var(--kawai-comp-range-slider-value-width, auto);
-  color: var(--kawai-comp-range-slider-value-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-value-color);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -534,7 +708,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 .dash {
-  color: var(--kawai-comp-range-slider-value-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-value-color);
 }
 
 .readout-space {
@@ -562,11 +736,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --kawai-comp-range-slider-field-padding,
     var(--kawai-comp-range-slider-field-padding-y, 0) var(--_kawai-range-slider-field-padding-x)
   );
-  border: var(--kawai-sys-border-width) solid
-    var(--kawai-comp-range-slider-field-border-color, var(--kawai-sys-color-border));
+  border: var(--kawai-sys-border-width) solid var(--_kawai-range-slider-variant-field-border-color);
   border-radius: var(--kawai-comp-range-slider-field-radius, var(--kawai-sys-radius-sm));
   background: none;
-  color: var(--kawai-comp-range-slider-field-color, var(--kawai-sys-color-text));
+  color: var(--_kawai-range-slider-variant-field-color);
   font: inherit;
   font-variant-numeric: tabular-nums;
   text-align: end;
@@ -581,12 +754,12 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 :host(.disabled) .field,
 .field:disabled {
-  color: var(--kawai-comp-range-slider-field-color-disabled, var(--kawai-sys-color-text-muted));
+  color: var(--_kawai-range-slider-variant-field-color-disabled);
 }
 
 .field:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid
-    var(--kawai-comp-range-slider-focus-ring-color, var(--kawai-sys-color-primary));
+    var(--_kawai-range-slider-variant-focus-ring-color);
   outline-offset: var(--kawai-sys-focus-ring-offset);
 }
 
@@ -782,6 +955,12 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   transition-timing-function: $easing;
 }
 
+/* `motion: 'none'`: a press on the track moves the handle there at once. */
+:host(.jumping.kawai-motion-none) .handle,
+:host(.jumping.kawai-motion-none) .fill {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host(.jumping) .handle,
   :host(.jumping) .fill {
@@ -802,7 +981,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-handle-border-color: Canvas;
   }
 
-  :host(.readonly-outlined) {
+  :host(.readonly-hollow) {
     --_kawai-range-slider-fill-background: Canvas;
     --_kawai-range-slider-handle-background: Canvas;
     --_kawai-range-slider-handle-background-hover: Canvas;

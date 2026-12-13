@@ -1,5 +1,5 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
-import type { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 export type KawaiLabelAlign = 'start' | 'center' | 'end';
 
@@ -26,7 +26,7 @@ export interface KawaiLabelOptions {
    * Tooltip with the full text, shown only while it is truncated. `null` for none. Fields left
    * out (such as `position`) come from the tooltip defaults.
    */
-  tooltip: KawaiDeepPartial<Pick<TooltipOptions, 'position'>> | null;
+  tooltip: KawaiDeepPartial<Pick<KawaiTooltipOptions, 'position'>> | null;
   /**
    * Alignment of the text within the label's area: the full width of the component with
    * `position: 'top'`, the label column with `position: 'start'`, the top border with

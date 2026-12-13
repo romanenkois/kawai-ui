@@ -14,6 +14,25 @@ export const KAWAI_THEME_ATTRIBUTE = 'kawai-theme';
 /** Built-in values for {@link KAWAI_THEME_ATTRIBUTE}. Apps may define their own values too. */
 export type KawaiBuiltInTheme = 'light' | 'dark' | 'auto';
 
+/**
+ * Attribute an app sets on any element to choose how the built-in `glass` variants look in that
+ * subtree (a {@link KawaiGlassLevel}). Left out, glass is `clear`.
+ */
+export const KAWAI_GLASS_ATTRIBUTE = 'kawai-glass';
+
+/**
+ * Values for {@link KAWAI_GLASS_ATTRIBUTE}:
+ * - `clear` (the default): see-through, with faint hairline borders. Over a busy or matching
+ *   backdrop, text and the borders that mark a control lose contrast: it does not meet WCAG AA
+ *   there, so it is the app's choice where it is used.
+ * - `solid`: opaque enough that text and control borders on the glass keep 4.5:1 and 3:1 over
+ *   any backdrop. Labels, value texts and focus rings outside the glass sit on the app's backdrop,
+ *   as with any variant.
+ *
+ * Both turn opaque under `prefers-reduced-transparency: reduce` and forced colors.
+ */
+export type KawaiGlassLevel = 'clear' | 'solid';
+
 export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-surface',
   '--kawai-ref-light-surface-hover',
@@ -25,6 +44,8 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-primary-hover',
   '--kawai-ref-light-on-primary',
   '--kawai-ref-light-secondary',
+  '--kawai-ref-light-secondary-hover',
+  '--kawai-ref-light-on-secondary',
   '--kawai-ref-light-border',
   '--kawai-ref-light-shadow',
   '--kawai-ref-light-success',
@@ -42,6 +63,8 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-primary-hover',
   '--kawai-ref-dark-on-primary',
   '--kawai-ref-dark-secondary',
+  '--kawai-ref-dark-secondary-hover',
+  '--kawai-ref-dark-on-secondary',
   '--kawai-ref-dark-border',
   '--kawai-ref-dark-shadow',
   '--kawai-ref-dark-success',
@@ -63,6 +86,8 @@ export const KAWAI_SYS_TOKENS = [
   /** Text and marks on a filled `primary` background. */
   '--kawai-sys-color-on-primary',
   '--kawai-sys-color-secondary',
+  '--kawai-sys-color-secondary-hover',
+  '--kawai-sys-color-on-secondary',
   '--kawai-sys-color-border',
   '--kawai-sys-color-shadow',
   /** Success text and marks on a surface, and the fill of a filled success state. */
@@ -76,6 +101,44 @@ export const KAWAI_SYS_TOKENS = [
   /** Text and marks on a filled `danger` background. */
   '--kawai-sys-color-on-danger',
   '--kawai-sys-shadow-raised',
+  /**
+   * How opaque the glass tint is. Set by the glass level (`kawai-glass`): 60% in `clear`, the
+   * default; 90% in `solid`, where text on glass keeps 4.5:1 over any backdrop.
+   */
+  '--kawai-sys-glass-opacity',
+  /** How opaque the glass hover tint is: 70% in `clear`, 95% in `solid`. */
+  '--kawai-sys-glass-hover-opacity',
+  /**
+   * How opaque the glass hover layer is. Hover paints it over the glass tint, so the two stack:
+   * 25% in `clear` (over 60%, it shows 70%), 50% in `solid` (over 90%, it shows 95%).
+   */
+  '--kawai-sys-glass-hover-layer-opacity',
+  /**
+   * How much `text-muted` the border of glass controls takes, the rest being the faint edge: 0%
+   * in `clear`, 100% in `solid` (3:1).
+   */
+  '--kawai-sys-glass-border-mix',
+  /** The surface at the glass opacity: the background of `glass` variants. */
+  '--kawai-sys-color-glass',
+  /**
+   * The surface hover color at the glass hover opacity: a resting glass that stands out a little
+   * (a read-only text field, a switch's filled track).
+   */
+  '--kawai-sys-color-glass-hover',
+  /**
+   * The surface hover color at the glass hover layer opacity: the hover background of `glass`
+   * variants. Hover paints it over the glass tint, so what shows is about as opaque as
+   * `glass-hover`.
+   */
+  '--kawai-sys-color-glass-hover-layer',
+  /** The blur behind glass. `none` under reduced transparency and forced colors. */
+  '--kawai-sys-glass-backdrop-filter',
+  /** The decorative highlight along glass's top edge. Needs no contrast. */
+  '--kawai-sys-color-glass-edge',
+  /** The border of glass controls it identifies (a text field's frame): 3:1 on the `solid` tint. */
+  '--kawai-sys-color-glass-border',
+  /** Glass's edge highlight plus a soft drop shadow. */
+  '--kawai-sys-shadow-glass',
   /** Not declared by default, so components inherit the app's font. */
   '--kawai-sys-font-family',
   '--kawai-sys-font-size-sm',
@@ -98,6 +161,9 @@ export const KAWAI_SYS_TOKENS = [
   /** Gap between a control and its focus ring, for controls with close neighbours. */
   '--kawai-sys-focus-ring-offset',
   '--kawai-sys-size-target-min',
+  '--kawai-sys-size-control-sm',
+  '--kawai-sys-size-control-md',
+  '--kawai-sys-size-control-lg',
   '--kawai-sys-motion-duration-sm',
   '--kawai-sys-motion-duration-md',
   '--kawai-sys-motion-duration-lg',
@@ -105,10 +171,7 @@ export const KAWAI_SYS_TOKENS = [
 ] as const;
 
 export const KAWAI_COMP_TOKENS = [
-  '--kawai-comp-accordion-background',
-  '--kawai-comp-accordion-color',
   '--kawai-comp-accordion-radius',
-  '--kawai-comp-accordion-border-color',
   '--kawai-comp-accordion-border-width',
   '--kawai-comp-accordion-body-gap',
   '--kawai-comp-accordion-font-size',
@@ -117,29 +180,21 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-accordion-header-padding-y',
   '--kawai-comp-accordion-header-padding-x',
   '--kawai-comp-accordion-header-font-weight',
-  '--kawai-comp-accordion-header-color-disabled',
   '--kawai-comp-accordion-body-padding',
   '--kawai-comp-accordion-body-padding-y',
   '--kawai-comp-accordion-body-padding-x',
-  '--kawai-comp-accordion-focus-ring-color',
-  '--kawai-comp-accordion-indicator-color',
   '--kawai-comp-accordion-indicator-size',
   '--kawai-comp-accordion-motion-duration',
   '--kawai-comp-accordion-motion-easing',
 
   '--kawai-comp-breadcrumbs-gap',
   '--kawai-comp-breadcrumbs-font-size',
-  '--kawai-comp-breadcrumbs-color',
-  '--kawai-comp-breadcrumbs-color-hover',
-  '--kawai-comp-breadcrumbs-current-color',
-  '--kawai-comp-breadcrumbs-current-font-weight',
-  '--kawai-comp-breadcrumbs-separator-color',
   '--kawai-comp-breadcrumbs-min-size',
-  '--kawai-comp-breadcrumbs-focus-ring-color',
   '--kawai-comp-breadcrumbs-fade-size',
+  '--kawai-comp-breadcrumbs-motion-duration',
+  '--kawai-comp-breadcrumbs-motion-easing',
 
   '--kawai-comp-button-gap',
-  '--kawai-comp-button-label-color',
   '--kawai-comp-button-label-width',
   '--kawai-comp-button-padding',
   '--kawai-comp-button-padding-y',
@@ -149,64 +204,30 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-button-font-size',
   '--kawai-comp-button-font-weight',
   '--kawai-comp-button-border-width',
-  '--kawai-comp-button-focus-ring-color',
   '--kawai-comp-button-motion-duration',
   '--kawai-comp-button-motion-easing',
-  '--kawai-comp-button-primary-color',
-  '--kawai-comp-button-primary-background',
-  '--kawai-comp-button-primary-background-hover',
-  '--kawai-comp-button-secondary-color',
-  '--kawai-comp-button-secondary-color-hover',
-  '--kawai-comp-button-secondary-border-color',
-  '--kawai-comp-button-secondary-background',
-  '--kawai-comp-button-secondary-background-hover',
-  '--kawai-comp-button-tertiary-color',
-  '--kawai-comp-button-tertiary-color-hover',
-  '--kawai-comp-button-tertiary-background-hover',
-  '--kawai-comp-button-danger-color',
-  '--kawai-comp-button-danger-color-hover',
-  '--kawai-comp-button-primary-danger-color',
-  '--kawai-comp-button-primary-danger-background',
-  '--kawai-comp-button-primary-danger-background-hover',
-  '--kawai-comp-button-secondary-danger-border-color',
-  '--kawai-comp-button-color-disabled',
-  '--kawai-comp-button-primary-background-disabled',
-  '--kawai-comp-button-color-success',
-  '--kawai-comp-button-primary-background-success',
-  '--kawai-comp-button-primary-color-success',
-  '--kawai-comp-button-color-error',
-  '--kawai-comp-button-primary-background-error',
-  '--kawai-comp-button-primary-color-error',
+  /** The status marks' own motion (`expressive`): the check drawing itself, the shake on error. */
+  '--kawai-comp-button-mark-motion-duration',
 
-  '--kawai-comp-info-panel-title-color',
-  '--kawai-comp-info-panel-note-color',
-  '--kawai-comp-info-panel-label-color',
   '--kawai-comp-info-panel-field-gap',
   '--kawai-comp-info-panel-cell-padding-x',
-  '--kawai-comp-info-panel-divider-color',
+  '--kawai-comp-info-panel-font-size',
 
   '--kawai-comp-number-stepper-gap',
-  '--kawai-comp-number-stepper-label-color',
-  '--kawai-comp-number-stepper-label-color-disabled',
   '--kawai-comp-number-stepper-label-width',
-  '--kawai-comp-number-stepper-border-color',
   '--kawai-comp-number-stepper-radius',
   '--kawai-comp-number-stepper-input-padding',
   '--kawai-comp-number-stepper-input-padding-y',
   '--kawai-comp-number-stepper-input-padding-x',
-  '--kawai-comp-number-stepper-input-color',
-  '--kawai-comp-number-stepper-input-color-disabled',
   '--kawai-comp-number-stepper-button-padding',
   '--kawai-comp-number-stepper-button-padding-y',
   '--kawai-comp-number-stepper-button-padding-x',
-  '--kawai-comp-number-stepper-button-color',
-  '--kawai-comp-number-stepper-button-color-hover',
-  '--kawai-comp-number-stepper-button-color-disabled',
-  '--kawai-comp-number-stepper-button-background-hover',
-  '--kawai-comp-number-stepper-focus-ring-color',
+  '--kawai-comp-number-stepper-min-size',
+  '--kawai-comp-number-stepper-font-size',
+  '--kawai-comp-number-stepper-motion-duration',
+  '--kawai-comp-number-stepper-motion-easing',
 
   '--kawai-comp-progress-bar-gap',
-  '--kawai-comp-progress-bar-label-color',
   '--kawai-comp-progress-bar-label-width',
   /** Between the bar and its value text. */
   '--kawai-comp-progress-bar-display-gap',
@@ -214,45 +235,26 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-progress-bar-track-size',
   '--kawai-comp-progress-bar-track-radius',
   '--kawai-comp-progress-bar-track-border-width',
-  '--kawai-comp-progress-bar-track-border-color',
-  '--kawai-comp-progress-bar-track-background',
   /** The fill, and the moving stripe while `indeterminate`. */
-  '--kawai-comp-progress-bar-fill-background',
-  '--kawai-comp-progress-bar-fill-background-success',
-  '--kawai-comp-progress-bar-fill-background-error',
   '--kawai-comp-progress-bar-fill-motion-duration',
   '--kawai-comp-progress-bar-fill-motion-easing',
   /** One pass of the stripe (one pulse under reduced motion). */
   '--kawai-comp-progress-bar-stripe-motion-duration',
   '--kawai-comp-progress-bar-stripe-motion-easing',
-  '--kawai-comp-progress-bar-buffer-background',
   '--kawai-comp-progress-bar-segment-gap',
   /** The fill of a full segment. */
-  '--kawai-comp-progress-bar-segment-background-complete',
   /** The dot, or the app's template; its pointer target is at least 24px. */
   '--kawai-comp-progress-bar-checkpoint-size',
   /** On each side of a checkpoint where segments meet (`onSegments: 'gap'`). */
   '--kawai-comp-progress-bar-checkpoint-gap',
   /** The number or check mark inside. */
-  '--kawai-comp-progress-bar-checkpoint-color',
-  '--kawai-comp-progress-bar-checkpoint-color-reached',
   '--kawai-comp-progress-bar-checkpoint-border-width',
-  '--kawai-comp-progress-bar-checkpoint-border-color',
-  '--kawai-comp-progress-bar-checkpoint-border-color-reached',
-  '--kawai-comp-progress-bar-checkpoint-background',
-  '--kawai-comp-progress-bar-checkpoint-background-reached',
-  '--kawai-comp-progress-bar-checkpoint-focus-ring-color',
   '--kawai-comp-progress-bar-end-mark-size',
-  '--kawai-comp-progress-bar-end-mark-background',
   /** The value text's width; default the widest of the formatted `min`, `max` and status labels. */
   '--kawai-comp-progress-bar-value-width',
-  '--kawai-comp-progress-bar-value-color',
-  '--kawai-comp-progress-bar-value-color-success',
-  '--kawai-comp-progress-bar-value-color-error',
+  '--kawai-comp-progress-bar-font-size',
 
   '--kawai-comp-range-slider-gap',
-  '--kawai-comp-range-slider-label-color',
-  '--kawai-comp-range-slider-label-color-disabled',
   '--kawai-comp-range-slider-label-width',
   '--kawai-comp-range-slider-display-gap',
   /** A vertical range slider's track length (its height, less half a handle of room at each end). */
@@ -260,71 +262,41 @@ export const KAWAI_COMP_TOKENS = [
   /** The track's thickness. */
   '--kawai-comp-range-slider-track-size',
   '--kawai-comp-range-slider-track-radius',
-  '--kawai-comp-range-slider-track-background',
-  '--kawai-comp-range-slider-fill-background',
-  '--kawai-comp-range-slider-fill-background-readonly',
-  '--kawai-comp-range-slider-fill-background-disabled',
   '--kawai-comp-range-slider-handle-size',
   '--kawai-comp-range-slider-handle-radius',
   '--kawai-comp-range-slider-handle-border-width',
-  '--kawai-comp-range-slider-handle-border-color',
-  '--kawai-comp-range-slider-handle-background',
-  '--kawai-comp-range-slider-handle-background-hover',
-  '--kawai-comp-range-slider-handle-background-readonly',
-  '--kawai-comp-range-slider-handle-background-disabled',
-  '--kawai-comp-range-slider-focus-ring-color',
   '--kawai-comp-range-slider-tick-size',
-  '--kawai-comp-range-slider-tick-color',
   /** Tick marks over the fill. */
-  '--kawai-comp-range-slider-tick-color-checked',
   /** Tick labels and end labels. */
-  '--kawai-comp-range-slider-scale-label-color',
   '--kawai-comp-range-slider-scale-label-font-size',
   '--kawai-comp-range-slider-tooltip-padding',
   '--kawai-comp-range-slider-tooltip-padding-y',
   '--kawai-comp-range-slider-tooltip-padding-x',
   '--kawai-comp-range-slider-tooltip-radius',
-  '--kawai-comp-range-slider-tooltip-background',
-  '--kawai-comp-range-slider-tooltip-color',
   '--kawai-comp-range-slider-tooltip-font-size',
-  '--kawai-comp-range-slider-tooltip-shadow',
   /** The text display's width; default the widest range text. */
   '--kawai-comp-range-slider-value-width',
-  '--kawai-comp-range-slider-value-color',
   /** Each typed field's width; default the longest value on the scale. */
   '--kawai-comp-range-slider-field-width',
   '--kawai-comp-range-slider-field-padding',
   '--kawai-comp-range-slider-field-padding-y',
   '--kawai-comp-range-slider-field-padding-x',
-  '--kawai-comp-range-slider-field-border-color',
   '--kawai-comp-range-slider-field-radius',
-  '--kawai-comp-range-slider-field-color',
-  '--kawai-comp-range-slider-field-color-disabled',
   '--kawai-comp-range-slider-motion-duration',
   '--kawai-comp-range-slider-motion-easing',
 
   '--kawai-comp-segmented-control-gap',
-  '--kawai-comp-segmented-control-label-color',
-  '--kawai-comp-segmented-control-label-color-disabled',
   '--kawai-comp-segmented-control-label-width',
-  '--kawai-comp-segmented-control-border-color',
   '--kawai-comp-segmented-control-radius',
   '--kawai-comp-segmented-control-option-padding',
   '--kawai-comp-segmented-control-option-padding-y',
   '--kawai-comp-segmented-control-option-padding-x',
   '--kawai-comp-segmented-control-option-min-size',
-  '--kawai-comp-segmented-control-option-color',
-  '--kawai-comp-segmented-control-option-color-hover',
-  '--kawai-comp-segmented-control-option-color-disabled',
-  '--kawai-comp-segmented-control-option-color-checked',
-  '--kawai-comp-segmented-control-option-background-hover',
-  '--kawai-comp-segmented-control-option-background-checked',
-  '--kawai-comp-segmented-control-option-font-weight-checked',
-  '--kawai-comp-segmented-control-focus-ring-color',
+  '--kawai-comp-segmented-control-font-size',
+  '--kawai-comp-segmented-control-motion-duration',
+  '--kawai-comp-segmented-control-motion-easing',
 
   '--kawai-comp-slider-gap',
-  '--kawai-comp-slider-label-color',
-  '--kawai-comp-slider-label-color-disabled',
   '--kawai-comp-slider-label-width',
   '--kawai-comp-slider-display-gap',
   /** A vertical slider's track length (its height, less half a handle of room at each end). */
@@ -332,88 +304,46 @@ export const KAWAI_COMP_TOKENS = [
   /** The track's thickness. */
   '--kawai-comp-slider-track-size',
   '--kawai-comp-slider-track-radius',
-  '--kawai-comp-slider-track-background',
-  '--kawai-comp-slider-fill-background',
-  '--kawai-comp-slider-fill-background-readonly',
-  '--kawai-comp-slider-fill-background-disabled',
   '--kawai-comp-slider-handle-size',
   '--kawai-comp-slider-handle-radius',
   '--kawai-comp-slider-handle-border-width',
-  '--kawai-comp-slider-handle-border-color',
-  '--kawai-comp-slider-handle-background',
-  '--kawai-comp-slider-handle-background-hover',
-  '--kawai-comp-slider-handle-background-readonly',
-  '--kawai-comp-slider-handle-background-disabled',
-  '--kawai-comp-slider-focus-ring-color',
   '--kawai-comp-slider-tick-size',
-  '--kawai-comp-slider-tick-color',
   /** Tick marks over the fill. */
-  '--kawai-comp-slider-tick-color-checked',
   /** Tick labels and end labels. */
-  '--kawai-comp-slider-scale-label-color',
   '--kawai-comp-slider-scale-label-font-size',
   '--kawai-comp-slider-tooltip-padding',
   '--kawai-comp-slider-tooltip-padding-y',
   '--kawai-comp-slider-tooltip-padding-x',
   '--kawai-comp-slider-tooltip-radius',
-  '--kawai-comp-slider-tooltip-background',
-  '--kawai-comp-slider-tooltip-color',
   '--kawai-comp-slider-tooltip-font-size',
-  '--kawai-comp-slider-tooltip-shadow',
   /** The text display's width; default the wider of the formatted `min` and `max`. */
   '--kawai-comp-slider-value-width',
-  '--kawai-comp-slider-value-color',
   /** The typed field's width; default the longest value on the scale. */
   '--kawai-comp-slider-field-width',
   '--kawai-comp-slider-field-padding',
   '--kawai-comp-slider-field-padding-y',
   '--kawai-comp-slider-field-padding-x',
-  '--kawai-comp-slider-field-border-color',
   '--kawai-comp-slider-field-radius',
-  '--kawai-comp-slider-field-color',
-  '--kawai-comp-slider-field-color-disabled',
   '--kawai-comp-slider-motion-duration',
   '--kawai-comp-slider-motion-easing',
 
   '--kawai-comp-spinner-size',
-  '--kawai-comp-spinner-color',
-  '--kawai-comp-spinner-ghost-color',
   '--kawai-comp-spinner-motion-duration',
   '--kawai-comp-spinner-motion-easing',
 
   '--kawai-comp-switch-gap',
-  '--kawai-comp-switch-label-color',
-  '--kawai-comp-switch-label-color-disabled',
   '--kawai-comp-switch-label-width',
   '--kawai-comp-switch-track-width',
   '--kawai-comp-switch-track-size',
   '--kawai-comp-switch-track-radius',
   '--kawai-comp-switch-track-border-width',
-  '--kawai-comp-switch-track-border-color',
-  '--kawai-comp-switch-track-border-color-disabled',
-  '--kawai-comp-switch-track-background',
-  '--kawai-comp-switch-track-background-hover',
-  '--kawai-comp-switch-track-background-checked',
-  '--kawai-comp-switch-track-background-readonly',
-  '--kawai-comp-switch-track-background-disabled',
   '--kawai-comp-switch-thumb-size',
   '--kawai-comp-switch-thumb-radius',
-  '--kawai-comp-switch-thumb-background',
-  '--kawai-comp-switch-thumb-background-checked',
-  '--kawai-comp-switch-thumb-background-disabled',
-  '--kawai-comp-switch-icon-color',
-  '--kawai-comp-switch-icon-color-checked',
-  '--kawai-comp-switch-icon-color-disabled',
   '--kawai-comp-switch-state-gap',
-  '--kawai-comp-switch-state-color',
-  '--kawai-comp-switch-state-color-disabled',
   '--kawai-comp-switch-state-font-size',
-  '--kawai-comp-switch-focus-ring-color',
   '--kawai-comp-switch-motion-duration',
   '--kawai-comp-switch-motion-easing',
   '--kawai-comp-text-field-gap',
-  '--kawai-comp-text-field-label-color',
-  '--kawai-comp-text-field-label-color-disabled',
   '--kawai-comp-text-field-label-width',
   '--kawai-comp-text-field-label-font-size',
   '--kawai-comp-text-field-min-size',
@@ -421,38 +351,21 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-text-field-padding-y',
   '--kawai-comp-text-field-padding-x',
   '--kawai-comp-text-field-radius',
-  '--kawai-comp-text-field-color',
-  '--kawai-comp-text-field-color-disabled',
-  '--kawai-comp-text-field-background',
-  '--kawai-comp-text-field-background-readonly',
-  '--kawai-comp-text-field-border-color',
-  '--kawai-comp-text-field-border-color-hover',
-  '--kawai-comp-text-field-border-color-error',
-  '--kawai-comp-text-field-focus-ring-color',
-  '--kawai-comp-text-field-placeholder-color',
   '--kawai-comp-text-field-fade-size',
-  '--kawai-comp-text-field-prefix-color',
-  '--kawai-comp-text-field-suffix-color',
-  '--kawai-comp-text-field-button-color',
-  '--kawai-comp-text-field-button-color-hover',
-  '--kawai-comp-text-field-button-background-hover',
-  '--kawai-comp-text-field-hint-color',
   '--kawai-comp-text-field-hint-font-size',
-  '--kawai-comp-text-field-error-color',
   '--kawai-comp-text-field-error-font-size',
-  '--kawai-comp-text-field-counter-color',
-  '--kawai-comp-text-field-counter-color-error',
   '--kawai-comp-text-field-counter-font-size',
+  '--kawai-comp-text-field-font-size',
+  '--kawai-comp-text-field-motion-duration',
+  '--kawai-comp-text-field-motion-easing',
 
-  '--kawai-comp-tooltip-background',
-  '--kawai-comp-tooltip-color',
   '--kawai-comp-tooltip-radius',
   '--kawai-comp-tooltip-padding',
   '--kawai-comp-tooltip-padding-y',
   '--kawai-comp-tooltip-padding-x',
   '--kawai-comp-tooltip-font-size',
-  '--kawai-comp-tooltip-shadow',
-  '--kawai-comp-tooltip-focus-ring-color',
+  '--kawai-comp-tooltip-motion-duration',
+  '--kawai-comp-tooltip-motion-easing',
 ] as const;
 
 export type KawaiRefToken = (typeof KAWAI_REF_TOKENS)[number];
@@ -460,8 +373,12 @@ export type KawaiSysToken = (typeof KAWAI_SYS_TOKENS)[number];
 export type KawaiCompToken = (typeof KAWAI_COMP_TOKENS)[number];
 export type KawaiToken = KawaiRefToken | KawaiSysToken | KawaiCompToken;
 
-export const KAWAI_TOKENS: readonly KawaiToken[] = [
+/**
+ * Every token, ref, sys and comp. Built in a function marked pure, so bundlers drop the whole
+ * list from apps that never read it (a spread array alone would always be kept).
+ */
+export const KAWAI_TOKENS: readonly KawaiToken[] = /* @__PURE__ */ ((): readonly KawaiToken[] => [
   ...KAWAI_REF_TOKENS,
   ...KAWAI_SYS_TOKENS,
   ...KAWAI_COMP_TOKENS,
-];
+])();

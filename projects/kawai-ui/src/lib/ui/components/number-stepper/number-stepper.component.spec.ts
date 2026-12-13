@@ -5,20 +5,14 @@ import { FormField, disabled, form, max, min, readonly, required } from '@angula
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { NumberStepperComponent } from './number-stepper.component';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { KawaiNumberStepperComponent } from './number-stepper.component';
 
 /**
  * A local level under the app level, plus instances with and without label options. The local
  * level also sets the shared `label` key, which every component key beats.
  */
 @Component({
-  imports: [NumberStepperComponent],
-  providers: [
-    provideKawaiDefaults({
-      label: { align: 'center', truncate: true },
-      numberStepper: { label: { truncate: false } },
-    }),
-  ],
   template: `
     <kawai-number-stepper
       id="plain"
@@ -31,29 +25,40 @@ import { NumberStepperComponent } from './number-stepper.component';
     <kawai-number-stepper
       id="own"
       [label]="{ text: 'Count', align: 'center', position: 'start' }"
-      increaseLabel="More {label}"
+      [strings]="{ increase: 'More {label}' }"
       [value]="5"
       [min]="0"
       [max]="5"
     />
   `,
+  imports: [KawaiNumberStepperComponent],
+  providers: [
+    provideKawaiDefaults({
+      label: { align: 'center', truncate: true },
+      numberStepper: { label: { truncate: false } },
+    }),
+  ],
 })
 class HostComponent {
   readonly value = signal<number | null>(2);
 }
 
-describe('NumberStepperComponent', () => {
+describe('KawaiNumberStepperComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
   function stepper(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
   function label(id: string): HTMLElement {
     const element = stepper(id).querySelector<HTMLElement>('.label');
-    if (!element) throw new Error(`#${id} .label not rendered`);
+    if (!element) {
+      throw new Error(`#${id} .label not rendered`);
+    }
     return element;
   }
 
@@ -103,7 +108,7 @@ describe('NumberStepperComponent', () => {
 
   it('names the buttons from translated templates, nearest level first', async () => {
     appDefaults.set({
-      numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
+      numberStepper: { strings: { decrease: '{label} verringern', increase: '{label} erhöhen' } },
     });
     await fixture.whenStable();
     const names = (id: string): (string | null)[] =>
@@ -122,31 +127,9 @@ describe('NumberStepperComponent', () => {
     const increase = stepper('own').querySelectorAll('button')[1];
     expect(increase.getAttribute('aria-disabled')).toBe('true');
   });
-
-  it('hides the label but keeps its name, and treats border as top', async () => {
-    @Component({
-      imports: [NumberStepperComponent],
-      providers: [provideKawaiDefaults({ label: { position: 'hidden' } })],
-      template: `<kawai-number-stepper id="hidden" label="Hidden" />
-        <kawai-number-stepper id="border" [label]="{ text: 'Border', position: 'border' }" />`,
-    })
-    class PositionComponent {}
-    const positions = TestBed.createComponent(PositionComponent);
-    await positions.whenStable();
-    const root = positions.nativeElement as HTMLElement;
-    const hidden = root.querySelector('#hidden .label');
-    expect(hidden?.classList).toContain('kawai-label-hidden');
-    expect(hidden?.textContent).toBe('Hidden');
-    expect(root.querySelector('#border .label')?.classList).not.toContain('kawai-label-hidden');
-    for (const id of ['hidden', 'border']) {
-      expect(root.querySelector(`#${id}`)?.classList).not.toContain('label-start');
-    }
-    await expectNoAxeViolations(root);
-  });
 });
 
 @Component({
-  imports: [NumberStepperComponent],
   template: `
     <kawai-number-stepper
       label="Guests"
@@ -157,20 +140,23 @@ describe('NumberStepperComponent', () => {
       (valueChange)="value = $event"
     />
   `,
+  imports: [KawaiNumberStepperComponent],
 })
 class DisabledStepperComponent {
   value: number | null = 3;
   readonly disabled = signal<boolean>(true);
 }
 
-describe('NumberStepperComponent disabled', () => {
+describe('KawaiNumberStepperComponent disabled', () => {
   it('keeps the field and buttons focusable, but nothing changes the value', async () => {
     const fixture = TestBed.createComponent(DisabledStepperComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const field = root.querySelector<HTMLInputElement>('input');
     const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
-    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    if (!field || buttons.length !== 2) {
+      throw new Error('stepper not rendered');
+    }
     const [decrease, increase] = buttons;
 
     expect(field.readOnly).toBe(true);
@@ -196,7 +182,7 @@ describe('NumberStepperComponent disabled', () => {
   });
 });
 
-describe('NumberStepperComponent in forms', () => {
+describe('KawaiNumberStepperComponent in forms', () => {
   function parts(root: HTMLElement): {
     field: HTMLInputElement;
     decrease: HTMLButtonElement;
@@ -206,19 +192,23 @@ describe('NumberStepperComponent in forms', () => {
     const buttons = Array.from(
       root.querySelectorAll<HTMLButtonElement>('kawai-number-stepper button'),
     );
-    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    if (!field || buttons.length !== 2) {
+      throw new Error('stepper not rendered');
+    }
     const [decrease, increase] = buttons;
-    return { field, decrease, increase };
+    return { field: field, decrease: decrease, increase: increase };
   }
-  function type(field: HTMLInputElement, text: string): void {
+  function type(params: { field: HTMLInputElement; text: string }): void {
+    const { field, text } = params;
+
     field.value = text;
     field.dispatchEvent(new Event('input'));
   }
 
   it('starts empty without a value; − and + start at 0 within the limits; clearing sets null', async () => {
     @Component({
-      imports: [NumberStepperComponent],
       template: `<kawai-number-stepper label="Rooms" [min]="1" [max]="4" [(value)]="rooms" />`,
+      imports: [KawaiNumberStepperComponent],
     })
     class EmptyComponent {
       readonly rooms = signal<number | null>(null);
@@ -233,7 +223,7 @@ describe('NumberStepperComponent in forms', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.rooms()).toBe(1);
 
-    type(field, '');
+    type({ field: field, text: '' });
     await fixture.whenStable();
     expect(fixture.componentInstance.rooms()).toBeNull();
     decrease.click();
@@ -243,7 +233,6 @@ describe('NumberStepperComponent in forms', () => {
 
   it('works with a reactive FormControl: value, changes, disabled and touched', async () => {
     @Component({
-      imports: [NumberStepperComponent, ReactiveFormsModule],
       template: `<kawai-number-stepper
           label="Seats"
           [min]="0"
@@ -251,6 +240,7 @@ describe('NumberStepperComponent in forms', () => {
           [formControl]="seats"
           (valueChange)="changes.push($event)"
         /><button id="after">After</button>`,
+      imports: [KawaiNumberStepperComponent, ReactiveFormsModule],
     })
     class ReactiveComponent {
       readonly seats = new FormControl<number | null>(4);
@@ -290,8 +280,8 @@ describe('NumberStepperComponent in forms', () => {
 
   it('works with ngModel', async () => {
     @Component({
-      imports: [NumberStepperComponent, FormsModule],
       template: `<kawai-number-stepper label="Nights" [min]="1" [max]="14" [(ngModel)]="nights" />`,
+      imports: [KawaiNumberStepperComponent, FormsModule],
     })
     class NgModelComponent {
       nights: number | null = 3;
@@ -307,12 +297,12 @@ describe('NumberStepperComponent in forms', () => {
 
   it('works with Signal Forms [formField], which also sets disabled from the schema', async () => {
     @Component({
-      imports: [NumberStepperComponent, FormField],
       template: `<kawai-number-stepper label="Guests" [formField]="booking.guests" /><button
           id="after"
         >
           After
         </button>`,
+      imports: [KawaiNumberStepperComponent, FormField],
     })
     class SignalFormComponent {
       readonly locked = signal<boolean>(false);
@@ -330,7 +320,7 @@ describe('NumberStepperComponent in forms', () => {
     const app = fixture.componentInstance;
     expect(field.value).toBe('2');
 
-    type(field, '');
+    type({ field: field, text: '' });
     await fixture.whenStable();
     expect(app.model().guests).toBeNull();
     expect(app.booking.guests().valid()).toBe(false);
@@ -363,7 +353,7 @@ describe('NumberStepperComponent in forms', () => {
   });
 });
 
-describe('NumberStepperComponent limits and state', () => {
+describe('KawaiNumberStepperComponent limits and state', () => {
   function parts(root: HTMLElement): {
     field: HTMLInputElement;
     decrease: HTMLButtonElement;
@@ -373,13 +363,14 @@ describe('NumberStepperComponent limits and state', () => {
     const buttons = Array.from(
       root.querySelectorAll<HTMLButtonElement>('kawai-number-stepper button'),
     );
-    if (!field || buttons.length !== 2) throw new Error('stepper not rendered');
+    if (!field || buttons.length !== 2) {
+      throw new Error('stepper not rendered');
+    }
     const [decrease, increase] = buttons;
-    return { field, decrease, increase };
+    return { field: field, decrease: decrease, increase: increase };
   }
 
   @Component({
-    imports: [NumberStepperComponent],
     template: `<kawai-number-stepper
       label="Offset"
       [min]="lower()"
@@ -387,6 +378,7 @@ describe('NumberStepperComponent limits and state', () => {
       [readonly]="locked()"
       [(value)]="offset"
     />`,
+    imports: [KawaiNumberStepperComponent],
   })
   class LimitsComponent {
     readonly lower = signal<number | undefined>(undefined);
@@ -441,8 +433,8 @@ describe('NumberStepperComponent limits and state', () => {
 
   it('shows value again after a native form reset', async () => {
     @Component({
-      imports: [NumberStepperComponent],
       template: `<form><kawai-number-stepper label="Guests" [(value)]="guests" /></form>`,
+      imports: [KawaiNumberStepperComponent],
     })
     class ResetComponent {
       readonly guests = signal<number | null>(4);
@@ -451,7 +443,9 @@ describe('NumberStepperComponent limits and state', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const form = root.querySelector('form');
-    if (!form) throw new Error('form not rendered');
+    if (!form) {
+      throw new Error('form not rendered');
+    }
     const { field } = parts(root);
     field.value = '7'; // shown, but not committed
     form.reset();
@@ -478,13 +472,13 @@ describe('NumberStepperComponent limits and state', () => {
 
   it('hands aria-describedby to the field, and warns about ARIA left on the host', async () => {
     @Component({
-      imports: [NumberStepperComponent],
       template: `
         <kawai-number-stepper id="input" label="Seats" aria-describedby="seats-hint" [value]="1" />
         <kawai-number-stepper id="attr" label="Rooms" [attr.aria-describedby]="'rooms-hint'" />
         <p id="seats-hint">Up to 9</p>
         <p id="rooms-hint">Up to 4</p>
       `,
+      imports: [KawaiNumberStepperComponent],
     })
     class DescribedComponent {}
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -500,10 +494,10 @@ describe('NumberStepperComponent limits and state', () => {
 
   it('says "invalid" from a reactive form once touched, and at once when bound by hand', async () => {
     @Component({
-      imports: [NumberStepperComponent, ReactiveFormsModule],
       template: `<kawai-number-stepper id="form" label="Seats" [formControl]="seats" />
         <kawai-number-stepper id="hand" label="Rooms" invalid />
         <button id="after">After</button>`,
+      imports: [KawaiNumberStepperComponent, ReactiveFormsModule],
     })
     class InvalidComponent {
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -514,7 +508,9 @@ describe('NumberStepperComponent limits and state', () => {
     const root = fixture.nativeElement as HTMLElement;
     const form = root.querySelector<HTMLInputElement>('#form input');
     const hand = root.querySelector<HTMLInputElement>('#hand input');
-    if (!form || !hand) throw new Error('steppers not rendered');
+    if (!form || !hand) {
+      throw new Error('steppers not rendered');
+    }
     expect(form.required).toBe(true);
     expect(form.hasAttribute('aria-invalid')).toBe(false);
     expect(hand.getAttribute('aria-invalid')).toBe('true'); // `touched` left out: heard at once
@@ -527,8 +523,8 @@ describe('NumberStepperComponent limits and state', () => {
 
   it('is touched by a click of − or + while focus is outside, as on macOS Safari', async () => {
     @Component({
-      imports: [NumberStepperComponent],
       template: `<kawai-number-stepper label="Seats" (touch)="touches = touches + 1" />`,
+      imports: [KawaiNumberStepperComponent],
     })
     class ClickComponent {
       touches = 0;
@@ -545,8 +541,8 @@ describe('NumberStepperComponent limits and state', () => {
 
   it('focuses its field from Signal Forms focusBoundControl()', async () => {
     @Component({
-      imports: [NumberStepperComponent, FormField],
       template: `<kawai-number-stepper label="Guests" [formField]="booking.guests" />`,
+      imports: [KawaiNumberStepperComponent, FormField],
     })
     class FocusComponent {
       readonly model = signal<{ guests: number | null }>({ guests: null });
@@ -560,5 +556,211 @@ describe('NumberStepperComponent limits and state', () => {
     expect(field.readOnly).toBe(true); // the schema's readonly()
     fixture.componentInstance.booking.guests().focusBoundControl();
     expect(document.activeElement).toBe(field);
+  });
+});
+
+@Component({
+  template: `
+    <kawai-number-stepper label="Seats" [motion]="motion()" [(value)]="value" />
+    <kawai-number-stepper id="subtle" label="Rooms" [value]="1" />
+  `,
+  imports: [KawaiNumberStepperComponent],
+})
+class RollHostComponent {
+  readonly value = signal<number | null>(2);
+  readonly motion = signal<KawaiMotion>('expressive');
+}
+
+describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
+  let fixture: ComponentFixture<RollHostComponent>;
+  let reducedMotion: boolean;
+
+  function roll(root: ParentNode = fixture.nativeElement as HTMLElement): HTMLElement | null {
+    return root.querySelector<HTMLElement>('.roll');
+  }
+  /** The numbers a roll shows: the old one, then the new one. */
+  function rolled(): string[] {
+    return Array.from(roll()?.children ?? [], (part) => part.textContent.trim());
+  }
+
+  beforeEach(async () => {
+    reducedMotion = false;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string): { matches: boolean } => ({
+        matches: query.includes('reduce') && reducedMotion,
+      }),
+    });
+    fixture = TestBed.createComponent(RollHostComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('rolls the old value out and the new one in after − and +, as a picture only', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const [decrease, increase] = Array.from(root.querySelectorAll('button'));
+
+    increase.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).toContain('up');
+    expect(roll()?.getAttribute('aria-hidden')).toBe('true');
+    expect(rolled()).toEqual(['2', '3']);
+    expect(root.querySelector('kawai-number-stepper')?.classList).toContain('rolling');
+
+    decrease.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).not.toContain('up');
+
+    roll()?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+    expect(root.querySelector('kawai-number-stepper')?.classList).not.toContain('rolling');
+  });
+
+  it('rolls after an arrow key, but not while the user types', async () => {
+    const field = (fixture.nativeElement as HTMLElement).querySelector('input');
+    if (!field) {
+      throw new Error('input not rendered');
+    }
+
+    field.value = '7';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: '7' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe(7);
+    expect(roll()).toBeNull();
+
+    field.value = '8';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(rolled()).toEqual(['7', '8']);
+  });
+
+  it('ends the roll when it is cancelled, or the value or motion changes from outside', async () => {
+    const increase = (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1];
+
+    increase.click();
+    await fixture.whenStable();
+    roll()?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A form reset mid-roll shows the new value, not the roll's.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.value.set(0);
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A roll that stops showing doesn't come back with `expressive`.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('subtle');
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('expressive');
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+  });
+
+  it('ends the roll at once when app CSS turns its animation off', async () => {
+    // jsdom has no Web Animations API: here the overlay has it, with nothing running.
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value: (): Animation[] => [],
+    });
+    try {
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1].click();
+      await fixture.whenStable();
+      expect(roll()).toBeNull();
+      expect(fixture.componentInstance.value()).toBe(3);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
+  });
+
+  it("doesn't roll under reduced motion, nor with another motion level", async () => {
+    reducedMotion = true;
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    reducedMotion = false;
+    const subtle = root.querySelector('#subtle');
+    subtle?.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(subtle ? roll(subtle) : null).toBeNull();
+  });
+});
+
+describe('KawaiNumberStepperComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-number-stepper id="glass" variant="glass" label="Guests" />
+      <kawai-number-stepper id="plain" label="Guests" />
+    `,
+    imports: [KawaiNumberStepperComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          numberStepper: {
+            variants: {
+              'primary-hollow': {
+                button: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+              },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-number-stepper-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-number-stepper-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow' })).toBe(
+      '0 0 4px red',
+    );
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow-hover' }),
+    ).toBe('0 0 8px red');
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow-disabled' }),
+    ).toBe('none'); // a distinct state
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-backdrop-filter' }),
+    ).toBe(''); // never set
   });
 });

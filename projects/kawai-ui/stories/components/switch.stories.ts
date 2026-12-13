@@ -1,24 +1,25 @@
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  SwitchComponent,
+  KawaiSwitchComponent,
+  type KawaiSwitchIndicator,
+  type KawaiSwitchReadonlyStyle,
   provideKawaiDefaults,
-  type SwitchIndicator,
-  type SwitchReadonlyStyle,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -26,12 +27,14 @@ interface Args extends LabelArgs {
   loading: boolean;
   disabled: boolean;
   readonly: boolean;
-  readonlyStyle: SwitchReadonlyStyle;
+  readonlyStyle: KawaiSwitchReadonlyStyle;
   /** `indicator`; `none` is `null`. */
-  indicator: SwitchIndicator | 'none';
+  indicator: KawaiSwitchIndicator | 'none';
+  /** `strings.on`. */
   stateOn: string;
+  /** `strings.off`. */
   stateOff: string;
-  /** `statusLabels.loading`. */
+  /** `strings.status.loading`. */
   statusLoading: string;
   statusAnnounceDelay: number | undefined;
   /** Story only: `--kawai-comp-switch-label-width`. */
@@ -41,7 +44,7 @@ interface Args extends LabelArgs {
 
 const meta: Meta<Args> = {
   title: 'Components/Switch',
-  component: SwitchComponent,
+  component: KawaiSwitchComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 16rem">${story}</div>`),
   ],
@@ -89,18 +92,18 @@ const meta: Meta<Args> = {
       options: ['icons', 'text', 'both', 'none'],
     },
     stateOn: {
-      description: '`stateLabels.on`: the text while on. Empty keeps the default (`On`).',
+      description: '`strings.on`: the text while on. Empty keeps the default (`On`).',
     },
     stateOff: {
-      description: '`stateLabels.off`: the text while off. Empty keeps the default (`Off`).',
+      description: '`strings.off`: the text while off. Empty keeps the default (`Off`).',
     },
     statusLoading: {
       description:
-        '`statusLabels.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
+        '`strings.status.loading`: what screen readers hear while loading; `{label}` becomes the label text. Empty keeps the default (`Applying {label}`).',
     },
     statusAnnounceDelay: {
       description:
-        '`statusAnnounceDelay`: milliseconds of loading before `statusLabels.loading` is announced. Left out: 2000.',
+        '`statusAnnounceDelay`: milliseconds of loading before `strings.status.loading` is announced. Left out: 2000.',
       control: 'number',
     },
     labelWidth: {
@@ -114,11 +117,11 @@ const meta: Meta<Args> = {
       ...args,
       label: labelOptions(args),
       indicatorOption: args.indicator === 'none' ? null : args.indicator,
-      stateLabelsOption: {
+      stringsOption: {
         ...(args.stateOn ? { on: args.stateOn } : {}),
         ...(args.stateOff ? { off: args.stateOff } : {}),
+        ...(args.statusLoading ? { status: { loading: args.statusLoading } } : {}),
       },
-      statusLabelsOption: args.statusLoading ? { loading: args.statusLoading } : undefined,
     },
     template: `
       <kawai-switch
@@ -130,8 +133,7 @@ const meta: Meta<Args> = {
         [readonly]="readonly"
         [readonlyStyle]="readonlyStyle"
         [indicator]="indicatorOption"
-        [stateLabels]="stateLabelsOption"
-        [statusLabels]="statusLabelsOption"
+        [strings]="stringsOption"
         [statusAnnounceDelay]="statusAnnounceDelay"
         (valueChange)="value = $event; valueChange($event)"
       />
@@ -141,13 +143,13 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 export const Checked: Story = { args: { value: true } };
 
 /**
- * `indicator` shows the state besides colour: icons on the thumb (the default), `stateLabels`
- * text after the track, both, or nothing. The text keeps the space of the longer word, so
+ * `indicator` shows the state besides colour: icons on the thumb (the default), `strings.on`
+ * and `strings.off` text after the track, both, or nothing. The text keeps the space of the longer word, so
  * nothing moves on a toggle.
  */
 export const Indicators: Story = {
@@ -179,7 +181,7 @@ export const LongStateText: Story = {
           id="long-state"
           [label]="{ text: 'Rahmen', position: 'start' }"
           indicator="text"
-          [stateLabels]="{ on: 'Eingeschaltet und angewendet', off: 'Ausgeschaltet' }"
+          [strings]="{ on: 'Eingeschaltet und angewendet', off: 'Ausgeschaltet' }"
           [value]="true"
         />
       </div>
@@ -189,23 +191,65 @@ export const LongStateText: Story = {
 
 /**
  * The state text is translatable, once for the whole app with `provideKawaiDefaults()`, or per
- * instance with `stateLabels`.
+ * instance with `strings`.
  */
-export const TranslatedStateLabels: Story = {
+export const TranslatedStrings: Story = {
   args: { labelText: 'Drahtgitter', indicator: 'text' },
   decorators: [
     applicationConfig({
       providers: [
         provideKawaiDefaults({
           switch: {
-            stateLabels: { on: 'An', off: 'Aus' },
-            statusLabels: { loading: '{label} wird angewendet' },
+            strings: { on: 'An', off: 'Aus', status: { loading: '{label} wird angewendet' } },
           },
         }),
       ],
     }),
   ],
 };
+
+/**
+ * `glass`: a frosted, see-through track over an image or a busy background, off, on, read-only
+ * and disabled. The on track keeps its solid primary fill. Visible labels would sit on the
+ * backdrop itself, so they are hidden here.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; grid-template-columns: repeat(4, max-content); gap: 1rem">
+        <kawai-switch id="glass-off" variant="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
+        <kawai-switch
+          id="glass-on"
+          variant="glass"
+          [label]="{ text: 'Snap', position: 'hidden' }"
+          [value]="true"
+        />
+        <kawai-switch
+          id="glass-readonly"
+          variant="glass"
+          [label]="{ text: 'Rulers', position: 'hidden' }"
+          readonly
+          [value]="true"
+        />
+        <kawai-switch
+          id="glass-disabled"
+          variant="glass"
+          [label]="{ text: 'Guides', position: 'hidden' }"
+          disabled
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `disabled`: muted, off and on. Both stay focusable, and nothing toggles them. */
 export const Disabled: Story = {
@@ -277,7 +321,7 @@ export const ReadOnlyFilled: Story = {
 /**
  * `loading`: the app is applying the change. A spinner sits on the thumb and nothing toggles it;
  * after `statusAnnounceDelay` (here 0: once it has rendered) screen readers hear
- * `statusLabels.loading` once.
+ * `strings.status.loading` once.
  */
 export const Loading: Story = {
   args: { loading: true, value: true, statusAnnounceDelay: 0, labelText: 'Rebuild chunks' },
@@ -293,7 +337,7 @@ export const SlowApply: Story = {
       ...args,
       busy: false,
       on: false,
-      apply(this: { busy: boolean; on: boolean }, next: boolean): void {
+      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
         this.on = next;
         this.busy = true;
         setTimeout(() => (this.busy = false), 3000);
@@ -321,8 +365,10 @@ export const ApplyFails: Story = {
       ...args,
       busy: false,
       on: false,
-      apply(this: { busy: boolean; on: boolean }, next: boolean): void {
-        if (next === this.on) return; // the switch going back after the failure
+      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
+        if (next === this.on) {
+          return;
+        } // the switch going back after the failure
         this.busy = true;
         setTimeout(() => (this.busy = false), 3000);
       },
@@ -345,6 +391,7 @@ export const LongLabel: Story = {
 
 /** `label.position: 'start'` puts the label beside the switch, in the same line. */
 export const LabelAtStart: Story = {
+  tags: ['modes'],
   args: { labelPosition: 'start' },
 };
 
@@ -424,4 +471,22 @@ export const AppDefaults: Story = {
       ],
     }),
   ],
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `switch.sizes`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, values: { sm: true, md: true, lg: true } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-switch id="size-sm" size="sm" label="Small" [value]="values.sm" (valueChange)="values.sm = $event; valueChange($event)" />
+        <kawai-switch id="size-md" size="md" label="Medium" [value]="values.md" (valueChange)="values.md = $event; valueChange($event)" />
+        <kawai-switch id="size-lg" size="lg" label="Large" [value]="values.lg" (valueChange)="values.lg = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
 };

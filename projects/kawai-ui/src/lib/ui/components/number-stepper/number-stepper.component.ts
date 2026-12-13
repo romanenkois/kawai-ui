@@ -1,6 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
+  afterRenderEffect,
   booleanAttribute,
   computed,
   effect,
@@ -9,25 +12,46 @@ import {
   isDevMode,
   model,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
+import { HOST_MOTION } from '../../../utils/motion';
+import { KawaiDeepPartial } from '../../../utils/options';
+import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
-import { LabelDirective } from '../../directives/label/label.directive';
+import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
+import {
+  KawaiNumberStepperSize,
+  KawaiNumberStepperSizeOptions,
+  KawaiNumberStepperStrings,
+  KawaiNumberStepperVariant,
+  KawaiNumberStepperVariantValues,
+} from './number-stepper.model';
 
-/** Stands for the label text in `decreaseLabel` and `increaseLabel`. */
+/** Stands for the label text in `strings`. */
 const LABEL_PLACEHOLDER = '{label}';
 
 /** The native attributes the stepper takes as inputs and hands to its field. */
 const NATIVE_ATTRIBUTES = ['aria-describedby'] as const;
 
 let nextId = 0;
+
+/** One roll of the shown value, from the old number to the new one. */
+interface NumberStepperRoll {
+  id: number;
+  from: number;
+  to: number;
+  /** The value went up: the new one rolls in from below. */
+  up: boolean;
+}
 
 /**
  * A labelled integer field with − and + buttons. A form control: bind `[(value)]`, or use it
@@ -48,39 +72,52 @@ let nextId = 0;
  * `disabled` looks muted.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
- * with `position: 'start'`. `decreaseLabel` and `increaseLabel` name
+ * with `position: 'start'`. `strings` names
  * the buttons, for translation. `aria-describedby` (e.g. the id of the app's error message)
  * reaches the field. Configuration left out comes from `provideKawaiDefaults()` levels, then
  * `KAWAI_NUMBER_STEPPER_DEFAULTS`.
  */
 @Component({
   selector: 'kawai-number-stepper',
+  styleUrl: './number-stepper.component.scss',
+  templateUrl: './number-stepper.component.html',
+  imports: [KawaiLabelDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiNumberStepperComponent).motion,
+    },
+  ],
   host: {
+    '[style]': 'styling.style()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
+    '[class.rolling]': 'rolls().length > 0',
     '(focusout)': 'leave($event)',
   },
-  imports: [LabelDirective],
-  templateUrl: './number-stepper.component.html',
-  styleUrl: './number-stepper.component.scss',
 })
-export class NumberStepperComponent {
+export class KawaiNumberStepperComponent {
+  private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _document = inject(DOCUMENT);
+
+  private readonly _defaultLevels = injectKawaiDefaults();
+
+  // #region Inputs
+
   /** Label text, or {@link KawaiLabelOptions}. Its text also names the field and buttons. */
   readonly label = input.required<string | KawaiDeepPartial<KawaiLabelOptions>>();
   /**
-   * Accessible name of the − button; `{label}` is replaced with the label text. Default
-   * `Decrease {label}`.
+   * The text the stepper writes itself, for translation ({@link KawaiNumberStepperStrings}): the
+   * accessible names of the − and + buttons, where `{label}` is replaced with the label text.
+   * Default `Decrease {label}` and `Increase {label}`.
    */
-  readonly decreaseLabel = input<string>();
-  /**
-   * Accessible name of the + button; `{label}` is replaced with the label text. Default
-   * `Increase {label}`.
-   */
-  readonly increaseLabel = input<string>();
+  readonly strings = input<KawaiDeepPartial<KawaiNumberStepperStrings>>();
   /**
    * The current whole number, or `null` for an empty field. Two-way: `[(value)]`. Changes from
    * the field and the buttons emit `valueChange`; a value set from outside (a binding or a form)
-   * doesn't.
+   * doesn't. A one-way `[value]` with no handler doesn't hold what is shown: the user's change
+   * still shows.
    */
   readonly value = model<number | null>(null);
   /**
@@ -122,94 +159,218 @@ export class NumberStepperComponent {
   /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
+   * The look: a name from `numberStepper.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * {@link KawaiNumberStepperVariantRegistry}.
+   */
+  readonly variant = input<KawaiNumberStepperVariant>();
+  /**
+   * A name from `numberStepper.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
+   * See {@link KawaiNumberStepperSizeRegistry}.
+   */
+  readonly size = input<KawaiNumberStepperSize>();
+  /**
+   * How much the number stepper moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `numberStepper.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
   readonly touch = output<void>();
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  // #endregion Inputs
+
+  // #region Queries
+
+  private readonly _field = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly _rollOverlay = viewChild<ElementRef<HTMLElement>>('rollOverlay');
+
+  // #endregion Queries
+
+  // #region Internal state
+
+  protected readonly inputId = `kawai-number-stepper-${nextId++}`;
+  /** The value's roll while it runs (`motion: 'expressive'`), else `null`. */
+  protected readonly roll = signal<NumberStepperRoll | null>(null);
+
+  /** Counts the rolls, so a new one is a new element and its animation starts over. */
+  private _rollCount = 0;
+  /** The key last pressed in the field was an arrow, so the change it makes is a step. */
+  private _arrowKey = false;
+
+  // #endregion Internal state
+
+  // #region Derived state
+
+  /** The variant's colors and the size's lengths, as private properties on the host. */
+  protected readonly styling = injectKawaiStyling<
+    KawaiNumberStepperVariantValues,
+    KawaiNumberStepperSizeOptions
+  >({
+    component: 'number-stepper',
+    key: (level) => level.numberStepper,
+    variant: this.variant,
+    size: this.size,
+    motion: this.motion,
+    defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
+  });
+  /** The running roll as a list, so each new one renders anew. */
+  protected readonly rolls = computed<readonly NumberStepperRoll[]>(() => {
+    const roll = this.roll();
+    return roll && this.styling.motion() === 'expressive' ? [roll] : [];
+  });
   /** `disabled` or `readonly`: nothing may change the value. */
   protected readonly blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());
-  private readonly lower = computed<number>(() => this.min() ?? -Infinity);
-  private readonly upper = computed<number>(() => this.max() ?? Infinity);
+  private readonly _lower = computed<number>(() => this.min() ?? -Infinity);
+  private readonly _upper = computed<number>(() => this.max() ?? Infinity);
   protected readonly atMin = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value <= this.lower();
+    return value !== null && value <= this._lower();
   });
   protected readonly atMax = computed<boolean>(() => {
     const value = this.value();
-    return value !== null && value >= this.upper();
+    return value !== null && value >= this._upper();
   });
-
-  private readonly defaultLevels = injectKawaiDefaults();
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
-    resolveLabelChain(
-      this.defaultLevels(),
-      (level) => level.numberStepper?.label,
-      this.label(),
-      KAWAI_NUMBER_STEPPER_DEFAULTS.label,
-    ),
+    resolveLabelChain({
+      levels: this._defaultLevels(),
+      own: (level) => level.numberStepper?.label,
+      input: this.label(),
+      defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.label,
+    }),
+  );
+  private readonly _stringsValue = computed<KawaiNumberStepperStrings>(() =>
+    resolveStringsChain({
+      levels: this._defaultLevels(),
+      component: 'numberStepper',
+      own: (level) => level.numberStepper?.strings,
+      input: this.strings(),
+      defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.strings,
+    }),
   );
   protected readonly decreaseName = computed<string>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.numberStepper?.decreaseLabel),
-        this.decreaseLabel(),
-      ],
-      KAWAI_NUMBER_STEPPER_DEFAULTS.decreaseLabel,
-    ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().decrease.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
   protected readonly increaseName = computed<string>(() =>
-    resolveValueChain(
-      [
-        ...this.defaultLevels().map((level) => level.numberStepper?.increaseLabel),
-        this.increaseLabel(),
-      ],
-      KAWAI_NUMBER_STEPPER_DEFAULTS.increaseLabel,
-    ).replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
+    this._stringsValue().increase.replaceAll(LABEL_PLACEHOLDER, this.labelOptions().text),
   );
 
-  protected readonly inputId = `kawai-number-stepper-${nextId++}`;
+  // #endregion Derived state
+
+  // #region Lifecycle
 
   constructor() {
     // Static attributes are already on the host here; their inputs keep the values.
-    const host = this.host.nativeElement;
-    for (const name of NATIVE_ATTRIBUTES) host.removeAttribute(name);
+    const host = this._elementRef.nativeElement;
+    for (const name of NATIVE_ATTRIBUTES) {
+      host.removeAttribute(name);
+    }
+
+    // A roll ends on `animationend`. App CSS that turns animations off never sends it, and the
+    // overlay would stay over the field's own text: with no animation running, it ends at once.
+    afterRenderEffect({
+      read: () => {
+        const roll = this.rolls().at(0);
+        const overlay = this._rollOverlay()?.nativeElement;
+        // Missing in engines without the Web Animations API (and in jsdom).
+        if (!roll || !overlay || typeof overlay.getAnimations !== 'function') {
+          return;
+        }
+        if (!overlay.getAnimations({ subtree: true }).length) {
+          this.rolled(roll.id);
+        }
+      },
+    });
+    // A value set from outside mid-roll (a form reset) shows at once, and a roll that stops
+    // showing as motion leaves `expressive` never replays when it comes back.
+    effect(() => {
+      const roll = this.roll();
+      if (roll && (this.value() !== roll.to || this.styling.motion() !== 'expressive')) {
+        this.roll.set(null);
+      }
+    });
 
     if (isDevMode()) {
       effect(() => {
-        if (this.labelOptions().text) return;
+        if (this.labelOptions().text) {
+          return;
+        }
         console.warn(
           'kawai-number-stepper: `label` has no text, so the field and its buttons have no ' +
             'accessible name.',
         );
       });
-      warnAboutHostAria(host, 'kawai-number-stepper', NATIVE_ATTRIBUTES, 'field');
+      warnAboutHostAria({
+        host: host,
+        selector: 'kawai-number-stepper',
+        inputs: NATIVE_ATTRIBUTES,
+        target: 'field',
+      });
     }
   }
 
+  // #endregion Lifecycle
+
+  // #region Public methods
+
   /** Moves focus to the field: e.g. to the first invalid field after a failed submit. */
   focus(options?: FocusOptions): void {
-    this.field()?.nativeElement.focus(options);
+    this._field()?.nativeElement.focus(options);
   }
 
+  // #endregion Public methods
+
+  // #region Template methods
+
   protected step(delta: number): void {
-    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) return;
+    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
+      return;
+    }
+
     const value = this.value();
     let next: number;
-    if (value === null) next = 0;
-    else if (Number.isInteger(value)) next = value + delta;
-    else next = delta > 0 ? Math.ceil(value) : Math.floor(value);
-    this.commit(this.clamp(next));
+    if (value === null) {
+      next = 0;
+    } else if (Number.isInteger(value)) {
+      next = value + delta;
+    } else {
+      next = delta > 0 ? Math.ceil(value) : Math.floor(value);
+    }
+
+    this._commit(this._clamp(next));
+    this._roll({ from: value, to: this.value() });
+  }
+
+  /** Arrow keys step the native field; see {@link typed}. */
+  protected keyed(event: KeyboardEvent): void {
+    this._arrowKey = event.key === 'ArrowUp' || event.key === 'ArrowDown';
   }
 
   protected typed(field: HTMLInputElement): void {
+    const arrowKey = this._arrowKey;
+    this._arrowKey = false;
+
     // A partly typed number (`-`) reads as an empty value too; wait for the rest.
-    if (field.validity.badInput) return;
-    this.commit(field.value === '' ? null : field.valueAsNumber);
+    if (field.validity.badInput) {
+      return;
+    }
+
+    const previous = this.value();
+    this._commit(field.value === '' ? null : field.valueAsNumber);
+    if (arrowKey) {
+      this._roll({ from: previous, to: this.value() });
+    }
+  }
+
+  /** A roll ended or was cancelled; a newer one may already run. */
+  protected rolled(id: number): void {
+    if (this.roll()?.id === id) {
+      this.roll.set(null);
+    }
   }
 
   protected restore(field: HTMLInputElement): void {
@@ -219,27 +380,61 @@ export class NumberStepperComponent {
   /** Touched once focus leaves the whole control, not when it moves between its parts. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && this.host.nativeElement.contains(next)) return;
+    if (next instanceof Node && this._elementRef.nativeElement.contains(next)) {
+      return;
+    }
     this.touch.emit();
   }
 
   /** A click of − or +: see {@link touchAfterClick}. */
   protected clicked(): void {
-    touchAfterClick(this.host.nativeElement, this.touch);
+    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
+  }
+
+  // #endregion Template methods
+
+  // #region Private methods
+
+  /**
+   * Starts the value's roll after a step by the buttons or the arrow keys, never while the user
+   * types. Only with `motion: 'expressive'` and without reduced motion, where it would never end.
+   */
+  private _roll(params: { from: number | null; to: number | null }): void {
+    const { from, to } = params;
+    if (from === null || to === null || from === to || this.styling.motion() !== 'expressive') {
+      return;
+    }
+
+    // `matchMedia` is missing on the server and in jsdom.
+    const view = this._document.defaultView;
+    if (
+      !view ||
+      typeof view.matchMedia !== 'function' ||
+      view.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    this.roll.set({ id: ++this._rollCount, from: from, to: to, up: to > from });
   }
 
   /** The nearest whole number within the limits. */
-  private clamp(value: number): number {
-    return Math.min(Math.max(value, Math.ceil(this.lower())), Math.floor(this.upper()));
+  private _clamp(value: number): number {
+    return Math.min(Math.max(value, Math.ceil(this._lower())), Math.floor(this._upper()));
   }
 
-  private commit(value: number | null): void {
-    if (this.blocked() || value === this.value()) return;
+  private _commit(value: number | null): void {
+    if (this.blocked() || value === this.value()) {
+      return;
+    }
     if (
       value !== null &&
-      !(Number.isInteger(value) && value >= this.lower() && value <= this.upper())
-    )
+      !(Number.isInteger(value) && value >= this._lower() && value <= this._upper())
+    ) {
       return;
+    }
     this.value.set(value);
   }
+
+  // #endregion Private methods
 }

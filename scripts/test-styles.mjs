@@ -2,18 +2,95 @@
 // layout, no `var()`) can't see in the unit tests. Each check opens a story, measures the
 // elements it names and compares. Needs the static Storybook from `npm run build-storybook`
 // (`npm run test:a11y` builds it). Exits 1 on any failed check or story that fails to render.
+// Several pages measure at once (`--pages <n>`); the checks of one story stay on one page.
+import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
-import { openStory, serveStorybook, readStories } from './storybook-browser.mjs';
+import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
+
+/** Pages measuring at once, as in `test-a11y.mjs`: 1.5 per CPU core, up to 8. */
+const PAGES_PER_CORE = 1.5;
+const MAX_DEFAULT_PAGES = 8;
+
+/** `--pages <n>`, else PAGES_PER_CORE pages per CPU core, up to MAX_DEFAULT_PAGES. */
+function pageCount() {
+  const index = process.argv.indexOf('--pages');
+  const asked = index === -1 ? NaN : Number(process.argv[index + 1]);
+  if (Number.isInteger(asked) && asked > 0) {
+    return asked;
+  }
+  return Math.min(MAX_DEFAULT_PAGES, Math.ceil(availableParallelism() * PAGES_PER_CORE));
+}
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
+/** The alpha of a computed color: `rgb()` / `rgba()`, or `color(srgb … / a)` from `color-mix()`. */
+const alphaOf = (color) => {
+  const match = color.match(/\/\s*([\d.]+)\)$/) ?? color.match(/^rgba\(.*,\s*([\d.]+)\)$/);
+  return match ? Number(match[1]) : 1;
+};
+
+/** Waits for every running transition and animation to end (a hover fading in). */
+const settleAnimations = (page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.playState === 'running' && each.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((each) => each.finished),
+    ),
+  );
+
+/**
+ * Components that fill their container in their `Default` story, so their `Sizes` story must not
+ * shrink them: at their smallest width a slider's track has almost no length to drag along.
+ */
+const FULL_WIDTH_SIZES = [
+  'accordion',
+  'breadcrumbs',
+  'info-panel',
+  'number-stepper',
+  'range-slider',
+  'segmented-control',
+  'slider',
+  'switch',
+  'text-field',
+];
+
+/** The controls with a label beside them: story, title, host and the control the label sits by. */
+const LABELLED_CONTROLS = [
+  ['text-field', 'Text field', 'kawai-text-field', '.field'],
+  ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
+  ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
+  ['switch', 'Switch', 'kawai-switch', '.control'],
+  ['button', 'Button', 'kawai-button', 'button'],
+  ['slider', 'Slider', 'kawai-slider', '.body'],
+  ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
+  ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
+];
 
 /**
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
- * measurements (see `measure` below) and returns `true` or why it failed.
+ * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
+ * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
+ * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
+ * with `forced-colors: active`. `act(page)` runs before
+ * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
+ * and a page may measure the same story again (the other `reducedMotion`) without rendering it
+ * afresh, so an `act` must give the same state when it runs twice.
  */
 const CHECKS = [
+  ...FULL_WIDTH_SIZES.map((component) => ({
+    story: `components-${component}--sizes`,
+    name: `${component}: every size fills the width of its container in the Sizes story`,
+    elements: { box: '#sizes', sm: '#size-sm', md: '#size-md', lg: '#size-lg' },
+    verify: ({ box, sm, md, lg }) =>
+      [sm, md, lg].every((size) => near(size.width, box.width)) ||
+      `container ${box.width}px; sm ${sm.width}, md ${md.width}, lg ${lg.width}px`,
+  })),
   {
     story: 'components-button--custom-size',
     name: 'Button: a size sets its values (xl: min height 3rem)',
@@ -120,49 +197,39 @@ const CHECKS = [
   },
   {
     story: 'components-button--danger',
-    name: 'Button: the danger tone fills, outlines or colors the text with one danger color',
-    elements: {
-      primary: '#danger-primary button',
-      secondary: '#danger-secondary button',
-      tertiary: '#danger-tertiary button',
-    },
-    verify: ({ primary, secondary, tertiary }) => {
-      const danger = primary.background;
+    name: 'Button: danger fills, and danger-hollow outlines, with one danger color',
+    elements: { filled: '#danger-filled button', hollow: '#danger-hollow button' },
+    verify: ({ filled, hollow }) => {
+      const danger = filled.background;
       return (
-        (secondary.color === danger &&
-          secondary.borderColor === danger &&
-          tertiary.color === danger &&
-          primary.color !== danger) ||
-        `primary ${primary.color} on ${danger}; secondary ${secondary.color}, border ` +
-          `${secondary.borderColor}; tertiary ${tertiary.color}`
+        (hollow.color === danger && hollow.borderColor === danger && filled.color !== danger) ||
+        `filled ${filled.color} on ${danger}; hollow ${hollow.color}, border ${hollow.borderColor}`
       );
     },
   },
   {
     story: 'components-button--danger',
-    name: 'Button: a danger link looks like the outlined danger button',
-    elements: { secondary: '#danger-secondary button', link: '#danger-link' },
-    verify: ({ secondary, link }) =>
-      (link.color === secondary.color && link.borderColor === secondary.borderColor) ||
-      `link ${link.color}, border ${link.borderColor}; button ${secondary.color}, border ` +
-        `${secondary.borderColor}`,
+    name: 'Button: a danger-hollow link looks like the danger-hollow button',
+    elements: { hollow: '#danger-hollow button', link: '#danger-link' },
+    verify: ({ hollow, link }) =>
+      (link.color === hollow.color && link.borderColor === hollow.borderColor) ||
+      `link ${link.color}, border ${link.borderColor}; button ${hollow.color}, border ` +
+        `${hollow.borderColor}`,
   },
   {
-    story: 'components-button--danger',
-    name: 'Button: a status beats the danger tone on outlined and text-only buttons',
-    elements: {
-      secondary: '#danger-secondary-success button',
-      tertiary: '#danger-tertiary-success button',
-      neutralSecondary: '#neutral-secondary-success button',
-      neutralTertiary: '#neutral-tertiary-success button',
-    },
-    verify: ({ secondary, tertiary, neutralSecondary, neutralTertiary }) =>
-      (secondary.color === neutralSecondary.color &&
-        secondary.borderColor === neutralSecondary.borderColor &&
-        tertiary.color === neutralTertiary.color) ||
-      `secondary ${secondary.color}, border ${secondary.borderColor} (neutral ` +
-        `${neutralSecondary.color}, ${neutralSecondary.borderColor}); tertiary ${tertiary.color} ` +
-        `(neutral ${neutralTertiary.color})`,
+    story: 'components-button--bare',
+    name: 'Button: bare with size none takes the color and font of the text around it, unbordered',
+    elements: { text: 'p', word: '#bare-word button' },
+    verify: ({ text, word }) =>
+      (word.color === text.color &&
+        word.fontSize === text.fontSize &&
+        word.fontWeight === text.fontWeight &&
+        word.paddingLeft === '0px' &&
+        word.borderBlockStartWidth === 0 &&
+        word.borderInlineStartWidth === 0) ||
+      `text ${text.color} ${text.fontSize} ${text.fontWeight}; button ${word.color} ` +
+        `${word.fontSize} ${word.fontWeight}, padding ${word.paddingLeft}, border ` +
+        `${word.borderBlockStartWidth} / ${word.borderInlineStartWidth}px`,
   },
   {
     story: 'components-button--overflow',
@@ -201,6 +268,23 @@ const CHECKS = [
       (status.width > content.width && near(button.contentWidth, status.width)) ||
       `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
   },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-button--motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Button: under reduced motion, an expressive button never shakes on error'
+      : 'Button: an expressive button shakes when an error starts',
+    act: async (page) => {
+      await page.click('#storybook-root [aria-label="Status"] button:nth-child(4)');
+      await page.waitForSelector('#motion-expressive.kawai-button-error.status-changed');
+    },
+    elements: { button: '#motion-expressive .button' },
+    verify: ({ button }) =>
+      (reducedMotion
+        ? button.animationName === 'none'
+        : button.animationName.includes('kawai-button-shake')) ||
+      `animation ${button.animationName}`,
+  })),
   {
     story: 'components-segmented-control--default',
     // The span is what is seen; options after the first also carry the 1px divider.
@@ -477,7 +561,7 @@ const CHECKS = [
         `${buttonText.clientWidth}px)`,
   },
   {
-    story: 'components-spinner--variants',
+    story: 'components-spinner--shapes',
     name: 'Spinner: the ghost covers the spinner box, under the arc (2.5rem)',
     elements: { host: '#ghost-comet', ghost: '#ghost-comet svg.ghost' },
     verify: ({ host, ghost: track }) =>
@@ -491,9 +575,9 @@ const CHECKS = [
         `ghost ${track.width}×${track.height}px at ${track.x},${track.y}`,
   },
   {
-    story: 'components-spinner--variants',
+    story: 'components-spinner--shapes',
     name: 'Spinner: the dots and grid shapes fill the spinner box (2.5rem)',
-    elements: { host: '#variant-dots', dots: '#variant-dots .dots', cells: '#variant-grid .cells' },
+    elements: { host: '#shape-dots', dots: '#shape-dots .dots', cells: '#shape-grid .cells' },
     verify: ({ host, dots, cells }) =>
       (near(host.width, 40) &&
         near(dots.x, host.x) &&
@@ -1212,24 +1296,239 @@ const CHECKS = [
       `row ${row.left}-${row.right}, scrolled current at ${scrolled.left}; first ${first.right}, ` +
         `… ${more.right}, current ${current.right}`,
   },
-  ...[
-    ['text-field', 'Text field', 'kawai-text-field', '.field'],
-    ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
-    ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
-    ['switch', 'Switch', 'kawai-switch', '.control'],
-    ['button', 'Button', 'kawai-button', 'button'],
-    ['slider', 'Slider', 'kawai-slider', '.body'],
-    ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
-    ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
-  ].map(([story, title, host, control]) => ({
+  ...LABELLED_CONTROLS.map(([story, title, host, control]) => ({
     story: `components-${story}--hidden-label`,
     name: `${title}: a hidden label leaves no gap`,
-    elements: { host, control, label: '.label' },
+    elements: { host: host, control: control, label: '.label' },
     verify: ({ host, control, label }) =>
       (near(host.height, control.height) && near(host.top, control.top) && label.width <= 1) ||
       `host ${host.height}px at ${host.top}, control ${control.height}px at ${control.top}, ` +
         `label ${label.width}px wide`,
   })),
+  ...LABELLED_CONTROLS.map(([story, title, host, control]) => ({
+    story: `components-${story}--label-at-start`,
+    dir: 'rtl',
+    name: `${title}: right to left, a label at the start sits on the right of the control`,
+    elements: { host: host, control: control, label: '.label' },
+    verify: ({ host, control, label }) =>
+      (label.left >= control.right - 0.5 && near(label.right, host.right)) ||
+      `host ${host.left}-${host.right}, label ${label.left}-${label.right}, ` +
+        `control ${control.left}-${control.right}`,
+  })),
+  {
+    story: 'components-segmented-control--default',
+    dir: 'rtl',
+    name: 'Segmented control: right to left, the first option is the rightmost',
+    elements: {
+      first: '.options button:first-of-type',
+      second: '.options button:nth-of-type(2)',
+      options: '.options',
+    },
+    verify: ({ first, second, options }) =>
+      // Inside the group's border: the first option ends nearer its right edge than its left.
+      (second.right <= first.left + 0.5 &&
+        options.right - first.right < first.left - options.left) ||
+      `options ${options.left}-${options.right}, first ${first.left}-${first.right}, ` +
+        `second ${second.left}-${second.right}`,
+  },
+  ...['ltr', 'rtl'].map((dir) => ({
+    story: 'components-segmented-control--motion',
+    dir: dir,
+    name: `Segmented control: the expressive highlight covers the checked option, in a row and a column (${dir})`,
+    elements: {
+      row: '#motion-expressive .highlight',
+      rowChecked: '#motion-expressive :is([aria-pressed="true"], [aria-checked="true"]) span',
+      column: '#motion-column .highlight',
+      columnChecked: '#motion-column :is([aria-pressed="true"], [aria-checked="true"]) span',
+    },
+    verify: ({ row, rowChecked, column, columnChecked }) =>
+      [
+        [row, rowChecked],
+        [column, columnChecked],
+      ].every(
+        ([highlight, checked]) =>
+          near(highlight.left, checked.left) &&
+          near(highlight.right, checked.right) &&
+          near(highlight.top, checked.top) &&
+          near(highlight.bottom, checked.bottom) &&
+          // The checked option's own background gives way to the highlight under it.
+          checked.background === 'rgba(0, 0, 0, 0)',
+      ) ||
+      `row ${row.left}-${row.right} over ${rowChecked.left}-${rowChecked.right}, column ` +
+        `${column.top}-${column.bottom} over ${columnChecked.top}-${columnChecked.bottom}, ` +
+        `checked background ${rowChecked.background}`,
+  })),
+  {
+    story: 'components-number-stepper--default',
+    dir: 'rtl',
+    name: 'Number stepper: right to left, − is on the right and + on the left',
+    elements: {
+      decrease: '.stepper button:first-of-type',
+      increase: '.stepper button:last-of-type',
+    },
+    verify: ({ decrease, increase }) =>
+      increase.right <= decrease.left + 0.5 ||
+      `− ${decrease.left}-${decrease.right}, + ${increase.left}-${increase.right}`,
+  },
+  {
+    story: 'components-button--default',
+    name: 'Looks: a variant with none (the default primary-hollow button) has no blur or shadow',
+    elements: { button: 'button', looks: 'button .looks' },
+    verify: ({ button, looks }) =>
+      (button.backdropFilter === 'none' &&
+        button.boxShadow === 'none' &&
+        looks.afterBackgroundImage === 'none') ||
+      `blur ${button.backdropFilter}, shadow ${button.boxShadow}, gradient border ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    name: 'Looks: a gradient border is drawn on the layer, the face and its border see-through',
+    elements: {
+      button: '#gradient-border-button button',
+      looks: '#gradient-border-button button > .looks',
+    },
+    verify: ({ button, looks }) =>
+      (button.background === 'rgba(0, 0, 0, 0)' &&
+        button.borderColor === 'rgba(0, 0, 0, 0)' &&
+        looks.afterBackgroundImage.startsWith('linear-gradient(') &&
+        near(looks.width, button.width) &&
+        near(looks.height, button.height)) ||
+      `face ${button.background}, border ${button.borderColor}; layer ` +
+        `${looks.width}x${looks.height}px over ${button.width}x${button.height}px, ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    forcedColors: true,
+    name: 'Looks: forced colors show glass opaque with no blur or shadow, gradient borders real',
+    elements: {
+      glass: '#glass-button button',
+      glassLooks: '#glass-button button > .looks',
+      gradient: '#gradient-border-button button',
+    },
+    verify: ({ glass, glassLooks, gradient }) =>
+      (glass.backdropFilter === 'none' &&
+        glass.boxShadow === 'none' &&
+        alphaOf(glass.background) === 1 &&
+        glassLooks.display === 'none' &&
+        gradient.borderColor !== 'rgba(0, 0, 0, 0)' &&
+        gradient.borderInlineStartWidth > 0) ||
+      `glass ${glass.background}, blur ${glass.backdropFilter}, shadow ${glass.boxShadow}, ` +
+        `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
+        `${gradient.borderInlineStartWidth}px`,
+  },
+  {
+    story: 'components-number-stepper--glass',
+    name: 'Glass: clear by default, a see-through tint with a faint border',
+    elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 60) &&
+        alphaOf(field.borderColor) < 1 &&
+        box.backdropFilter.includes('blur(16px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-number-stepper--glass-solid',
+    name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
+    elements: { box: '#solid-glass-stepper .stepper', field: '#solid-glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 90) &&
+        alphaOf(field.borderColor) === 1 &&
+        box.backdropFilter.includes('blur(12px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a disabled glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-disabled .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-disabled .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a read-only glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-readonly .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-readonly .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-accordion--separated',
+    name: 'Looks: a separated accordion whose variant draws none makes no stacking context either',
+    elements: { body: 'kawai-accordion .body', clip: 'kawai-accordion .clip' },
+    verify: ({ body, clip }) =>
+      (body.isolation === 'auto' && clip.isolation === 'auto' && clip.position === 'static') ||
+      `body ${body.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--expanded',
+    name: 'Looks: an accordion whose variant draws none makes no stacking context for its body',
+    elements: { host: 'kawai-accordion', clip: 'kawai-accordion .clip' },
+    verify: ({ host, clip }) =>
+      (host.isolation === 'auto' &&
+        host.position === 'static' &&
+        clip.isolation === 'auto' &&
+        clip.position === 'static') ||
+      `host ${host.position} ${host.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--glass',
+    name: 'Looks: a glass accordion holds its layer in its own stacking context',
+    elements: { host: '#glass-accordion' },
+    verify: ({ host }) =>
+      (host.isolation === 'isolate' && host.position === 'relative') ||
+      `host ${host.position} ${host.isolation}`,
+  },
+  {
+    story: 'components-text-field--default',
+    name: 'Looks: a text field whose variant draws none makes no stacking context for its frame',
+    elements: { frame: 'kawai-text-field .frame' },
+    verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
+  },
+  {
+    story: 'components-text-field--glass',
+    name: 'Looks: a glass text field holds its layers in its frame, its own stacking context',
+    elements: { frame: '#glass-field .frame' },
+    verify: ({ frame }) =>
+      (frame.isolation === 'isolate' && frame.position === 'relative') ||
+      `frame ${frame.position} ${frame.isolation}`,
+  },
+  {
+    story: 'directives-tooltip--glass',
+    name: 'Glass: the tooltip is the clear tint, its looks layer first',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 60) &&
+        tooltip.backdropFilter.includes('blur(16px)') &&
+        tooltip.firstChildClass === 'looks') ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}, first child ` +
+        tooltip.firstChildClass,
+  },
+  {
+    story: 'directives-tooltip--glass-solid',
+    name: 'Glass: the tooltip copies kawai-glass="solid" from its host',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 90) &&
+        tooltip.backdropFilter.includes('blur(12px)')) ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}`,
+  },
+  {
+    story: 'components-accordion--indicator-at-start',
+    dir: 'rtl',
+    name: 'Accordion: right to left, an indicator at the start sits on the right of the heading',
+    elements: { header: 'button', indicator: '.indicator', text: '.label' },
+    verify: ({ header, indicator, text }) =>
+      (indicator.left >= text.right - 0.5 && indicator.right <= header.right) ||
+      `header ${header.left}-${header.right}, indicator ${indicator.left}-${indicator.right}, ` +
+        `text ${text.left}-${text.right}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -1237,8 +1536,11 @@ function measure(elements) {
   const root = document.querySelector('#storybook-root');
   return Object.fromEntries(
     Object.entries(elements).map(([name, selector]) => {
-      const element = root?.querySelector(selector);
-      if (!element) return [name, null];
+      // `body > …` for what renders outside the story (the tooltip).
+      const element = (selector.startsWith('body > ') ? document : root)?.querySelector(selector);
+      if (!element) {
+        return [name, null];
+      }
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
       const box = element.getBoundingClientRect();
@@ -1267,9 +1569,21 @@ function measure(elements) {
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
           maskImage: style.maskImage,
+          display: style.display,
+          backdropFilter: style.backdropFilter,
+          boxShadow: style.boxShadow,
+          afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
+          position: style.position,
+          isolation: style.isolation,
+          firstChildClass: element.firstElementChild?.className ?? null,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
+          fontSize: style.fontSize,
+          fontWeight: style.fontWeight,
+          animationName: style.animationName,
+          paddingLeft: style.paddingInlineStart,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
         },
@@ -1279,38 +1593,134 @@ function measure(elements) {
 }
 
 const known = new Set(readStories().map((story) => story.id));
+/**
+ * The checks of each story, wherever they are in the table, measured together on one page from
+ * one render. So no page is ever asked to switch to the story it already shows.
+ */
+const checksByStory = new Map();
+CHECKS.forEach((check, index) => {
+  const reducedMotion = check.reducedMotion ?? false;
+  const forcedColors = check.forcedColors ?? false;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors}`;
+  const group = checksByStory.get(key) ?? {
+    story: check.story,
+    dir: check.dir,
+    reducedMotion: reducedMotion,
+    forcedColors: forcedColors,
+    checks: [],
+  };
+  group.checks.push({ check: check, index: index });
+  checksByStory.set(key, group);
+});
+const groups = [...checksByStory.values()];
+const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
-const failures = [];
+/** Failures by check, so they print in table order. */
+const results = CHECKS.map(() => []);
+let next = 0;
+
+/**
+ * Shows `story` on `page` and measures each of its checks, into `results`. The preview loads
+ * once, later stories switch inside it (measuring changes nothing); after any problem, or a
+ * throw, the next story loads it afresh, since it may be stuck or still rendering this one.
+ * Resolves to whether the preview is still loaded.
+ */
+async function measureStory(params) {
+  const { page, loaded, story, dir, checks } = params;
+
+  const failAll = (problem) => {
+    for (const { check, index } of checks) {
+      results[index].push(`${check.name}: ${problem}`);
+    }
+  };
+  try {
+    const problem = loaded
+      ? await switchStory(page, story)
+      : await openStory(page, server.origin, story, 'light', { dir: dir });
+    if (problem) {
+      failAll(problem);
+      return false;
+    }
+    for (const { check, index } of checks) {
+      await runCheck({ page: page, check: check, index: index });
+    }
+    return true;
+  } catch (error) {
+    failAll(String(error).split('\n')[0]);
+    return false;
+  }
+}
+
+/** Measures one check on the story `page` shows, into `results`. */
+async function runCheck(params) {
+  const { page, check, index } = params;
+  if (check.act) {
+    await check.act(page);
+  }
+  const measured = await page.evaluate(measure, check.elements);
+  const missing = Object.keys(measured).filter((name) => measured[name] === null);
+  if (missing.length) {
+    results[index].push(
+      `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
+    );
+    return;
+  }
+  const result = check.verify(measured);
+  if (result !== true) {
+    results[index].push(`${check.name}: ${result}`);
+  }
+}
+
 // With scrollbars, which headless Chromium hides: they take space from the text beside them.
 const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
 try {
-  const page = await browser.newPage();
-  for (const check of CHECKS) {
-    if (!known.has(check.story)) {
-      failures.push(`${check.name}: story ${check.story} not found`);
-      continue;
-    }
-    const problem = await openStory(page, server.origin, check.story, 'light');
-    if (problem) {
-      failures.push(`${check.name}: ${problem}`);
-      continue;
-    }
-    const measured = await page.evaluate(measure, check.elements);
-    const missing = Object.keys(measured).filter((name) => measured[name] === null);
-    if (missing.length) {
-      failures.push(
-        `${check.name}: ${missing.map((name) => check.elements[name]).join(', ')} not rendered`,
-      );
-      continue;
-    }
-    const result = check.verify(measured);
-    if (result !== true) failures.push(`${check.name}: ${result}`);
-  }
+  await Promise.all(
+    Array.from({ length: pages }, async () => {
+      const page = await browser.newPage();
+      let loaded = false;
+      /** The direction the loaded preview was opened in; another one opens it afresh. */
+      let loadedDir;
+      /** Whether the page emulates `prefers-reduced-motion: reduce`; media changes live. */
+      let emulatedReducedMotion = false;
+      /** Whether the page emulates `forced-colors: active`. */
+      let emulatedForcedColors = false;
+      while (next < groups.length) {
+        const { story, dir, reducedMotion, forcedColors, checks } = groups[next++];
+        if (dir !== loadedDir) {
+          loaded = false;
+          loadedDir = dir;
+        }
+        if (reducedMotion !== emulatedReducedMotion) {
+          await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
+          emulatedReducedMotion = reducedMotion;
+        }
+        if (forcedColors !== emulatedForcedColors) {
+          await page.emulateMedia({ forcedColors: forcedColors ? 'active' : 'none' });
+          emulatedForcedColors = forcedColors;
+        }
+        if (!known.has(story)) {
+          for (const { check, index } of checks) {
+            results[index].push(`${check.name}: story ${story} not found`);
+          }
+          continue;
+        }
+        loaded = await measureStory({
+          page: page,
+          loaded: loaded,
+          story: story,
+          dir: dir,
+          checks: checks,
+        });
+      }
+      await page.close();
+    }),
+  );
 } finally {
   await browser.close();
   server.close();
 }
 
+const failures = results.flat();
 if (failures.length) {
   console.error(failures.map((failure) => `✗ ${failure}`).join('\n'));
   process.exit(1);

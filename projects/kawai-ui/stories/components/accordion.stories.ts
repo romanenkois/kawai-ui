@@ -1,49 +1,50 @@
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  AccordionBodyDirective,
-  AccordionComponent,
-  AccordionHeadingDirective,
-  AccordionIndicatorDirective,
-  type AccordionHeadingOptions,
-  type AccordionIndicatorOptions,
-  type AccordionLayoutOptions,
-  type AccordionOverflow,
+  KawaiAccordionBodyDirective,
+  KawaiAccordionComponent,
+  KawaiAccordionHeadingDirective,
+  type KawaiAccordionHeadingOptions,
+  KawaiAccordionIndicatorDirective,
+  type KawaiAccordionIndicatorOptions,
+  type KawaiAccordionLayoutOptions,
+  type KawaiAccordionOverflow,
   type KawaiDeepPartial,
   type KawaiHeadingLevel,
   type KawaiLabelAlign,
-  type TooltipPosition,
+  type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
   headingText: string;
   headingTruncate: boolean;
-  headingTooltip: TooltipPosition | 'none';
+  headingTooltip: KawaiTooltipPosition | 'none';
   headingAlign: KawaiLabelAlign;
   headingLevel: KawaiHeadingLevel;
   indicatorPosition: 'start' | 'end' | 'none';
   indicatorRotate: 'default' | 'on' | 'off';
-  layoutBody: AccordionLayoutOptions['body'];
-  layoutInnerCorners: AccordionLayoutOptions['innerCorners'];
+  layoutBody: KawaiAccordionLayoutOptions['body'];
+  layoutInnerCorners: KawaiAccordionLayoutOptions['innerCorners'];
   layoutBorder: boolean;
   expanded: boolean;
-  overflow: AccordionOverflow;
+  overflow: KawaiAccordionOverflow;
   region: boolean;
   disabled: boolean;
   content: string;
   expandedChange: (expanded: boolean) => void;
 }
 
-function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
+function headingOptions(args: Args): KawaiDeepPartial<KawaiAccordionHeadingOptions> {
   return {
     text: args.headingText,
     truncate: args.headingTruncate,
@@ -52,14 +53,16 @@ function headingOptions(args: Args): KawaiDeepPartial<AccordionHeadingOptions> {
   };
 }
 
-function indicatorOptions(args: Args): KawaiDeepPartial<AccordionIndicatorOptions> | null {
-  if (args.indicatorPosition === 'none') return null;
+function indicatorOptions(args: Args): KawaiDeepPartial<KawaiAccordionIndicatorOptions> | null {
+  if (args.indicatorPosition === 'none') {
+    return null;
+  }
   return args.indicatorRotate === 'default'
     ? { position: args.indicatorPosition }
     : { position: args.indicatorPosition, rotate: args.indicatorRotate === 'on' };
 }
 
-function layoutOptions(args: Args): KawaiDeepPartial<AccordionLayoutOptions> {
+function layoutOptions(args: Args): KawaiDeepPartial<KawaiAccordionLayoutOptions> {
   return {
     body: args.layoutBody,
     innerCorners: args.layoutInnerCorners,
@@ -98,10 +101,14 @@ function render(inner: string): NonNullable<Meta<Args>['render']> {
 
 const meta: Meta<Args> = {
   title: 'Components/Accordion',
-  component: AccordionComponent,
+  component: KawaiAccordionComponent,
   decorators: [
     moduleMetadata({
-      imports: [AccordionBodyDirective, AccordionHeadingDirective, AccordionIndicatorDirective],
+      imports: [
+        KawaiAccordionBodyDirective,
+        KawaiAccordionHeadingDirective,
+        KawaiAccordionIndicatorDirective,
+      ],
     }),
     componentWrapperDecorator((story) => `<div style="max-inline-size: 20rem">${story}</div>`),
   ],
@@ -179,9 +186,24 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Expanded: Story = {};
+export const Expanded: Story = { tags: ['modes', 'screenshot'] };
 
 export const Collapsed: Story = { args: { expanded: false } };
+
+/**
+ * No `[expanded]` binding at all: the accordion starts collapsed and its header button opens and
+ * closes it by itself. `(expandedChange)` still reports each press.
+ */
+export const WithoutBinding: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-accordion id="unbound" heading="Opens by itself" (expandedChange)="expandedChange($event)">
+        <ng-template kawaiAccordionBody><p style="margin: 0">No state in the parent.</p></ng-template>
+      </kawai-accordion>
+    `,
+  }),
+};
 
 /** `disabled`: the header button stays focusable but never toggles; the body keeps its state. */
 export const Disabled: Story = { args: { disabled: true } };
@@ -206,7 +228,7 @@ export const InDisabledFieldset: Story = {
 };
 
 /** `indicator="start"` puts the chevron before the heading. */
-export const IndicatorAtStart: Story = { args: { indicatorPosition: 'start' } };
+export const IndicatorAtStart: Story = { tags: ['modes'], args: { indicatorPosition: 'start' } };
 
 /** `[indicator]="null"` renders no indicator. */
 export const NoIndicator: Story = { args: { indicatorPosition: 'none' } };
@@ -221,6 +243,36 @@ export const Separated: Story = { args: { layoutBody: 'separated' } };
 export const SeparatedSquareCorners: Story = {
   args: { layoutBody: 'separated', layoutInnerCorners: 'square' },
 };
+
+/**
+ * `glass`: a frosted, see-through item in the text color, for an accordion over an image or a
+ * busy background, attached and separated. In the separated layout the body's drop shadow stops
+ * at the collapse clip.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; justify-self: stretch">
+        <kawai-accordion id="glass-accordion" variant="glass" heading="Shipping" [(expanded)]="expanded">
+          ${BODY}
+        </kawai-accordion>
+        <kawai-accordion variant="glass" heading="Returns" layout="separated" [expanded]="true">
+          ${BODY}
+        </kawai-accordion>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `[layout]="{ border: false }"` removes the outline and the line between header and body. */
 export const NoBorder: Story = { args: { layoutBorder: false } };
@@ -315,6 +367,24 @@ export const ManyWithoutRegions: Story = {
             <ng-template kawaiAccordionBody><p style="margin: 0">{{ name }} details.</p></ng-template>
           </kawai-accordion>
         }
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `accordion.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, open: { sm: true, md: true, lg: true } },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-accordion id="size-sm" heading="Small" size="sm" [expanded]="open.sm" (expandedChange)="open.sm = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a sm accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-md" heading="Medium" size="md" [expanded]="open.md" (expandedChange)="open.md = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a md accordion.</p></ng-template></kawai-accordion>
+        <kawai-accordion id="size-lg" heading="Large" size="lg" [expanded]="open.lg" (expandedChange)="open.lg = $event; expandedChange($event)"><ng-template kawaiAccordionBody><p style="margin: 0">The body of a lg accordion.</p></ng-template></kawai-accordion>
       </div>
     `,
   }),

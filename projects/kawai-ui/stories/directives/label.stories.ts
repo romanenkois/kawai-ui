@@ -1,11 +1,11 @@
-import { applicationConfig, moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
-import { LabelDirective, provideKawaiDefaults } from '../../src/public-api';
+import { KawaiLabelDirective, provideKawaiDefaults } from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 /** `kawaiLabel` options flattened into separate controls, plus the width of the label's area. */
@@ -23,7 +23,7 @@ const FIELD = `
 
 const meta: Meta<Args> = {
   title: 'Directives/Label',
-  decorators: [moduleMetadata({ imports: [LabelDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiLabelDirective] })],
   args: { ...LABEL_ARGS, labelText: 'Email', width: '8rem' },
   argTypes: {
     ...LABEL_ARG_TYPES,
@@ -47,7 +47,7 @@ export default meta;
 type Story = StoryObj<Args>;
 
 /** The label of an app's own field: a real `<label for>`, with the text written by the directive. */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** The shorthand: just the text, every other option at its default. */
 export const Shorthand: Story = {

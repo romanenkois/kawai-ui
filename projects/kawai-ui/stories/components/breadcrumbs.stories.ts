@@ -1,24 +1,24 @@
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 import { fn } from 'storybook/test';
 
 import {
-  BreadcrumbsComponent,
-  BreadcrumbsIconDirective,
-  BreadcrumbsSeparatorDirective,
+  type KawaiBreadcrumbsButtonItem,
+  KawaiBreadcrumbsComponent,
+  KawaiBreadcrumbsIconDirective,
+  type KawaiBreadcrumbsItem,
+  type KawaiBreadcrumbsLinkClick,
+  KawaiBreadcrumbsSeparatorDirective,
   provideKawaiDefaults,
-  type BreadcrumbButtonItem,
-  type BreadcrumbItem,
-  type BreadcrumbLinkClick,
 } from '../../src/public-api';
 
 /** A tile's path: each id is its parent's with one more letter. */
-const TILE: BreadcrumbItem[] = [
+const TILE: KawaiBreadcrumbsItem[] = [
   '07',
   '07-m',
   '07-mb',
@@ -28,14 +28,14 @@ const TILE: BreadcrumbItem[] = [
   '07-mbkqzr',
 ].map((id) => ({ text: id, value: id }));
 
-const PAGES: BreadcrumbItem[] = [
+const PAGES: KawaiBreadcrumbsItem[] = [
   { text: 'Home', link: '#home' },
   { text: 'Planets', link: '#planets' },
   { text: 'Gas giants', link: '#gas-giants' },
   { text: 'Jupiter', link: '#jupiter' },
 ];
 
-const LONG: BreadcrumbItem[] = [
+const LONG: KawaiBreadcrumbsItem[] = [
   { text: 'Planets', value: 'planets' },
   { text: 'A moon with a name far too long for any row it will ever be in', value: 'moon' },
   { text: 'The crater with the second longest name in the whole solar system', value: 'crater' },
@@ -46,11 +46,13 @@ const HOME_ICON = `
     <path d="M2 7.5 8 2.5l6 5M3.5 6.5v7h9v-7" />
   </svg>`;
 
-const meta: Meta<BreadcrumbsComponent> = {
+const meta: Meta<KawaiBreadcrumbsComponent> = {
   title: 'Components/Breadcrumbs',
-  component: BreadcrumbsComponent,
+  component: KawaiBreadcrumbsComponent,
   decorators: [
-    moduleMetadata({ imports: [BreadcrumbsIconDirective, BreadcrumbsSeparatorDirective] }),
+    moduleMetadata({
+      imports: [KawaiBreadcrumbsIconDirective, KawaiBreadcrumbsSeparatorDirective],
+    }),
     componentWrapperDecorator(
       (story) => `<div id="row" style="max-inline-size: 16rem">${story}</div>`,
     ),
@@ -67,8 +69,8 @@ const meta: Meta<BreadcrumbsComponent> = {
       description: 'Text between crumbs, hidden from screen readers. Default `›`.',
       control: 'text',
     },
-    labels: {
-      description: 'Text for screen readers: `labels.path` and `labels.more`.',
+    strings: {
+      description: 'Text for screen readers, for translation: `strings.path` and `strings.more`.',
       control: 'object',
     },
     ariaLabel: { name: 'aria-label', description: 'Name of this path.', control: 'text' },
@@ -77,10 +79,10 @@ const meta: Meta<BreadcrumbsComponent> = {
   render: (args) => {
     const props = {
       ...args,
-      stepTo(item: BreadcrumbButtonItem): void {
+      stepTo: function (item: KawaiBreadcrumbsButtonItem): void {
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
-      follow({ item, event }: BreadcrumbLinkClick): void {
+      follow: function ({ item, event }: KawaiBreadcrumbsLinkClick): void {
         event.preventDefault();
         props.items = props.items.slice(0, props.items.indexOf(item) + 1);
       },
@@ -92,7 +94,7 @@ const meta: Meta<BreadcrumbsComponent> = {
           [items]="state.items"
           [overflow]="state.overflow"
           [separator]="state.separator"
-          [labels]="state.labels"
+          [strings]="state.strings"
           [aria-label]="state.ariaLabel"
           (itemClicked)="state.stepTo($event); state.itemClicked($event)"
           (linkClicked)="state.follow($event); state.linkClicked($event)"
@@ -104,13 +106,13 @@ const meta: Meta<BreadcrumbsComponent> = {
   },
 };
 export default meta;
-type Story = StoryObj<BreadcrumbsComponent>;
+type Story = StoryObj<KawaiBreadcrumbsComponent>;
 
 /**
  * A path that acts in place: every crumb before the last is a button, and stepping up shortens the
  * path. Too long for its row, it scrolls, starting at the current crumb.
  */
-export const Default: Story = {};
+export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
  * Crumbs with a `link` are real links, and the path is a navigation landmark. `linkClicked` lets
@@ -155,7 +157,7 @@ export const Wrap: Story = { args: { overflow: 'wrap' } };
  * `overflow: 'expand'`: the crumbs after the first hide behind a `…`, as few as needed. It shows
  * them all, until the path changes.
  */
-export const Expand: Story = { args: { overflow: 'expand' } };
+export const Expand: Story = { tags: ['modes'], args: { overflow: 'expand' } };
 
 /** A row of exactly the path's width, one slightly too narrow, and one in a flex toolbar. */
 export const ExpandAtTheEdge: Story = {
@@ -249,7 +251,7 @@ export const RightToLeft: Story = {
   render: () => ({
     props: {
       items: ['בית', 'כוכבי לכת', 'ענקי גז', 'צדק', 'ירחים', 'אירופה'].map((text) => ({
-        text,
+        text: text,
         value: text,
       })),
     },
@@ -271,10 +273,51 @@ export const AppDefaults: Story = {
           breadcrumbs: {
             overflow: 'expand',
             separator: '/',
-            labels: { path: 'Pfad', more: '{count} weitere anzeigen' },
+            strings: { path: 'Pfad', more: '{count} weitere anzeigen' },
           },
         }),
       ],
     }),
   ],
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `breadcrumbs.sizes`.
+ */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: {
+      ...args,
+      path: [
+        { text: 'Home', link: '#home' },
+        { text: 'Planets', link: '#planets' },
+        { text: 'Jupiter', link: '#jupiter' },
+      ],
+    },
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-breadcrumbs id="size-sm" size="sm" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-md" size="md" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+        <kawai-breadcrumbs id="size-lg" size="lg" [items]="path" (linkClicked)="$event.event.preventDefault(); linkClicked($event)" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `motion: 'expressive'`: a crumb shrinks a little while pressed, and the crumbs behind the `…`
+ * fade and grow in once it is used.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; max-inline-size: 14rem">
+        <kawai-breadcrumbs id="motion-subtle" motion="subtle" overflow="expand" [items]="items" (itemClicked)="itemClicked($event)" />
+        <kawai-breadcrumbs id="motion-expressive" motion="expressive" overflow="expand" [items]="items" (itemClicked)="itemClicked($event)" />
+      </div>
+    `,
+  }),
 };

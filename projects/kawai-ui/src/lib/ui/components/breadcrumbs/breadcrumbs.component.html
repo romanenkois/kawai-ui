@@ -21,14 +21,19 @@
             type="button"
             class="control more"
             [attr.aria-label]="moreName()"
-            (click)="expanded.set(true)"
+            (click)="expand()"
           >
             …
           </button>
           <ng-container [ngTemplateOutlet]="separator" />
         </li>
       }
-      <li #listItem class="crumb" [class.hidden]="$index > 0 && $index <= hiddenCount()">
+      <li
+        #listItem
+        class="crumb"
+        [class.hidden]="$index > 0 && $index <= hiddenCount()"
+        [class.revealed]="$index > 0 && $index <= revealedCount()"
+      >
         @let item = crumb.item;
         @if ($last) {
           <!-- Focusable from code: focus moves here when the crumb that had it goes away. -->
@@ -37,7 +42,10 @@
             tabindex="-1"
             [attr.aria-current]="navigation() ? 'page' : 'location'"
           >
-            <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+            <ng-container
+              [ngTemplateOutlet]="content"
+              [ngTemplateOutletContext]="{ crumb: crumb }"
+            />
           </span>
         } @else {
           @if (item.link !== undefined) {
@@ -45,9 +53,12 @@
               class="control"
               [href]="item.link"
               [attr.aria-label]="crumb.iconOnly ? item.text : null"
-              (click)="clickLink(item, $event)"
+              (click)="clickLink({ item: item, event: $event })"
             >
-              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+              <ng-container
+                [ngTemplateOutlet]="content"
+                [ngTemplateOutletContext]="{ crumb: crumb }"
+              />
             </a>
           } @else {
             <button
@@ -56,7 +67,10 @@
               [attr.aria-label]="crumb.iconOnly ? item.text : null"
               (click)="itemClicked.emit(item)"
             >
-              <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ crumb }" />
+              <ng-container
+                [ngTemplateOutlet]="content"
+                [ngTemplateOutletContext]="{ crumb: crumb }"
+              />
             </button>
           }
           <ng-container [ngTemplateOutlet]="separator" />

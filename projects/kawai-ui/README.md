@@ -27,11 +27,11 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
 
    ```ts
    import { Component, signal } from '@angular/core';
-   import { AccordionBodyDirective, AccordionComponent } from 'kawai-ui';
+   import { KawaiAccordionBodyDirective, KawaiAccordionComponent } from 'kawai-ui';
 
    @Component({
      selector: 'app-faq',
-     imports: [AccordionComponent, AccordionBodyDirective],
+     imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
      template: `
        <kawai-accordion heading="Shipping" [(expanded)]="open">
          <ng-template kawaiAccordionBody>Orders ship within two days.</ng-template>
@@ -43,11 +43,16 @@ Needs Angular 22.0 or later (`@angular/core` and `@angular/common`).
    }
    ```
 
-Components are stateless: your app owns the state (`expanded`, `value`) and updates it from
-their events (`expandedChange`, `valueChange`), or binds it two-way (`[(expanded)]`, `[(value)]`).
+Components that show a state you change, such as the accordion's `expanded`, keep it themselves:
+a press of its header opens and closes it with no binding at all. Bind it two-way
+(`[(expanded)]`) to read or set it from your app, or listen to `(expandedChange)`. A one-way
+`[expanded]` decides: when your handler doesn't bind the new value (to keep one section of a group
+open, say), the accordion goes back to yours. State only your app knows, such as a button's
+`status`, is yours to set.
 
-The number stepper, the segmented control, the switch and the text field are form controls too, and
-the exception: they set their own `value` when the user changes it. They work with Signal Forms
+The number stepper, the segmented control, the slider, the range slider, the switch and the text
+field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
+doesn't hold them at that value; bind `[(value)]` or a form. They are form controls: they work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
 disabled and touched, through Angular's signal form-control contract (no `ControlValueAccessor`).
 A value the form writes doesn't emit `valueChange`; only the user's changes do. The forms also pass
@@ -86,7 +91,7 @@ text scrolls sideways, faded at a side where it goes on, except near the caret (
 show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 
 The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
-nothing toggles it, and screen readers hear `statusLabels.loading` once it has lasted
+nothing toggles it, and screen readers hear `strings.status.loading` once it has lasted
 `statusAnnounceDelay`. Bind `[(value)]` to update at once, or bind `[value]` one way and set it
 only once the change has worked: if it fails and you turn `loading` off without setting it, the
 switch goes back to your value and emits it in `valueChange`, so ignore a change equal to your own
@@ -156,7 +161,7 @@ Breadcrumbs with a `link` are plain links. To open them with the router instead 
 page, handle `linkClicked` (clicks that open a new tab never reach it):
 
 ```ts
-protected open({ item, event }: BreadcrumbLinkClick): void {
+protected open({ item, event }: KawaiBreadcrumbsLinkClick): void {
   event.preventDefault();
   void this.router.navigateByUrl(item.link);
 }
@@ -203,6 +208,22 @@ Switching, persisting the choice and any toggle UI are up to your app. In a temp
 with `[attr.kawai-theme]="theme()"`. The `KAWAI_THEME_ATTRIBUTE` constant and the
 `KawaiBuiltInTheme` type are exported for this.
 
+To fade from one theme to the other instead of snapping, switch it with `injectKawaiTheme()`. It
+sets the attribute inside a view transition: a crossfade of the page, or with `from` a circle
+growing out of the control that was pressed. It doesn't fade on the server, in browsers without
+view transitions, under reduced motion or with `motion: 'none'` (below).
+
+```ts
+private readonly _theme = injectKawaiTheme(); // in a field initializer
+
+toggle(event: MouseEvent): void {
+  void this._theme.set(this.dark() ? 'light' : 'dark', { from: event.currentTarget as Element });
+}
+```
+
+`target` sets it on another element than `<html>`. Which theme, and remembering it, stays your
+app's job.
+
 ### Tokens
 
 All tokens are prefixed by tier, so names never collide:
@@ -211,7 +232,7 @@ All tokens are prefixed by tier, so names never collide:
 | ------ | -------------------------------------------------------- | ---------------------------- |
 | `ref`  | `--kawai-ref-<light\|dark>-<role>`                       | restyle one mode             |
 | `sys`  | `--kawai-sys-<category>-<name>`                          | change a value for all modes |
-| `comp` | `--kawai-comp-<component>[-<part>]-<property>[-<state>]` | change a single component    |
+| `comp` | `--kawai-comp-<component>[-<part>]-<property>[-<state>]` | change one component's sizes |
 
 The full list is exported as `KAWAI_TOKENS` with the `KawaiToken` type.
 
@@ -233,11 +254,182 @@ truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate`
   --kawai-sys-font-family: 'Nunito', system-ui, sans-serif; /* unset = inherit your app font */
 }
 
-/* Change one component, globally, for a subtree, or on one instance via style="". */
+/* Change one component's spacing or sizes, globally, for a subtree, or on one instance. */
 .sidebar {
   --kawai-comp-accordion-header-padding: 0.5rem 1rem;
 }
 ```
+
+Comp tokens cover lengths: padding, sizes, radii, font sizes, gaps, motion. A component's colors
+come from its variant (see below), which reads `sys` colors, so a theme or a subtree that changes
+the `sys` colors recolors every component in it.
+
+### Variants and sizes
+
+Every component (and `kawaiTooltip`) takes a `variant` (its colors) and a `size` (its lengths),
+both names from a registry in `provideKawaiDefaults()`:
+
+```html
+<kawai-button variant="primary">Save</kawai-button>
+<kawai-button variant="danger-hollow" size="sm">Remove</kawai-button>
+<kawai-switch label="Wireframe" size="lg" [(value)]="wireframe" />
+```
+
+- **Variants.** Names say the look: `primary`, `secondary` and `danger` are the color, `-hollow`
+  outlined instead of filled, `tertiary` the quiet look (text only, or a neutral fill), `bare` a
+  button that looks like the text it sits in. Each component ships its own: the button all eight,
+  the text field and stepper `primary-hollow`, the spinner `current` (the text color) and
+  `primary`, the tooltip `tertiary` and `danger`; ten components also have `glass` (below). A
+  variant holds every state (hover, checked, disabled, error, …), so statuses work in any of them.
+  Variants hold colors and looks (blur, shadow, gradient border: below); font weight is in a
+  variant only where a state changes it (the breadcrumbs' `current.fontWeight`, the segmented
+  control's `option.checked.fontWeight`), and a comp token elsewhere
+  (`--kawai-comp-button-font-weight`, `--kawai-comp-accordion-header-font-weight`).
+- **Sizes.** `sm`, `md` (the default) and `lg`. Controls share one scale, 24, 32 and 40px tall
+  (`--kawai-sys-size-control-sm/md/lg`), so a button and a text field of one size line up. A
+  size's values are fallbacks of the comp tokens, so a token still wins. `sm` may be smaller than
+  the 24px pointer target WCAG 2.5.8 asks for: using it is your choice.
+- **One size for a section:** the shared `size` key sets every component below it. A component's
+  own key (`button.size`) beats it at any level.
+
+```ts
+provideKawaiDefaults({ size: 'sm' }); // a dense panel
+```
+
+Add your own, or change a built-in one value by value. `extends` starts from another variant and
+gives every value you leave out, states included; `class` adds a class to the host. Without
+`extends`, a state you leave out takes your own value without that state (no `hover.background`:
+the `background`), except disabled, read-only and error, which must not look idle: those take the
+component's default variant's colors.
+
+```ts
+provideKawaiDefaults({
+  button: {
+    variants: {
+      brand: {
+        extends: 'primary',
+        background: 'var(--brand)',
+        hover: { background: 'var(--brand-dark)' },
+      },
+    },
+    sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
+  },
+});
+```
+
+Values are CSS values; use `var(…)` references so a variant follows light and dark mode. Register
+the new names so templates and the registry type-check them, and a typo doesn't compile:
+
+```ts
+declare module 'kawai-ui' {
+  interface KawaiButtonVariantRegistry {
+    brand: true;
+  }
+  interface KawaiButtonSizeRegistry {
+    xl: true;
+  }
+}
+```
+
+A name that is registered but given no values at any level warns in dev mode and falls back to
+the name a farther level chose, then to the component's default. The shared `size` key takes only
+names every component has.
+
+### Glass and looks
+
+The `glass` variant is a frosted, see-through surface for controls over an image or a busy
+background, on the accordion, button, number stepper, progress bar, range slider, segmented
+control, slider, switch, text field and tooltip. Filled parts keep their colors on it: an on
+switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
+
+```html
+<kawai-button variant="glass">Play</kawai-button>
+```
+
+Glass comes in two levels, set with the `kawai-glass` attribute on `<html>` or any element, like
+`kawai-theme`:
+
+| Value                      | Result                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `clear` (default, not set) | a 60% tint with faint hairline borders. The most see-through, but over a busy or matching backdrop text and borders can miss WCAG AA |
+| `solid`                    | a 90% tint with real control borders. Keeps 4.5:1 for text and 3:1 for control borders over any backdrop                             |
+
+```html
+<html kawai-glass="solid">
+  …
+</html>
+```
+
+`KAWAI_GLASS_ATTRIBUTE` and `KawaiGlassLevel` are exported for this. A tooltip takes the level
+of the element it belongs to. Under `prefers-reduced-transparency: reduce` and forced colors both
+levels turn opaque, with real borders and no blur. The blur costs frames over a moving backdrop
+(a canvas, a video): set `--kawai-sys-glass-backdrop-filter: none` there.
+
+Your own variants can use the same looks. Every surface part of a variant (a button's face, a
+switch's track and thumb, a slider's track, fill, handle and tooltip, …) takes, next to its
+colors, `backdropFilter` (a blur behind the part), `shadow` (`box-shadow`) and `borderGradient`
+(any CSS gradient drawn as the border, also around a see-through background), in any state. A
+look set in one state reaches the part's other states, except disabled, read-only and error,
+which have none unless you set it there. The glass tokens (`--kawai-sys-color-glass`,
+`--kawai-sys-color-glass-hover-layer`, `--kawai-sys-color-glass-edge`,
+`--kawai-sys-shadow-glass`, …) are there to build on:
+
+```ts
+provideKawaiDefaults({
+  button: {
+    variants: {
+      aurora: {
+        extends: 'glass',
+        borderGradient:
+          'linear-gradient(135deg, var(--kawai-sys-color-primary), var(--kawai-sys-color-secondary))',
+      },
+    },
+  },
+});
+```
+
+Hover paints its background and border over the idle ones and fades them in, so two gradients
+fade into each other; a see-through hover color stacks on the idle background. Contrast over your
+own blur or gradient is yours to check. A part that draws looks is its own stacking context: a
+popup of yours in a glass text field's prefix or suffix, or in a glass accordion's body, stays
+under what follows it unless it opens as a popover or in an overlay.
+
+### Motion
+
+Every component (and `kawaiTooltip`) takes `motion`: `subtle` (the default, the motion it always
+had), `expressive` or `none`.
+
+- **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
+  the text field's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
+  control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
+  button's success check drawing itself and a shake on error, and the number stepper's value
+  rolling after − and +.
+- **`none`** stops everything, the spinner and the progress bar's running stripe included.
+
+```ts
+provideKawaiDefaults({ motion: 'expressive' }); // every component below
+provideKawaiDefaults({ button: { motion: 'none' } }); // only buttons; beats the shared key at any level
+```
+
+A component's own `motion` also reaches the parts it renders: its spinner, its inner buttons and
+the tooltips it opens (a truncated label's full text, the switch's state). Left out on the
+instance, those tooltips follow `tooltip.motion` and the shared key, like any tooltip. A
+`kawaiTooltip` you put on a component yourself is yours, and always follows the tooltip chain.
+
+A spinner `shape` that is your own component can't be stopped by the spinner's stylesheet. Read
+the spinner's level from `KAWAI_SPINNER_MOTION` and stand still under `none`:
+
+```ts
+protected readonly motion = inject(KAWAI_SPINNER_MOTION); // '[class.still]': "motion() === 'none'"
+```
+
+Under `prefers-reduced-motion: reduce` the animations are off whatever `motion` says; the spinner
+and the running stripe keep a calmer reduced form there. Most durations and easings come from the
+`--kawai-comp-<component>-motion-duration` and `-motion-easing` tokens (the progress bar has a
+pair each for its `fill` and `stripe`). The button's success check and error shake take
+`--kawai-comp-button-mark-motion-duration` and the button's easing. The info panel has no tokens of
+its own, since only its link buttons move, and the theme fade of `injectKawaiTheme()` takes
+`--kawai-sys-motion-duration-lg`.
 
 ### Custom themes
 
@@ -353,13 +545,13 @@ change a component whose own key is set at the app level.
   Where many accordions sit together, `provideKawaiDefaults({ accordion: { region: false } })`
   (or `region="false"` on one) keeps them out of the landmark list.
 - **Heading levels**: the accordion renders `<h2>` and info panel titles `<h3>` by default. Set
-  `headingLevel` / `titleLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
+  `headingLevel` (on an instance or in `provideKawaiDefaults()`) to fit the page
   outline around them.
 - **Breadcrumbs**: a path with any `link` is a navigation landmark and its last crumb the "current
   page"; a path of buttons only is a group. So give the current item of a page path its `link` too.
   Name each path with `aria-label` when a page has several. When the crumb that has focus goes
-  away, focus moves to what took its place, unless your app moved it elsewhere. Translate
-  `labels` in `provideKawaiDefaults({ breadcrumbs })`.
+  away, focus moves to what took its place, unless your app moved it elsewhere. Translate its
+  text with `strings` (below).
 - **Buttons**: `<kawai-button>` renders its own `<button>`, so ARIA for it goes through the
   button's inputs: `aria-label` (for content that isn't words, such as `×` or an icon),
   `aria-expanded`, `aria-controls`, `aria-haspopup` and `aria-describedby`. Bind them as
@@ -367,39 +559,50 @@ change a component whose own key is set at the app level.
   dev-mode warning says so). Its `focus()` focuses that inner button, e.g. to return focus to a
   menu's trigger. On `<a kawai-button>` the link is the element, so ARIA written on it either way
   stays there.
-- **Translating built-in text**: the number stepper names its buttons from the templates
-  `decreaseLabel` and `increaseLabel`, where `{label}` stands for the label text. The button and
-  the switch announce their status in the words of `statusLabels`; the switch's `loading` is a
-  template with `{label}` too. The switch shows its state as `stateLabels` text when `indicator`
-  is `text` or `both`. The text field names its buttons with `clearLabel` and `passwordLabels`
-  (`{label}` again) and announces the counter in the words of `counterLabels`:
+- **Translating built-in text**: every text the library writes itself (button names such as
+  `Decrease {label}`, status announcements, the switch's `On` and `Off`) is in one place, the
+  shared `strings` key, by component. Placeholders such as `{label}` (the label text) and
+  `{count}` stay as they are, wherever the translation puts them. Translate only the components
+  you use: a text you leave out stays in English (`KAWAI_STRINGS_EN`, the library's own, to start
+  from). `KawaiStringsFor<…>` checks the translation is complete for the components you name, and
+  nothing else, so a new component in a later release never breaks it:
 
   ```ts
-  provideKawaiDefaults({
-    numberStepper: { decreaseLabel: '{label} verringern', increaseLabel: '{label} erhöhen' },
-    button: {
-      statusLabels: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' },
-    },
-    switch: {
-      stateLabels: { on: 'An', off: 'Aus' },
-      statusLabels: { loading: '{label} wird angewendet' },
-    },
+  import { KawaiStringsFor, provideKawaiDefaults } from 'kawai-ui';
+
+  const STRINGS_DE = {
+    numberStepper: { decrease: '{label} verringern', increase: '{label} erhöhen' },
+    button: { status: { loading: 'Wird geladen', success: 'Fertig', error: 'Fehlgeschlagen' } },
+    switch: { on: 'An', off: 'Aus', status: { loading: '{label} wird angewendet' } },
     textField: {
-      clearLabel: '{label} leeren',
-      counterLabels: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
+      clear: '{label} leeren',
+      counter: { left: 'Zeichen übrig: {count}', over: 'Zeichen zu viel: {count}' },
+      password: { show: '{label} anzeigen', hide: '{label} verbergen', shown: '…', hidden: '…' },
     },
-  });
+  } satisfies KawaiStringsFor<'numberStepper' | 'button' | 'switch' | 'textField'>;
+
+  provideKawaiDefaults({ strings: STRINGS_DE });
   ```
+
+  For a looser check, `satisfies KawaiStringsDefaultsConfig` takes any subset of the texts and
+  still catches a misspelt key. A text the library adds to a component you named in
+  `KawaiStringsFor` shows up as a compile error, so you can translate it.
+
+  Pass a signal to switch languages live. Each component also takes the same texts as its own
+  `strings` input and `<component>.strings` key (`[strings]="{ decrease: 'Less' }"`), which beat
+  the shared key at any level.
 
 - **Progress bars**: screen readers don't announce a progress bar that changes, so
   `kawai-progress-bar` says it itself, politely: its label at the start, the value every 25 %,
   reached checkpoints, and `Done` or `Failed`, each with its label (`Copying: 25 %`). `announce`
   changes that (`[announce]="10"`, or `null` when your app announces it). A `value` that goes down
   after going up counts as a new task and is announced from the start. Translate its text with
-  `statusLabels`, `checkpointLabels`, `announceLabels` and `format` in
-  `provideKawaiDefaults({ progressBar })`. Each checkpoint is
+  `strings` (above) and `format`. Each checkpoint is
   a tab stop, so keep them few; `checkpointStyle` and the `kawaiProgressBarCheckpoint` template
   only change how they look.
+- **Glass**: the default `clear` glass level is chosen for its look, and over a busy backdrop or
+  one close to its tint, text (1.4.3) and control borders (1.4.11) can miss WCAG AA contrast.
+  Where you need AA, set `kawai-glass="solid"` ([Glass and looks](#glass-and-looks)).
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its
   `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
   switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,

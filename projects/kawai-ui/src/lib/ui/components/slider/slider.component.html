@@ -16,14 +16,17 @@
     -->
     <div
       class="zone"
-      (pointerdown)="pressed($event, rail)"
-      (pointermove)="moved($event, rail)"
-      (pointerup)="released($event, rail)"
+      (pointerdown)="pressed({ event: $event, rail: rail })"
+      (pointermove)="moved({ event: $event, rail: rail })"
+      (pointerup)="released({ event: $event, rail: rail })"
       (pointercancel)="cancelled($event)"
       (lostpointercapture)="captureLost($event)"
     >
       <div #rail class="rail" [style.--_kawai-slider-at]="fraction()">
-        <span class="track"><span class="fill"></span></span>
+        <span class="track"
+          ><span class="looks" aria-hidden="true"></span
+          ><span class="fill"><span class="looks" aria-hidden="true"></span></span
+        ></span>
         @if (ticksShown().length) {
           <span class="ticks" aria-hidden="true">
             @for (tick of ticksShown(); track tick.value) {
@@ -57,7 +60,7 @@
             [attr.aria-readonly]="readonly() || null"
             [attr.aria-invalid]="invalidHeard() || null"
             [attr.aria-describedby]="ariaDescribedby() ?? null"
-            (keydown)="keyed($event, handleInput)"
+            (keydown)="keyed({ event: $event, handle: handleInput })"
             (input)="assisted(handleInput)"
             (change)="assistedEnd()"
           />
@@ -83,13 +86,13 @@
                 </svg>
               }
               @default {
-                <span class="knob"></span>
+                <span class="knob"><span class="looks"></span></span>
               }
             }
           }
           @if (tooltipValue()) {
             <span class="bubble-anchor" aria-hidden="true">
-              <span class="bubble">{{ valueText() }}</span>
+              <span class="bubble"><span class="looks"></span>{{ valueText() }}</span>
             </span>
           }
         </span>

@@ -8,11 +8,15 @@
   class="options"
   [attr.role]="radio() ? 'radiogroup' : 'group'"
   [attr.aria-labelledby]="labelId"
-  [attr.aria-orientation]="radio() ? orientation() : null"
+  [attr.aria-orientation]="radio() ? orientationValue() : null"
   [attr.aria-describedby]="ariaDescribedby() ?? null"
   [attr.aria-required]="(radio() && required()) || null"
   [attr.aria-invalid]="invalidHeard() || null"
 >
+  @if (styling.motion() === 'expressive') {
+    <!-- The checked look, sliding from option to option. Before them, so they paint over it. -->
+    <div class="highlight" aria-hidden="true"></div>
+  }
   @for (option of options(); track option.value) {
     <button
       #optionButton
@@ -23,13 +27,15 @@
       [attr.tabindex]="radio() ? ($index === tabStop() ? 0 : -1) : null"
       [attr.aria-disabled]="disabled() || option.disabled || null"
       (click)="choose(option)"
-      (keydown)="moveFocus($event, $index)"
+      (keydown)="moveFocus({ event: $event, index: $index })"
     >
       <span
+        class="option"
         [style.text-align]="optionAlignValue()"
         [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }"
-        >{{ option.label }}</span
+        ><span class="looks" aria-hidden="true"></span>{{ option.label }}</span
       >
     </button>
   }
+  <span class="looks" aria-hidden="true"></span>
 </div>

@@ -1,22 +1,42 @@
+<!-- The item's looks (blur, gradient border); the separated layout has one per box instead. -->
+<span class="looks" aria-hidden="true"></span>
 <!-- The heading element can't be bound, so each level wraps the same header button. -->
 @switch (headingLevelValue()) {
   @case (1) {
-    <h1 class="heading"><ng-container [ngTemplateOutlet]="header" /></h1>
+    <h1 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h1>
   }
   @case (2) {
-    <h2 class="heading"><ng-container [ngTemplateOutlet]="header" /></h2>
+    <h2 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h2>
   }
   @case (3) {
-    <h3 class="heading"><ng-container [ngTemplateOutlet]="header" /></h3>
+    <h3 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h3>
   }
   @case (4) {
-    <h4 class="heading"><ng-container [ngTemplateOutlet]="header" /></h4>
+    <h4 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h4>
   }
   @case (5) {
-    <h5 class="heading"><ng-container [ngTemplateOutlet]="header" /></h5>
+    <h5 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h5>
   }
   @case (6) {
-    <h6 class="heading"><ng-container [ngTemplateOutlet]="header" /></h6>
+    <h6 class="heading">
+      <span class="looks" aria-hidden="true"></span>
+      <ng-container [ngTemplateOutlet]="header" />
+    </h6>
   }
 }
 <ng-template #header>
@@ -79,5 +99,6 @@
         />
       }
     </div>
+    <span class="looks" aria-hidden="true"></span>
   </div>
 </div>

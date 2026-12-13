@@ -1,10 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { SpinnerComponent } from './spinner.component';
-import { SpinnerBuiltInVariant, SpinnerVariant } from './spinner.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { KAWAI_SPINNER_MOTION, KawaiSpinnerComponent } from './spinner.component';
+import { KawaiSpinnerBuiltInShape, KawaiSpinnerShape } from './spinner.model';
 
 /** An app's own spinner drawing. */
 @Component({
@@ -16,53 +17,55 @@ class LogoSpinnerComponent {}
 /** An app's own spinner that wraps the library one: it must not draw itself forever. */
 @Component({
   selector: 'kawai-test-wrapping-spinner',
-  imports: [SpinnerComponent],
   template: `
     <kawai-spinner class="inner" />
-    <kawai-spinner class="inner-own" variant="breathing" />
+    <kawai-spinner class="inner-own" shape="breathing" />
   `,
+  imports: [KawaiSpinnerComponent],
 })
 class WrappingSpinnerComponent {}
 
 /** App level `breathing`, then two local levels: `comet`, and nearer the wrapping component. */
 @Component({
-  imports: [SpinnerComponent],
-  providers: [
-    provideKawaiDefaults({ spinner: { variant: 'comet' } }),
-    provideKawaiDefaults({ spinner: { variant: WrappingSpinnerComponent } }),
-  ],
   template: `<kawai-spinner id="wrapping" />`,
+  imports: [KawaiSpinnerComponent],
+  providers: [
+    provideKawaiDefaults({ spinner: { shape: 'comet' } }),
+    provideKawaiDefaults({ spinner: { shape: WrappingSpinnerComponent } }),
+  ],
 })
 class WrappingHostComponent {}
 
 @Component({
-  imports: [SpinnerComponent],
-  providers: [provideKawaiDefaults({ spinner: { ghost: true } })],
   template: `
     <kawai-spinner id="plain" />
     <kawai-spinner id="named" [aria-label]="name()" />
     <kawai-spinner id="static" aria-label="Loading results" />
-    <kawai-spinner id="own" [variant]="variant()" [ghost]="false" />
-    <kawai-spinner id="attr-ghost" variant="arc" ghost />
+    <kawai-spinner id="own" [shape]="shape()" [ghost]="false" />
+    <kawai-spinner id="attr-ghost" shape="arc" ghost />
   `,
+  imports: [KawaiSpinnerComponent],
+  providers: [provideKawaiDefaults({ spinner: { ghost: true } })],
 })
 class HostComponent {
   readonly name = signal<string>('Loading results');
-  readonly variant = signal<SpinnerVariant>('comet');
+  readonly shape = signal<KawaiSpinnerShape>('comet');
 }
 
-describe('SpinnerComponent', () => {
+describe('KawaiSpinnerComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
   let fixture: ComponentFixture<HostComponent>;
 
   function spinner(id: string): HTMLElement {
     const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
-    if (!element) throw new Error(`#${id} not rendered`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
     return element;
   }
 
   beforeEach(async () => {
-    appDefaults.set({ spinner: { variant: 'breathing', ghost: false } });
+    appDefaults.set({ spinner: { shape: 'breathing', ghost: false } });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
@@ -104,7 +107,7 @@ describe('SpinnerComponent', () => {
   });
 
   it('draws an app component instead of the built-in arc, set at any level', async () => {
-    fixture.componentInstance.variant.set(LogoSpinnerComponent);
+    fixture.componentInstance.shape.set(LogoSpinnerComponent);
     await fixture.whenStable();
     const custom = spinner('own').querySelector('.custom');
     expect(custom?.getAttribute('aria-hidden')).toBe('true');
@@ -112,7 +115,7 @@ describe('SpinnerComponent', () => {
     expect(spinner('own').querySelector('svg')).toBeNull();
     expect(spinner('own').classList).not.toContain('comet');
 
-    appDefaults.set({ spinner: { variant: LogoSpinnerComponent } });
+    appDefaults.set({ spinner: { shape: LogoSpinnerComponent } });
     await fixture.whenStable();
     expect(spinner('plain').querySelector('kawai-test-logo-spinner')).not.toBeNull();
     expect(spinner('plain').querySelector('svg')).toBeNull(); // the local ghost is ignored
@@ -129,10 +132,12 @@ describe('SpinnerComponent', () => {
   });
 
   it('inside an app component, falls back to arc when no built-in style is set above', async () => {
-    appDefaults.set({ spinner: { variant: WrappingSpinnerComponent } });
+    appDefaults.set({ spinner: { shape: WrappingSpinnerComponent } });
     await fixture.whenStable();
     const inner = spinner('plain').querySelector<HTMLElement>('kawai-test-wrapping-spinner .inner');
-    if (!inner) throw new Error('the inner spinner not rendered');
+    if (!inner) {
+      throw new Error('the inner spinner not rendered');
+    }
     expect(inner.classList).not.toContain('comet');
     expect(inner.classList).not.toContain('breathing');
     expect(inner.querySelector('svg.arc')).not.toBeNull();
@@ -140,7 +145,7 @@ describe('SpinnerComponent', () => {
   });
 
   it('draws each built-in shape, with a faint copy of it as the ghost', async () => {
-    const shapes: [SpinnerBuiltInVariant, string, string][] = [
+    const shapes: [KawaiSpinnerBuiltInShape, string, string][] = [
       ['dual', 'svg.dual circle', 'svg.ring.ghost'],
       ['orbit', 'svg.orbit circle', 'svg.ring.ghost'],
       ['pulse', 'svg.pulse circle', 'svg.ring.ghost'],
@@ -154,21 +159,60 @@ describe('SpinnerComponent', () => {
       ['bars', '.bars:not(.ghost) > span:nth-child(3)', '.bars.ghost > span:nth-child(3)'],
       ['grid', '.cells:not(.ghost) > span:nth-child(9)', '.cells.ghost > span:nth-child(9)'],
     ];
-    for (const [variant, shape, ghost] of shapes) {
-      fixture.componentInstance.variant.set(variant);
+    for (const [shape, drawn, ghost] of shapes) {
+      fixture.componentInstance.shape.set(shape);
       await fixture.whenStable();
-      expect(spinner('own').querySelector(shape), variant).not.toBeNull();
-      expect(spinner('own').querySelector('svg.arc'), variant).toBeNull();
-      expect(spinner('own').querySelector('.ghost'), variant).toBeNull(); // `[ghost]="false"`
-      appDefaults.set({ spinner: { variant } });
+      expect(spinner('own').querySelector(drawn), shape).not.toBeNull();
+      expect(spinner('own').querySelector('svg.arc'), shape).toBeNull();
+      expect(spinner('own').querySelector('.ghost'), shape).toBeNull(); // `[ghost]="false"`
+      appDefaults.set({ spinner: { shape: shape } });
       await fixture.whenStable();
-      expect(spinner('plain').querySelector(ghost), variant).not.toBeNull(); // local ghost
+      expect(spinner('plain').querySelector(ghost), shape).not.toBeNull(); // local ghost
     }
   });
 
   it('has no axe violations', async () => {
-    fixture.componentInstance.variant.set(LogoSpinnerComponent);
+    fixture.componentInstance.shape.set(LogoSpinnerComponent);
     await fixture.whenStable();
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+/** An app's own spinner drawing that shows the motion level it is given. */
+@Component({
+  selector: 'kawai-test-motion-spinner',
+  template: `<span class="motion">{{ motion() }}</span>`,
+})
+class MotionSpinnerComponent {
+  protected readonly motion = inject(KAWAI_SPINNER_MOTION);
+}
+
+@Component({
+  template: `
+    <kawai-spinner id="own" [shape]="shape" [motion]="motion()" />
+    <kawai-spinner id="shared" [shape]="shape" />
+  `,
+  imports: [KawaiSpinnerComponent],
+  providers: [provideKawaiDefaults({ motion: 'expressive' })],
+})
+class MotionHostComponent {
+  readonly shape = MotionSpinnerComponent;
+  readonly motion = signal<KawaiMotion>('none');
+}
+
+describe('KawaiSpinnerComponent motion', () => {
+  it("hands its motion to an app component's shape, live", async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const motion = (id: string): string | undefined =>
+      root.querySelector(`#${id} .motion`)?.textContent.trim();
+
+    expect(motion('own')).toBe('none');
+    expect(motion('shared')).toBe('expressive');
+
+    fixture.componentInstance.motion.set('subtle');
+    await fixture.whenStable();
+    expect(motion('own')).toBe('subtle');
   });
 });

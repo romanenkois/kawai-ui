@@ -2,7 +2,7 @@ import { Directive, afterRenderEffect, computed, input, untracked } from '@angul
 
 import { KawaiDeepPartial } from '../../../utils/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
-import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
+import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
  * Text field internal, not exported: the hint or error in the bottom border. Writes the text,
@@ -19,20 +19,28 @@ import { TooltipOptions } from '../../directives/tooltip/tooltip.model';
   },
 })
 export class TextFieldMessageDirective {
+  // #region Inputs
+
   /** The whole message. */
   readonly text = input.required<string>({ alias: 'kawaiTextFieldMessage' });
   /** The field's box: focus inside it opens the tooltip. */
   readonly box = input.required<HTMLElement>({ alias: 'kawaiTextFieldMessageBox' });
 
-  protected readonly tooltip = new TooltipController(
-    computed<KawaiDeepPartial<TooltipOptions>>(() => ({
+  // #endregion Inputs
+
+  // #region Internal state
+
+  protected readonly tooltip = new TooltipController({
+    options: computed<KawaiDeepPartial<KawaiTooltipOptions>>(() => ({
       text: this.text(),
       onlyWhenTruncated: true,
     })),
-    undefined,
-    undefined,
-    this.box,
-  );
+    owner: this.box,
+  });
+
+  // #endregion Internal state
+
+  // #region Lifecycle
 
   constructor() {
     // A text that is new while the user is in the field: no focus event will open its tooltip,
@@ -42,8 +50,12 @@ export class TextFieldMessageDirective {
       const box = this.box();
       untracked(() => {
         this.tooltip.hide();
-        if (box.matches(':focus-within')) this.tooltip.showOnFocus();
+        if (box.matches(':focus-within')) {
+          this.tooltip.showOnFocus();
+        }
       });
     });
   }
+
+  // #endregion Lifecycle
 }

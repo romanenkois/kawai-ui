@@ -1,28 +1,29 @@
 import { signal } from '@angular/core';
 import {
+  type Meta,
+  type StoryObj,
   applicationConfig,
   componentWrapperDecorator,
   moduleMetadata,
-  type Meta,
-  type StoryObj,
 } from '@storybook/angular';
 
 import {
-  ProgressBarCheckpointDirective,
-  ProgressBarComponent,
+  type KawaiProgressBarCheckpoint,
+  KawaiProgressBarCheckpointDirective,
+  type KawaiProgressBarCheckpointOnSegments,
+  type KawaiProgressBarCheckpointShape,
+  KawaiProgressBarComponent,
+  type KawaiProgressBarDisplayAlign,
+  type KawaiProgressBarDisplayPosition,
+  type KawaiProgressBarStatus,
   provideKawaiDefaults,
-  type ProgressBarCheckpoint,
-  type ProgressBarCheckpointOnSegments,
-  type ProgressBarCheckpointShape,
-  type ProgressBarDisplayAlign,
-  type ProgressBarDisplayPosition,
-  type ProgressBarStatus,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
-  labelOptions,
   type LabelArgs,
+  labelOptions,
 } from '../shared/label-controls';
 
 interface Args extends LabelArgs {
@@ -30,36 +31,36 @@ interface Args extends LabelArgs {
   indeterminate: boolean;
   min: number;
   max: number;
-  status: ProgressBarStatus;
+  status: KawaiProgressBarStatus;
   buffer: number | undefined;
   segments: number | number[] | undefined;
-  checkpoints: ProgressBarCheckpoint[];
+  checkpoints: KawaiProgressBarCheckpoint[];
   /** `checkpointStyle.shape`. */
-  checkpointShape: ProgressBarCheckpointShape;
+  checkpointShape: KawaiProgressBarCheckpointShape;
   /** `checkpointStyle.onSegments`. */
-  checkpointOnSegments: ProgressBarCheckpointOnSegments;
+  checkpointOnSegments: KawaiProgressBarCheckpointOnSegments;
   /** `display.position`; `none` is `display: null`. */
-  displayPosition: ProgressBarDisplayPosition | 'none';
-  displayAlign: ProgressBarDisplayAlign;
-  /** `statusLabels.success`. */
+  displayPosition: KawaiProgressBarDisplayPosition | 'none';
+  displayAlign: KawaiProgressBarDisplayAlign;
+  /** `strings.status.success`. */
   statusSuccess: string;
-  /** `statusLabels.error`. */
+  /** `strings.status.error`. */
   statusError: string;
   announceStart: boolean;
   /** `announce.every`; 0 is `null`. */
   announceEvery: number;
   announceEnd: boolean;
   announceCheckpoints: boolean;
-  /** `announceLabels.progress`. */
+  /** `strings.announce.progress`. */
   announceProgressLabel: string;
-  /** `announceLabels.end`. */
+  /** `strings.announce.end`. */
   announceEndLabel: string;
   endMark: boolean;
   /** Story only: `--kawai-comp-progress-bar-label-width`. */
   labelWidth: string;
 }
 
-const STAGES: ProgressBarCheckpoint[] = [
+const STAGES: KawaiProgressBarCheckpoint[] = [
   { value: 10, label: 'Faces' },
   { value: 40, label: 'Subdivide' },
   { value: 70, label: 'Meshing' },
@@ -67,7 +68,7 @@ const STAGES: ProgressBarCheckpoint[] = [
 
 const meta: Meta<Args> = {
   title: 'Components/Progress bar',
-  component: ProgressBarComponent,
+  component: KawaiProgressBarComponent,
   decorators: [
     componentWrapperDecorator((story) => `<div style="max-inline-size: 24rem">${story}</div>`),
   ],
@@ -145,8 +146,8 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['start', 'center', 'end'],
     },
-    statusSuccess: { description: '`statusLabels.success`. Empty keeps the default (`Done`).' },
-    statusError: { description: '`statusLabels.error`. Empty keeps the default (`Failed`).' },
+    statusSuccess: { description: '`strings.status.success`. Empty keeps the default (`Done`).' },
+    statusError: { description: '`strings.status.error`. Empty keeps the default (`Failed`).' },
     announceStart: { description: '`announce.start`: say the label when the task starts.' },
     announceEvery: {
       description: '`announce.every`: percent between announced values. 0 is `null`: none.',
@@ -154,9 +155,9 @@ const meta: Meta<Args> = {
     announceEnd: { description: '`announce.end`: say the status text when the task ends.' },
     announceCheckpoints: { description: '`announce.checkpoints`: say each reached checkpoint.' },
     announceProgressLabel: {
-      description: '`announceLabels.progress`: how a milestone or reached checkpoint is said.',
+      description: '`strings.announce.progress`: how a milestone or reached checkpoint is said.',
     },
-    announceEndLabel: { description: '`announceLabels.end`: how the end is said.' },
+    announceEndLabel: { description: '`strings.announce.end`: how the end is said.' },
     endMark: { description: '`endMark`: a dot where "full" is.' },
     labelWidth: {
       description:
@@ -171,9 +172,15 @@ const meta: Meta<Args> = {
         args.displayPosition === 'none'
           ? null
           : { position: args.displayPosition, align: args.displayAlign },
-      statusLabelsOption: {
-        ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
-        ...(args.statusError ? { error: args.statusError } : {}),
+      stringsOption: {
+        status: {
+          ...(args.statusSuccess ? { success: args.statusSuccess } : {}),
+          ...(args.statusError ? { error: args.statusError } : {}),
+        },
+        announce: {
+          progress: args.announceProgressLabel,
+          end: args.announceEndLabel,
+        },
       },
       checkpointStyleOption: {
         shape: args.checkpointShape,
@@ -184,10 +191,6 @@ const meta: Meta<Args> = {
         every: args.announceEvery || null,
         end: args.announceEnd,
         checkpoints: args.announceCheckpoints,
-      },
-      announceLabelsOption: {
-        progress: args.announceProgressLabel,
-        end: args.announceEndLabel,
       },
     },
     template: `
@@ -204,9 +207,8 @@ const meta: Meta<Args> = {
         [checkpoints]="checkpoints"
         [checkpointStyle]="checkpointStyleOption"
         [display]="displayOption"
-        [statusLabels]="statusLabelsOption"
+        [strings]="stringsOption"
         [announce]="announceOption"
-        [announceLabels]="announceLabelsOption"
         [endMark]="endMark"
       />
     `,
@@ -215,7 +217,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-export const Default: Story = {};
+export const Default: Story = { tags: ['screenshot'] };
 
 /**
  * `indeterminate`: a moving stripe while the amount done isn't known. With reduced motion it
@@ -246,13 +248,59 @@ export const States: Story = {
   }),
 };
 
+/**
+ * `glass`: the fills on a frosted, see-through track, for a bar over an image or a busy
+ * background: unknown, active and segmented. The labels and values would sit on the backdrop
+ * itself, so they are left out here; so are the done and failed states, whose status text shows
+ * even without a value text.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-progress-bar
+          id="glass-unknown"
+          variant="glass"
+          [label]="{ text: 'Preparing', position: 'hidden' }"
+          [display]="null"
+          indeterminate
+        />
+        <kawai-progress-bar
+          id="glass-active"
+          variant="glass"
+          [label]="{ text: 'Generating', position: 'hidden' }"
+          [display]="null"
+          [value]="58"
+        />
+        <kawai-progress-bar
+          id="glass-segments"
+          variant="glass"
+          [label]="{ text: 'Steps', position: 'hidden' }"
+          [display]="null"
+          [value]="50"
+          [segments]="4"
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
+
 /** A task as an app runs it: unknown while it prepares, then known, then done. */
 export const UnknownThenKnown: Story = {
   render: () => {
     // Signals: the timers below then update the view.
     const progress = signal<number>(0);
     const preparing = signal<boolean>(false);
-    const result = signal<ProgressBarStatus>('active');
+    const result = signal<KawaiProgressBarStatus>('active');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = (): void => {
       preparing.set(false);
@@ -271,7 +319,7 @@ export const UnknownThenKnown: Story = {
       timer = setTimeout(tick, 2000);
     };
     return {
-      props: { progress, preparing, result, run },
+      props: { progress: progress, preparing: preparing, result: result, run: run },
       template: `
         <kawai-progress-bar
           label="Generating planet"
@@ -337,7 +385,7 @@ export const ManySegments: Story = { args: { segments: 100 } };
 
 /**
  * `segments` as the values where parts end, for stages of different length. Full ones can have
- * their own color: `--kawai-comp-progress-bar-segment-background-complete`.
+ * their own color: the variant's `segment.complete.background`.
  */
 export const UnequalSegments: Story = { args: { segments: [10, 40, 70, 100] } };
 
@@ -348,7 +396,7 @@ export const IndeterminateSegments: Story = { args: { segments: 5, indeterminate
  * `checkpoints`: points with a text in a tooltip, on hover and keyboard focus. Passed ones fill,
  * and are announced once.
  */
-export const Checkpoints: Story = { args: { checkpoints: STAGES } };
+export const Checkpoints: Story = { tags: ['modes'], args: { checkpoints: STAGES } };
 
 /**
  * Where segments meet, the track opens around a checkpoint (`checkpointStyle.onSegments: 'gap'`,
@@ -457,7 +505,7 @@ export const CheckpointShapes: Story = {
  * width, so the gaps and the pointer target fit it. Tooltip, focus and name stay the same.
  */
 export const CheckpointTemplate: Story = {
-  decorators: [moduleMetadata({ imports: [ProgressBarCheckpointDirective] })],
+  decorators: [moduleMetadata({ imports: [KawaiProgressBarCheckpointDirective] })],
   render: () => ({
     props: { stages: STAGES, ends: [10, 40, 70, 100] },
     template: `
@@ -504,7 +552,7 @@ export const LongValueText: Story = {
 };
 
 /** `label.position: 'start'` puts the label beside the bar, in the same line. */
-export const LabelAtStart: Story = { args: { labelPosition: 'start' } };
+export const LabelAtStart: Story = { tags: ['modes'], args: { labelPosition: 'start' } };
 
 /** A fixed label width lines up several bars; `label.align` aligns the text within it. */
 export const LabelAtStartAligned: Story = {
@@ -544,11 +592,31 @@ export const AppDefaults: Story = {
           progressBar: {
             display: { position: 'top' },
             endMark: true,
-            statusLabels: { success: 'Fertig', error: 'Fehlgeschlagen' },
-            checkpointLabels: { reached: '{label} erreicht' },
+            strings: {
+              status: { success: 'Fertig', error: 'Fehlgeschlagen' },
+              checkpoint: { reached: '{label} erreicht' },
+            },
           },
         }),
       ],
     }),
   ],
+};
+
+/**
+ * The built-in sizes, `sm`, `md` (the default) and `lg`: set one with `size`, for every
+ * component of a section with the shared `provideKawaiDefaults({ size })` key, or add your own
+ * in `progressBar.sizes`.
+ */
+export const Sizes: Story = {
+  render: () => ({
+    props: {},
+    template: `
+      <div id="sizes" style="display: grid; gap: 1rem">
+        <kawai-progress-bar id="size-sm" size="sm" label="Small" [value]="40" style="inline-size: 16rem" />
+        <kawai-progress-bar id="size-md" size="md" label="Medium" [value]="40" style="inline-size: 16rem" />
+        <kawai-progress-bar id="size-lg" size="lg" label="Large" [value]="40" style="inline-size: 16rem" />
+      </div>
+    `,
+  }),
 };
