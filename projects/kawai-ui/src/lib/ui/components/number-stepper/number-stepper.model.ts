@@ -4,7 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * The text the stepper writes itself: the accessible names of its buttons. `{label}` is replaced
@@ -22,23 +22,34 @@ export interface KawaiNumberStepperStrings {
 /**
  * The number stepper variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ numberStepper: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the default), bordered, with primary-colored − and + buttons.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
+ * default), bordered, with primary-colored − and + buttons, and `glass`, a frosted, see-through
+ * box in the text color, for a stepper over an image or a busy background.
  */
 export interface KawaiNumberStepperVariantRegistry {
   'primary-hollow': true;
+  glass: true;
 }
 
 /** A number stepper variant name: a built-in one or one an app registered in {@link KawaiNumberStepperVariantRegistry}. */
 export type KawaiNumberStepperVariant = Extract<keyof KawaiNumberStepperVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiNumberStepperBuiltInVariant = 'primary-hollow';
+export type KawaiNumberStepperBuiltInVariant = 'primary-hollow' | 'glass';
+
+/** The − and + buttons in one state: their colors, and optional looks beyond them. */
+export interface KawaiNumberStepperButtonColors extends KawaiVariantLooks {
+  color: string;
+}
 
 /**
- * Every color of a number stepper variant, by part and state. Values are CSS values, normally
- * `var(--kawai-sys-…)` references.
+ * Every color of a number stepper variant, by part and state, and the optional looks (blur,
+ * shadow, gradient border) of the box (top level) and the buttons. Values are CSS values,
+ * normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiNumberStepperVariantValues {
+export interface KawaiNumberStepperVariantValues extends KawaiVariantLooks {
+  /** The box behind the field and the buttons. Left out: transparent. */
+  background?: string;
   borderColor: string;
   focusRingColor: string;
   label: {
@@ -53,15 +64,11 @@ export interface KawaiNumberStepperVariantValues {
       color: string;
     };
   };
-  button: {
-    color: string;
-    hover: {
+  button: KawaiNumberStepperButtonColors & {
+    hover: KawaiNumberStepperButtonColors & {
       background: string;
-      color: string;
     };
-    disabled: {
-      color: string;
-    };
+    disabled: KawaiNumberStepperButtonColors;
   };
 }
 

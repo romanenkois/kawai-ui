@@ -256,6 +256,43 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
       label: { color: 'var(--kawai-sys-color-text-muted)' },
       focusRingColor: 'var(--kawai-sys-color-primary)',
     },
+    glass: {
+      color: 'var(--kawai-sys-color-text)',
+      background: 'var(--kawai-sys-color-glass)',
+      borderColor: 'var(--kawai-sys-color-glass-edge)',
+      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+      shadow: 'var(--kawai-sys-shadow-glass)',
+      hover: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-glass-hover)',
+        borderColor: 'var(--kawai-sys-color-glass-edge)',
+      },
+      loading: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-edge)',
+      },
+      success: {
+        color: 'var(--kawai-sys-color-on-success)',
+        background: 'var(--kawai-sys-color-success)',
+        borderColor: 'var(--kawai-sys-color-success)',
+      },
+      error: {
+        color: 'var(--kawai-sys-color-on-danger)',
+        background: 'var(--kawai-sys-color-danger)',
+        borderColor: 'var(--kawai-sys-color-danger)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+      },
+      disabled: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-text-muted)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+      },
+      label: { color: 'var(--kawai-sys-color-text-muted)' },
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
   },
   size: 'md',
   sizes: {

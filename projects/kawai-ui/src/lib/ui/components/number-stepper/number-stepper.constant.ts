@@ -35,6 +35,35 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
         },
       },
     },
+    glass: {
+      background: 'var(--kawai-sys-color-glass)',
+      borderColor: 'var(--kawai-sys-color-glass-border)',
+      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+      shadow: 'var(--kawai-sys-shadow-glass)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      input: {
+        color: 'var(--kawai-sys-color-text)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      button: {
+        color: 'var(--kawai-sys-color-text)',
+        hover: {
+          background: 'var(--kawai-sys-color-glass-hover)',
+          color: 'var(--kawai-sys-color-text)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+    },
   },
   size: 'md',
   sizes: {

@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-switch-motion-duration, var(--kawai-sys-motion-duration-sm));
 $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-standard));
 
@@ -5,8 +7,8 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  * Private custom properties (`--_kawai-switch-*`, not tokens):
  * - the track's and thumb's measures, from their tokens, so the thumb's place can be worked out
  *   from them;
- * - the colors of the current state (off, checked, read-only, disabled), set by the state rules
- *   on the host and read by the track and thumb. So the state rules only ever change these, never
+ * - the colors and looks of the current state (off, checked, read-only, disabled), set by the
+ *   state rules on the host and read by the track and thumb. So the state rules only ever change these, never
  *   fight over specificity with hover, and their order in this file says which wins (disabled
  *   last). The forced-colors block at the end sets the same properties with the same selectors.
  */
@@ -44,6 +46,22 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   /* The thumb's border matches its fill, so it only shows as the read-only ring. */
   --_kawai-switch-thumb-border-color: var(--_kawai-switch-thumb-background);
   --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color);
+  /* The looks (`looks.scss`): blur, shadow and gradient border, and the track's hover ones. */
+  --_kawai-switch-track-backdrop-filter: var(--_kawai-switch-variant-track-backdrop-filter, none);
+  --_kawai-switch-track-shadow: var(--_kawai-switch-variant-track-shadow, none);
+  --_kawai-switch-track-border-gradient: var(--_kawai-switch-variant-track-border-gradient, none);
+  --_kawai-switch-track-backdrop-filter-hover: var(
+    --_kawai-switch-variant-track-backdrop-filter-hover,
+    none
+  );
+  --_kawai-switch-track-shadow-hover: var(--_kawai-switch-variant-track-shadow-hover, none);
+  --_kawai-switch-track-border-gradient-hover: var(
+    --_kawai-switch-variant-track-border-gradient-hover,
+    none
+  );
+  --_kawai-switch-thumb-backdrop-filter: var(--_kawai-switch-variant-thumb-backdrop-filter, none);
+  --_kawai-switch-thumb-shadow: var(--_kawai-switch-variant-thumb-shadow, none);
+  --_kawai-switch-thumb-border-gradient: var(--_kawai-switch-variant-thumb-border-gradient, none);
 
   position: relative;
   display: grid;
@@ -80,6 +98,33 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-background-hover);
   --_kawai-switch-thumb-background: var(--_kawai-switch-variant-thumb-background-checked);
   --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color-checked);
+  --_kawai-switch-track-backdrop-filter: var(
+    --_kawai-switch-variant-track-backdrop-filter-checked,
+    none
+  );
+  --_kawai-switch-track-shadow: var(--_kawai-switch-variant-track-shadow-checked, none);
+  --_kawai-switch-track-border-gradient: var(
+    --_kawai-switch-variant-track-border-gradient-checked,
+    none
+  );
+  --_kawai-switch-track-backdrop-filter-hover: var(
+    --_kawai-switch-variant-track-backdrop-filter-checked-hover,
+    none
+  );
+  --_kawai-switch-track-shadow-hover: var(--_kawai-switch-variant-track-shadow-checked-hover, none);
+  --_kawai-switch-track-border-gradient-hover: var(
+    --_kawai-switch-variant-track-border-gradient-checked-hover,
+    none
+  );
+  --_kawai-switch-thumb-backdrop-filter: var(
+    --_kawai-switch-variant-thumb-backdrop-filter-checked,
+    none
+  );
+  --_kawai-switch-thumb-shadow: var(--_kawai-switch-variant-thumb-shadow-checked, none);
+  --_kawai-switch-thumb-border-gradient: var(
+    --_kawai-switch-variant-thumb-border-gradient-checked,
+    none
+  );
 }
 
 /*
@@ -90,6 +135,18 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background-readonly);
   --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
+  --_kawai-switch-track-backdrop-filter: var(
+    --_kawai-switch-variant-track-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-switch-track-shadow: var(--_kawai-switch-variant-track-shadow-readonly, none);
+  --_kawai-switch-track-border-gradient: var(
+    --_kawai-switch-variant-track-border-gradient-readonly,
+    none
+  );
+  --_kawai-switch-track-backdrop-filter-hover: var(--_kawai-switch-track-backdrop-filter);
+  --_kawai-switch-track-shadow-hover: var(--_kawai-switch-track-shadow);
+  --_kawai-switch-track-border-gradient-hover: var(--_kawai-switch-track-border-gradient);
 }
 
 :host(.readonly.checked) {
@@ -117,6 +174,9 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 :host(.loading) {
   --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
+  --_kawai-switch-track-backdrop-filter-hover: var(--_kawai-switch-track-backdrop-filter);
+  --_kawai-switch-track-shadow-hover: var(--_kawai-switch-track-shadow);
+  --_kawai-switch-track-border-gradient-hover: var(--_kawai-switch-track-border-gradient);
 }
 
 /*
@@ -138,6 +198,27 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-switch-thumb-background: var(--_kawai-switch-variant-thumb-background-disabled);
   --_kawai-switch-thumb-border-color: var(--_kawai-switch-thumb-background);
   --_kawai-switch-icon-color: var(--_kawai-switch-variant-icon-color-disabled);
+  --_kawai-switch-track-backdrop-filter: var(
+    --_kawai-switch-variant-track-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-switch-track-shadow: var(--_kawai-switch-variant-track-shadow-disabled, none);
+  --_kawai-switch-track-border-gradient: var(
+    --_kawai-switch-variant-track-border-gradient-disabled,
+    none
+  );
+  --_kawai-switch-track-backdrop-filter-hover: var(--_kawai-switch-track-backdrop-filter);
+  --_kawai-switch-track-shadow-hover: var(--_kawai-switch-track-shadow);
+  --_kawai-switch-track-border-gradient-hover: var(--_kawai-switch-track-border-gradient);
+  --_kawai-switch-thumb-backdrop-filter: var(
+    --_kawai-switch-variant-thumb-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-switch-thumb-shadow: var(--_kawai-switch-variant-thumb-shadow-disabled, none);
+  --_kawai-switch-thumb-border-gradient: var(
+    --_kawai-switch-variant-thumb-border-gradient-disabled,
+    none
+  );
 }
 
 .label {
@@ -205,12 +286,35 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   transition:
     background-color $duration $easing,
     border-color $duration $easing;
+
+  @include looks.part(
+    var(--_kawai-switch-track-backdrop-filter),
+    var(--_kawai-switch-track-shadow)
+  );
+}
+
+/* The hover colors fade in on the track's `.looks`, so the track's own stay. */
+.track > .looks {
+  @include looks.layer(
+    var(--_kawai-switch-border-width),
+    var(--_kawai-switch-track-background-hover),
+    var(--_kawai-switch-track-border-color-hover),
+    var(--_kawai-switch-track-shadow-hover),
+    var(--_kawai-switch-track-border-gradient),
+    $duration,
+    $easing
+  );
 }
 
 /* Hovering the label or the state text hovers the checkbox too. */
 .input:hover + .track {
-  border-color: var(--_kawai-switch-track-border-color-hover);
-  background: var(--_kawai-switch-track-background-hover);
+  --_kawai-switch-track-backdrop-filter: var(--_kawai-switch-track-backdrop-filter-hover);
+  --_kawai-switch-track-shadow: var(--_kawai-switch-track-shadow-hover);
+  --_kawai-switch-track-border-gradient: var(--_kawai-switch-track-border-gradient-hover);
+}
+
+.input:hover + .track > .looks::before {
+  opacity: 1;
 }
 
 .input:focus-visible + .track {
@@ -242,6 +346,26 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
     background-color $duration $easing,
     border-color $duration $easing,
     color $duration $easing;
+
+  @include looks.part(
+    var(--_kawai-switch-thumb-backdrop-filter),
+    var(--_kawai-switch-thumb-shadow),
+    $position: null
+  );
+}
+
+/* The thumb has no hover look: only its gradient border. */
+.thumb > .looks {
+  @include looks.layer(
+    var(--_kawai-switch-thumb-border-width),
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-switch-thumb-border-gradient),
+    $duration,
+    $easing,
+    $fade: false
+  );
 }
 
 :host(.checked) .thumb {
@@ -303,6 +427,10 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 :host(.kawai-motion-none) .track,
 :host(.kawai-motion-none) .thumb {
   transition: none;
+}
+
+:host(.kawai-motion-none) .track > .looks {
+  @include looks.still;
 }
 
 @media (prefers-reduced-motion: reduce) {

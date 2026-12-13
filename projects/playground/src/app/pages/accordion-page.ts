@@ -7,7 +7,9 @@ interface Section {
   body: string;
 }
 
-/** A small FAQ. The page owns which section is open, so only one is open at a time. */
+/** A small FAQ. The page owns which section is open, so only one is open at a time. *
+ * Last, the `glass` variant on a busy backdrop.
+ */
 @Component({
   selector: 'app-accordion-page',
   imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
@@ -26,6 +28,11 @@ interface Section {
             </ng-template>
           </kawai-accordion>
         }
+      </div>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-accordion variant="glass" heading="Returns">Free within 30 days.</kawai-accordion>
       </div>
     </section>
   `,

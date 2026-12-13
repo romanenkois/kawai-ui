@@ -25,6 +25,13 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> =
       shadow: 'var(--kawai-sys-shadow-raised)',
       focusRingColor: 'var(--kawai-sys-color-primary)',
     },
+    glass: {
+      background: 'var(--kawai-sys-color-glass)',
+      color: 'var(--kawai-sys-color-text)',
+      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+      shadow: 'var(--kawai-sys-shadow-glass)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+    },
   },
   size: DEFAULT_SIZE,
   sizes: {

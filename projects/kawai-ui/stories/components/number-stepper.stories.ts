@@ -9,6 +9,7 @@ import {
 import { fn } from 'storybook/test';
 
 import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -160,6 +161,31 @@ export const LabelAtStart: Story = {
 /** `label.position: 'hidden'`: only screen readers get the label, and no space is kept for it. */
 export const HiddenLabel: Story = {
   args: { labelPosition: 'hidden' },
+};
+
+/**
+ * `glass`: a frosted, see-through box in the text color, for a stepper over an image or a busy
+ * background. Its border is 3:1 on the tint, since it marks the field. A visible label would sit
+ * on the backdrop itself, so these are hidden.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-number-stepper
+        id="glass-stepper"
+        variant="glass"
+        [label]="{ text: 'Guests', position: 'hidden' }"
+        [value]="value"
+        [min]="0"
+        [max]="10"
+        (valueChange)="value = $event; valueChange($event)"
+      />
+      <kawai-number-stepper variant="glass" [label]="{ text: 'Rooms', position: 'hidden' }" [value]="1" disabled />
+    `,
+  }),
 };
 
 /**

@@ -113,8 +113,8 @@ const NATIVE_ATTRIBUTES = [
  *
  * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `strings`)
  * comes from `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Variants and sizes are
- * defined there too (`button.variants`, `button.sizes`): a variant holds every color, a size every
- * length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
+ * defined there too (`button.variants`, `button.sizes`): a variant holds every color and look, a
+ * size every length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
  */
 @Component({
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep

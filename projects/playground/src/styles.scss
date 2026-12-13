@@ -26,3 +26,58 @@ body {
   color: var(--kawai-sys-color-text-muted);
   font-size: var(--kawai-sys-font-size-md);
 }
+
+/*
+ * A busy backdrop for the `glass` variant: a gradient and two shapes from sys colors, so it follows
+ * light and dark. Text on it outside the glass would be unchecked: labels there stay hidden.
+ */
+.glass {
+  position: relative;
+  display: grid;
+  gap: var(--kawai-sys-space-lg);
+  justify-items: start;
+  overflow: hidden;
+  padding: 2rem;
+  border-radius: var(--kawai-sys-radius-md);
+  background: linear-gradient(
+    135deg,
+    var(--kawai-sys-color-primary),
+    var(--kawai-sys-color-secondary) 55%,
+    var(--kawai-sys-color-success)
+  );
+
+  &::before,
+  &::after {
+    position: absolute;
+    content: '';
+  }
+
+  &::before {
+    inset-block-start: -1.5rem;
+    inset-inline-start: 40%;
+    inline-size: 7rem;
+    block-size: 7rem;
+    border-radius: 50%;
+    background: var(--kawai-sys-color-surface);
+  }
+
+  &::after {
+    inset-block-end: -2rem;
+    inset-inline-start: 1rem;
+    inline-size: 9rem;
+    block-size: 4rem;
+    rotate: -12deg;
+    background: var(--kawai-sys-color-text);
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  // Controls that fill their width; at their content's width the options would truncate.
+  > :is(kawai-accordion, kawai-segmented-control, kawai-slider, kawai-range-slider),
+  > :is(kawai-progress-bar, kawai-text-field) {
+    justify-self: stretch;
+  }
+}

@@ -20,6 +20,7 @@ import {
   type KawaiTextFieldType,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -198,6 +199,40 @@ export default meta;
 type Story = StoryObj<Args>;
 
 export const Default: Story = { tags: ['screenshot'] };
+
+/**
+ * `glass`: a frosted, see-through field for a form over an image or a busy background. The texts
+ * in its border (label, hint, counter, error) get the same tint and blur, so they read as inside
+ * the field; the labels here sit in the border too. Usable with a hint and counter, with an
+ * error, read-only and disabled.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1.5rem; justify-self: stretch">
+        <kawai-text-field
+          id="glass-field"
+          variant="glass"
+          [label]="{ text: 'Tile', position: 'border' }"
+          value="07-mb"
+          hint="For example 07-mb"
+          [maxLength]="10"
+        />
+        <kawai-text-field
+          id="glass-field-error"
+          variant="glass"
+          [label]="{ text: 'Go to tile', position: 'border' }"
+          value="99-xx"
+          error="No tile 99-xx on this map"
+        />
+        <kawai-text-field id="glass-field-readonly" variant="glass" [label]="{ text: 'Map', position: 'border' }" value="Harbour" readonly />
+        <kawai-text-field id="glass-field-disabled" variant="glass" [label]="{ text: 'Seed', position: 'border' }" value="4127" disabled />
+      </div>
+    `,
+  }),
+};
 
 /** The hint sits in the bottom border, on one line. */
 export const Hint: Story = { args: { labelText: 'Go to tile', hint: 'For example 07-mb' } };

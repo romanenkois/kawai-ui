@@ -68,6 +68,70 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
         },
       },
     },
+    glass: {
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      track: {
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+        hover: {
+          background: 'var(--kawai-sys-color-glass-hover)',
+        },
+        checked: {
+          background: 'var(--kawai-sys-color-primary)',
+          hover: {
+            background: 'var(--kawai-sys-color-primary-hover)',
+          },
+        },
+        readonly: {
+          background: 'var(--kawai-sys-color-glass)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          shadow: 'var(--kawai-sys-shadow-glass)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-glass)',
+          borderColor: 'var(--kawai-sys-color-text-muted)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        },
+      },
+      filledTrack: {
+        background: 'var(--kawai-sys-color-glass-hover)',
+        hover: {
+          background: 'var(--kawai-sys-color-surface-hover)',
+        },
+      },
+      thumb: {
+        background: 'var(--kawai-sys-color-text-muted)',
+        checked: {
+          background: 'var(--kawai-sys-color-on-primary)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      icon: {
+        color: 'var(--kawai-sys-color-surface)',
+        checked: {
+          color: 'var(--kawai-sys-color-primary)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-surface-hover)',
+        },
+      },
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      state: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+    },
   },
   size: 'md',
   sizes: {

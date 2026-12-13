@@ -2,6 +2,7 @@
 <ng-template #projected><ng-content /></ng-template>
 
 @if (isLink) {
+  <span class="looks" aria-hidden="true"></span>
   <ng-container [ngTemplateOutlet]="projected" />
 } @else {
   @if (labelOptions(); as label) {
@@ -26,6 +27,7 @@
     [attr.aria-describedby]="ariaDescribedby() ?? null"
     (click)="activate($event)"
   >
+    <span class="looks" aria-hidden="true"></span>
     <span #content class="content" [id]="contentId" [kawaiTooltip]="contentTooltip()">
       <ng-container [ngTemplateOutlet]="projected" />
     </span>

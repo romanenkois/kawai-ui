@@ -24,6 +24,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -255,6 +256,47 @@ export const DecimalsWithFormat: Story = {
         (valueChange)="value = $event; valueChange($event)"
         (valueCommit)="valueCommit($event)"
       />
+    `,
+  }),
+};
+
+/**
+ * `glass`: the primary fill and handle on a frosted, see-through track, for a slider over an image
+ * or a busy background; the value tooltip is glass too (focus a handle with Tab to see it). Usable,
+ * read-only and disabled. The label and display would sit on the backdrop itself, so they are left
+ * out here.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-slider
+          id="glass-slider"
+          variant="glass"
+          [label]="{ text: 'Volume', position: 'hidden' }"
+          [value]="40"
+          [display]="null"
+          tooltip
+        />
+        <kawai-slider
+          id="glass-slider-readonly"
+          variant="glass"
+          [label]="{ text: 'Balance', position: 'hidden' }"
+          [value]="60"
+          [display]="null"
+          readonly
+        />
+        <kawai-slider
+          id="glass-slider-disabled"
+          variant="glass"
+          [label]="{ text: 'Bass', position: 'hidden' }"
+          [value]="30"
+          [display]="null"
+          disabled
+        />
+      </div>
     `,
   }),
 };

@@ -30,10 +30,12 @@
       (keydown)="moveFocus({ event: $event, index: $index })"
     >
       <span
+        class="option"
         [style.text-align]="optionAlignValue()"
         [kawaiTooltip]="{ text: option.label, onlyWhenTruncated: true }"
-        >{{ option.label }}</span
+        ><span class="looks" aria-hidden="true"></span>{{ option.label }}</span
       >
     </button>
   }
+  <span class="looks" aria-hidden="true"></span>
 </div>

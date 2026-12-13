@@ -1,6 +1,7 @@
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
 
 import { KawaiTooltipDirective, type KawaiTooltipPosition } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 
 /** `kawaiTooltip` options flattened into separate controls. */
 interface Args {
@@ -44,6 +45,27 @@ export const Default: Story = {
   render: (args) => ({
     props: args,
     template: `<button type="button" [kawaiTooltip]="{ text: text, position: position, showDelay: showDelay, hideDelay: hideDelay }">Save</button>`,
+  }),
+};
+
+/**
+ * `glass`: a frosted, see-through tooltip, for hosts over an image or a busy background. Hover or
+ * focus a button to see it over the backdrop.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: flex; gap: 1rem; padding-block-end: 3rem">
+        <button id="glass-tooltip" type="button" [kawaiTooltip]="{ text: 'Saves the current draft', variant: 'glass' }">
+          Save
+        </button>
+        <button type="button" [kawaiTooltip]="{ text: 'Shares a read-only link', variant: 'glass', size: 'lg' }">
+          Share
+        </button>
+      </div>
+    `,
   }),
 };
 

@@ -12,7 +12,9 @@ const TICK_TIME = 100;
 /** Where the failing run stops. */
 const FAIL_AT = 60;
 
-/** A fake planet generation: preparing (unknown), 0 to 100 %, then done, or failed on the way. */
+/** A fake planet generation: preparing (unknown), 0 to 100 %, then done, or failed on the way. *
+ * Last, the `glass` variant on a busy backdrop.
+ */
 @Component({
   selector: 'app-progress-bar-page',
   imports: [KawaiButtonComponent, KawaiProgressBarComponent],
@@ -35,6 +37,16 @@ const FAIL_AT = 60;
         <kawai-button (click)="run(100)">Generate</kawai-button>
         <kawai-button (click)="run(failAt)">Generate and fail</kawai-button>
       </p>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-progress-bar
+          variant="glass"
+          [label]="{ text: 'Generating', position: 'hidden' }"
+          [value]="progress()"
+          [display]="null"
+        />
+      </div>
     </section>
   `,
 })

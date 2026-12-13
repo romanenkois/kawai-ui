@@ -197,6 +197,34 @@ describe('KawaiTooltipDirective', () => {
     expect(openTooltip().getAttribute('popover')).toBe('manual');
   });
 
+  it('puts the glass looks on the tooltip, with the gradient layer before its text', async () => {
+    @Component({
+      template: `<button
+        id="glass"
+        type="button"
+        [kawaiTooltip]="{ text: 'Frosted', showDelay: 0, hideDelay: 0, variant: 'glass' }"
+      >
+        Save
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class GlassComponent {}
+    const glass = TestBed.createComponent(GlassComponent);
+    await glass.whenStable();
+    const button = (glass.nativeElement as HTMLElement).querySelector<HTMLElement>('#glass');
+    if (!button) {
+      throw new Error('#glass not rendered');
+    }
+    hover(button);
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-backdrop-filter')).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+    const looks = openTooltip().firstElementChild;
+    expect(looks?.className).toBe('looks');
+    expect(looks?.getAttribute('aria-hidden')).toBe('true');
+    expect(openTooltip().textContent).toBe('Frosted');
+  });
+
   it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
     hover(element('instant'));
     expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(

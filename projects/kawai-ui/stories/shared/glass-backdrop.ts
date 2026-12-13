@@ -1,0 +1,35 @@
+import { componentWrapperDecorator } from '@storybook/angular';
+
+/**
+ * A busy backdrop for `glass` stories: a gradient and a few shapes behind the story, all from sys
+ * colors, so it follows light and dark mode and shows the blur. Text outside the glass parts
+ * would sit on it unchecked: stories keep their labels hidden or inside the glass.
+ */
+export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropAround(story));
+
+/** The backdrop of `glassBackdrop` around any markup, for a story that shows glass in one part. */
+export function glassBackdropAround(content: string): string {
+  return `
+    <div
+      style="position: relative; overflow: hidden; padding: 2rem; border-radius: var(--kawai-sys-radius-md);
+        background: linear-gradient(135deg, var(--kawai-sys-color-primary), var(--kawai-sys-color-secondary) 55%, var(--kawai-sys-color-success))"
+    >
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block-start: -1.5rem; inset-inline-start: 35%; inline-size: 7rem;
+          block-size: 7rem; border-radius: 50%; background: var(--kawai-sys-color-surface)"
+      ></span>
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block-end: -2rem; inset-inline-start: 1rem; inline-size: 9rem;
+          block-size: 4rem; rotate: -12deg; background: var(--kawai-sys-color-text)"
+      ></span>
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block: 0; inset-inline-end: 3rem; inline-size: 1.5rem;
+          background: repeating-linear-gradient(var(--kawai-sys-color-on-primary) 0 0.25rem, transparent 0.25rem 0.75rem)"
+      ></span>
+      <div style="position: relative; display: grid; gap: 1rem; justify-items: start">${content}</div>
+    </div>
+  `;
+}

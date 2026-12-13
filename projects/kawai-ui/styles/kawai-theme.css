@@ -103,6 +103,17 @@
     --kawai-sys-motion-duration-md: 200ms;
     --kawai-sys-motion-duration-lg: 300ms;
     --kawai-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+    /*
+     * sys: glass, the built-in `glass` variants. The tint is the surface at this opacity in both
+     * modes (the hover tint at its own): opaque enough that text and identifying borders keep their contrast over any backdrop
+     * (`check:theme` composites it over black and white). The blur costs frames over a moving
+     * backdrop: set the filter to `none` there.
+     */
+    --kawai-sys-glass-opacity: 90%;
+    /* The hover tint, a little more opaque: surface-hover is lighter in dark, darker in light. */
+    --kawai-sys-glass-hover-opacity: 95%;
+    --kawai-sys-glass-backdrop-filter: blur(12px) saturate(1.4);
   }
 
   /* sys colors: light. The default, and the base for `auto` (so it resets inside a dark subtree). */
@@ -129,6 +140,24 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-light-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-light-on-danger);
     --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+    --kawai-sys-color-glass: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface) var(--kawai-sys-glass-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface-hover) var(--kawai-sys-glass-hover-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-edge: color-mix(
+      in srgb,
+      var(--kawai-ref-light-surface) 70%,
+      transparent
+    );
+    --kawai-sys-color-glass-border: var(--kawai-ref-light-text-muted);
+    --kawai-sys-shadow-glass:
+      inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
   }
 
   [kawai-theme='light'] {
@@ -162,6 +191,20 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
     --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+    --kawai-sys-color-glass: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface) var(--kawai-sys-glass-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-surface-hover) var(--kawai-sys-glass-hover-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-edge: color-mix(in srgb, var(--kawai-ref-dark-text) 18%, transparent);
+    --kawai-sys-color-glass-border: var(--kawai-ref-dark-text-muted);
+    --kawai-sys-shadow-glass:
+      inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -186,6 +229,34 @@
       --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
       --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
       --kawai-sys-shadow-raised: 0 2px 8px var(--kawai-sys-color-shadow);
+      --kawai-sys-color-glass: color-mix(
+        in srgb,
+        var(--kawai-sys-color-surface) var(--kawai-sys-glass-opacity),
+        transparent
+      );
+      --kawai-sys-color-glass-hover: color-mix(
+        in srgb,
+        var(--kawai-sys-color-surface-hover) var(--kawai-sys-glass-hover-opacity),
+        transparent
+      );
+      --kawai-sys-color-glass-edge: color-mix(in srgb, var(--kawai-ref-dark-text) 18%, transparent);
+      --kawai-sys-color-glass-border: var(--kawai-ref-dark-text-muted);
+      --kawai-sys-shadow-glass:
+        inset 0 1px 0 var(--kawai-sys-color-glass-edge), 0 4px 16px var(--kawai-sys-color-shadow);
+    }
+  }
+
+  /*
+   * Glass turns opaque where see-through surfaces hurt: under reduced transparency, and under
+   * forced colors (which force the tint to Canvas but keep its alpha). Every mode at once: the
+   * values read the surface colors each mode declares on the same element.
+   */
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    :root,
+    [kawai-theme] {
+      --kawai-sys-color-glass: var(--kawai-sys-color-surface);
+      --kawai-sys-color-glass-hover: var(--kawai-sys-color-surface-hover);
+      --kawai-sys-glass-backdrop-filter: none;
     }
   }
 }
@@ -218,12 +289,45 @@
   line-height: var(--kawai-sys-line-height-tight);
   overflow-wrap: anywhere;
   box-shadow: var(--_kawai-tooltip-variant-shadow);
+  backdrop-filter: var(--_kawai-tooltip-variant-backdrop-filter, none);
+  isolation: isolate;
 }
 
-/* Forced colors drop the shadow, so the tooltip needs an edge of its own. */
+/*
+ * The variant's gradient border: a ring inside the edge, drawn on the empty `.looks` layer the
+ * controller puts first in the tooltip, under its text (as the components' `looks.scss` does).
+ * The mask's colors only give it alpha.
+ */
+.kawai-tooltip > .looks {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.kawai-tooltip > .looks::after {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: var(--kawai-sys-border-width);
+  border-radius: inherit;
+  background: var(--_kawai-tooltip-variant-border-gradient, none);
+  content: '';
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Forced colors drop the shadow, so the tooltip needs an edge of its own; no blur, no gradient. */
 @media (forced-colors: active) {
   .kawai-tooltip {
     border: var(--kawai-sys-border-width) solid CanvasText;
+    backdrop-filter: none;
+  }
+
+  .kawai-tooltip > .looks {
+    display: none;
   }
 }
 

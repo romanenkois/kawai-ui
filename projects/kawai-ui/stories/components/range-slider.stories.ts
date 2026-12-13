@@ -26,6 +26,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -260,6 +261,47 @@ export const DecimalsWithFormat: Story = {
         (valueChange)="value = $event; valueChange($event)"
         (valueCommit)="valueCommit($event)"
       />
+    `,
+  }),
+};
+
+/**
+ * `glass`: the primary fill and handles on a frosted, see-through track, for a range slider over
+ * an image or a busy background; the value tooltips are glass too (focus a handle with Tab to see
+ * one). Usable, read-only and disabled. The label and display would sit on the backdrop itself,
+ * so they are left out here.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-range-slider
+          id="glass-range"
+          variant="glass"
+          [label]="{ text: 'Price', position: 'hidden' }"
+          [value]="{ start: 20, end: 60 }"
+          [display]="null"
+          tooltip
+        />
+        <kawai-range-slider
+          id="glass-range-readonly"
+          variant="glass"
+          [label]="{ text: 'Weight', position: 'hidden' }"
+          [value]="{ start: 30, end: 70 }"
+          [display]="null"
+          readonly
+        />
+        <kawai-range-slider
+          id="glass-range-disabled"
+          variant="glass"
+          [label]="{ text: 'Height', position: 'hidden' }"
+          [value]="{ start: 10, end: 50 }"
+          [display]="null"
+          disabled
+        />
+      </div>
     `,
   }),
 };

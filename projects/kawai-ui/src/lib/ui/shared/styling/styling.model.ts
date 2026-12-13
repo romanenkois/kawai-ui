@@ -16,6 +16,34 @@ export interface KawaiVariantBase<Name extends string> {
 }
 
 /**
+ * Looks beyond colors that a surface part of a variant may have (a button's face, a switch's
+ * track), each optional: left out, the part looks as it did without them. Set in one state, they
+ * reach every state the part's colors have: a missing state takes the value with one state fewer,
+ * and a missing `disabled`, `readonly` or `error` is `none`. A variant takes them from its own
+ * entry and the variants it `extends`, not from the component's default variant, unless that
+ * one has the look itself (the tooltip's `shadow`): then it is filled like a color.
+ *
+ * Under forced colors none of them is drawn: no blur, no shadow, and a plain border in the system
+ * color instead of the gradient. axe can't check text contrast over a blur or a gradient, so an
+ * app's own values here are its own to check; the built-in `glass` is checked over black and
+ * white.
+ */
+export interface KawaiVariantLooks {
+  /**
+   * `backdrop-filter` behind the part, e.g. `blur(12px) saturate(1.4)`. The glass sys tokens
+   * turn off under `prefers-reduced-transparency: reduce`; a raw value here doesn't.
+   */
+  backdropFilter?: string;
+  /** `box-shadow` of the part, outer and inset, e.g. `var(--kawai-sys-shadow-glass)`. */
+  shadow?: string;
+  /**
+   * A gradient (any CSS `<image>`) drawn as the part's border, also around a see-through
+   * background. The border keeps the size's width; the part's `borderColor` is then not drawn.
+   */
+  borderGradient?: string;
+}
+
+/**
  * A variant entry as `provideKawaiDefaults()` takes it: every value optional, at any depth
  * (states included), plus `extends` and `class`. Values are CSS values, normally
  * `var(--kawai-sys-…)` references, so a variant follows light and dark mode; a literal color stays

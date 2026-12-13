@@ -82,6 +82,22 @@ export const KAWAI_SYS_TOKENS = [
   /** Text and marks on a filled `danger` background. */
   '--kawai-sys-color-on-danger',
   '--kawai-sys-shadow-raised',
+  /** How opaque the glass tint is: text on glass keeps 4.5:1 over any backdrop at this value. */
+  '--kawai-sys-glass-opacity',
+  /** How opaque the glass hover tint is, for the same contrast on the hover color. */
+  '--kawai-sys-glass-hover-opacity',
+  /** The surface at the glass opacity: the background of `glass` variants. */
+  '--kawai-sys-color-glass',
+  /** The surface hover color at the glass hover opacity. */
+  '--kawai-sys-color-glass-hover',
+  /** The blur behind glass. `none` under reduced transparency and forced colors. */
+  '--kawai-sys-glass-backdrop-filter',
+  /** The decorative highlight along glass's top edge. Needs no contrast. */
+  '--kawai-sys-color-glass-edge',
+  /** The border of glass controls it identifies (a text field's frame): 3:1 on the tint. */
+  '--kawai-sys-color-glass-border',
+  /** Glass's edge highlight plus a soft drop shadow. */
+  '--kawai-sys-shadow-glass',
   /** Not declared by default, so components inherit the app's font. */
   '--kawai-sys-font-family',
   '--kawai-sys-font-size-sm',

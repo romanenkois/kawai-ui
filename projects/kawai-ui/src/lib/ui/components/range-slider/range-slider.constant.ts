@@ -68,6 +68,68 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         },
       },
     },
+    glass: {
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      fill: {
+        background: 'var(--kawai-sys-color-primary)',
+        readonly: {
+          background: 'var(--kawai-sys-color-glass)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      handle: {
+        background: 'var(--kawai-sys-color-primary)',
+        borderColor: 'var(--kawai-sys-color-surface)',
+        hover: {
+          background: 'var(--kawai-sys-color-primary-hover)',
+        },
+        readonly: {
+          background: 'var(--kawai-sys-color-surface)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      tick: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        checked: {
+          color: 'var(--kawai-sys-color-on-primary)',
+        },
+      },
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      scaleLabel: {
+        color: 'var(--kawai-sys-color-text-muted)',
+      },
+      track: {
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+      },
+      tooltip: {
+        background: 'var(--kawai-sys-color-glass)',
+        color: 'var(--kawai-sys-color-text)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+      },
+      value: {
+        color: 'var(--kawai-sys-color-text)',
+      },
+      field: {
+        borderColor: 'var(--kawai-sys-color-border)',
+        color: 'var(--kawai-sys-color-text)',
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+    },
   },
   size: 'md',
   sizes: {

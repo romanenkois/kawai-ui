@@ -4,7 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * What the button is doing. The parent owns it: `loading` while work runs, then `success` or
@@ -31,7 +31,8 @@ export type KawaiButtonStatus = 'idle' | 'loading' | 'success' | 'error';
  * `secondary-hollow` (the same with the secondary color), `danger` and `danger-hollow` (for
  * destructive actions), `tertiary` (text only, the quietest) and `bare` (no fill, no border, the
  * text color of what it sits in: for making an icon or a word clickable; pair it with size
- * `none`).
+ * `none`) and `glass` (a frosted, see-through face with the text color, for buttons over an image
+ * or a busy background; a solid fill while `success` or `error`).
  */
 export interface KawaiButtonVariantRegistry {
   primary: true;
@@ -42,6 +43,7 @@ export interface KawaiButtonVariantRegistry {
   'danger-hollow': true;
   tertiary: true;
   bare: true;
+  glass: true;
 }
 
 /** A button variant name: a built-in one or one an app registered in {@link KawaiButtonVariantRegistry}. */
@@ -56,7 +58,8 @@ export type KawaiButtonBuiltInVariant =
   | 'danger'
   | 'danger-hollow'
   | 'tertiary'
-  | 'bare';
+  | 'bare'
+  | 'glass';
 
 /** The colors of the button face in one state. */
 export interface KawaiButtonColors {
@@ -65,17 +68,20 @@ export interface KawaiButtonColors {
   borderColor: string;
 }
 
+/** The button face in one state: its colors, and optional looks beyond them (blur, shadow). */
+export interface KawaiButtonFace extends KawaiButtonColors, KawaiVariantLooks {}
+
 /**
- * Every value of a button variant: the face's colors, and their changes on hover and in each
- * status (while `loading`, `success` or `error`, and while `disabled`, hovering changes nothing).
- * Values are CSS values, normally `var(--kawai-sys-…)` references.
+ * Every value of a button variant: the face's colors and looks, and their changes on hover and in
+ * each status (while `loading`, `success` or `error`, and while `disabled`, hovering changes
+ * nothing). Values are CSS values, normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiButtonVariantValues extends KawaiButtonColors {
-  hover: KawaiButtonColors;
-  loading: KawaiButtonColors;
-  success: KawaiButtonColors;
-  error: KawaiButtonColors;
-  disabled: KawaiButtonColors;
+export interface KawaiButtonVariantValues extends KawaiButtonFace {
+  hover: KawaiButtonFace;
+  loading: KawaiButtonFace;
+  success: KawaiButtonFace;
+  error: KawaiButtonFace;
+  disabled: KawaiButtonFace;
   /** The optional field label. */
   label: { color: string };
   focusRingColor: string;

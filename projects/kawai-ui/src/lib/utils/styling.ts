@@ -30,6 +30,16 @@ const DISTINCT_STATES: ReadonlySet<string> = new Set<string>(['readonly', 'disab
 const ENTRY_KEYS: ReadonlySet<string> = new Set<string>(['extends', 'class']);
 
 /**
+ * The optional looks of a surface part (`KawaiVariantLooks`). Set anywhere on a part, they reach
+ * every state its colors have; a missing distinct state is `none` (see `fillVariant`).
+ */
+const LOOK_FIELDS: ReadonlySet<string> = new Set<string>([
+  'backdropFilter',
+  'shadow',
+  'borderGradient',
+]);
+
+/**
  * The host classes of each motion level. `subtle` has none: it is the look every stylesheet
  * starts from.
  */
@@ -348,6 +358,12 @@ export function resolveVariantEntry(params: {
  * before dropping `disabled`, `readonly` or `error`, which must not look idle. Anything still
  * missing is the default variant's value.
  *
+ * Looks (`backdropFilter`, `shadow`, `borderGradient`) the schema doesn't have come only from
+ * `values`: set anywhere on a part, every state the part has in the schema gets one, the value
+ * with one state fewer, or `none` once a distinct state or nothing is left. A state with a
+ * `borderGradient` draws no `borderColor`: it becomes `transparent`. Where the schema has a look
+ * (the tooltip's `shadow`), it is filled like a color.
+ *
  * Values the schema doesn't have are kept as they are: optional fields the built-ins leave out,
  * whose stylesheet falls back to another part (the progress bar's `checkpoint.reached.background`
  * follows the fill).
@@ -383,6 +399,8 @@ export function fillVariant(params: {
   };
   fill({ path: [], node: schema });
 
+  fillLooks({ values: values, schema: schema, filled: filled });
+
   const keep = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
     const { path, node } = params;
 
@@ -400,12 +418,86 @@ export function fillVariant(params: {
   };
   keep({ path: [], node: values });
 
+  hideGradientBorders(filled);
+
   const kept = values['class'];
   if (typeof kept === 'string') {
     filled['class'] = kept;
   }
 
   return filled;
+}
+
+/**
+ * Gives every state of a part the looks `values` sets anywhere on that part (see `fillVariant`).
+ * A part is a path without its states: `track.checked.hover` is the part `track`.
+ */
+function fillLooks(params: {
+  values: Record<string, unknown>;
+  schema: Record<string, unknown>;
+  filled: Record<string, unknown>;
+}): void {
+  const { values, schema, filled } = params;
+
+  const looks = new Map<string, Set<string>>();
+  const collect = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    for (const [field, value] of Object.entries(node)) {
+      if (isPlainObject(value)) {
+        collect({ path: [...path, field], node: value });
+      } else if (LOOK_FIELDS.has(field) && typeof value === 'string') {
+        const part = partKey(path);
+        looks.set(part, (looks.get(part) ?? new Set<string>()).add(field));
+      }
+    }
+  };
+  collect({ path: [], node: values });
+  if (!looks.size) {
+    return;
+  }
+
+  const spread = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
+    const { path, node } = params;
+
+    const fields = looks.get(partKey(path));
+    const hasValues = Object.values(node).some((value) => typeof value === 'string');
+    if (fields && hasValues) {
+      for (const field of fields) {
+        if (typeof node[field] === 'string') {
+          continue;
+        }
+        const at = [...path, field];
+        setAt({ node: filled, path: at, value: ownValue({ values: values, path: at }) ?? 'none' });
+      }
+    }
+
+    for (const [field, value] of Object.entries(node)) {
+      if (isPlainObject(value)) {
+        spread({ path: [...path, field], node: value });
+      }
+    }
+  };
+  spread({ path: [], node: schema });
+}
+
+/** Makes `borderColor` transparent wherever the same state draws a `borderGradient`. */
+function hideGradientBorders(node: Record<string, unknown>): void {
+  const gradient = node['borderGradient'];
+  if (typeof gradient === 'string' && gradient !== 'none' && 'borderColor' in node) {
+    node['borderColor'] = 'transparent';
+  }
+
+  for (const value of Object.values(node)) {
+    if (isPlainObject(value)) {
+      hideGradientBorders(value);
+    }
+  }
+}
+
+/** A part's path without its states, as one key (`track.checked.hover` → `track`). */
+function partKey(path: readonly string[]): string {
+  return path.filter((segment) => !STATES.has(segment)).join('.');
 }
 
 /** The value at `path` in `values`, or the nearest one with fewer states (see `fillVariant`). */

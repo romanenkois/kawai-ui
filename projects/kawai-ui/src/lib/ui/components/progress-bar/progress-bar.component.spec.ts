@@ -892,3 +892,62 @@ describe('KawaiProgressBarComponent', () => {
     });
   });
 });
+
+describe('KawaiProgressBarComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-progress-bar id="glass" variant="glass" label="Generating" [value]="40" />
+      <kawai-progress-bar id="plain" label="Generating" [value]="40" />
+    `,
+    imports: [KawaiProgressBarComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          progressBar: { variants: { primary: { fill: { shadow: '0 0 4px red' } } } },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(
+      style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-backdrop-filter' }),
+    ).toBe('var(--kawai-sys-glass-backdrop-filter)');
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-progress-bar-variant-fill-shadow' })).toBe(
+      '0 0 4px red',
+    );
+    expect(style({ id: 'plain', name: '--_kawai-progress-bar-variant-fill-shadow-error' })).toBe(
+      'none',
+    ); // a distinct state
+    expect(style({ id: 'plain', name: '--_kawai-progress-bar-variant-fill-backdrop-filter' })).toBe(
+      '',
+    ); // never set
+  });
+});

@@ -22,6 +22,7 @@ import {
   type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
@@ -241,6 +242,29 @@ export const Separated: Story = { args: { layoutBody: 'separated' } };
 /** Separated with `innerCorners: 'square'`: the facing corners turn square while expanded. */
 export const SeparatedSquareCorners: Story = {
   args: { layoutBody: 'separated', layoutInnerCorners: 'square' },
+};
+
+/**
+ * `glass`: a frosted, see-through item in the text color, for an accordion over an image or a
+ * busy background, attached and separated. In the separated layout the body's drop shadow stops
+ * at the collapse clip.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; justify-self: stretch">
+        <kawai-accordion id="glass-accordion" variant="glass" heading="Shipping" [(expanded)]="expanded">
+          ${BODY}
+        </kawai-accordion>
+        <kawai-accordion variant="glass" heading="Returns" layout="separated" [expanded]="true">
+          ${BODY}
+        </kawai-accordion>
+      </div>
+    `,
+  }),
 };
 
 /** `[layout]="{ border: false }"` removes the outline and the line between header and body. */

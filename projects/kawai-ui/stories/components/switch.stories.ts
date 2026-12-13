@@ -14,6 +14,7 @@ import {
   type KawaiSwitchReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -205,6 +206,42 @@ export const TranslatedStrings: Story = {
       ],
     }),
   ],
+};
+
+/**
+ * `glass`: a frosted, see-through track over an image or a busy background, off, on, read-only
+ * and disabled. The on track keeps its solid primary fill. Visible labels would sit on the
+ * backdrop itself, so they are hidden here.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; grid-template-columns: repeat(4, max-content); gap: 1rem">
+        <kawai-switch id="glass-off" variant="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
+        <kawai-switch
+          id="glass-on"
+          variant="glass"
+          [label]="{ text: 'Snap', position: 'hidden' }"
+          [value]="true"
+        />
+        <kawai-switch
+          id="glass-readonly"
+          variant="glass"
+          [label]="{ text: 'Rulers', position: 'hidden' }"
+          readonly
+          [value]="true"
+        />
+        <kawai-switch
+          id="glass-disabled"
+          variant="glass"
+          [label]="{ text: 'Guides', position: 'hidden' }"
+          disabled
+        />
+      </div>
+    `,
+  }),
 };
 
 /** `disabled`: muted, off and on. Both stay focusable, and nothing toggles them. */

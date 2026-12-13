@@ -5,7 +5,7 @@ import type {
 } from '../../directives/label/label.model';
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * What the body does with content wider than the accordion. A `scroll` body is a tab stop, so
@@ -61,23 +61,27 @@ export interface KawaiAccordionLayoutOptions {
 /**
  * The accordion variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ accordion: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), filled with the surface color and bordered.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default),
+ * filled with the surface color and bordered, and `glass`, a frosted, see-through item for an
+ * accordion over an image or a busy background.
  */
 export interface KawaiAccordionVariantRegistry {
   tertiary: true;
+  glass: true;
 }
 
 /** An accordion variant name: a built-in one or one an app registered in {@link KawaiAccordionVariantRegistry}. */
 export type KawaiAccordionVariant = Extract<keyof KawaiAccordionVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiAccordionBuiltInVariant = 'tertiary';
+export type KawaiAccordionBuiltInVariant = 'tertiary' | 'glass';
 
 /**
- * Every color of an accordion variant, by part and state. Values are CSS values, normally
- * `var(--kawai-sys-…)` references.
+ * Every color of an accordion variant, by part and state, and the item's optional looks (blur,
+ * shadow, gradient border; in the separated layout, on the header and the body each). Values are
+ * CSS values, normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiAccordionVariantValues {
+export interface KawaiAccordionVariantValues extends KawaiVariantLooks {
   color: string;
   background: string;
   borderColor: string;

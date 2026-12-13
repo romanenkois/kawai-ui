@@ -52,6 +52,50 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
         },
       },
     },
+    glass: {
+      track: {
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+      },
+      fill: {
+        background: 'var(--kawai-sys-color-primary)',
+        color: 'var(--kawai-sys-color-on-primary)',
+        success: {
+          background: 'var(--kawai-sys-color-success)',
+          color: 'var(--kawai-sys-color-on-success)',
+        },
+        error: {
+          background: 'var(--kawai-sys-color-danger)',
+          color: 'var(--kawai-sys-color-on-danger)',
+        },
+      },
+      value: {
+        color: 'var(--kawai-sys-color-text)',
+        success: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+      },
+      label: {
+        color: 'var(--kawai-sys-color-text-muted)',
+      },
+      endMark: {
+        background: 'var(--kawai-sys-color-primary)',
+      },
+      checkpoint: {
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        background: 'var(--kawai-sys-color-surface)',
+        color: 'var(--kawai-sys-color-text-muted)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        reached: {
+          borderColor: 'var(--kawai-sys-color-surface)',
+        },
+      },
+    },
   },
   size: 'md',
   sizes: {

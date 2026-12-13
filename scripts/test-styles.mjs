@@ -57,7 +57,8 @@ const LABELLED_CONTROLS = [
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
- * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`. `act(page)` runs before
+ * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
+ * with `forced-colors: active`. `act(page)` runs before
  * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
  * and a page may measure the same story again (the other `reducedMotion`) without rendering it
  * afresh, so an `act` must give the same state when it runs twice.
@@ -1351,6 +1352,54 @@ const CHECKS = [
       `− ${decrease.left}-${decrease.right}, + ${increase.left}-${increase.right}`,
   },
   {
+    story: 'components-button--default',
+    name: 'Looks: a variant with none (the default primary-hollow button) has no blur or shadow',
+    elements: { button: 'button', looks: 'button .looks' },
+    verify: ({ button, looks }) =>
+      (button.backdropFilter === 'none' &&
+        button.boxShadow === 'none' &&
+        looks.afterBackgroundImage === 'none') ||
+      `blur ${button.backdropFilter}, shadow ${button.boxShadow}, gradient border ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    name: 'Looks: a gradient border is drawn on the layer, the face and its border see-through',
+    elements: {
+      button: '#gradient-border-button button',
+      looks: '#gradient-border-button button > .looks',
+    },
+    verify: ({ button, looks }) =>
+      (button.background === 'rgba(0, 0, 0, 0)' &&
+        button.borderColor === 'rgba(0, 0, 0, 0)' &&
+        looks.afterBackgroundImage.startsWith('linear-gradient(') &&
+        near(looks.width, button.width) &&
+        near(looks.height, button.height)) ||
+      `face ${button.background}, border ${button.borderColor}; layer ` +
+        `${looks.width}x${looks.height}px over ${button.width}x${button.height}px, ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    forcedColors: true,
+    name: 'Looks: forced colors show glass opaque with no blur or shadow, gradient borders real',
+    elements: {
+      glass: '#glass-button button',
+      glassLooks: '#glass-button button > .looks',
+      gradient: '#gradient-border-button button',
+    },
+    verify: ({ glass, glassLooks, gradient }) =>
+      (glass.backdropFilter === 'none' &&
+        glass.boxShadow === 'none' &&
+        !glass.background.startsWith('rgba(') &&
+        glassLooks.display === 'none' &&
+        gradient.borderColor !== 'rgba(0, 0, 0, 0)' &&
+        gradient.borderInlineStartWidth > 0) ||
+      `glass ${glass.background}, blur ${glass.backdropFilter}, shadow ${glass.boxShadow}, ` +
+        `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
+        `${gradient.borderInlineStartWidth}px`,
+  },
+  {
     story: 'components-accordion--indicator-at-start',
     dir: 'rtl',
     name: 'Accordion: right to left, an indicator at the start sits on the right of the heading',
@@ -1399,6 +1448,10 @@ function measure(elements) {
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
           maskImage: style.maskImage,
+          display: style.display,
+          backdropFilter: style.backdropFilter,
+          boxShadow: style.boxShadow,
+          afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
@@ -1422,11 +1475,13 @@ const known = new Set(readStories().map((story) => story.id));
 const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
   const reducedMotion = check.reducedMotion ?? false;
-  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion}`;
+  const forcedColors = check.forcedColors ?? false;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors}`;
   const group = checksByStory.get(key) ?? {
     story: check.story,
     dir: check.dir,
     reducedMotion: reducedMotion,
+    forcedColors: forcedColors,
     checks: [],
   };
   group.checks.push({ check: check, index: index });
@@ -1502,8 +1557,10 @@ try {
       let loadedDir;
       /** Whether the page emulates `prefers-reduced-motion: reduce`; media changes live. */
       let emulatedReducedMotion = false;
+      /** Whether the page emulates `forced-colors: active`. */
+      let emulatedForcedColors = false;
       while (next < groups.length) {
-        const { story, dir, reducedMotion, checks } = groups[next++];
+        const { story, dir, reducedMotion, forcedColors, checks } = groups[next++];
         if (dir !== loadedDir) {
           loaded = false;
           loadedDir = dir;
@@ -1511,6 +1568,10 @@ try {
         if (reducedMotion !== emulatedReducedMotion) {
           await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
           emulatedReducedMotion = reducedMotion;
+        }
+        if (forcedColors !== emulatedForcedColors) {
+          await page.emulateMedia({ forcedColors: forcedColors ? 'active' : 'none' });
+          emulatedForcedColors = forcedColors;
         }
         if (!known.has(story)) {
           for (const { check, index } of checks) {

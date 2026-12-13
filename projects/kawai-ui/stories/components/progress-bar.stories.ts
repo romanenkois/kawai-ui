@@ -18,6 +18,7 @@ import {
   type KawaiProgressBarStatus,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -242,6 +243,45 @@ export const States: Story = {
         />
         <p id="state-error-text" style="margin: 0">The worker ran out of memory.</p>
         <kawai-progress-bar id="state-unknown-error" label="Preparing" indeterminate status="error" />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `glass`: the fills on a frosted, see-through track, for a bar over an image or a busy
+ * background: unknown, active and segmented. The labels and values would sit on the backdrop
+ * itself, so they are left out here; so are the done and failed states, whose status text shows
+ * even without a value text.
+ */
+export const Glass: Story = {
+  tags: ['screenshot'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-progress-bar
+          id="glass-unknown"
+          variant="glass"
+          [label]="{ text: 'Preparing', position: 'hidden' }"
+          [display]="null"
+          indeterminate
+        />
+        <kawai-progress-bar
+          id="glass-active"
+          variant="glass"
+          [label]="{ text: 'Generating', position: 'hidden' }"
+          [display]="null"
+          [value]="58"
+        />
+        <kawai-progress-bar
+          id="glass-segments"
+          variant="glass"
+          [label]="{ text: 'Steps', position: 'hidden' }"
+          [display]="null"
+          [value]="50"
+          [segments]="4"
+        />
       </div>
     `,
   }),

@@ -34,6 +34,7 @@ import { resolveLabelChain } from '../../directives/label/label.util';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
+import { TextFieldGapsDirective } from './text-field-gaps.directive';
 import { TextFieldMessageDirective } from './text-field-message.directive';
 import {
   KawaiTextFieldPrefixDirective,
@@ -136,6 +137,7 @@ let nextId = 0;
     KawaiLabelDirective,
     NgTemplateOutlet,
     TextFieldFadeDirective,
+    TextFieldGapsDirective,
     TextFieldMessageDirective,
   ],
   viewProviders: [
@@ -153,6 +155,7 @@ let nextId = 0;
     '[class.invalid]': 'invalidShown()',
     '[class.grow]': 'multiline()',
     '[class.rendered]': 'rendered()',
+    '[class.frosted]': 'frosted()',
     '[style.--_kawai-text-field-min-lines]': 'multiline() ? overflowOptions().minLines : null',
     '[style.--_kawai-text-field-max-lines]': 'multiline() ? overflowOptions().maxLines : null',
     '(focusin)': 'enter()',
@@ -382,6 +385,17 @@ export class KawaiTextFieldComponent {
     motion: this.motion,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
+  /** Whether the variant draws a gradient border in some state, so its gaps are measured. */
+  protected readonly gradientBorder = computed<boolean>(() =>
+    this._setsLook('--_kawai-text-field-variant-border-gradient'),
+  );
+  /**
+   * Whether the variant blurs behind the box in some state: the texts in the border then get the
+   * box's background and blur too.
+   */
+  protected readonly frosted = computed<boolean>(() =>
+    this._setsLook('--_kawai-text-field-variant-backdrop-filter'),
+  );
   /** `provideKawaiDefaults()` levels above this field, app level first. */
   private readonly _defaults = computed<readonly (KawaiTextFieldDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.textField),
@@ -857,6 +871,13 @@ export class KawaiTextFieldComponent {
   // #endregion Template methods
 
   // #region Private methods
+
+  /** Whether the resolved variant sets a look (any state's property) to something but `none`. */
+  private _setsLook(property: string): boolean {
+    return Object.entries(this.styling.style()).some(
+      ([name, value]) => name.startsWith(property) && value !== 'none',
+    );
+  }
 
   /** One message after a pause in typing: a new error first, then the count if the user typed. */
   private _announceAfterPause(): void {
