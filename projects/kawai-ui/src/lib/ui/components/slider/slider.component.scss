@@ -428,7 +428,8 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   );
 }
 
-.zone:hover .knob > .looks::before,
+/* Disabled and read-only show no hover: the layer would paint their background twice. */
+:host(:not(.disabled, .readonly, :has(.input:disabled))) .zone:hover .knob > .looks::before,
 :host(.dragging) .knob > .looks::before {
   opacity: 1;
 }

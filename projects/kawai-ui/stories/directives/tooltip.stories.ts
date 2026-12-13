@@ -1,7 +1,8 @@
 import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
+import { waitFor } from 'storybook/test';
 
 import { KawaiTooltipDirective, type KawaiTooltipPosition } from '../../src/public-api';
-import { glassBackdrop, solidGlassBackdrop } from '../shared/glass-backdrop';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 
 /** `kawaiTooltip` options flattened into separate controls. */
 interface Args {
@@ -49,8 +50,8 @@ export const Default: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through tooltip, for hosts over an image or a busy background. Hover or
- * focus a button to see it over the backdrop.
+ * `glass`: a frosted, see-through tooltip, for hosts over an image or a busy background. The first
+ * one opens with the story; hover or focus the other to see it over the backdrop.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -59,7 +60,7 @@ export const Glass: Story = {
   render: () => ({
     template: `
       <div style="display: flex; gap: 1rem; padding-block-end: 3rem">
-        <button id="glass-tooltip" type="button" [kawaiTooltip]="{ text: 'Saves the current draft', variant: 'glass' }">
+        <button id="glass-tooltip" type="button" [kawaiTooltip]="{ text: 'Saves the current draft', variant: 'glass', showDelay: 0 }">
           Save
         </button>
         <button type="button" [kawaiTooltip]="{ text: 'Shares a read-only link', variant: 'glass', size: 'lg' }">
@@ -68,17 +69,27 @@ export const Glass: Story = {
       </div>
     `,
   }),
+  // Opens the first tooltip, so axe, the screenshot and the style checks see the glass itself.
+  play: async ({ canvasElement }) => {
+    const button = canvasElement.querySelector('[id$="glass-tooltip"]');
+    if (!button) {
+      throw new Error('Glass: the first button is not rendered');
+    }
+
+    button.dispatchEvent(new MouseEvent('mouseenter'));
+    await waitFor(() => {
+      if (!document.querySelector('.kawai-tooltip:popover-open')) {
+        throw new Error('Glass: the tooltip did not open');
+      }
+    });
+  },
 };
 
 /**
  * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = {
-  ...Glass,
-  tags: [],
-  decorators: [solidGlassBackdrop],
-};
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** The shorthand: just the text, every other option at its default. */
 export const Shorthand: Story = {

@@ -123,10 +123,11 @@ for (const mode of ['light', 'dark']) {
 }
 
 // The `solid` glass level's tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
-// `--kawai-sys-glass-hover-opacity`) over pure black and pure white: text on glass 4.5:1 and the
-// border of glass controls 3:1 (all `text-muted` there, so the text check covers it), whatever
-// lies behind it. Text on glass is only ever `text`, `text-muted`, or `danger` for error text.
-// The default `clear` level is see-through on purpose and not checked.
+// `--kawai-sys-glass-hover-opacity`, and the hover layer, `surface-hover` at
+// `--kawai-sys-glass-hover-layer-opacity`, over the first) over pure black and pure white: text on
+// glass 4.5:1 and the border of glass controls 3:1 (all `text-muted` there, so the text check
+// covers it), whatever lies behind it. Text on glass is only ever `text`, `text-muted`, or
+// `danger` for error text. The default `clear` level is see-through on purpose and not checked.
 const solidGlass = css.match(/\[kawai-glass='solid'\] \{([^}]*)\}/)?.[1];
 if (!solidGlass) {
   failures.push("kawai-theme.css: no [kawai-glass='solid'] block");
@@ -138,9 +139,17 @@ const glassPercentage = (name) => {
   }
   return match ? Number(match[1]) : null;
 };
-const glassTints = [
-  ['surface', glassPercentage('glass-opacity')],
-  ['surface-hover', glassPercentage('glass-hover-opacity')],
+const glassOpacity = glassPercentage('glass-opacity');
+const glassHoverOpacity = glassPercentage('glass-hover-opacity');
+const glassHoverLayerOpacity = glassPercentage('glass-hover-layer-opacity');
+/** Each glass as its tints, bottom first, painted over the backdrop. */
+const glassStacks = [
+  [['surface', glassOpacity]],
+  [['surface-hover', glassHoverOpacity]],
+  [
+    ['surface', glassOpacity],
+    ['surface-hover', glassHoverLayerOpacity],
+  ],
 ];
 const solidBorderMix = glassPercentage('glass-border-mix');
 if (solidBorderMix !== null && solidBorderMix !== 100) {
@@ -165,20 +174,25 @@ for (const mode of ['light', 'dark']) {
     ['text-muted', 4.5],
     ['danger', 4.5],
   ];
-  for (const [tint, opacity] of glassTints) {
-    if (opacity === null) {
+  for (const stack of glassStacks) {
+    if (stack.some(([, opacity]) => opacity === null)) {
       continue;
     }
+
+    const stackName = stack.map(([tint, opacity]) => `${tint} at ${opacity}%`).join(', ');
     for (const [backdrop, under] of [
       ['black', '#000000'],
       ['white', '#ffffff'],
     ]) {
-      const glass = composite(ref(mode, tint), under, opacity / 100);
+      const glass = stack.reduce(
+        (below, [tint, opacity]) => composite(ref(mode, tint), below, opacity / 100),
+        under,
+      );
       for (const [fg, min] of glassPairs) {
         const ratio = contrast(ref(mode, fg), glass);
         if (ratio < min) {
           failures.push(
-            `${mode}: ${fg} on glass (${tint} at ${opacity}% over ${backdrop}) is ` +
+            `${mode}: ${fg} on glass (${stackName} over ${backdrop}) is ` +
               `${ratio.toFixed(2)}:1, needs ${min}:1`,
           );
         }

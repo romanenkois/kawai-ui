@@ -313,7 +313,8 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
   --_kawai-switch-track-border-gradient: var(--_kawai-switch-track-border-gradient-hover);
 }
 
-.input:hover + .track > .looks::before {
+/* Disabled, read-only and loading show no hover: the layer would paint their background twice. */
+:host(:not(.disabled, .readonly, .loading)) .input:not(:disabled):hover + .track > .looks::before {
   opacity: 1;
 }
 

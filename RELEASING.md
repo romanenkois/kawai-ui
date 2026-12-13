@@ -16,7 +16,7 @@ Everything happens on `dev`; `master` only receives the release merge.
 `.github/workflows/release.yml` then:
 
 - **verify** (`scripts/check-release.mjs`): tag matches the version in `projects/kawai-ui/package.json`, commit is on `master`, version not on npm yet
-- **check**: `npm run release:check`: `check:changelog` (a dated changelog section with entries for that version), every check of `CLAUDE.md`'s "Before finishing" plus `test:screenshots`, `test:pack -- --ssr` and `test:pack:floor`, then `npm publish --dry-run`
+- **check**: `npm run release:check`: `check:changelog` (a dated changelog section with entries for that version), every check of `CLAUDE.md`'s "Before finishing" (except `test:storybook-dev`) plus `test:screenshots`, `test:pack -- --ssr` and `test:pack:floor`, then `npm publish --dry-run`
 - **publish**: after approval on the `npm` environment, with npm trusted publishing and provenance; creates the GitHub Release from the version's changelog section
 - **deploy-storybook**: to <https://romanenkois.github.io/kawai-ui/>
 

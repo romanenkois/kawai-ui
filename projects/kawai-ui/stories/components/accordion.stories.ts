@@ -22,7 +22,7 @@ import {
   type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassBackdrop } from '../shared/glass-backdrop';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
@@ -272,11 +272,7 @@ export const Glass: Story = {
  * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = {
-  ...Glass,
-  tags: [],
-  decorators: [solidGlassBackdrop],
-};
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `[layout]="{ border: false }"` removes the outline and the line between header and body. */
 export const NoBorder: Story = { args: { layoutBorder: false } };

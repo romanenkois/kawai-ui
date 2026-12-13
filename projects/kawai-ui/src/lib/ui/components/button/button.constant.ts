@@ -264,7 +264,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
       shadow: 'var(--kawai-sys-shadow-glass)',
       hover: {
         color: 'var(--kawai-sys-color-text)',
-        background: 'var(--kawai-sys-color-glass-hover)',
+        background: 'var(--kawai-sys-color-glass-hover-layer)',
         borderColor: 'var(--kawai-sys-color-glass-edge)',
       },
       loading: {

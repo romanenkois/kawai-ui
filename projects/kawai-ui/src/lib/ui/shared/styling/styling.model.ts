@@ -23,6 +23,13 @@ export interface KawaiVariantBase<Name extends string> {
  * entry and the variants it `extends`, not from the component's default variant, unless that
  * one has the look itself (the tooltip's `shadow`): then it is filled like a color.
  *
+ * On a surface part, hover paints the hover `background` and `borderColor` over the idle ones
+ * instead of replacing them, and fades them in, so any two backgrounds (gradients too) fade into
+ * each other. An opaque hover color looks as it would replacing the idle one. A see-through one
+ * stacks on it: the built-in `glass` hovers with `--kawai-sys-color-glass-hover-layer`, 25% over a
+ * 60% tint, which shows 70%. A see-through hover over an opaque idle color shows only the mix of
+ * the two, not the backdrop.
+ *
  * Under forced colors none of them is drawn: no blur, no shadow, and a plain border in the system
  * color instead of the gradient. axe can't check text contrast over a blur or a gradient, so an
  * app's own values here are its own to check; the built-in `glass` is checked over black and

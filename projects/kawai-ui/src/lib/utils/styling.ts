@@ -78,6 +78,12 @@ export interface KawaiStyling {
   /** How much the component moves: the nearest level asked for. */
   readonly motion: Signal<KawaiMotion>;
   /**
+   * Whether the variant draws any looks (`backdropFilter`, `shadow` or `borderGradient` other
+   * than `none`, in any part or state), for a stylesheet that sets up the `.looks` layer only
+   * then.
+   */
+  readonly drawsLooks: Signal<boolean>;
+  /**
    * Every class the styling adds, for `[class]` on the host, or `null`: the variant's `class`,
    * and `kawai-motion-none` or `kawai-motion-expressive`, which the stylesheets read.
    */
@@ -246,6 +252,7 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
     })),
     variantClass: variantClass,
     motion: motion,
+    drawsLooks: computed<boolean>(() => hasLooks(variantValues())),
     hostClass: computed<string | null>(() => {
       const classes = [variantClass(), MOTION_CLASSES[motion()]].filter(
         (value): value is string => value !== null,
@@ -479,6 +486,16 @@ function fillLooks(params: {
     }
   };
   spread({ path: [], node: schema });
+}
+
+/** Whether `node` sets a look other than `none` at any depth. */
+function hasLooks(node: Record<string, unknown>): boolean {
+  return Object.entries(node).some(([field, value]) => {
+    if (isPlainObject(value)) {
+      return hasLooks(value);
+    }
+    return LOOK_FIELDS.has(field) && typeof value === 'string' && value.trim() !== 'none';
+  });
 }
 
 /** Makes `borderColor` transparent wherever the same state draws a `borderGradient`. */

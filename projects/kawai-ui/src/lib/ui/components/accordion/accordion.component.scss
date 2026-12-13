@@ -50,14 +50,16 @@ $border-gradient: var(--_kawai-accordion-variant-border-gradient, none);
 
 /*
  * The item's looks (`looks.scss`): on the host in the attached layout, on the header and the body
- * in the separated one. No hover state, so the crossfade stays empty.
+ * in the separated one. No hover state, so the crossfade stays empty. Only while the variant draws
+ * looks (`has-looks`): the layer makes its box a stacking context, which would hold the app's
+ * popups in the body under the next item, so a variant without looks keeps none.
  */
-:host(:not(.separated)) {
+:host(.has-looks:not(.separated)) {
   @include looks.part($backdrop-filter, $shadow);
 }
 
-:host(.separated) .heading,
-:host(.separated) .body {
+:host(.has-looks.separated) .heading,
+:host(.has-looks.separated) .body {
   @include looks.part($backdrop-filter, $shadow);
 }
 
@@ -74,6 +76,7 @@ $border-gradient: var(--_kawai-accordion-variant-border-gradient, none);
   );
 }
 
+:host(:not(.has-looks)) .looks,
 :host(.separated) > .looks,
 :host(:not(.separated)) .heading > .looks,
 :host(:not(.separated)) .clip > .looks {
@@ -220,10 +223,14 @@ button:focus-visible {
 }
 
 .clip {
-  position: relative;
-  isolation: isolate;
   min-block-size: 0;
   overflow: hidden;
+}
+
+/* The separated body's layer is positioned in the clip (above). */
+:host(.has-looks.separated) .clip {
+  position: relative;
+  isolation: isolate;
 }
 
 .body {

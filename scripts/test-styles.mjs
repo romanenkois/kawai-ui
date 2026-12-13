@@ -30,6 +30,20 @@ const alphaOf = (color) => {
   return match ? Number(match[1]) : 1;
 };
 
+/** Waits for every running transition and animation to end (a hover fading in). */
+const settleAnimations = (page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.playState === 'running' && each.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((each) => each.finished),
+    ),
+  );
+
 /**
  * Components that fill their container in their `Default` story, so their `Sizes` story must not
  * shrink them: at their smallest width a slider's track has almost no length to drag along.
@@ -1396,7 +1410,7 @@ const CHECKS = [
     verify: ({ glass, glassLooks, gradient }) =>
       (glass.backdropFilter === 'none' &&
         glass.boxShadow === 'none' &&
-        !glass.background.startsWith('rgba(') &&
+        alphaOf(glass.background) === 1 &&
         glassLooks.display === 'none' &&
         gradient.borderColor !== 'rgba(0, 0, 0, 0)' &&
         gradient.borderInlineStartWidth > 0) ||
@@ -1417,12 +1431,79 @@ const CHECKS = [
   {
     story: 'components-number-stepper--glass-solid',
     name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
-    elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
+    elements: { box: '#solid-glass-stepper .stepper', field: '#solid-glass-stepper input' },
     verify: ({ box, field }) =>
       (near(alphaOf(box.background) * 100, 90) &&
         alphaOf(field.borderColor) === 1 &&
         box.backdropFilter.includes('blur(12px)')) ||
       `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a disabled glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-disabled .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-disabled .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a read-only glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-readonly .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-readonly .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-accordion--separated',
+    name: 'Looks: a separated accordion whose variant draws none makes no stacking context either',
+    elements: { body: 'kawai-accordion .body', clip: 'kawai-accordion .clip' },
+    verify: ({ body, clip }) =>
+      (body.isolation === 'auto' && clip.isolation === 'auto' && clip.position === 'static') ||
+      `body ${body.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--expanded',
+    name: 'Looks: an accordion whose variant draws none makes no stacking context for its body',
+    elements: { host: 'kawai-accordion', clip: 'kawai-accordion .clip' },
+    verify: ({ host, clip }) =>
+      (host.isolation === 'auto' &&
+        host.position === 'static' &&
+        clip.isolation === 'auto' &&
+        clip.position === 'static') ||
+      `host ${host.position} ${host.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--glass',
+    name: 'Looks: a glass accordion holds its layer in its own stacking context',
+    elements: { host: '#glass-accordion' },
+    verify: ({ host }) =>
+      (host.isolation === 'isolate' && host.position === 'relative') ||
+      `host ${host.position} ${host.isolation}`,
+  },
+  {
+    story: 'directives-tooltip--glass',
+    name: 'Glass: the tooltip is the clear tint, its looks layer first',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 60) &&
+        tooltip.backdropFilter.includes('blur(16px)') &&
+        tooltip.firstChildClass === 'looks') ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}, first child ` +
+        tooltip.firstChildClass,
+  },
+  {
+    story: 'directives-tooltip--glass-solid',
+    name: 'Glass: the tooltip copies kawai-glass="solid" from its host',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 90) &&
+        tooltip.backdropFilter.includes('blur(12px)')) ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}`,
   },
   {
     story: 'components-accordion--indicator-at-start',
@@ -1441,7 +1522,8 @@ function measure(elements) {
   const root = document.querySelector('#storybook-root');
   return Object.fromEntries(
     Object.entries(elements).map(([name, selector]) => {
-      const element = root?.querySelector(selector);
+      // `body > …` for what renders outside the story (the tooltip).
+      const element = (selector.startsWith('body > ') ? document : root)?.querySelector(selector);
       if (!element) {
         return [name, null];
       }
@@ -1477,6 +1559,10 @@ function measure(elements) {
           backdropFilter: style.backdropFilter,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
+          position: style.position,
+          isolation: style.isolation,
+          firstChildClass: element.firstElementChild?.className ?? null,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,

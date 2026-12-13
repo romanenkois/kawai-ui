@@ -76,7 +76,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
         hover: {
-          background: 'var(--kawai-sys-color-glass-hover)',
+          background: 'var(--kawai-sys-color-glass-hover-layer)',
         },
         checked: {
           background: 'var(--kawai-sys-color-primary)',

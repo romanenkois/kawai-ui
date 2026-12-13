@@ -119,6 +119,14 @@ export async function openStory(page, origin, id, theme, options = {}) {
   if (!rendered) {
     return 'the story did not render';
   }
+  // The mark comes before the story's `play` (the glass tooltip story opens its tooltip there):
+  // wait for the render to finish, as `switchStory()` does through `storyRendered`.
+  await page.waitForFunction(() => {
+    const phase = window.__STORYBOOK_PREVIEW__?.currentRender?.phase;
+    return !['preparing', 'loading', 'rendering', 'playing', 'played', 'completing'].includes(
+      phase,
+    );
+  });
   // The theme decorator sets `kawai-theme` on <html> just after the story renders.
   const themed = await page
     .waitForFunction(

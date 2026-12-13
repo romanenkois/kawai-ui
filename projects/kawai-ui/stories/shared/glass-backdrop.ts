@@ -1,4 +1,4 @@
-import { componentWrapperDecorator } from '@storybook/angular';
+import { type IStory, type StoryObj, componentWrapperDecorator } from '@storybook/angular';
 
 /**
  * A busy backdrop for `glass` stories: a gradient and a few shapes behind the story, all from sys
@@ -11,6 +11,31 @@ export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropA
 export const solidGlassBackdrop = componentWrapperDecorator(
   (story) => `<div kawai-glass="solid">${glassBackdropAround(story)}</div>`,
 );
+
+/**
+ * The `GlassSolid` twin of a `Glass` story: the same story inside `kawai-glass="solid"`, with its
+ * ids renamed (`glass-…` to `solid-glass-…`) so the two never share one on the docs page. It keeps
+ * every axe rule, and takes no `screenshot` tag: `test-styles` measures the solid level instead.
+ */
+export function solidGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
+  const render = glass.render;
+  if (!render) {
+    throw new Error('solidGlassStory: the Glass story has no render');
+  }
+
+  return {
+    ...glass,
+    tags: [],
+    decorators: [solidGlassBackdrop],
+    render: (args, context): IStory => {
+      const rendered = render(args, context);
+      return {
+        ...rendered,
+        template: rendered.template?.replaceAll('id="glass-', 'id="solid-glass-'),
+      };
+    },
+  };
+}
 
 /** The backdrop of `glassBackdrop` around any markup, for a story that shows glass in one part. */
 export function glassBackdropAround(content: string): string {

@@ -48,7 +48,7 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
       option: {
         color: 'var(--kawai-sys-color-text)',
         hover: {
-          background: 'var(--kawai-sys-color-glass-hover)',
+          background: 'var(--kawai-sys-color-glass-hover-layer)',
           color: 'var(--kawai-sys-color-text)',
         },
         checked: {

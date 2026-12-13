@@ -56,7 +56,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
       button: {
         color: 'var(--kawai-sys-color-text)',
         hover: {
-          background: 'var(--kawai-sys-color-glass-hover)',
+          background: 'var(--kawai-sys-color-glass-hover-layer)',
           color: 'var(--kawai-sys-color-text)',
         },
         disabled: {

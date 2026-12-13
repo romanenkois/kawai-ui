@@ -24,7 +24,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassBackdrop } from '../shared/glass-backdrop';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -306,11 +306,7 @@ export const Glass: Story = {
  * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = {
-  ...Glass,
-  tags: [],
-  decorators: [solidGlassBackdrop],
-};
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `display: 'field'`: type an exact number; it applies once the field is left or on Enter. */
 export const TypedField: Story = {
