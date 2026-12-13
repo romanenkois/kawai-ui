@@ -1039,3 +1039,36 @@ describe('KawaiTextFieldComponent looks', () => {
     expect(host('plain').classList).not.toContain('frosted');
   });
 });
+
+describe('KawaiTextFieldComponent has-looks', () => {
+  @Component({
+    template: `
+      <kawai-text-field id="glass" variant="glass" label="Tile" />
+      <kawai-text-field id="plain" label="Tile" />
+    `,
+    imports: [KawaiTextFieldComponent],
+  })
+  class HasLooksHostComponent {}
+
+  let fixture: ComponentFixture<HasLooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(HasLooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  // The class sets up the frame's looks, a stacking context the app's popups in the prefix or
+  // suffix would sit in.
+  it('is set only while the variant draws looks', () => {
+    expect(host('glass').classList.contains('has-looks')).toBe(true);
+    expect(host('plain').classList.contains('has-looks')).toBe(false);
+  });
+});

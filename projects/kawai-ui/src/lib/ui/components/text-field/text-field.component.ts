@@ -156,6 +156,7 @@ let nextId = 0;
     '[class.grow]': 'multiline()',
     '[class.rendered]': 'rendered()',
     '[class.frosted]': 'frosted()',
+    '[class.has-looks]': 'styling.drawsLooks()',
     '[style.--_kawai-text-field-min-lines]': 'multiline() ? overflowOptions().minLines : null',
     '[style.--_kawai-text-field-max-lines]': 'multiline() ? overflowOptions().maxLines : null',
     '(focusin)': 'enter()',

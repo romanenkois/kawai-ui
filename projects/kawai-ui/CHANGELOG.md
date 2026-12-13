@@ -56,6 +56,9 @@ changes are marked **Breaking**, each with what to change in your app.
   - A drawn slider handle (`triangle`, `pin`) or one of your own takes no looks. Under forced
     colors none is drawn: no blur, no shadow, a plain system-colored border. Contrast over your
     own blur or gradient is yours to check.
+  - A part that draws looks is its own stacking context: a popup of yours in a glass text field's
+    prefix or suffix, or in a glass accordion's body, stays under what follows it unless it opens
+    as a popover or in an overlay. Without looks, they stack as before.
   - New types: `KawaiVariantLooks`, `KawaiButtonFace` (a button face's colors and looks) and
     `KawaiNumberStepperButtonColors`.
 - **Glass**: a built-in `glass` variant, a frosted, see-through surface for controls over an image
