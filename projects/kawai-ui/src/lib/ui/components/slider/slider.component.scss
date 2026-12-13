@@ -696,6 +696,12 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   transition-timing-function: $easing;
 }
 
+/* `motion: 'none'`: a press on the track moves the handle there at once. */
+:host(.jumping.kawai-motion-none) .handle,
+:host(.jumping.kawai-motion-none) .fill {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host(.jumping) .handle,
   :host(.jumping) .fill {

@@ -4,6 +4,7 @@ import type { KawaiTooltipOptions, KawaiTooltipStyleDefaults } from './tooltip.m
 // (`KAWAI_TOOLTIP_STYLE_DEFAULTS.variant`) would keep both in every app's bundle.
 const DEFAULT_VARIANT = 'tertiary';
 const DEFAULT_SIZE = 'md';
+const DEFAULT_MOTION = 'subtle';
 
 /**
  * Library defaults for the tooltip's looks: the built-in variants and sizes, the bottom of the
@@ -46,6 +47,7 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> =
       radius: 'var(--kawai-sys-radius-sm)',
     },
   },
+  motion: DEFAULT_MOTION,
 };
 
 /**
@@ -60,4 +62,5 @@ export const KAWAI_TOOLTIP_DEFAULTS: Readonly<KawaiTooltipOptions> = {
   hideDelay: 100,
   variant: DEFAULT_VARIANT,
   size: DEFAULT_SIZE,
+  motion: DEFAULT_MOTION,
 };

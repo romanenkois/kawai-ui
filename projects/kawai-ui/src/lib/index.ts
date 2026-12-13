@@ -1,3 +1,4 @@
+export * from './theme/theme';
 export * from './theme/tokens';
 export type { KawaiDeepPartial } from './utils/options';
 export { provideKawaiDefaults } from './defaults/kawai-defaults';

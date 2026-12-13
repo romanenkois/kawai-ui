@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -115,6 +116,7 @@ export interface KawaiNumberStepperDefaults {
   variants: Record<KawaiNumberStepperBuiltInVariant, KawaiNumberStepperVariantValues>;
   size: KawaiNumberStepperSize;
   sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   strings: KawaiNumberStepperStrings;
 }
@@ -135,6 +137,11 @@ export interface KawaiNumberStepperDefaultsConfig {
   size?: KawaiNumberStepperSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiNumberStepperSize, Partial<KawaiNumberStepperSizeOptions>>>;
+  /**
+   * How much the number stepper moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.numberStepper`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiNumberStepperStrings>;

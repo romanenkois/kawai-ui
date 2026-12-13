@@ -305,3 +305,19 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `motion: 'expressive'`: a crumb shrinks a little while pressed, and the crumbs behind the `…`
+ * fade and grow in once it is used.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; max-inline-size: 14rem">
+        <kawai-breadcrumbs id="motion-subtle" motion="subtle" overflow="expand" [items]="items" (itemClicked)="itemClicked($event)" />
+        <kawai-breadcrumbs id="motion-expressive" motion="expressive" overflow="expand" [items]="items" (itemClicked)="itemClicked($event)" />
+      </div>
+    `,
+  }),
+};

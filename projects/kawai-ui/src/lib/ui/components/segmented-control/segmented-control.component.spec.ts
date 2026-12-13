@@ -900,3 +900,51 @@ describe('KawaiSegmentedControlComponent vertical', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
+
+@Component({
+  template: `
+    <kawai-segmented-control
+      id="lively"
+      label="Mode"
+      motion="expressive"
+      value="a"
+      [options]="[
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ]"
+    />
+    <kawai-segmented-control
+      id="calm"
+      label="Mode"
+      value="a"
+      [options]="[
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ]"
+    />
+  `,
+  imports: [KawaiSegmentedControlComponent],
+})
+class MotionHostComponent {}
+
+describe("KawaiSegmentedControlComponent with motion 'expressive'", () => {
+  it('draws the checked look as one hidden highlight, anchored by a name of its own', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const lively = root.querySelector<HTMLElement>('#lively');
+    const calm = root.querySelector<HTMLElement>('#calm');
+
+    const highlight = lively?.querySelector('.options > .highlight');
+    expect(highlight?.getAttribute('aria-hidden')).toBe('true');
+    expect(calm?.querySelector('.highlight')).toBeNull();
+
+    const anchors = [lively, calm].map((host) =>
+      host?.style.getPropertyValue('--_kawai-segmented-control-anchor'),
+    );
+    expect(anchors[0]).toMatch(/^--kawai-segmented-control-\d+-checked$/);
+    expect(anchors[1]).not.toBe(anchors[0]);
+
+    await expectNoAxeViolations(root);
+  });
+});

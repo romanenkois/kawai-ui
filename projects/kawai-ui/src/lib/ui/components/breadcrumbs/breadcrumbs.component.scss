@@ -1,3 +1,6 @@
+$duration: var(--kawai-comp-breadcrumbs-motion-duration, var(--kawai-sys-motion-duration-md));
+$easing: var(--kawai-comp-breadcrumbs-motion-easing, var(--kawai-sys-motion-easing-standard));
+
 /*
  * The `<ol>` has one class, its layout: `wrap`, `scroll` or `expand` (an expanded path is `wrap`).
  * Crumbs have no gap between them: each one holds its own separator and the space around it, so
@@ -226,4 +229,49 @@ ol.scroll.overflowing {
   margin-inline: var(--kawai-comp-breadcrumbs-gap, var(--_kawai-breadcrumbs-size-gap));
   color: var(--_kawai-breadcrumbs-variant-separator-color);
   white-space: nowrap;
+}
+
+/*
+ * `motion: 'expressive'`. Press feedback: a crumb shrinks a little while pressed; its `::after`
+ * reaches as far past it as the shrink pulls it in, so a press near the edge still counts. And
+ * the crumbs the `…` hid fade and grow in once it is used.
+ */
+:host(.kawai-motion-expressive) .control {
+  position: relative;
+  transition: scale $duration $easing;
+}
+
+:host(.kawai-motion-expressive) .control::after {
+  content: '';
+  position: absolute;
+  inset: -2%;
+}
+
+:host(.kawai-motion-expressive) .control:active {
+  scale: 0.97;
+}
+
+:host(.kawai-motion-expressive) .crumb.revealed {
+  animation: kawai-breadcrumbs-reveal $duration $easing;
+}
+
+@keyframes kawai-breadcrumbs-reveal {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.kawai-motion-expressive) .control {
+    transition: none;
+  }
+
+  :host(.kawai-motion-expressive) .control:active {
+    scale: none;
+  }
+
+  :host(.kawai-motion-expressive) .crumb.revealed {
+    animation: none;
+  }
 }

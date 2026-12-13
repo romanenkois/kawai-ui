@@ -1,3 +1,5 @@
+$duration: var(--kawai-comp-text-field-motion-duration, var(--kawai-sys-motion-duration-md));
+$easing: var(--kawai-comp-text-field-motion-easing, var(--kawai-sys-motion-easing-standard));
 $label-font-size: var(
   --kawai-comp-text-field-label-font-size,
   var(--_kawai-text-field-size-label-font-size)
@@ -586,5 +588,57 @@ textarea.native {
   :host(.disabled) :is(.label, .box, .button),
   :host(:has(.native:disabled)) :is(.label, .box, .button) {
     color: GrayText;
+  }
+}
+
+/*
+ * `motion: 'expressive'`: a hint or error that appears after the first render fades and slides in
+ * a little (the ones there from the start just show), and the clear button fades in and out as
+ * the text fills and empties.
+ */
+:host(.kawai-motion-expressive.rendered) .message,
+:host(.kawai-motion-expressive.rendered) .below {
+  transition:
+    opacity $duration $easing,
+    translate $duration $easing;
+}
+
+@starting-style {
+  :host(.kawai-motion-expressive.rendered) .message,
+  :host(.kawai-motion-expressive.rendered) .below {
+    opacity: 0;
+    translate: 0 -25%;
+  }
+
+  /* In the border, the message already sits half below it: the slide starts a quarter above. */
+  :host(.kawai-motion-expressive.rendered) .edge > .message {
+    translate: 0 calc(25% - var(--kawai-sys-border-width) / 2);
+  }
+}
+
+:host(.kawai-motion-expressive) .button.clear {
+  transition:
+    opacity $duration $easing,
+    scale $duration $easing,
+    visibility 0s;
+}
+
+:host(.kawai-motion-expressive) .button.clear.hidden,
+:host(.kawai-motion-expressive) .button.clear:disabled {
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity $duration $easing,
+    scale $duration $easing,
+    visibility 0s linear $duration;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.kawai-motion-expressive.rendered) .message,
+  :host(.kawai-motion-expressive.rendered) .below,
+  :host(.kawai-motion-expressive) .button.clear,
+  :host(.kawai-motion-expressive) .button.clear.hidden,
+  :host(.kawai-motion-expressive) .button.clear:disabled {
+    transition: none;
   }
 }

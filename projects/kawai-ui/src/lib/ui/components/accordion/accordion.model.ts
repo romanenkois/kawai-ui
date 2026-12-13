@@ -4,6 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -139,6 +140,7 @@ export interface KawaiAccordionDefaults {
   variants: Record<KawaiAccordionBuiltInVariant, KawaiAccordionVariantValues>;
   size: KawaiAccordionSize;
   sizes: Record<KawaiAccordionBuiltInSize, KawaiAccordionSizeOptions>;
+  motion: KawaiMotion;
   heading: KawaiAccordionHeadingOptions;
   indicator: KawaiAccordionIndicatorOptions;
   headingLevel: KawaiHeadingLevel;
@@ -163,6 +165,11 @@ export interface KawaiAccordionDefaultsConfig {
   size?: KawaiAccordionSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiAccordionSize, Partial<KawaiAccordionSizeOptions>>>;
+  /**
+   * How much the accordion moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   heading?: KawaiLabelDefaultsConfig;
   headingLevel?: KawaiHeadingLevel;
   indicator?:

@@ -46,6 +46,8 @@ export const KAWAI_BREADCRUMBS_DEFAULTS: Readonly<KawaiBreadcrumbsDefaults> = {
       gap: 'var(--kawai-sys-space-sm)',
     },
   },
+  motion: 'subtle',
+
   overflow: 'scroll',
   separator: '›',
   strings: BREADCRUMBS_STRINGS_EN,

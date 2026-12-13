@@ -5,6 +5,7 @@ import { FormField, disabled, form, max, min, readonly, required } from '@angula
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiNumberStepperComponent } from './number-stepper.component';
 
 /**
@@ -555,5 +556,143 @@ describe('KawaiNumberStepperComponent limits and state', () => {
     expect(field.readOnly).toBe(true); // the schema's readonly()
     fixture.componentInstance.booking.guests().focusBoundControl();
     expect(document.activeElement).toBe(field);
+  });
+});
+
+@Component({
+  template: `
+    <kawai-number-stepper label="Seats" [motion]="motion()" [(value)]="value" />
+    <kawai-number-stepper id="subtle" label="Rooms" [value]="1" />
+  `,
+  imports: [KawaiNumberStepperComponent],
+})
+class RollHostComponent {
+  readonly value = signal<number | null>(2);
+  readonly motion = signal<KawaiMotion>('expressive');
+}
+
+describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
+  let fixture: ComponentFixture<RollHostComponent>;
+  let reducedMotion: boolean;
+
+  function roll(root: ParentNode = fixture.nativeElement as HTMLElement): HTMLElement | null {
+    return root.querySelector<HTMLElement>('.roll');
+  }
+  /** The numbers a roll shows: the old one, then the new one. */
+  function rolled(): string[] {
+    return Array.from(roll()?.children ?? [], (part) => part.textContent.trim());
+  }
+
+  beforeEach(async () => {
+    reducedMotion = false;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string): { matches: boolean } => ({
+        matches: query.includes('reduce') && reducedMotion,
+      }),
+    });
+    fixture = TestBed.createComponent(RollHostComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('rolls the old value out and the new one in after − and +, as a picture only', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    const [decrease, increase] = Array.from(root.querySelectorAll('button'));
+
+    increase.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).toContain('up');
+    expect(roll()?.getAttribute('aria-hidden')).toBe('true');
+    expect(rolled()).toEqual(['2', '3']);
+    expect(root.querySelector('kawai-number-stepper')?.classList).toContain('rolling');
+
+    decrease.click();
+    await fixture.whenStable();
+    expect(roll()?.classList).not.toContain('up');
+
+    roll()?.dispatchEvent(new Event('animationend', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+    expect(root.querySelector('kawai-number-stepper')?.classList).not.toContain('rolling');
+  });
+
+  it('rolls after an arrow key, but not while the user types', async () => {
+    const field = (fixture.nativeElement as HTMLElement).querySelector('input');
+    if (!field) {
+      throw new Error('input not rendered');
+    }
+
+    field.value = '7';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: '7' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.value()).toBe(7);
+    expect(roll()).toBeNull();
+
+    field.value = '8';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(rolled()).toEqual(['7', '8']);
+  });
+
+  it('ends the roll when it is cancelled, or the value or motion changes from outside', async () => {
+    const increase = (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1];
+
+    increase.click();
+    await fixture.whenStable();
+    roll()?.dispatchEvent(new Event('animationcancel', { bubbles: true }));
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A form reset mid-roll shows the new value, not the roll's.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.value.set(0);
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    // A roll that stops showing doesn't come back with `expressive`.
+    increase.click();
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('subtle');
+    await fixture.whenStable();
+    fixture.componentInstance.motion.set('expressive');
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+  });
+
+  it('ends the roll at once when app CSS turns its animation off', async () => {
+    // jsdom has no Web Animations API: here the overlay has it, with nothing running.
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value: (): Animation[] => [],
+    });
+    try {
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button')[1].click();
+      await fixture.whenStable();
+      expect(roll()).toBeNull();
+      expect(fixture.componentInstance.value()).toBe(3);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
+  });
+
+  it("doesn't roll under reduced motion, nor with another motion level", async () => {
+    reducedMotion = true;
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(roll()).toBeNull();
+
+    reducedMotion = false;
+    const subtle = root.querySelector('#subtle');
+    subtle?.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(subtle ? roll(subtle) : null).toBeNull();
   });
 });

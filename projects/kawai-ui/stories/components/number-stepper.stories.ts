@@ -241,3 +241,19 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `motion: 'expressive'`: after − or + (or an arrow key) the old value rolls out and the new one
+ * rolls in, up when it grows; typing never rolls. The signs shrink a little while pressed.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: 4, expressive: 4 } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-number-stepper id="motion-subtle" motion="subtle" label="Subtle" [value]="values.subtle" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-number-stepper id="motion-expressive" motion="expressive" label="Expressive" [value]="values.expressive" (valueChange)="values.expressive = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};

@@ -1,5 +1,6 @@
 import type { Type } from '@angular/core';
 
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -37,8 +38,10 @@ export type KawaiSpinnerBuiltInShape =
  *
  * An app component fills the spinner's box (`--kawai-comp-spinner-size`, `1em` by default) and
  * is hidden from screen readers: `kawai-spinner` keeps its `aria-label` and `progressbar` role.
- * The component handles `prefers-reduced-motion` itself, gets no inputs, and must contain nothing
- * focusable (it sits inside `aria-hidden`). A `kawai-spinner` inside it never draws an app
+ * The component gets no inputs and must contain nothing focusable (it sits inside `aria-hidden`).
+ * It handles its own motion, since the spinner's stylesheet can't reach into it: it slows down or
+ * stops under `prefers-reduced-motion`, and stands still when `inject(KAWAI_SPINNER_MOTION)()` is
+ * `none` (see `KAWAI_SPINNER_MOTION`). A `kawai-spinner` inside it never draws an app
  * component from `provideKawaiDefaults()`: it takes the nearest built-in style set above, else
  * `arc`.
  */
@@ -111,6 +114,7 @@ export interface KawaiSpinnerDefaults {
   variants: Record<KawaiSpinnerBuiltInVariant, KawaiSpinnerVariantValues>;
   size: KawaiSpinnerSize;
   sizes: Record<KawaiSpinnerBuiltInSize, KawaiSpinnerSizeOptions>;
+  motion: KawaiMotion;
   shape: KawaiSpinnerShape;
   ghost: boolean;
 }
@@ -131,6 +135,11 @@ export interface KawaiSpinnerDefaultsConfig {
   size?: KawaiSpinnerSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiSpinnerSize, Partial<KawaiSpinnerSizeOptions>>>;
+  /**
+   * How much the spinner moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   /** The style, or an app component, see {@link KawaiSpinnerShape}. */
   shape?: KawaiSpinnerShape;
   /** A faint copy of a built-in style's shape behind it. An app component ignores it. */

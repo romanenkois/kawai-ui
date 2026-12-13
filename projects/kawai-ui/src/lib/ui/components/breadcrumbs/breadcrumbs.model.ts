@@ -1,4 +1,5 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -154,6 +155,7 @@ export interface KawaiBreadcrumbsDefaults {
   variants: Record<KawaiBreadcrumbsBuiltInVariant, KawaiBreadcrumbsVariantValues>;
   size: KawaiBreadcrumbsSize;
   sizes: Record<KawaiBreadcrumbsBuiltInSize, KawaiBreadcrumbsSizeOptions>;
+  motion: KawaiMotion;
   overflow: KawaiBreadcrumbsOverflow;
   separator: string;
   strings: KawaiBreadcrumbsStrings;
@@ -175,6 +177,11 @@ export interface KawaiBreadcrumbsDefaultsConfig {
   size?: KawaiBreadcrumbsSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiBreadcrumbsSize, Partial<KawaiBreadcrumbsSizeOptions>>>;
+  /**
+   * How much the breadcrumbs moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   overflow?: KawaiBreadcrumbsOverflow;
   separator?: string;
   /** Beats the shared `strings.breadcrumbs`, whichever level either is set at. */

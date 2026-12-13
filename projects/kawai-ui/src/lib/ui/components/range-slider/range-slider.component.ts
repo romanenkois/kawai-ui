@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -18,11 +19,13 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
   KawaiSliderDisplayOptions,
@@ -151,9 +154,15 @@ let nextId = 0;
   styleUrl: './range-slider.component.scss',
   templateUrl: './range-slider.component.html',
   imports: [KawaiLabelDirective, NgTemplateOutlet],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiRangeSliderComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
@@ -292,6 +301,12 @@ export class KawaiRangeSliderComponent {
    * See {@link KawaiRangeSliderSizeRegistry}.
    */
   readonly size = input<KawaiRangeSliderSize>();
+  /**
+   * How much the range slider moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `rangeSlider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
   /** Focus has left the whole control. Forms listen to it to mark the control touched. */
   readonly touch = output<void>();
 
@@ -341,6 +356,7 @@ export class KawaiRangeSliderComponent {
     key: (level) => level.rangeSlider,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
   });
   /** `disabled` or `readonly`: nothing may change the value. */

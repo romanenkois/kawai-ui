@@ -12,6 +12,7 @@ kawai-ui is an Angular v22 component library, built with ng-packagr. The workspa
 - `src/lib/defaults/`: `provideKawaiDefaults()` and `KawaiDefaultsConfig` (one key per component, plus the shared `label` key for every label and heading)
 - `src/lib/utils/`: internal helpers such as `resolveOptionsChain()`
 - `src/lib/theme/tokens.ts`: the TypeScript list of every design token
+- `src/lib/theme/theme.ts`: `injectKawaiTheme()`, which switches `kawai-theme` with a view transition
 - `styles/kawai-theme.css`: the theme stylesheet, shipped as `kawai-ui/styles/kawai-theme.css`
 - `stories/`: Storybook stories (not shipped). Config is in `.storybook/`.
 

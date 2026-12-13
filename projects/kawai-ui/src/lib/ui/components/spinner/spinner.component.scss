@@ -178,6 +178,14 @@ line {
   }
 }
 
+/*
+ * `motion: 'none'`: a still shape, as the app asked. The busy state still reaches screen readers
+ * through the text around the spinner (its `label`, a button's status message).
+ */
+:host(.kawai-motion-none) * {
+  animation: none;
+}
+
 /* Slower, not stopped: a still shape would no longer say "busy". */
 @media (prefers-reduced-motion: reduce) {
   :host {

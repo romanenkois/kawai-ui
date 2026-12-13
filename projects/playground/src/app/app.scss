@@ -21,10 +21,18 @@ header {
   font-size: var(--kawai-sys-font-size-sm);
 }
 
-.theme {
+.theme,
+.motion {
   flex: none;
   inline-size: 18rem;
+}
+
+.theme {
   margin-inline-start: auto;
+}
+
+.motion {
+  inline-size: 22rem;
 }
 
 nav {

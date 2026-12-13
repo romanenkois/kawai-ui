@@ -1,6 +1,7 @@
 import { Signal, computed, effect, isDevMode } from '@angular/core';
 
 import { KawaiDefaultsConfig, injectKawaiDefaults } from '../defaults/kawai-defaults';
+import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import { isPlainObject, merge } from './options';
 
 /**
@@ -28,12 +29,26 @@ const DISTINCT_STATES: ReadonlySet<string> = new Set<string>(['readonly', 'disab
 /** Fields of a variant entry that aren't values. */
 const ENTRY_KEYS: ReadonlySet<string> = new Set<string>(['extends', 'class']);
 
-/** The part of a component's `provideKawaiDefaults()` key that picks and defines its looks. */
+/**
+ * The host classes of each motion level. `subtle` has none: it is the look every stylesheet
+ * starts from.
+ */
+const MOTION_CLASSES: Readonly<Record<KawaiMotion, string | null>> = {
+  none: 'kawai-motion-none',
+  subtle: null,
+  expressive: 'kawai-motion-expressive',
+};
+
+/**
+ * The part of a component's `provideKawaiDefaults()` key that picks and defines its looks and
+ * how much it moves.
+ */
 export interface KawaiStylingLevel {
   variant?: string;
   variants?: Readonly<Partial<Record<string, unknown>>>;
   size?: string;
   sizes?: Readonly<Partial<Record<string, unknown>>>;
+  motion?: KawaiMotion;
 }
 
 /** What {@link injectKawaiStyling} gives a component: the resolved looks, ready for the host. */
@@ -48,18 +63,27 @@ export interface KawaiStyling {
    * `--_kawai-<component>-size-<field>`.
    */
   readonly style: Signal<Readonly<Record<string, string>>>;
-  /** The variant's `class`, for `[class]` on the host, or `null`. */
+  /** The variant's `class`, or `null`. */
   readonly variantClass: Signal<string | null>;
+  /** How much the component moves: the nearest level asked for. */
+  readonly motion: Signal<KawaiMotion>;
+  /**
+   * Every class the styling adds, for `[class]` on the host, or `null`: the variant's `class`,
+   * and `kawai-motion-none` or `kawai-motion-expressive`, which the stylesheets read.
+   */
+  readonly hostClass: Signal<string | null>;
 }
 
 /**
- * Resolves a component's `variant` and `size` through the defaults chain and its registries
- * (`variants`, `sizes`), for every component the same way. Call it in a field initializer.
+ * Resolves a component's `variant`, `size` and `motion` through the defaults chain and its
+ * registries (`variants`, `sizes`), for every component the same way. Call it in a field
+ * initializer.
  *
  * - Variant name: the input, else the nearest level's `variant`, else `defaults.variant`.
  * - Size name: the input, else the nearest level's own `size`, else the nearest level's shared
  *   `size` (a component's own key beats the shared one at any level, as with labels), else
  *   `defaults.size`.
+ * - Motion: the same way as the size, with the shared `motion` key.
  * - An entry merges the library's built-in one (if any) with every level's, nearest last; a
  *   variant then follows `extends`. A name no level defines warns in dev mode and falls back to
  *   the next name in the order above (a farther level's, then the default). An `extends` that
@@ -72,11 +96,13 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   key: (level: KawaiDefaultsConfig) => KawaiStylingLevel | undefined;
   variant: Signal<string | undefined>;
   size: Signal<string | undefined>;
+  motion: Signal<KawaiMotion | undefined>;
   defaults: {
     variant: string;
     variants: Readonly<Record<string, V>>;
     size: string;
     sizes: Readonly<Record<string, S>>;
+    motion: KawaiMotion;
   };
 }): KawaiStyling {
   const { component, key, defaults } = params;
@@ -102,6 +128,16 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
       ...[...levels()].reverse().map((level) => level.size),
       defaults.size,
     ].filter((name): name is string => name !== undefined),
+  );
+
+  /** The input, else each level's own key, else each level's shared one, nearest first. */
+  const motion = computed<KawaiMotion>(
+    () =>
+      [
+        params.motion(),
+        ...[...own()].reverse().map((level) => level?.motion),
+        ...[...levels()].reverse().map((level) => level.motion),
+      ].find((value): value is KawaiMotion => value !== undefined) ?? defaults.motion,
   );
 
   /** The nearest variant name some level defines, with its values. */
@@ -186,6 +222,11 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
     });
   }
 
+  const variantClass = computed<string | null>(() => {
+    const value = variant().values?.['class'];
+    return typeof value === 'string' && value.trim() ? value.trim() : null;
+  });
+
   return {
     variantName: computed<string>(() => variant().name),
     sizeName: computed<string>(() => size().name),
@@ -193,9 +234,13 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
       ...styleProperties({ prefix: `--_kawai-${component}-variant`, values: variantValues() }),
       ...styleProperties({ prefix: `--_kawai-${component}-size`, values: sizeValues() }),
     })),
-    variantClass: computed<string | null>(() => {
-      const value = variant().values?.['class'];
-      return typeof value === 'string' && value.trim() ? value.trim() : null;
+    variantClass: variantClass,
+    motion: motion,
+    hostClass: computed<string | null>(() => {
+      const classes = [variantClass(), MOTION_CLASSES[motion()]].filter(
+        (value): value is string => value !== null,
+      );
+      return classes.length ? classes.join(' ') : null;
     }),
   };
 }

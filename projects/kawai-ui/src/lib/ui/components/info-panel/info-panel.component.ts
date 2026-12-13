@@ -1,10 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  Signal,
   TemplateRef,
   computed,
   contentChildren,
   effect,
+  inject,
   input,
   isDevMode,
   output,
@@ -12,9 +14,11 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { HOST_MOTION } from '../../../utils/motion';
 import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiButtonComponent } from '../button/button.component';
 import { KawaiInfoPanelCellDirective } from './info-panel-templates.directive';
 import { InfoPanelTextDirective } from './info-panel-text.directive';
@@ -59,9 +63,15 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
   styleUrl: './info-panel.component.scss',
   templateUrl: './info-panel.component.html',
   imports: [NgTemplateOutlet, KawaiButtonComponent, InfoPanelTextDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiInfoPanelComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
   },
 })
 export class KawaiInfoPanelComponent<T = string | null> {
@@ -97,6 +107,13 @@ export class KawaiInfoPanelComponent<T = string | null> {
    * See {@link KawaiInfoPanelSizeRegistry}.
    */
   readonly size = input<KawaiInfoPanelSize>();
+  /**
+   * How much the info panel moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `infoPanel.motion` and the shared `motion` key in `provideKawaiDefaults()`. Its link buttons
+   * are the parts that move, and they take this level, not `button.motion`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
   readonly linkClicked = output<KawaiInfoPanelLink<T>>();
 
   // #endregion Inputs
@@ -120,6 +137,7 @@ export class KawaiInfoPanelComponent<T = string | null> {
     key: (level) => level.infoPanel,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_INFO_PANEL_DEFAULTS,
   });
   private readonly _templatesByName = computed<

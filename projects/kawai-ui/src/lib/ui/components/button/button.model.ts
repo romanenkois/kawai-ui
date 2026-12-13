@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
@@ -196,6 +197,7 @@ export interface KawaiButtonDefaults {
   variants: Record<KawaiButtonBuiltInVariant, KawaiButtonVariantValues>;
   size: KawaiButtonSize;
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
+  motion: KawaiMotion;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
   strings: KawaiButtonStrings;
@@ -225,6 +227,11 @@ export interface KawaiButtonDefaultsConfig {
    * only `sm.fontSize`. A new size's missing fields come from `md`.
    */
   sizes?: Partial<Record<KawaiButtonSize, Partial<KawaiButtonSizeOptions>>>;
+  /**
+   * How much the button moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
   width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */

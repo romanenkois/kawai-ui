@@ -1104,3 +1104,73 @@ describe('KawaiButtonComponent on a link', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
   });
 });
+
+@Component({
+  template: `
+    <kawai-button id="still" motion="none" status="loading">Save</kawai-button>
+    <kawai-button id="lively" motion="expressive" [status]="status()">Save</kawai-button>
+  `,
+  imports: [KawaiButtonComponent],
+})
+class MotionHostComponent {
+  readonly status = signal<KawaiButtonStatus>('success');
+}
+
+describe('KawaiButtonComponent motion', () => {
+  it('gives its motion to its spinner, and a success check that can draw itself', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('#still kawai-spinner')?.classList).toContain('kawai-motion-none');
+    expect(root.querySelector('#lively')?.classList).toContain('kawai-motion-expressive');
+    expect(root.querySelector('#lively .mark.success path')?.getAttribute('pathLength')).toBe('1');
+  });
+
+  it('plays the status marks only for a status that changes after the first render', async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const lively = (fixture.nativeElement as HTMLElement).querySelector('#lively');
+
+    expect(lively?.classList).not.toContain('status-changed');
+
+    fixture.componentInstance.status.set('error');
+    await fixture.whenStable();
+    expect(lively?.classList).toContain('status-changed');
+  });
+
+  it("gives an instance motion to its own tooltips, not to the app's", async () => {
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('content') ? 200 : 0;
+    });
+    @Component({
+      template: `
+        <kawai-button id="still" motion="none" overflow="truncate">Open the report</kawai-button>
+        <kawai-button id="shared" overflow="truncate">Open the report</kawai-button>
+        <kawai-button id="app" motion="none" kawaiTooltip="Saves the draft">Save</kawai-button>
+      `,
+      imports: [KawaiButtonComponent, KawaiTooltipDirective],
+    })
+    class TooltipMotionComponent {}
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults({ motion: 'expressive' })] });
+    const fixture = TestBed.createComponent(TooltipMotionComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    /** The classes of the tooltip that opens on keyboard focus of `id`'s button. */
+    const tooltipClasses = (id: string): DOMTokenList | undefined => {
+      const button = root.querySelector<HTMLElement>(`#${id} button`);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      button?.focus();
+      const classes = document.body.querySelector('.kawai-tooltip')?.classList;
+      button?.blur();
+      return classes;
+    };
+    expect(tooltipClasses('still')).toContain('kawai-motion-none');
+    expect(tooltipClasses('shared')).toContain('kawai-motion-expressive');
+    expect(tooltipClasses('app')).toContain('kawai-motion-expressive');
+    vi.restoreAllMocks();
+  });
+});

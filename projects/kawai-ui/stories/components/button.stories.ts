@@ -720,3 +720,28 @@ export const AppDefaults: Story = {
     `,
   }),
 };
+
+/**
+ * `motion`: `none` (nothing moves), `subtle` (the default: colors fade) and `expressive`, which
+ * also shrinks the button a little while pressed, draws the success check and shakes once on
+ * error. Set it for every component with the shared `provideKawaiDefaults({ motion })` key, or
+ * for buttons with `button.motion`. Reduced motion turns it all off.
+ */
+export const Motion: Story = {
+  render: () => ({
+    props: { status: 'idle' as KawaiButtonStatus },
+    template: `
+      <div style="display: grid; gap: 1rem; justify-items: start">
+        <div role="group" aria-label="Status" style="display: flex; gap: 0.5rem">
+          <button type="button" (click)="status = 'idle'">Idle</button>
+          <button type="button" (click)="status = 'loading'">Loading</button>
+          <button type="button" (click)="status = 'success'">Success</button>
+          <button type="button" (click)="status = 'error'">Error</button>
+        </div>
+        <kawai-button id="motion-none" motion="none" [status]="status">None</kawai-button>
+        <kawai-button id="motion-subtle" motion="subtle" [status]="status">Subtle</kawai-button>
+        <kawai-button id="motion-expressive" motion="expressive" [status]="status">Expressive</kawai-button>
+      </div>
+    `,
+  }),
+};

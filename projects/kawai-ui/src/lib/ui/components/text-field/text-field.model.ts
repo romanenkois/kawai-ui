@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** The native kinds of text field. Only `text` can grow; the others always scroll sideways. */
@@ -219,6 +220,7 @@ export interface KawaiTextFieldDefaults {
   variants: Record<KawaiTextFieldBuiltInVariant, KawaiTextFieldVariantValues>;
   size: KawaiTextFieldSize;
   sizes: Record<KawaiTextFieldBuiltInSize, KawaiTextFieldSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
   hintPosition: KawaiTextFieldMessagePosition;
@@ -254,6 +256,11 @@ export interface KawaiTextFieldDefaultsConfig {
   size?: KawaiTextFieldSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiTextFieldSize, Partial<KawaiTextFieldSizeOptions>>>;
+  /**
+   * How much the text field moves: `none`, `subtle` or `expressive`; beats the shared `motion`
+   * key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   hintPosition?: KawaiTextFieldMessagePosition;
   errorPosition?: KawaiTextFieldMessagePosition;

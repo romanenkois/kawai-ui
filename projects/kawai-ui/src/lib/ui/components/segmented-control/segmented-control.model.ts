@@ -2,6 +2,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /** One option of a segmented control. */
@@ -149,6 +150,7 @@ export interface KawaiSegmentedControlDefaults {
   variants: Record<KawaiSegmentedControlBuiltInVariant, KawaiSegmentedControlVariantValues>;
   size: KawaiSegmentedControlSize;
   sizes: Record<KawaiSegmentedControlBuiltInSize, KawaiSegmentedControlSizeOptions>;
+  motion: KawaiMotion;
   label: KawaiLabelOptions;
   semantics: KawaiSegmentedControlSemantics;
   arrowKeys: KawaiSegmentedControlArrowKeys;
@@ -173,6 +175,11 @@ export interface KawaiSegmentedControlDefaultsConfig {
   size?: KawaiSegmentedControlSize;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiSegmentedControlSize, Partial<KawaiSegmentedControlSizeOptions>>>;
+  /**
+   * How much the segmented control moves: `none`, `subtle` or `expressive`; beats the shared
+   * `motion` key at any level. See {@link KawaiMotion}.
+   */
+  motion?: KawaiMotion;
   label?: KawaiLabelDefaultsConfig;
   semantics?: KawaiSegmentedControlSemantics;
   arrowKeys?: KawaiSegmentedControlArrowKeys;

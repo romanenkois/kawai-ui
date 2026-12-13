@@ -47,6 +47,8 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
       bodyPaddingX: 'var(--kawai-sys-space-xl)',
     },
   },
+  motion: 'subtle',
+
   heading: KAWAI_LABEL_DEFAULTS,
   headingLevel: 2,
   indicator: {

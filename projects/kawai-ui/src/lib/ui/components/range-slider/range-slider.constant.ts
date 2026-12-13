@@ -90,6 +90,8 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
       tooltipFontSize: 'var(--kawai-sys-font-size-md)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   strings: RANGE_SLIDER_STRINGS_EN,
   display: { kind: 'text', position: 'end', align: 'end' },

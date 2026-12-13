@@ -57,6 +57,10 @@ const LABELLED_CONTROLS = [
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
+ * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`. `act(page)` runs before
+ * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
+ * and a page may measure the same story again (the other `reducedMotion`) without rendering it
+ * afresh, so an `act` must give the same state when it runs twice.
  */
 const CHECKS = [
   ...FULL_WIDTH_SIZES.map((component) => ({
@@ -244,6 +248,23 @@ const CHECKS = [
       (status.width > content.width && near(button.contentWidth, status.width)) ||
       `content box ${button.contentWidth}px, content ${content.width}px, status ${status.width}px`,
   },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-button--motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Button: under reduced motion, an expressive button never shakes on error'
+      : 'Button: an expressive button shakes when an error starts',
+    act: async (page) => {
+      await page.click('#storybook-root [aria-label="Status"] button:nth-child(4)');
+      await page.waitForSelector('#motion-expressive.kawai-button-error.status-changed');
+    },
+    elements: { button: '#motion-expressive .button' },
+    verify: ({ button }) =>
+      (reducedMotion
+        ? button.animationName === 'none'
+        : button.animationName.includes('kawai-button-shake')) ||
+      `animation ${button.animationName}`,
+  })),
   {
     story: 'components-segmented-control--default',
     // The span is what is seen; options after the first also carry the 1px divider.
@@ -1290,6 +1311,33 @@ const CHECKS = [
       `options ${options.left}-${options.right}, first ${first.left}-${first.right}, ` +
         `second ${second.left}-${second.right}`,
   },
+  ...['ltr', 'rtl'].map((dir) => ({
+    story: 'components-segmented-control--motion',
+    dir: dir,
+    name: `Segmented control: the expressive highlight covers the checked option, in a row and a column (${dir})`,
+    elements: {
+      row: '#motion-expressive .highlight',
+      rowChecked: '#motion-expressive :is([aria-pressed="true"], [aria-checked="true"]) span',
+      column: '#motion-column .highlight',
+      columnChecked: '#motion-column :is([aria-pressed="true"], [aria-checked="true"]) span',
+    },
+    verify: ({ row, rowChecked, column, columnChecked }) =>
+      [
+        [row, rowChecked],
+        [column, columnChecked],
+      ].every(
+        ([highlight, checked]) =>
+          near(highlight.left, checked.left) &&
+          near(highlight.right, checked.right) &&
+          near(highlight.top, checked.top) &&
+          near(highlight.bottom, checked.bottom) &&
+          // The checked option's own background gives way to the highlight under it.
+          checked.background === 'rgba(0, 0, 0, 0)',
+      ) ||
+      `row ${row.left}-${row.right} over ${rowChecked.left}-${rowChecked.right}, column ` +
+        `${column.top}-${column.bottom} over ${columnChecked.top}-${columnChecked.bottom}, ` +
+        `checked background ${rowChecked.background}`,
+  })),
   {
     story: 'components-number-stepper--default',
     dir: 'rtl',
@@ -1356,6 +1404,7 @@ function measure(elements) {
           borderColor: style.borderInlineStartColor,
           fontSize: style.fontSize,
           fontWeight: style.fontWeight,
+          animationName: style.animationName,
           paddingLeft: style.paddingInlineStart,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
@@ -1372,8 +1421,14 @@ const known = new Set(readStories().map((story) => story.id));
  */
 const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
-  const key = `${check.story} ${check.dir ?? 'ltr'}`;
-  const group = checksByStory.get(key) ?? { story: check.story, dir: check.dir, checks: [] };
+  const reducedMotion = check.reducedMotion ?? false;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion}`;
+  const group = checksByStory.get(key) ?? {
+    story: check.story,
+    dir: check.dir,
+    reducedMotion: reducedMotion,
+    checks: [],
+  };
   group.checks.push({ check: check, index: index });
   checksByStory.set(key, group);
 });
@@ -1419,6 +1474,9 @@ async function measureStory(params) {
 /** Measures one check on the story `page` shows, into `results`. */
 async function runCheck(params) {
   const { page, check, index } = params;
+  if (check.act) {
+    await check.act(page);
+  }
   const measured = await page.evaluate(measure, check.elements);
   const missing = Object.keys(measured).filter((name) => measured[name] === null);
   if (missing.length) {
@@ -1442,11 +1500,17 @@ try {
       let loaded = false;
       /** The direction the loaded preview was opened in; another one opens it afresh. */
       let loadedDir;
+      /** Whether the page emulates `prefers-reduced-motion: reduce`; media changes live. */
+      let emulatedReducedMotion = false;
       while (next < groups.length) {
-        const { story, dir, checks } = groups[next++];
+        const { story, dir, reducedMotion, checks } = groups[next++];
         if (dir !== loadedDir) {
           loaded = false;
           loadedDir = dir;
+        }
+        if (reducedMotion !== emulatedReducedMotion) {
+          await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
+          emulatedReducedMotion = reducedMotion;
         }
         if (!known.has(story)) {
           for (const { check, index } of checks) {

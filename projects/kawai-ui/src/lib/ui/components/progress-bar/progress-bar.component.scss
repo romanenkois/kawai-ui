@@ -501,6 +501,26 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   white-space: nowrap;
 }
 
+/*
+ * `motion: 'none'`: the fill jumps, and the stripe stands still in the middle of the lane, where
+ * no amount of progress would put it.
+ */
+:host(.kawai-motion-none) .fill,
+:host(.kawai-motion-none) .buffer,
+:host(.kawai-motion-none) .point {
+  transition: none;
+}
+
+:host(.kawai-motion-none) .stripe {
+  inline-size: 40%;
+  translate: 75%;
+  animation: none;
+}
+
+:host(.kawai-motion-none) .stripe:dir(rtl) {
+  translate: -75%;
+}
+
 /* The stripe fills the track and pulses, so the bar still looks busy; the fill jumps. */
 @media (prefers-reduced-motion: reduce) {
   .fill,

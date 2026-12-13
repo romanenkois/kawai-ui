@@ -430,3 +430,22 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `motion: 'expressive'`: the checked look slides to the option chosen, in a row or a column,
+ * and an option shrinks a little while pressed. Browsers without CSS anchor positioning show the
+ * checked look jump, as with `subtle`. `none` and `subtle` look the same here: the control had no
+ * motion before.
+ */
+export const Motion: Story = {
+  render: (args) => ({
+    props: { ...args, values: { subtle: 'list', row: 'list', column: 'list' } },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-segmented-control id="motion-subtle" motion="subtle" label="Subtle" [options]="options" [value]="values.subtle" (valueChange)="values.subtle = $event; valueChange($event)" />
+        <kawai-segmented-control id="motion-expressive" motion="expressive" label="Expressive" [options]="options" [value]="values.row" (valueChange)="values.row = $event; valueChange($event)" />
+        <kawai-segmented-control id="motion-column" motion="expressive" orientation="vertical" label="Expressive column" [options]="options" [value]="values.column" (valueChange)="values.column = $event; valueChange($event)" />
+      </div>
+    `,
+  }),
+};

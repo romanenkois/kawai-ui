@@ -89,6 +89,8 @@ export const KAWAI_SLIDER_DEFAULTS: Readonly<KawaiSliderDefaults> = {
       tooltipFontSize: 'var(--kawai-sys-font-size-md)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   display: { kind: 'text', position: 'end', align: 'end' },
   tooltip: false,

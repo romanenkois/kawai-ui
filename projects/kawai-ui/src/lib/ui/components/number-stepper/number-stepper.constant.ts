@@ -60,6 +60,8 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
       buttonPaddingX: 'var(--kawai-sys-space-lg)',
     },
   },
+  motion: 'subtle',
+
   label: KAWAI_LABEL_DEFAULTS,
   strings: NUMBER_STEPPER_STRINGS_EN,
 };

@@ -11,8 +11,10 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_TOOLTIP_DEFAULTS, KAWAI_TOOLTIP_STYLE_DEFAULTS } from './tooltip.constant';
 import {
   KawaiTooltipOptions,
@@ -77,6 +79,8 @@ const CONTROL_ROLES: ReadonlySet<string> = new Set<string>([
  * draws its focus ring.
  */
 const TRUNCATED_ATTRIBUTE = 'data-kawai-truncated';
+/** A closed tooltip while it fades out (`motion: 'expressive'`). */
+const CLOSING_CLASS = 'kawai-tooltip-closing';
 
 /** The private property the focus ring of such a host reads: the tooltip variant's ring color. */
 const FOCUS_RING_PROPERTY = '--_kawai-tooltip-variant-focus-ring-color';
@@ -150,6 +154,8 @@ export class TooltipController {
   private readonly _document = inject(DOCUMENT);
 
   private readonly _defaultLevels = injectKawaiDefaults();
+  /** The motion input of the component whose template renders this tooltip, if any. */
+  private readonly _hostMotion = inject(HOST_MOTION, { optional: true });
 
   // #region Internal state
 
@@ -210,8 +216,9 @@ export class TooltipController {
       }),
     );
 
-    // Only this tooltip's own `variant` and `size` count as the input: the levels are read by
-    // the styling itself, so the shared `size` key applies to tooltips too.
+    // Only this tooltip's own `variant`, `size` and `motion` count as the input: the levels are
+    // read by the styling itself, so the shared `size` and `motion` keys apply to tooltips too.
+    // Inside a component's template, its instance `motion` stands in for a missing own one.
     this._styling = injectKawaiStyling<KawaiTooltipVariantValues, KawaiTooltipSizeOptions>({
       component: 'tooltip',
       key: (level) => level.tooltip,
@@ -222,6 +229,10 @@ export class TooltipController {
       size: computed<KawaiTooltipSize | undefined>(() => {
         const own = options();
         return isPlainObject(own) ? own.size : undefined;
+      }),
+      motion: computed<KawaiMotion | undefined>(() => {
+        const own = options();
+        return (isPlainObject(own) ? own.motion : undefined) ?? this._hostMotion?.();
       }),
       defaults: KAWAI_TOOLTIP_STYLE_DEFAULTS,
     });
@@ -324,11 +335,11 @@ export class TooltipController {
   hide(): void {
     this._clearTimers();
 
-    if (!this._tooltip) {
+    const tooltip = this._tooltip;
+    if (!tooltip) {
       return;
     }
 
-    this._tooltip.remove();
     this._tooltip = undefined;
 
     this._document.removeEventListener('scroll', this._onScroll, { capture: true });
@@ -336,6 +347,7 @@ export class TooltipController {
     this._document.defaultView?.removeEventListener('resize', this._onResize);
 
     this._describe(null);
+    this._close(tooltip);
   }
 
   // #endregion Public methods
@@ -473,13 +485,48 @@ export class TooltipController {
     });
   }
 
-  /** Puts the variant's and size's values, and the variant's class, on the tooltip. */
+  /**
+   * Takes a closed tooltip out of the page. With `motion: 'expressive'` it fades out first (the
+   * `.kawai-tooltip-closing` rule in kawai-theme.css), as a picture only: it gives its id and role
+   * up, so a tooltip that opens again meanwhile is the only one screen readers and the pointer
+   * find. Without a transition (other motion levels, reduced motion) it goes at once.
+   */
+  private _close(tooltip: HTMLElement): void {
+    tooltip.removeEventListener('mouseenter', this._onTooltipEnter);
+    tooltip.removeEventListener('mouseleave', this._onTooltipLeave);
+
+    // Missing in engines without the Web Animations API (and in jsdom).
+    if (this._styling.motion() !== 'expressive' || typeof tooltip.getAnimations !== 'function') {
+      tooltip.remove();
+      return;
+    }
+
+    tooltip.removeAttribute('id');
+    tooltip.removeAttribute('role');
+    tooltip.setAttribute('aria-hidden', 'true');
+    tooltip.classList.add(CLOSING_CLASS);
+
+    // Reading the animations applies the new class first, so its transitions have started.
+    const fades = tooltip.getAnimations();
+    if (!fades.length) {
+      tooltip.remove();
+      return;
+    }
+    void Promise.allSettled(fades.map((fade) => fade.finished)).then(() => {
+      tooltip.remove();
+    });
+  }
+
+  /**
+   * Puts the variant's and size's values, and the variant's and motion's classes, on the
+   * tooltip.
+   */
   private _applyStyling(tooltip: HTMLElement): void {
     for (const [name, value] of Object.entries(this._styling.style())) {
       tooltip.style.setProperty(name, value);
     }
-    const variantClass = this._styling.variantClass();
-    tooltip.className = variantClass ? `kawai-tooltip ${variantClass}` : 'kawai-tooltip';
+    const hostClass = this._styling.hostClass();
+    tooltip.className = hostClass ? `kawai-tooltip ${hostClass}` : 'kawai-tooltip';
   }
 
   /** The focus ring of a host this made a tab stop takes the variant's ring color. */
@@ -606,7 +653,9 @@ export class TooltipController {
     const { host, tooltip, preferred } = params;
 
     const anchor = host.getBoundingClientRect();
-    const { width, height } = tooltip.getBoundingClientRect();
+    // Its layout size: the rectangle includes `scale`, still 0.96 as an expressive tooltip opens.
+    const width = tooltip.offsetWidth;
+    const height = tooltip.offsetHeight;
     const viewWidth = this._document.documentElement.clientWidth;
     const viewHeight = this._document.documentElement.clientHeight;
     const obstacle =

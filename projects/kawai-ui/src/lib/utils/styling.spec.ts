@@ -284,6 +284,32 @@ describe('every component', () => {
     });
   });
 
+  it('has no motion class by default, and follows the shared motion key, live', async () => {
+    for (const selector of selectors) {
+      expect(hostOf(selector).className, selector).not.toMatch(/kawai-motion-/);
+    }
+
+    appDefaults.set({ motion: 'expressive' });
+    await fixture.whenStable();
+    for (const selector of selectors) {
+      expect(hostOf(selector).classList, selector).toContain('kawai-motion-expressive');
+    }
+
+    appDefaults.set({ motion: 'none' });
+    await fixture.whenStable();
+    for (const selector of selectors) {
+      expect(hostOf(selector).classList, selector).toContain('kawai-motion-none');
+      expect(hostOf(selector).classList, selector).not.toContain('kawai-motion-expressive');
+    }
+  });
+
+  it("lets a component's own motion key beat the shared one", async () => {
+    appDefaults.set({ motion: 'none', button: { motion: 'expressive' } });
+    await fixture.whenStable();
+    expect(hostOf('kawai-button').classList).toContain('kawai-motion-expressive');
+    expect(hostOf('kawai-switch').classList).toContain('kawai-motion-none');
+  });
+
   it("adds a variant's class from the app level", async () => {
     appDefaults.set({
       switch: { variant: 'quiet', variants: { quiet: { extends: 'primary', class: 'quiet' } } },
@@ -348,3 +374,58 @@ declare module '../ui/components/switch/switch.model' {
     unset: true;
   }
 }
+
+@Component({
+  template: `
+    <kawai-switch id="own" label="Own" [value]="false" motion="subtle" />
+    <kawai-switch id="local" label="Local" [value]="false" />
+  `,
+  imports: [KawaiSwitchComponent],
+  providers: [provideKawaiDefaults({ switch: { motion: 'expressive' } })],
+})
+class MotionLevelsComponent {}
+
+describe('motion', () => {
+  let fixture: ComponentFixture<MotionLevelsComponent>;
+
+  function host(id: string): HTMLElement {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return element;
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults({ motion: 'none' })] });
+    fixture = TestBed.createComponent(MotionLevelsComponent);
+    await fixture.whenStable();
+  });
+
+  it('lets a nearer component key beat a farther shared one', () => {
+    expect(host('local').classList).toContain('kawai-motion-expressive');
+  });
+
+  it('lets the instance input win over every level', () => {
+    expect(host('own').className).not.toMatch(/kawai-motion-/);
+  });
+});
+
+@Component({
+  template: `<kawai-switch label="Shared" [value]="false" />`,
+  imports: [KawaiSwitchComponent],
+  providers: [provideKawaiDefaults({ motion: 'expressive' })],
+})
+class NearerSharedMotionComponent {}
+
+describe('a shared motion key nearer than the component key', () => {
+  it("doesn't beat the component's own key", async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ switch: { motion: 'none' } })],
+    });
+    const fixture = TestBed.createComponent(NearerSharedMotionComponent);
+    await fixture.whenStable();
+    const host = (fixture.nativeElement as HTMLElement).querySelector('kawai-switch');
+    expect(host?.classList).toContain('kawai-motion-none');
+  });
+});

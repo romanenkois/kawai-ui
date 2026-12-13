@@ -32,6 +32,8 @@ export const KAWAI_SPINNER_DEFAULTS: Readonly<KawaiSpinnerDefaults> = {
       size: '1.5em',
     },
   },
+  motion: 'subtle',
+
   shape: 'arc',
   ghost: false,
 };

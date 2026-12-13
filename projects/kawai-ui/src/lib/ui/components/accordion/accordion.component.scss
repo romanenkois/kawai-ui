@@ -189,6 +189,13 @@ button:focus-visible {
   }
 }
 
+/* `motion: 'none'`: opens and closes at once. */
+:host(.kawai-motion-none) .panel,
+:host(.kawai-motion-none) .indicator,
+:host(.kawai-motion-none.separated) .heading {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .panel.expanded,

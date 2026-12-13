@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  Signal,
   booleanAttribute,
   computed,
   effect,
@@ -14,6 +15,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
+import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -21,6 +23,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
 import {
   KawaiSegmentedControlArrowKeys,
@@ -78,15 +81,23 @@ let nextId = 0;
   styleUrl: './segmented-control.component.scss',
   templateUrl: './segmented-control.component.html',
   imports: [KawaiLabelDirective, KawaiTooltipDirective],
+  viewProviders: [
+    {
+      provide: HOST_MOTION,
+      useFactory: (): Signal<KawaiMotion | undefined> =>
+        inject(KawaiSegmentedControlComponent).motion,
+    },
+  ],
   host: {
     '[style]': 'styling.style()',
-    '[class]': 'styling.variantClass()',
+    '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.vertical]': "orientationValue() === 'vertical'",
     // The rows a column of options spans beside a start label (at least one, for the label).
     '[style.--_kawai-segmented-control-option-count]':
       "orientationValue() === 'vertical' ? options().length || 1 : null",
     '[class.disabled]': 'disabled()',
+    '[style.--_kawai-segmented-control-anchor]': 'anchorName',
     '(focusout)': 'leave($event)',
   },
 })
@@ -173,6 +184,12 @@ export class KawaiSegmentedControlComponent<T extends string> {
    */
   readonly size = input<KawaiSegmentedControlSize>();
   /**
+   * How much the segmented control moves: `none`, `subtle` (default) or `expressive`. Beats
+   * `segmentedControl.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
+   */
+  readonly motion = input<KawaiMotion>();
+  /**
    * Focus has left the whole control (not just moved between its options). Forms listen to it to
    * mark the control touched.
    */
@@ -188,6 +205,8 @@ export class KawaiSegmentedControlComponent<T extends string> {
 
   // #region Internal state
 
+  /** The checked option's anchor name, for the sliding highlight. Unique to this control. */
+  protected readonly anchorName = `--kawai-segmented-control-${nextId}-checked`;
   protected readonly labelId = `kawai-segmented-control-${nextId++}-label`;
 
   // #endregion Internal state
@@ -203,6 +222,7 @@ export class KawaiSegmentedControlComponent<T extends string> {
     key: (level) => level.segmentedControl,
     variant: this.variant,
     size: this.size,
+    motion: this.motion,
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>

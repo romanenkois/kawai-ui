@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { KawaiSpinnerComponent } from './spinner.component';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { KAWAI_SPINNER_MOTION, KawaiSpinnerComponent } from './spinner.component';
 import { KawaiSpinnerBuiltInShape, KawaiSpinnerShape } from './spinner.model';
 
 /** An app's own spinner drawing. */
@@ -174,5 +175,44 @@ describe('KawaiSpinnerComponent', () => {
     fixture.componentInstance.shape.set(LogoSpinnerComponent);
     await fixture.whenStable();
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+/** An app's own spinner drawing that shows the motion level it is given. */
+@Component({
+  selector: 'kawai-test-motion-spinner',
+  template: `<span class="motion">{{ motion() }}</span>`,
+})
+class MotionSpinnerComponent {
+  protected readonly motion = inject(KAWAI_SPINNER_MOTION);
+}
+
+@Component({
+  template: `
+    <kawai-spinner id="own" [shape]="shape" [motion]="motion()" />
+    <kawai-spinner id="shared" [shape]="shape" />
+  `,
+  imports: [KawaiSpinnerComponent],
+  providers: [provideKawaiDefaults({ motion: 'expressive' })],
+})
+class MotionHostComponent {
+  readonly shape = MotionSpinnerComponent;
+  readonly motion = signal<KawaiMotion>('none');
+}
+
+describe('KawaiSpinnerComponent motion', () => {
+  it("hands its motion to an app component's shape, live", async () => {
+    const fixture = TestBed.createComponent(MotionHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const motion = (id: string): string | undefined =>
+      root.querySelector(`#${id} .motion`)?.textContent.trim();
+
+    expect(motion('own')).toBe('none');
+    expect(motion('shared')).toBe('expressive');
+
+    fixture.componentInstance.motion.set('subtle');
+    await fixture.whenStable();
+    expect(motion('own')).toBe('subtle');
   });
 });

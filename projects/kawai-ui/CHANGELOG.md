@@ -52,6 +52,30 @@ changes are marked **Breaking**, each with what to change in your app.
   components named, so the compiler checks a translation is complete for them), and per component
   `Kawai<Component>Strings` (`KawaiButtonStrings`, `KawaiTextFieldPasswordStrings`, …).
   `KAWAI_STRINGS_EN` is the library's English to start from.
+- **Motion**: every component and `kawaiTooltip` takes `motion`: `subtle` (the default, the
+  motion they had so far), `expressive` or `none` (`KawaiMotion`). Set it on one instance, for
+  one component with `<component>.motion` (`tooltip.motion` too), or for everything below a level
+  with the shared `motion` key: `provideKawaiDefaults({ motion: 'expressive' })`. A component's
+  own key beats the shared one at any level.
+  - `expressive` adds press feedback to the button, breadcrumb links, segmented options and the
+    number stepper's − and + (a small shrink; the hit area keeps its size), the tooltip fading and
+    growing in and fading out, the text field's hint and error fading in, the breadcrumbs' hidden
+    crumbs growing in, the segmented control's highlight sliding to the chosen option (in browsers
+    with CSS anchor positioning), the button's success check drawing itself and a shake on error,
+    and the number stepper's value rolling after a step.
+  - `none` stops everything: the accordion opens at once, the progress bar's fill jumps, and the
+    spinner and the running stripe stand still. What they say still reaches screen readers.
+  - A component's `motion` reaches the parts it renders: the spinner in a loading button or
+    switch, the info panel's link buttons, and the tooltips it opens (a truncated label's full
+    text, the switch's state). A `kawaiTooltip` you put on a component yourself follows the
+    tooltip's own chain.
+  - Under `prefers-reduced-motion: reduce` the animations are off whatever `motion` says.
+  - The host gets the class `kawai-motion-none` or `kawai-motion-expressive` (none for `subtle`).
+  - New tokens: `--kawai-comp-<component>-motion-duration` and `-motion-easing` for the
+    breadcrumbs, number stepper, segmented control, text field and tooltip, and
+    `--kawai-comp-button-mark-motion-duration` for the button's check and shake.
+  - A spinner `shape` that is your own component reads the spinner's level from
+    `KAWAI_SPINNER_MOTION` (a signal), to stand still under `none`.
 - **Accordion**: `expanded` is optional, collapsed by default, and the header button opens and
   closes an accordion with no binding at all. `[(expanded)]` works as before.
 - **Button**: variants `secondary` (filled with the secondary color, see Changed),
@@ -79,6 +103,13 @@ changes are marked **Breaking**, each with what to change in your app.
   scale. `--kawai-sys-color-secondary-hover` and `--kawai-sys-color-on-secondary` (light
   `#3f434b` and white, dark `#aab1bf` and `#0c0e14`), for the filled `secondary` button. A palette
   of your own sets `--kawai-ref-<light|dark>-secondary-hover` and `-on-secondary` too.
+- **Theme**: `injectKawaiTheme()`, to switch themes with a fade instead of a snap.
+  `set(theme, { target, from })` sets `kawai-theme` inside a view transition: a crossfade of the
+  page, or with `from` (an element, such as the toggle pressed, or a point) a circle of the new
+  theme growing from there. `target` puts the attribute on another element than `<html>`. It
+  takes `--kawai-sys-motion-duration-lg`, and doesn't fade on the server, in browsers without view
+  transitions, under reduced motion or with the shared `motion` key set to `none`. Which theme, and
+  remembering it, stays your app's job. Types: `KawaiThemeSwitch`, `KawaiThemeSwitchOptions`.
 
 ### Changed
 
