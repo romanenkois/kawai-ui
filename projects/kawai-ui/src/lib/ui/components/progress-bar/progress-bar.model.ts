@@ -4,7 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * `active`: the task is running. `success`: the bar is full, with a check mark and the `success`
@@ -146,40 +146,48 @@ export type KawaiProgressBarFormat = (value: number, min: number, max: number) =
 /**
  * The progress bar variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ progressBar: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default), a primary fill on a neutral track, green when done and red on an error.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
+ * a primary fill on a neutral track, green when done and red on an error, and `glass`, the same
+ * fills on a frosted, see-through track, for a bar over an image or a busy background.
  */
 export interface KawaiProgressBarVariantRegistry {
   primary: true;
+  glass: true;
 }
 
 /** A progress bar variant name: a built-in one or one an app registered in {@link KawaiProgressBarVariantRegistry}. */
 export type KawaiProgressBarVariant = Extract<keyof KawaiProgressBarVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiProgressBarBuiltInVariant = 'primary';
+export type KawaiProgressBarBuiltInVariant = 'primary' | 'glass';
 
 /**
- * Every color of a progress bar variant, by part and state. Values are CSS values, normally
+ * Every color of a progress bar variant, by part and state, and the optional looks (blur, shadow,
+ * gradient border) of the track and the fill. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  *
  * The optional fields follow the fill when left out, the success and error fill included, so a
  * variant that only changes `fill` colors the whole bar. The built-ins leave them out.
  */
 export interface KawaiProgressBarVariantValues {
-  track: {
+  /** The track, each segment of a segmented bar on its own. */
+  track: KawaiVariantLooks & {
     background: string;
     borderColor: string;
   };
-  /** The filled part, and the text on it (a reached `number` checkpoint's digits). */
-  fill: {
+  /**
+   * The filled part (also the moving stripe of an unknown value), and the text on it (a reached
+   * `number` checkpoint's digits).
+   */
+  fill: KawaiVariantLooks & {
     background: string;
     /** Text drawn on the fill. */
     color: string;
-    success: {
+    success: KawaiVariantLooks & {
       background: string;
       color: string;
     };
-    error: {
+    error: KawaiVariantLooks & {
       background: string;
       color: string;
     };

@@ -197,6 +197,67 @@ describe('KawaiTooltipDirective', () => {
     expect(openTooltip().getAttribute('popover')).toBe('manual');
   });
 
+  it('puts the glass looks on the tooltip, with the gradient layer before its text', async () => {
+    @Component({
+      template: `<button
+        id="glass"
+        type="button"
+        [kawaiTooltip]="{ text: 'Frosted', showDelay: 0, hideDelay: 0, variant: 'glass' }"
+      >
+        Save
+      </button>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class GlassComponent {}
+    const glass = TestBed.createComponent(GlassComponent);
+    await glass.whenStable();
+    const button = (glass.nativeElement as HTMLElement).querySelector<HTMLElement>('#glass');
+    if (!button) {
+      throw new Error('#glass not rendered');
+    }
+    hover(button);
+    expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-backdrop-filter')).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+    const looks = openTooltip().firstElementChild;
+    expect(looks?.className).toBe('looks');
+    expect(looks?.getAttribute('aria-hidden')).toBe('true');
+    expect(openTooltip().textContent).toBe('Frosted');
+  });
+
+  it('takes the theme and glass level of the nearest ancestors that set them', async () => {
+    @Component({
+      template: `<div kawai-glass="solid">
+        <div kawai-theme="dark">
+          <button id="themed" type="button" [kawaiTooltip]="{ text: 'Saved', showDelay: 0 }">
+            Save
+          </button>
+        </div>
+      </div>`,
+      imports: [KawaiTooltipDirective],
+    })
+    class ThemedComponent {}
+    const themed = TestBed.createComponent(ThemedComponent);
+    await themed.whenStable();
+    const button = (themed.nativeElement as HTMLElement).querySelector<HTMLElement>('#themed');
+    if (!button) {
+      throw new Error('#themed not rendered');
+    }
+
+    hover(button);
+
+    expect(openTooltip().getAttribute('kawai-theme')).toBe('dark');
+    expect(openTooltip().getAttribute('kawai-glass')).toBe('solid');
+  });
+
+  it('copies no theme or glass level when no ancestor sets one', () => {
+    vi.useFakeTimers();
+    hover(element('plain'));
+    vi.advanceTimersByTime(300);
+    expect(openTooltip().hasAttribute('kawai-theme')).toBe(false);
+    expect(openTooltip().hasAttribute('kawai-glass')).toBe(false);
+  });
+
   it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
     hover(element('instant'));
     expect(openTooltip().style.getPropertyValue('--_kawai-tooltip-variant-background')).toBe(

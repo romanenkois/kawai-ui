@@ -138,6 +138,68 @@ describe('fillVariant', () => {
       ],
     ).toEqual({ color: 'black' });
   });
+
+  describe('looks', () => {
+    const part = {
+      background: 'white',
+      borderColor: 'grey',
+      hover: { background: 'silver', borderColor: 'grey' },
+      disabled: { background: 'grey', borderColor: 'grey' },
+      track: { background: 'grey', checked: { background: 'blue' } },
+    };
+
+    it('adds nothing when the entry sets no look', () => {
+      const filled = fillVariant({ values: { background: 'black' }, schema: part });
+      expect(JSON.stringify(filled)).not.toMatch(/shadow|backdropFilter|borderGradient/);
+    });
+
+    it("fills every state of the part it is set on, a distinct state's with none", () => {
+      const filled = fillVariant({
+        values: { shadow: 'idle-shadow', hover: { backdropFilter: 'blur(1px)' } },
+        schema: part,
+      });
+      expect(filled).toMatchObject({
+        shadow: 'idle-shadow',
+        backdropFilter: 'none',
+        hover: { shadow: 'idle-shadow', backdropFilter: 'blur(1px)' },
+        disabled: { shadow: 'none', backdropFilter: 'none' },
+      });
+      expect(filled['track']).toEqual({ background: 'grey', checked: { background: 'blue' } });
+    });
+
+    it('reaches a nested part and its states only', () => {
+      const filled = fillVariant({
+        values: { track: { shadow: 'track-shadow', checked: { shadow: 'on' } } },
+        schema: part,
+      });
+      expect(filled['track']).toEqual({
+        background: 'grey',
+        shadow: 'track-shadow',
+        checked: { background: 'blue', shadow: 'on' },
+      });
+      expect(filled).not.toHaveProperty('shadow');
+    });
+
+    it('makes the border color transparent where a gradient border is drawn', () => {
+      const filled = fillVariant({
+        values: { borderGradient: 'linear-gradient(red, blue)' },
+        schema: part,
+      });
+      expect(filled).toMatchObject({
+        borderColor: 'transparent',
+        hover: { borderColor: 'transparent', borderGradient: 'linear-gradient(red, blue)' },
+        disabled: { borderColor: 'grey', borderGradient: 'none' },
+      });
+    });
+
+    it('fills a look the schema has like a color', () => {
+      const tooltip = { background: 'white', shadow: 'raised' };
+      expect(fillVariant({ values: { background: 'black' }, schema: tooltip })).toEqual({
+        background: 'black',
+        shadow: 'raised',
+      });
+    });
+  });
 });
 
 describe('styleProperties', () => {

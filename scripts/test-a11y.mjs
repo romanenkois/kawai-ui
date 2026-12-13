@@ -16,11 +16,22 @@
 // Stories tagged `modes` (one or two per component) are checked again in two modes: right to left
 // (`dir="rtl"` on `<html>`), in both themes, and with forced colors (Windows High Contrast), in the
 // light theme only, since forced colors replace the theme's colors. Same checks: axe and errors.
+//
+// Then every docs page (a component's autodocs, all its stories on one page) is opened once, in
+// the light theme and a fresh page each: it fails when it doesn't render its stories, stops
+// answering, or logs a console error. Stories pass alone while their docs page can still break,
+// e.g. a doc comment whose raw `<html>` Markdown turns into an element that hangs React.
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { chromium } from 'playwright';
 
-import { openStory, readStories, serveStorybook, switchStory } from './storybook-browser.mjs';
+import {
+  openStory,
+  readDocs,
+  readStories,
+  serveStorybook,
+  switchStory,
+} from './storybook-browser.mjs';
 
 const THEMES = ['light', 'dark'];
 /** The extra modes of a story tagged `modes`, and the themes each runs in. */
@@ -38,6 +49,12 @@ const PAGES_PER_CORE = 1.5;
 const MAX_DEFAULT_PAGES = 8;
 /** How often progress is printed, in checked stories. */
 const PROGRESS_EVERY = 50;
+/** How long a docs page may take to render its first story. */
+const DOCS_RENDER_TIMEOUT = 30000;
+/** How long a docs page waits after rendering before it is asked to answer, so a late hang shows. */
+const DOCS_SETTLE = 1500;
+/** How long a rendered docs page may take to answer; one that doesn't is stuck. */
+const DOCS_ANSWER_TIMEOUT = 5000;
 
 /** `--pages <n>`, else PAGES_PER_CORE pages per CPU core, up to MAX_DEFAULT_PAGES. */
 function pageCount() {
@@ -107,15 +124,22 @@ async function runAxe(params) {
   // A story tagged `small-targets` shows a size that may be under the 24px pointer target on
   // purpose (`sm`), so axe's `target-size` rule is off for it alone.
   const smallTargets = (story.tags ?? []).includes('small-targets');
+  // A story tagged `clear-glass` shows the default `clear` glass level, whose text may lose
+  // contrast over the backdrop on purpose, so axe's `color-contrast` rule is off for it alone.
+  // Its `solid` twin keeps every rule.
+  const clearGlass = (story.tags ?? []).includes('clear-glass');
   const violations = await page.evaluate(
-    async ({ tags, smallTargets }) => {
+    async ({ tags, smallTargets, clearGlass }) => {
       for (;;) {
         try {
           // Only violations are reported, so axe skips collecting passes and the rest.
           const options = {
             runOnly: { type: 'tag', values: tags },
             resultTypes: ['violations'],
-            ...(smallTargets && { rules: { 'target-size': { enabled: false } } }),
+            rules: {
+              ...(smallTargets && { 'target-size': { enabled: false } }),
+              ...(clearGlass && { 'color-contrast': { enabled: false } }),
+            },
           };
           return (await window.axe.run('#storybook-root', options)).violations;
         } catch (error) {
@@ -126,7 +150,7 @@ async function runAxe(params) {
         }
       }
     },
-    { tags: WCAG_TAGS, smallTargets: smallTargets },
+    { tags: WCAG_TAGS, smallTargets: smallTargets, clearGlass: clearGlass },
   );
 
   worker.loaded = true;
@@ -137,7 +161,57 @@ async function runAxe(params) {
   });
 }
 
+/**
+ * Opens one docs page in a fresh page of `browser` and returns its failures: it renders no story
+ * in time, stops answering once rendered, or logs a console error. A stuck page is left behind
+ * unclosed (closing it could wait forever); the browser goes when the run ends.
+ */
+async function checkDocs(params) {
+  const { browser, origin, docs } = params;
+  const name = `${docs.title} / ${docs.name}`;
+
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text().split('\n')[0]);
+    }
+  });
+  page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]));
+
+  try {
+    await page.goto(`${origin}/iframe.html?id=${docs.id}&viewMode=docs&globals=theme:light`, {
+      waitUntil: 'load',
+      timeout: DOCS_RENDER_TIMEOUT,
+    });
+    await page.waitForSelector('.docs-story', { timeout: DOCS_RENDER_TIMEOUT }).catch(() => {
+      throw new Error(
+        `no story rendered in ${DOCS_RENDER_TIMEOUT / 1000} s: the page hung or failed to render`,
+      );
+    });
+    await page.waitForTimeout(DOCS_SETTLE);
+    await Promise.race([
+      page.evaluate(() => true),
+      new Promise((_resolve, reject) =>
+        setTimeout(
+          () => reject(new Error(`stopped answering (${DOCS_ANSWER_TIMEOUT / 1000} s)`)),
+          DOCS_ANSWER_TIMEOUT,
+        ),
+      ),
+    ]);
+  } catch (error) {
+    return [
+      `${name}: ${String(error).split('\n')[0]}`,
+      ...consoleFailures({ name: name, errors: errors }),
+    ];
+  }
+
+  await page.close();
+  return consoleFailures({ name: name, errors: errors });
+}
+
 const stories = readStories();
+const docsPages = readDocs();
 const modeStories = stories.filter((story) => (story.tags ?? []).includes(MODES_TAG));
 const pagesPerTheme = Math.max(1, Math.round(pageCount() / THEMES.length));
 const pages = pagesPerTheme * THEMES.length;
@@ -164,6 +238,8 @@ const server = await serveStorybook();
 const axeSource = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 /** Failures by job, so they print in story order. */
 const results = new Array(total);
+/** Failures by docs page, in index order. */
+const docsResults = new Array(docsPages.length);
 const started = Date.now();
 let done = 0;
 
@@ -206,12 +282,27 @@ try {
       await page.close();
     }),
   );
+
+  console.log(`Opening ${docsPages.length} docs pages…`);
+  let nextDocs = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(pages, docsPages.length) }, async () => {
+      while (nextDocs < docsPages.length) {
+        const index = nextDocs++;
+        docsResults[index] = await checkDocs({
+          browser: browser,
+          origin: server.origin,
+          docs: docsPages[index],
+        });
+      }
+    }),
+  );
 } finally {
   await browser.close();
   server.close();
 }
 
-const failures = results.flat();
+const failures = [...results.flat(), ...docsResults.flat()];
 const seconds = Math.round((Date.now() - started) / 1000);
 if (failures.length) {
   console.error(failures.map((failure) => `✗ ${failure}`).join('\n'));
@@ -220,5 +311,6 @@ if (failures.length) {
 console.log(
   `✓ ${stories.length} stories pass axe (WCAG A/AA) with no console errors in ` +
     `${THEMES.join(' and ')}, ${modeStories.length} also in ` +
-    `${MODES.map((mode) => mode.name).join(' and ')} (${seconds} s, ${pages} pages).`,
+    `${MODES.map((mode) => mode.name).join(' and ')}; ${docsPages.length} docs pages render ` +
+    `and answer with no console errors (${seconds} s, ${pages} pages).`,
 );

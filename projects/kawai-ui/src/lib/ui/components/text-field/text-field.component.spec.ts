@@ -937,3 +937,105 @@ describe('KawaiTextFieldComponent in forms', () => {
     expect(app.name).toBe('Port');
   });
 });
+
+describe('KawaiTextFieldComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-text-field id="glass" variant="glass" label="Tile" hint="For example 07-mb" />
+      <kawai-text-field
+        id="plain"
+        [label]="{ text: 'Tile', position: 'border' }"
+        hint="For example 07-mb"
+      />
+    `,
+    imports: [KawaiTextFieldComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  /** Measures as soon as it observes, as a browser does; jsdom has no `ResizeObserver`. */
+  class FakeResizeObserver {
+    constructor(private readonly _callback: ResizeObserverCallback) {}
+    observe(): void {
+      this._callback([], this as unknown as ResizeObserver);
+    }
+    disconnect(): void {
+      // Nothing to let go of.
+    }
+  }
+
+  beforeEach(async () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          textField: {
+            variants: {
+              'primary-hollow': {
+                shadow: '0 0 4px red',
+                hover: { shadow: '0 0 8px red' },
+                borderGradient: 'linear-gradient(red, blue)',
+              },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-text-field-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-text-field-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-shadow' })).toBe('0 0 4px red');
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-shadow-hover' })).toBe(
+      '0 0 8px red',
+    );
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-shadow-error' })).toBe('none'); // a distinct state
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-backdrop-filter' })).toBe(''); // never set
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('draws a gradient border in place of the border color, open under the texts in it', () => {
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-border-color' })).toBe(
+      'transparent',
+    );
+    // A distinct state without a gradient of its own keeps its color.
+    expect(style({ id: 'plain', name: '--_kawai-text-field-variant-border-color-error' })).toBe(
+      'var(--kawai-sys-color-danger)',
+    );
+    const frame = host('plain').querySelector<HTMLElement>('.frame');
+    const gaps = frame?.style.getPropertyValue('--_kawai-text-field-gaps') ?? '';
+    expect(gaps.match(/linear-gradient/g)?.length).toBe(2); // the label and the hint
+  });
+
+  it('blurs behind the texts in the border with a blurred frame', () => {
+    expect(host('glass').classList).toContain('frosted');
+    expect(host('plain').classList).not.toContain('frosted');
+  });
+});

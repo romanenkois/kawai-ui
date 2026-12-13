@@ -22,6 +22,22 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
         color: 'currentColor',
       },
     },
+    glass: {
+      color: 'var(--kawai-sys-color-text)',
+      background: 'var(--kawai-sys-color-glass)',
+      borderColor: 'var(--kawai-sys-color-glass-edge)',
+      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+      shadow: 'var(--kawai-sys-shadow-glass)',
+      focusRingColor: 'var(--kawai-sys-color-primary)',
+      header: {
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+      },
+      indicator: {
+        color: 'currentColor',
+      },
+    },
   },
   size: 'md',
   sizes: {

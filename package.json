@@ -28,6 +28,7 @@
     "test:a11y": "npm run build-storybook && node scripts/test-a11y.mjs",
     "test:styles": "node scripts/test-styles.mjs",
     "test:screenshots": "node scripts/test-screenshots.mjs",
+    "test:storybook-dev": "node scripts/test-storybook-dev.mjs",
     "test:bundle": "node scripts/test-bundle.mjs",
     "test:pack": "node scripts/test-pack.mjs",
     "test:pack:floor": "node scripts/test-pack.mjs --angular floor",

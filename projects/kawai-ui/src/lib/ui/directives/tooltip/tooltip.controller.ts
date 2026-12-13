@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { KAWAI_GLASS_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
@@ -355,6 +355,21 @@ export class TooltipController {
   // #region Private methods
 
   /**
+   * The text, after the `.looks` layer the variant's gradient border is drawn on (kawai-theme.css),
+   * which is empty and hidden from screen readers.
+   */
+  private _write(params: { tooltip: HTMLElement; text: string }): void {
+    const { tooltip, text } = params;
+
+    const looks = this._document.createElement('span');
+    looks.className = 'looks';
+    looks.setAttribute('aria-hidden', 'true');
+
+    tooltip.textContent = text;
+    tooltip.prepend(looks);
+  }
+
+  /**
    * Scroll events do not bubble, so any scrolling ancestor is caught in the capture phase. A text
    * box scrolling its own text, as it does while the user types, moves no host.
    */
@@ -402,11 +417,14 @@ export class TooltipController {
     tooltip.setAttribute('role', 'tooltip');
     // `manual`: only this controller opens and closes it. Opened below, it joins the top layer.
     tooltip.setAttribute('popover', 'manual');
-    tooltip.textContent = text;
+    this._write({ tooltip: tooltip, text: text });
 
-    const theme = host.closest(`[${KAWAI_THEME_ATTRIBUTE}]`)?.getAttribute(KAWAI_THEME_ATTRIBUTE);
-    if (theme) {
-      tooltip.setAttribute(KAWAI_THEME_ATTRIBUTE, theme);
+    // In <body>, it takes the theme and glass level of the subtree it came from.
+    for (const attribute of [KAWAI_THEME_ATTRIBUTE, KAWAI_GLASS_ATTRIBUTE]) {
+      const value = host.closest(`[${attribute}]`)?.getAttribute(attribute);
+      if (value) {
+        tooltip.setAttribute(attribute, value);
+      }
     }
 
     // Styled by `.kawai-tooltip` in kawai-theme.css; the position and the variant's and size's
@@ -476,7 +494,7 @@ export class TooltipController {
       return;
     }
 
-    this._tooltip.textContent = options.text;
+    this._write({ tooltip: this._tooltip, text: options.text });
     this._applyStyling(this._tooltip);
     this._place({
       host: this._elementRef.nativeElement,

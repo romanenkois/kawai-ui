@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $fill-duration: var(
   --kawai-comp-progress-bar-fill-motion-duration,
   var(--kawai-sys-motion-duration-md)
@@ -17,7 +19,8 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
  * Private custom properties (`--_kawai-progress-bar-*`, not tokens):
  * - `-at` and `-buffer-at` (on the track), `-start` and `-end` (per segment), `-checkpoint-at`:
  *   places along the track, 0 to 1; `-display-align` from the display options;
- * - the colors of the current status, set by the status rules on the host and read by the parts.
+ * - the colors and looks of the current status, set by the status rules on the host and read by
+ *   the parts.
  */
 
 /* `position` anchors the hidden status region and a hidden label (`.kawai-label-hidden`). */
@@ -43,6 +46,16 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     var(--_kawai-progress-bar-fill-background)
   );
   --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color);
+  /* The fill's looks (`looks.scss`): blur, shadow and gradient border. */
+  --_kawai-progress-bar-fill-backdrop-filter: var(
+    --_kawai-progress-bar-variant-fill-backdrop-filter,
+    none
+  );
+  --_kawai-progress-bar-fill-shadow: var(--_kawai-progress-bar-variant-fill-shadow, none);
+  --_kawai-progress-bar-fill-border-gradient: var(
+    --_kawai-progress-bar-variant-fill-border-gradient,
+    none
+  );
 
   position: relative;
   display: grid;
@@ -67,6 +80,15 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   --_kawai-progress-bar-on-fill-color: var(--_kawai-progress-bar-variant-fill-color-success);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
   --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color-success);
+  --_kawai-progress-bar-fill-backdrop-filter: var(
+    --_kawai-progress-bar-variant-fill-backdrop-filter-success,
+    none
+  );
+  --_kawai-progress-bar-fill-shadow: var(--_kawai-progress-bar-variant-fill-shadow-success, none);
+  --_kawai-progress-bar-fill-border-gradient: var(
+    --_kawai-progress-bar-variant-fill-border-gradient-success,
+    none
+  );
 }
 
 :host(.error) {
@@ -74,6 +96,15 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
   --_kawai-progress-bar-on-fill-color: var(--_kawai-progress-bar-variant-fill-color-error);
   --_kawai-progress-bar-complete-background: var(--_kawai-progress-bar-fill-background);
   --_kawai-progress-bar-value-color: var(--_kawai-progress-bar-variant-value-color-error);
+  --_kawai-progress-bar-fill-backdrop-filter: var(
+    --_kawai-progress-bar-variant-fill-backdrop-filter-error,
+    none
+  );
+  --_kawai-progress-bar-fill-shadow: var(--_kawai-progress-bar-variant-fill-shadow-error, none);
+  --_kawai-progress-bar-fill-border-gradient: var(
+    --_kawai-progress-bar-variant-fill-border-gradient-error,
+    none
+  );
 }
 
 .label {
@@ -197,6 +228,27 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
     calc(var(--_kawai-progress-bar-track-size) / 2)
   );
   background: var(--_kawai-progress-bar-track-background);
+
+  @include looks.part(
+    var(--_kawai-progress-bar-variant-track-backdrop-filter, none),
+    var(--_kawai-progress-bar-variant-track-shadow, none),
+    $position: null
+  );
+}
+
+/* A gradient border: a ring as wide as the outline, under the fill like it. */
+.segment > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-progress-bar-variant-track-border-gradient, none),
+    $fill-duration,
+    $fill-easing,
+    $fade: false,
+    $ring-width: var(--kawai-comp-progress-bar-track-border-width, var(--kawai-sys-border-width))
+  );
 }
 
 .first {
@@ -272,6 +324,30 @@ $stripe-easing: var(--kawai-comp-progress-bar-stripe-motion-easing, ease-in-out)
 
 .complete .fill {
   background: var(--_kawai-progress-bar-complete-background);
+}
+
+.fill,
+.stripe {
+  @include looks.part(
+    var(--_kawai-progress-bar-fill-backdrop-filter),
+    var(--_kawai-progress-bar-fill-shadow),
+    $position: null
+  );
+}
+
+.fill > .looks,
+.stripe > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-progress-bar-fill-border-gradient),
+    $fill-duration,
+    $fill-easing,
+    $fade: false,
+    $ring-width: var(--kawai-comp-progress-bar-track-border-width, var(--kawai-sys-border-width))
+  );
 }
 
 /* A new task starts over: jump back, don't run backwards. */

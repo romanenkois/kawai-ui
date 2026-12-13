@@ -22,6 +22,7 @@ import {
   type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
@@ -242,6 +243,36 @@ export const Separated: Story = { args: { layoutBody: 'separated' } };
 export const SeparatedSquareCorners: Story = {
   args: { layoutBody: 'separated', layoutInnerCorners: 'square' },
 };
+
+/**
+ * `glass`: a frosted, see-through item in the text color, for an accordion over an image or a
+ * busy background, attached and separated. In the separated layout the body's drop shadow stops
+ * at the collapse clip.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: grid; gap: 1rem; justify-self: stretch">
+        <kawai-accordion id="glass-accordion" variant="glass" heading="Shipping" [(expanded)]="expanded">
+          ${BODY}
+        </kawai-accordion>
+        <kawai-accordion variant="glass" heading="Returns" layout="separated" [expanded]="true">
+          ${BODY}
+        </kawai-accordion>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `[layout]="{ border: false }"` removes the outline and the line between header and body. */
 export const NoBorder: Story = { args: { layoutBorder: false } };

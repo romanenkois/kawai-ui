@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-button-motion-duration, var(--kawai-sys-motion-duration-sm));
 $easing: var(--kawai-comp-button-motion-easing, var(--kawai-sys-motion-easing-standard));
 /* The status marks' own motion (`expressive`): slow enough to see the check drawn. */
@@ -5,13 +7,14 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
 
 /*
  * Private custom properties (`--_kawai-button-*`, not tokens):
- * - the variant's colors and the size's lengths (`--_kawai-button-variant-*`,
+ * - the variant's colors and looks and the size's lengths (`--_kawai-button-variant-*`,
  *   `--_kawai-button-size-*`), set inline on the host from `button.variants` and `button.sizes`;
  *   each size comp token falls back to its value, so a `--kawai-comp-button-*` token still wins;
  * - the width (`width`), set inline on the host; it has no token, so the input always wins;
- * - the colors of the current status and disabled state, picked below from the variant's and
- *   read by the face. So the state rules only ever change these, and never fight over
- *   specificity with hover.
+ * - the colors and looks of the current status and disabled state, picked below from the
+ *   variant's and read by the face. So the state rules only ever change these, and never fight
+ *   over specificity with hover. The looks (blur, shadow, gradient border) fall back to `none`:
+ *   only variants that set them have them.
  *
  * The face is the inner `<button>` on `<kawai-button>`, and the app's link itself on
  * `<a kawai-button>`: `.button, :host(a)` share every rule, so both look the same.
@@ -63,41 +66,60 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
 }
 
 /*
- * The variant's colors (`button.variants`), set on the host as `--_kawai-button-variant-*`. Each
- * state rule below only picks which of them the face uses, and their order says which state wins
- * (disabled last). While loading, done, failed or disabled, hovering changes nothing.
+ * The variant's colors and looks (`button.variants`), set on the host as
+ * `--_kawai-button-variant-*`. Each state rule below only picks which of them the face uses, and
+ * their order says which state wins (disabled last). While loading, done, failed or disabled,
+ * hovering changes nothing.
  */
 :host {
   --_kawai-button-color: var(--_kawai-button-variant-color);
   --_kawai-button-background: var(--_kawai-button-variant-background);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient, none);
   --_kawai-button-color-hover: var(--_kawai-button-variant-color-hover);
   --_kawai-button-background-hover: var(--_kawai-button-variant-background-hover);
   --_kawai-button-border-color-hover: var(--_kawai-button-variant-border-color-hover);
+  --_kawai-button-backdrop-filter-hover: var(--_kawai-button-variant-backdrop-filter-hover, none);
+  --_kawai-button-shadow-hover: var(--_kawai-button-variant-shadow-hover, none);
+  --_kawai-button-border-gradient-hover: var(--_kawai-button-variant-border-gradient-hover, none);
 }
 
 :host(.kawai-button-loading) {
   --_kawai-button-color: var(--_kawai-button-variant-color-loading);
   --_kawai-button-background: var(--_kawai-button-variant-background-loading);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color-loading);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter-loading, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow-loading, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient-loading, none);
 }
 
 :host(.kawai-button-success) {
   --_kawai-button-color: var(--_kawai-button-variant-color-success);
   --_kawai-button-background: var(--_kawai-button-variant-background-success);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color-success);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter-success, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow-success, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient-success, none);
 }
 
 :host(.kawai-button-error) {
   --_kawai-button-color: var(--_kawai-button-variant-color-error);
   --_kawai-button-background: var(--_kawai-button-variant-background-error);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color-error);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter-error, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow-error, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient-error, none);
 }
 
 :host(.kawai-button-disabled) {
   --_kawai-button-color: var(--_kawai-button-variant-color-disabled);
   --_kawai-button-background: var(--_kawai-button-variant-background-disabled);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color-disabled);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter-disabled, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow-disabled, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient-disabled, none);
 }
 
 :host(.kawai-button-loading),
@@ -107,19 +129,34 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   --_kawai-button-color-hover: var(--_kawai-button-color);
   --_kawai-button-background-hover: var(--_kawai-button-background);
   --_kawai-button-border-color-hover: var(--_kawai-button-border-color);
+  --_kawai-button-backdrop-filter-hover: var(--_kawai-button-backdrop-filter);
+  --_kawai-button-shadow-hover: var(--_kawai-button-shadow);
+  --_kawai-button-border-gradient-hover: var(--_kawai-button-border-gradient);
 }
 
 /* Size `none` (for the `bare` variant): the text of what the button sits in, with no border. */
 :host(.kawai-button-size-none) .button,
 :host(a.kawai-button-size-none) {
-  border-width: 0;
+  --_kawai-button-border-width: 0;
   font-weight: inherit;
   line-height: inherit;
 }
 
-/* The face. */
+/*
+ * The face. Its blur, shadow and gradient border are the current state's (`--_kawai-button-face-*`),
+ * switched to the hover ones by the hover rule; the hover background and border color fade in on
+ * the `.looks` layer, over the face's own.
+ */
 .button,
 :host(a) {
+  --_kawai-button-border-width: var(
+    --kawai-comp-button-border-width,
+    var(--kawai-sys-border-width)
+  );
+  --_kawai-button-face-backdrop-filter: var(--_kawai-button-backdrop-filter);
+  --_kawai-button-face-shadow: var(--_kawai-button-shadow);
+  --_kawai-button-face-border-gradient: var(--_kawai-button-border-gradient);
+
   box-sizing: border-box;
   inline-size: var(--_kawai-button-width, auto);
   max-inline-size: 100%;
@@ -130,8 +167,7 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
     var(--kawai-comp-button-padding-y, var(--_kawai-button-size-padding-y))
       var(--kawai-comp-button-padding-x, var(--_kawai-button-size-padding-x))
   );
-  border: var(--kawai-comp-button-border-width, var(--kawai-sys-border-width)) solid
-    var(--_kawai-button-border-color);
+  border: var(--_kawai-button-border-width) solid var(--_kawai-button-border-color);
   border-radius: var(--kawai-comp-button-radius, var(--_kawai-button-size-radius));
   background: var(--_kawai-button-background);
   color: var(--_kawai-button-color);
@@ -147,6 +183,8 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
     color $duration $easing,
     background-color $duration $easing,
     border-color $duration $easing;
+
+  @include looks.part(var(--_kawai-button-face-backdrop-filter), var(--_kawai-button-face-shadow));
 }
 
 /* The content and the status content share one cell, so the button fits the wider of the two. */
@@ -161,11 +199,30 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   justify-content: center;
 }
 
+.looks {
+  @include looks.layer(
+    var(--_kawai-button-border-width),
+    var(--_kawai-button-background-hover),
+    var(--_kawai-button-border-color-hover),
+    var(--_kawai-button-shadow-hover),
+    var(--_kawai-button-face-border-gradient),
+    $duration,
+    $easing
+  );
+}
+
 .button:hover:not([aria-disabled='true'], :disabled),
 :host(a:hover:not([aria-disabled='true'])) {
-  border-color: var(--_kawai-button-border-color-hover);
-  background: var(--_kawai-button-background-hover);
+  --_kawai-button-face-backdrop-filter: var(--_kawai-button-backdrop-filter-hover);
+  --_kawai-button-face-shadow: var(--_kawai-button-shadow-hover);
+  --_kawai-button-face-border-gradient: var(--_kawai-button-border-gradient-hover);
+
   color: var(--_kawai-button-color-hover);
+}
+
+.button:hover:not([aria-disabled='true'], :disabled) > .looks::before,
+:host(a:hover:not([aria-disabled='true'])) > .looks::before {
+  opacity: 1;
 }
 
 /* A positive offset keeps the ring visible around a filled button. */
@@ -189,6 +246,9 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   --_kawai-button-color: var(--_kawai-button-variant-color-disabled);
   --_kawai-button-background: var(--_kawai-button-variant-background-disabled);
   --_kawai-button-border-color: var(--_kawai-button-variant-border-color-disabled);
+  --_kawai-button-backdrop-filter: var(--_kawai-button-variant-backdrop-filter-disabled, none);
+  --_kawai-button-shadow: var(--_kawai-button-variant-shadow-disabled, none);
+  --_kawai-button-border-gradient: var(--_kawai-button-variant-border-gradient-disabled, none);
 }
 
 :host(.kawai-button-loading) .button {
@@ -359,6 +419,10 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
 :host(a.kawai-motion-none),
 :host(.kawai-motion-none) .content {
   transition: none;
+}
+
+:host(.kawai-motion-none) .looks {
+  @include looks.still;
 }
 
 @media (prefers-reduced-motion: reduce) {

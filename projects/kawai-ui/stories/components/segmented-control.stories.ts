@@ -17,6 +17,7 @@ import {
   type KawaiSegmentedControlSemantics,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -146,6 +147,37 @@ type Story = StoryObj<Args>;
  * 1 of 3". Left/Right (and Up/Down) and Home/End move to an option and select it.
  */
 export const Default: Story = { tags: ['modes', 'screenshot'] };
+
+/**
+ * `glass`: a frosted, see-through track with options in the text color, for a control over an
+ * image or a busy background; the checked option keeps its solid fill. A visible label would sit
+ * on the backdrop itself, so it is hidden here.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-segmented-control
+        id="glass-segmented"
+        variant="glass"
+        style="justify-self: stretch"
+        [label]="{ text: 'View', position: 'hidden' }"
+        [options]="options"
+        [value]="value"
+        (valueChange)="value = $event; valueChange($event)"
+      />
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say

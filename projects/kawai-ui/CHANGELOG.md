@@ -41,6 +41,38 @@ changes are marked **Breaking**, each with what to change in your app.
     `Kawai<Component>SizeOptions` and `Kawai<Component>SizeRegistry` (`KawaiButtonVariantValues`,
     `KawaiSwitchSizeRegistry`, …), with `KawaiButtonColors`, `KawaiVariantBase`,
     `KawaiVariantConfig` and `KawaiSharedSize`.
+- **Variants**: looks beyond colors. The surface parts of a variant (a button's face, a switch's
+  track and thumb, a slider's track, fill, handle and tooltip, …) take `backdropFilter` (a blur
+  behind the part), `shadow` (`box-shadow`) and `borderGradient` (any CSS gradient drawn as the
+  border, also around a see-through background), in any state (`KawaiVariantLooks`). Set in one
+  state, a look reaches the part's other states; disabled, read-only and error have none unless
+  set.
+  - Hover now paints its background and border color over the idle ones and fades them in, so
+    two gradients fade into each other too. An opaque hover color looks as before; a see-through
+    one stacks on the idle background.
+  - New color fields for the looks: the number stepper's and segmented control's `background` (the
+    box behind the field and buttons, the track behind the options; transparent when left out),
+    and the slider's and range slider's `track.borderColor` (a ring inside the track's edge).
+  - A drawn slider handle (`triangle`, `pin`) or one of your own takes no looks. Under forced
+    colors none is drawn: no blur, no shadow, a plain system-colored border. Contrast over your
+    own blur or gradient is yours to check.
+  - New types: `KawaiVariantLooks`, `KawaiButtonFace` (a button face's colors and looks) and
+    `KawaiNumberStepperButtonColors`.
+- **Glass**: a built-in `glass` variant, a frosted, see-through surface for controls over an image
+  or a busy background, on the accordion, button, number stepper, progress bar, range slider,
+  segmented control, slider, switch, text field and tooltip (`variant="glass"`). Filled parts keep
+  their colors on it: the switch fills with the primary color when on, the sliders' fill and the
+  progress bar's fill stay as they were, and a `glass` button turns solid green or red on
+  `success` or `error`.
+  - Two levels, chosen with the `kawai-glass` attribute on `<html>` or any element, like
+    `kawai-theme` (`KAWAI_GLASS_ATTRIBUTE`, `KawaiGlassLevel`): `clear`, the default, a 60% tint
+    with faint hairline borders, and `solid`, a 90% tint with real control borders. `clear` does
+    not meet WCAG AA over a busy or matching backdrop: text and control borders can lose
+    contrast there. `solid` keeps 4.5:1 for text and 3:1 for control borders on the glass over
+    any backdrop. A tooltip copies the level of the element it belongs to.
+  - Both turn opaque, with real borders and no blur, under `prefers-reduced-transparency: reduce`
+    and forced colors. The blur costs frames over a moving backdrop: set
+    `--kawai-sys-glass-backdrop-filter: none` there.
 - **Library text**: every text the library writes itself (accessible names, announcements, the
   switch's `On` and `Off`) is translatable in one place, the shared `strings` key of
   `provideKawaiDefaults()`, by component (`strings: { button: { status: { loading: 'Lädt' } } }`).
@@ -110,6 +142,15 @@ changes are marked **Breaking**, each with what to change in your app.
   takes `--kawai-sys-motion-duration-lg`, and doesn't fade on the server, in browsers without view
   transitions, under reduced motion or with the shared `motion` key set to `none`. Which theme, and
   remembering it, stays your app's job. Types: `KawaiThemeSwitch`, `KawaiThemeSwitchOptions`.
+- **Theme**: the glass tokens, for the `glass` variants and your own. Colors:
+  `--kawai-sys-color-glass` (the surface at the glass opacity, glass's background),
+  `--kawai-sys-color-glass-hover` (the hover surface at the glass hover opacity, a resting glass
+  that stands out a little), `--kawai-sys-color-glass-hover-layer` (glass's hover background,
+  painted over the tint), `--kawai-sys-color-glass-edge` (the decorative top-edge highlight),
+  `--kawai-sys-color-glass-border` (the border of glass controls) and `--kawai-sys-shadow-glass`.
+  Set by the level: `--kawai-sys-glass-opacity`, `-glass-hover-opacity`,
+  `-glass-hover-layer-opacity`, `-glass-border-mix` (how much `text-muted` the border takes) and
+  `-glass-backdrop-filter` (the blur).
 
 ### Changed
 

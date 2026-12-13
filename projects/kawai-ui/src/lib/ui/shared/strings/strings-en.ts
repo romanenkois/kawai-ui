@@ -5,11 +5,13 @@ import type { KawaiProgressBarStrings } from '../../components/progress-bar/prog
 import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
 import type { KawaiSwitchStrings } from '../../components/switch/switch.model';
 import type { KawaiTextFieldStrings } from '../../components/text-field/text-field.model';
+import type { KawaiStrings } from './strings.model';
 
 // The library's own English, every text in one place, one constant per component. Internal: each
-// component's defaults import their own part, and `KAWAI_STRINGS_EN` (the public pack) is made
-// of them all. Plain constants, never read as `KAWAI_STRINGS_EN.button`: bundlers keep any
-// top-level value built from a property read, so every app would carry every component's defaults.
+// component's defaults import their own part, and `KAWAI_STRINGS_EN` (the public pack, at the end,
+// re-exported by `strings.constant.ts`) is made of them all. Plain constants, never read as
+// `KAWAI_STRINGS_EN.button`: bundlers keep any top-level value built from a property read, so
+// every app would carry every component's defaults.
 
 export const BREADCRUMBS_STRINGS_EN: Readonly<KawaiBreadcrumbsStrings> = {
   path: 'Breadcrumbs',
@@ -51,4 +53,18 @@ export const TEXT_FIELD_STRINGS_EN: Readonly<KawaiTextFieldStrings> = {
     shown: '{label} is visible',
     hidden: '{label} is hidden',
   },
+};
+
+/**
+ * The library's own English: the library defaults of each component's `strings`. Start a
+ * translation from it (see {@link KawaiStrings}).
+ */
+export const KAWAI_STRINGS_EN: Readonly<KawaiStrings> = {
+  breadcrumbs: BREADCRUMBS_STRINGS_EN,
+  button: BUTTON_STRINGS_EN,
+  numberStepper: NUMBER_STEPPER_STRINGS_EN,
+  progressBar: PROGRESS_BAR_STRINGS_EN,
+  rangeSlider: RANGE_SLIDER_STRINGS_EN,
+  switch: SWITCH_STRINGS_EN,
+  textField: TEXT_FIELD_STRINGS_EN,
 };

@@ -4,7 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * What shows the switch's state besides colour and the thumb's position: `icons` (a check when
@@ -50,40 +50,45 @@ export interface KawaiSwitchStrings {
 /**
  * The switch variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ switch: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default), an outlined track that fills with the primary color when on. `filledTrack` is the off track of `readonlyStyle: 'filled'`.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
+ * an outlined track that fills with the primary color when on, and `glass`, a frosted,
+ * see-through track that still fills with the primary color when on, for a switch over an image
+ * or a busy background. `filledTrack` is the off track of `readonlyStyle: 'filled'`.
  */
 export interface KawaiSwitchVariantRegistry {
   primary: true;
+  glass: true;
 }
 
 /** A switch variant name: a built-in one or one an app registered in {@link KawaiSwitchVariantRegistry}. */
 export type KawaiSwitchVariant = Extract<keyof KawaiSwitchVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiSwitchBuiltInVariant = 'primary';
+export type KawaiSwitchBuiltInVariant = 'primary' | 'glass';
 
 /**
- * Every color of a switch variant, by part and state. Values are CSS values, normally
+ * Every color of a switch variant, by part and state, and the optional looks (blur, shadow,
+ * gradient border) of the track and the thumb. Values are CSS values, normally
  * `var(--kawai-sys-…)` references.
  */
 export interface KawaiSwitchVariantValues {
   focusRingColor: string;
-  track: {
+  track: KawaiVariantLooks & {
     background: string;
     borderColor: string;
-    hover: {
+    hover: KawaiVariantLooks & {
       background: string;
     };
-    checked: {
+    checked: KawaiVariantLooks & {
       background: string;
-      hover: {
+      hover: KawaiVariantLooks & {
         background: string;
       };
     };
-    readonly: {
+    readonly: KawaiVariantLooks & {
       background: string;
     };
-    disabled: {
+    disabled: KawaiVariantLooks & {
       background: string;
       borderColor: string;
     };
@@ -94,12 +99,12 @@ export interface KawaiSwitchVariantValues {
       background: string;
     };
   };
-  thumb: {
+  thumb: KawaiVariantLooks & {
     background: string;
-    checked: {
+    checked: KawaiVariantLooks & {
       background: string;
     };
-    disabled: {
+    disabled: KawaiVariantLooks & {
       background: string;
     };
   };

@@ -18,6 +18,8 @@ declare module 'kawai-ui' {
  * app, a labelled button, a full-width one, a link, the sizes, and a save button the page
  * drives through a full cycle: loading for two seconds, then success or (every other time) an
  * error.
+ *
+ * Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-button-page',
@@ -92,6 +94,12 @@ declare module 'kawai-ui' {
           Save
         </kawai-button>
         <span id="save-error" class="note" [hidden]="!failed()">Saving failed, try again.</span>
+      </div>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-button variant="glass" (clicked)="count.set(count() + 1)">Save</kawai-button>
+        <a kawai-button variant="glass" routerLink="/accordion">Go to accordion</a>
       </div>
     </section>
   `,

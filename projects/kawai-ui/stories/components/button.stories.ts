@@ -25,6 +25,7 @@ import {
   KawaiTooltipDirective,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -275,6 +276,36 @@ export const Bare: Story = {
     `,
   }),
 };
+
+/**
+ * `glass`: a frosted, see-through face in the text color, for buttons over an image or a busy
+ * background: `success` and `error` turn into the solid status fill, and disabled stays glass,
+ * dimmed.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
+        <kawai-button id="glass-button" variant="glass" (clicked)="clicked()">Save</kawai-button>
+        <a kawai-button id="glass-link" variant="glass" href="#glass">Open</a>
+        <kawai-button variant="glass" status="loading">Save</kawai-button>
+        <kawai-button variant="glass" status="success">Save</kawai-button>
+        <kawai-button variant="glass" status="error">Save</kawai-button>
+        <kawai-button variant="glass" disabled>Save</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
  * Apps define their own variants in `provideKawaiDefaults({ button: { variants } })`, usually

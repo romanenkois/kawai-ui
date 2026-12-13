@@ -7,7 +7,8 @@
 //     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
 //  6. every component and directive folder is registered (component-guide.md §11): its barrels,
 //     defaults key, axe check, story and playground page, and each component gives its `motion`
-//     to the tooltips in its template (`HOST_MOTION` in its `viewProviders`);
+//     to the tooltips in its template (`HOST_MOTION` in its `viewProviders`); every component with
+//     a surface, and the tooltip, has a built-in `glass` variant and draws the variant's looks;
 //  7. every public name starts with `Kawai` and its folder's name (component-guide.md §2).
 // Run with `npm run check:theme`. Exits 1 on any failure.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -117,6 +118,85 @@ for (const mode of ['light', 'dark']) {
     const ratio = contrast(ref(mode, fg), ref(mode, bg));
     if (ratio < min) {
       failures.push(`${mode}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    }
+  }
+}
+
+// The `solid` glass level's tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
+// `--kawai-sys-glass-hover-opacity`, and the hover layer, `surface-hover` at
+// `--kawai-sys-glass-hover-layer-opacity`, over the first) over pure black and pure white: text on
+// glass 4.5:1 and the border of glass controls 3:1 (all `text-muted` there, so the text check
+// covers it), whatever lies behind it. Text on glass is only ever `text`, `text-muted`, or
+// `danger` for error text. The default `clear` level is see-through on purpose and not checked.
+const solidGlass = css.match(/\[kawai-glass='solid'\] \{([^}]*)\}/)?.[1];
+if (!solidGlass) {
+  failures.push("kawai-theme.css: no [kawai-glass='solid'] block");
+}
+const glassPercentage = (name) => {
+  const match = solidGlass?.match(new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`));
+  if (!match) {
+    failures.push(`kawai-theme.css: solid --kawai-sys-${name} is not a percentage`);
+  }
+  return match ? Number(match[1]) : null;
+};
+const glassOpacity = glassPercentage('glass-opacity');
+const glassHoverOpacity = glassPercentage('glass-hover-opacity');
+const glassHoverLayerOpacity = glassPercentage('glass-hover-layer-opacity');
+/** Each glass as its tints, bottom first, painted over the backdrop. */
+const glassStacks = [
+  [['surface', glassOpacity]],
+  [['surface-hover', glassHoverOpacity]],
+  [
+    ['surface', glassOpacity],
+    ['surface-hover', glassHoverLayerOpacity],
+  ],
+];
+const solidBorderMix = glassPercentage('glass-border-mix');
+if (solidBorderMix !== null && solidBorderMix !== 100) {
+  failures.push(
+    `kawai-theme.css: solid --kawai-sys-glass-border-mix is ${solidBorderMix}%, needs 100%`,
+  );
+}
+/** `hex` at `alpha` over the opaque `under`, as a browser composites it. */
+const composite = (hex, under, alpha) =>
+  `#${[1, 3, 5]
+    .map((at) => {
+      const top = parseInt(hex.slice(at, at + 2), 16);
+      const bottom = parseInt(under.slice(at, at + 2), 16);
+      return Math.round(top * alpha + bottom * (1 - alpha))
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+for (const mode of ['light', 'dark']) {
+  const glassPairs = [
+    ['text', 4.5],
+    ['text-muted', 4.5],
+    ['danger', 4.5],
+  ];
+  for (const stack of glassStacks) {
+    if (stack.some(([, opacity]) => opacity === null)) {
+      continue;
+    }
+
+    const stackName = stack.map(([tint, opacity]) => `${tint} at ${opacity}%`).join(', ');
+    for (const [backdrop, under] of [
+      ['black', '#000000'],
+      ['white', '#ffffff'],
+    ]) {
+      const glass = stack.reduce(
+        (below, [tint, opacity]) => composite(ref(mode, tint), below, opacity / 100),
+        under,
+      );
+      for (const [fg, min] of glassPairs) {
+        const ratio = contrast(ref(mode, fg), glass);
+        if (ratio < min) {
+          failures.push(
+            `${mode}: ${fg} on glass (${stackName} over ${backdrop}) is ` +
+              `${ratio.toFixed(2)}:1, needs ${min}:1`,
+          );
+        }
+      }
     }
   }
 }
@@ -301,8 +381,10 @@ for (const file of stylesheets) {
     }
 
     const literal = withoutVars(value);
+    // A mask's colors only give it alpha (the gradient border's ring): never seen as colors.
     if (
       !inForcedColors(index) &&
+      !/^mask(-|$)/.test(property) &&
       (/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/i.test(literal) ||
         NAMED_COLORS.test(literal))
     ) {
@@ -386,6 +468,48 @@ for (const kind of ['components', 'directives']) {
     if (!navLinks.includes(`path: '${name}'`)) {
       failures.push(`${where}: no playground nav link`);
     }
+  }
+}
+
+// Looks (component-guide.md §7): every component with a surface, and the tooltip, has a built-in
+// `glass` variant, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and holds
+// the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
+const SURFACES = [
+  'components/accordion',
+  'components/button',
+  'components/number-stepper',
+  'components/progress-bar',
+  'components/range-slider',
+  'components/segmented-control',
+  'components/slider',
+  'components/switch',
+  'components/text-field',
+  'directives/tooltip',
+];
+for (const where of SURFACES) {
+  const name = where.split('/')[1];
+  const dir = join(UI, where);
+  const isTooltip = name === 'tooltip';
+
+  const constant = read(join(dir, `${name}.constant.ts`)) ?? '';
+  const styles = isTooltip ? themeText : (read(join(dir, `${name}.component.scss`)) ?? '');
+  const markup = isTooltip
+    ? (read(join(dir, 'tooltip.controller.ts')) ?? '')
+    : (read(join(dir, `${name}.component.html`)) ?? '');
+
+  if (!/^ {4}glass: \{$/m.test(constant)) {
+    failures.push(`${where}: no built-in \`glass\` variant in ${name}.constant.ts`);
+  }
+  for (const look of ['backdrop-filter', 'shadow', 'border-gradient']) {
+    if (!new RegExp(`--_kawai-${name}-variant-[a-z-]*${look}\\b`).test(styles)) {
+      failures.push(`${where}: its stylesheet never reads the variant's \`${look}\``);
+    }
+  }
+  if (!styles.includes('.looks')) {
+    failures.push(`${where}: its stylesheet draws no \`.looks\` layer`);
+  }
+  if (!/class(Name)?\s*=\s*['"]looks['"]/.test(markup)) {
+    failures.push(`${where}: renders no \`.looks\` layer`);
   }
 }
 

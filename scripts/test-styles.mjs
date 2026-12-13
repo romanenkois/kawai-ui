@@ -24,6 +24,25 @@ function pageCount() {
 
 /** Sub-pixel rounding differs between engines and fonts. */
 const near = (a, b) => Math.abs(a - b) <= 0.5;
+/** The alpha of a computed color: `rgb()` / `rgba()`, or `color(srgb … / a)` from `color-mix()`. */
+const alphaOf = (color) => {
+  const match = color.match(/\/\s*([\d.]+)\)$/) ?? color.match(/^rgba\(.*,\s*([\d.]+)\)$/);
+  return match ? Number(match[1]) : 1;
+};
+
+/** Waits for every running transition and animation to end (a hover fading in). */
+const settleAnimations = (page) =>
+  page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter(
+          (each) =>
+            each.playState === 'running' && each.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((each) => each.finished),
+    ),
+  );
 
 /**
  * Components that fill their container in their `Default` story, so their `Sizes` story must not
@@ -57,7 +76,8 @@ const LABELLED_CONTROLS = [
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
- * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`. `act(page)` runs before
+ * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
+ * with `forced-colors: active`. `act(page)` runs before
  * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
  * and a page may measure the same story again (the other `reducedMotion`) without rendering it
  * afresh, so an `act` must give the same state when it runs twice.
@@ -1351,6 +1371,141 @@ const CHECKS = [
       `− ${decrease.left}-${decrease.right}, + ${increase.left}-${increase.right}`,
   },
   {
+    story: 'components-button--default',
+    name: 'Looks: a variant with none (the default primary-hollow button) has no blur or shadow',
+    elements: { button: 'button', looks: 'button .looks' },
+    verify: ({ button, looks }) =>
+      (button.backdropFilter === 'none' &&
+        button.boxShadow === 'none' &&
+        looks.afterBackgroundImage === 'none') ||
+      `blur ${button.backdropFilter}, shadow ${button.boxShadow}, gradient border ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    name: 'Looks: a gradient border is drawn on the layer, the face and its border see-through',
+    elements: {
+      button: '#gradient-border-button button',
+      looks: '#gradient-border-button button > .looks',
+    },
+    verify: ({ button, looks }) =>
+      (button.background === 'rgba(0, 0, 0, 0)' &&
+        button.borderColor === 'rgba(0, 0, 0, 0)' &&
+        looks.afterBackgroundImage.startsWith('linear-gradient(') &&
+        near(looks.width, button.width) &&
+        near(looks.height, button.height)) ||
+      `face ${button.background}, border ${button.borderColor}; layer ` +
+        `${looks.width}x${looks.height}px over ${button.width}x${button.height}px, ` +
+        looks.afterBackgroundImage,
+  },
+  {
+    story: 'foundations-custom-looks--default',
+    forcedColors: true,
+    name: 'Looks: forced colors show glass opaque with no blur or shadow, gradient borders real',
+    elements: {
+      glass: '#glass-button button',
+      glassLooks: '#glass-button button > .looks',
+      gradient: '#gradient-border-button button',
+    },
+    verify: ({ glass, glassLooks, gradient }) =>
+      (glass.backdropFilter === 'none' &&
+        glass.boxShadow === 'none' &&
+        alphaOf(glass.background) === 1 &&
+        glassLooks.display === 'none' &&
+        gradient.borderColor !== 'rgba(0, 0, 0, 0)' &&
+        gradient.borderInlineStartWidth > 0) ||
+      `glass ${glass.background}, blur ${glass.backdropFilter}, shadow ${glass.boxShadow}, ` +
+        `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
+        `${gradient.borderInlineStartWidth}px`,
+  },
+  {
+    story: 'components-number-stepper--glass',
+    name: 'Glass: clear by default, a see-through tint with a faint border',
+    elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 60) &&
+        alphaOf(field.borderColor) < 1 &&
+        box.backdropFilter.includes('blur(16px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-number-stepper--glass-solid',
+    name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
+    elements: { box: '#solid-glass-stepper .stepper', field: '#solid-glass-stepper input' },
+    verify: ({ box, field }) =>
+      (near(alphaOf(box.background) * 100, 90) &&
+        alphaOf(field.borderColor) === 1 &&
+        box.backdropFilter.includes('blur(12px)')) ||
+      `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a disabled glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-disabled .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-disabled .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-switch--glass',
+    name: 'Looks: hovering a read-only glass switch leaves its track as it is',
+    act: async (page) => {
+      await page.hover('#storybook-root #glass-readonly .input', { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: '#glass-readonly .track > .looks' },
+    verify: ({ looks }) => looks.beforeOpacity === 0 || `hover layer at ${looks.beforeOpacity}`,
+  },
+  {
+    story: 'components-accordion--separated',
+    name: 'Looks: a separated accordion whose variant draws none makes no stacking context either',
+    elements: { body: 'kawai-accordion .body', clip: 'kawai-accordion .clip' },
+    verify: ({ body, clip }) =>
+      (body.isolation === 'auto' && clip.isolation === 'auto' && clip.position === 'static') ||
+      `body ${body.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--expanded',
+    name: 'Looks: an accordion whose variant draws none makes no stacking context for its body',
+    elements: { host: 'kawai-accordion', clip: 'kawai-accordion .clip' },
+    verify: ({ host, clip }) =>
+      (host.isolation === 'auto' &&
+        host.position === 'static' &&
+        clip.isolation === 'auto' &&
+        clip.position === 'static') ||
+      `host ${host.position} ${host.isolation}, clip ${clip.position} ${clip.isolation}`,
+  },
+  {
+    story: 'components-accordion--glass',
+    name: 'Looks: a glass accordion holds its layer in its own stacking context',
+    elements: { host: '#glass-accordion' },
+    verify: ({ host }) =>
+      (host.isolation === 'isolate' && host.position === 'relative') ||
+      `host ${host.position} ${host.isolation}`,
+  },
+  {
+    story: 'directives-tooltip--glass',
+    name: 'Glass: the tooltip is the clear tint, its looks layer first',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 60) &&
+        tooltip.backdropFilter.includes('blur(16px)') &&
+        tooltip.firstChildClass === 'looks') ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}, first child ` +
+        tooltip.firstChildClass,
+  },
+  {
+    story: 'directives-tooltip--glass-solid',
+    name: 'Glass: the tooltip copies kawai-glass="solid" from its host',
+    elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
+    verify: ({ tooltip }) =>
+      (near(alphaOf(tooltip.background) * 100, 90) &&
+        tooltip.backdropFilter.includes('blur(12px)')) ||
+      `tint ${tooltip.background}, blur ${tooltip.backdropFilter}`,
+  },
+  {
     story: 'components-accordion--indicator-at-start',
     dir: 'rtl',
     name: 'Accordion: right to left, an indicator at the start sits on the right of the heading',
@@ -1367,7 +1522,8 @@ function measure(elements) {
   const root = document.querySelector('#storybook-root');
   return Object.fromEntries(
     Object.entries(elements).map(([name, selector]) => {
-      const element = root?.querySelector(selector);
+      // `body > …` for what renders outside the story (the tooltip).
+      const element = (selector.startsWith('body > ') ? document : root)?.querySelector(selector);
       if (!element) {
         return [name, null];
       }
@@ -1399,6 +1555,14 @@ function measure(elements) {
           radius: style.borderStartStartRadius,
           minBlockSize: style.minBlockSize,
           maskImage: style.maskImage,
+          display: style.display,
+          backdropFilter: style.backdropFilter,
+          boxShadow: style.boxShadow,
+          afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
+          position: style.position,
+          isolation: style.isolation,
+          firstChildClass: element.firstElementChild?.className ?? null,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
@@ -1422,11 +1586,13 @@ const known = new Set(readStories().map((story) => story.id));
 const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
   const reducedMotion = check.reducedMotion ?? false;
-  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion}`;
+  const forcedColors = check.forcedColors ?? false;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors}`;
   const group = checksByStory.get(key) ?? {
     story: check.story,
     dir: check.dir,
     reducedMotion: reducedMotion,
+    forcedColors: forcedColors,
     checks: [],
   };
   group.checks.push({ check: check, index: index });
@@ -1502,8 +1668,10 @@ try {
       let loadedDir;
       /** Whether the page emulates `prefers-reduced-motion: reduce`; media changes live. */
       let emulatedReducedMotion = false;
+      /** Whether the page emulates `forced-colors: active`. */
+      let emulatedForcedColors = false;
       while (next < groups.length) {
-        const { story, dir, reducedMotion, checks } = groups[next++];
+        const { story, dir, reducedMotion, forcedColors, checks } = groups[next++];
         if (dir !== loadedDir) {
           loaded = false;
           loadedDir = dir;
@@ -1511,6 +1679,10 @@ try {
         if (reducedMotion !== emulatedReducedMotion) {
           await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
           emulatedReducedMotion = reducedMotion;
+        }
+        if (forcedColors !== emulatedForcedColors) {
+          await page.emulateMedia({ forcedColors: forcedColors ? 'active' : 'none' });
+          emulatedForcedColors = forcedColors;
         }
         if (!known.has(story)) {
           for (const { check, index } of checks) {

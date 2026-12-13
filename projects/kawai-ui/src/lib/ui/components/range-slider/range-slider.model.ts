@@ -15,7 +15,7 @@ import type {
   KawaiSliderReadonlyStyle,
   KawaiSliderTickOptions,
 } from '../../shared/slider/slider.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
  * The text the range slider writes itself: the accessible names of its handles and their fields.
@@ -52,43 +52,48 @@ export interface KawaiRangeSliderHandleContext extends KawaiSliderHandleContext 
 /**
  * The range slider variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ rangeSlider: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default), a primary fill and handle on a neutral track.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
+ * a primary fill and handle on a neutral track, and `glass`, the same fill and handle on a
+ * frosted, see-through track, for a range slider over an image or a busy background.
  */
 export interface KawaiRangeSliderVariantRegistry {
   primary: true;
+  glass: true;
 }
 
 /** A range slider variant name: a built-in one or one an app registered in {@link KawaiRangeSliderVariantRegistry}. */
 export type KawaiRangeSliderVariant = Extract<keyof KawaiRangeSliderVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiRangeSliderBuiltInVariant = 'primary';
+export type KawaiRangeSliderBuiltInVariant = 'primary' | 'glass';
 
 /**
- * Every color of a range slider variant, by part and state. Values are CSS values, normally
- * `var(--kawai-sys-…)` references.
+ * Every color of a range slider variant, by part and state, and the optional looks (blur, shadow,
+ * gradient border) of the track, fill, handle and tooltip. Values are CSS values, normally
+ * `var(--kawai-sys-…)` references. A drawn handle (`triangle`, `pin`) or an app's own one takes
+ * no looks.
  */
 export interface KawaiRangeSliderVariantValues {
   focusRingColor: string;
-  fill: {
+  fill: KawaiVariantLooks & {
     background: string;
-    readonly: {
+    readonly: KawaiVariantLooks & {
       background: string;
     };
-    disabled: {
+    disabled: KawaiVariantLooks & {
       background: string;
     };
   };
-  handle: {
+  handle: KawaiVariantLooks & {
     background: string;
     borderColor: string;
-    hover: {
+    hover: KawaiVariantLooks & {
       background: string;
     };
-    readonly: {
+    readonly: KawaiVariantLooks & {
       background: string;
     };
-    disabled: {
+    disabled: KawaiVariantLooks & {
       background: string;
     };
   };
@@ -107,10 +112,12 @@ export interface KawaiRangeSliderVariantValues {
   scaleLabel: {
     color: string;
   };
-  track: {
+  track: KawaiVariantLooks & {
     background: string;
+    /** A ring inside the track's edge, under the fill. Left out: none. */
+    borderColor?: string;
   };
-  tooltip: {
+  tooltip: KawaiVariantLooks & {
     background: string;
     color: string;
     shadow: string;

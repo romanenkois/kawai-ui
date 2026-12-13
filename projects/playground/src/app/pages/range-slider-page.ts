@@ -2,7 +2,9 @@ import { Component, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { KawaiRangeSliderComponent, type KawaiRangeSliderValue } from 'kawai-ui';
 
-/** A rank filter bound two-way, a price range in a Signal Forms field, and a vertical one. */
+/** A rank filter bound two-way, a price range in a Signal Forms field, and a vertical one. *
+ * Last, the `glass` variant on a busy backdrop.
+ */
 @Component({
   selector: 'app-range-slider-page',
   imports: [KawaiRangeSliderComponent, FormField],
@@ -37,6 +39,17 @@ import { KawaiRangeSliderComponent, type KawaiRangeSliderValue } from 'kawai-ui'
 
       <h2>Vertical</h2>
       <kawai-range-slider label="Altitude" orientation="vertical" tooltip [(value)]="altitude" />
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-range-slider
+          variant="glass"
+          [label]="{ text: 'Ranks', position: 'hidden' }"
+          tooltip
+          [display]="null"
+          [(value)]="ranks"
+        />
+      </div>
     </section>
   `,
 })

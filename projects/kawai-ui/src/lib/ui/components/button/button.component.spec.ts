@@ -1174,3 +1174,63 @@ describe('KawaiButtonComponent motion', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('KawaiButtonComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-button id="glass" variant="glass">Save</kawai-button>
+      <kawai-button id="plain">Save</kawai-button>
+    `,
+    imports: [KawaiButtonComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          button: {
+            variants: {
+              'primary-hollow': { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-button-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-button-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-button-variant-shadow' })).toBe('0 0 4px red');
+    expect(style({ id: 'plain', name: '--_kawai-button-variant-shadow-hover' })).toBe(
+      '0 0 8px red',
+    );
+    expect(style({ id: 'plain', name: '--_kawai-button-variant-shadow-disabled' })).toBe('none'); // a distinct state
+    expect(style({ id: 'plain', name: '--_kawai-button-variant-backdrop-filter' })).toBe(''); // never set
+  });
+});

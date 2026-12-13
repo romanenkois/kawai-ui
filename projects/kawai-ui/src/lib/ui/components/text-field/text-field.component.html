@@ -31,7 +31,9 @@
     class="frame"
     [class.label-space]="labelOptions().position === 'border'"
     [class.message-space]="borderSpace()"
+    [kawaiTextFieldGaps]="gradientBorder()"
   >
+    <span class="looks" aria-hidden="true"></span>
     <div class="edge top">
       <span class="corner start"></span>
       @if (labelOptions().position === 'border') {

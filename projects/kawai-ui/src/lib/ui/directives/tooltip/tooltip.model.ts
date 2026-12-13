@@ -1,6 +1,6 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 export type KawaiTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 
@@ -8,24 +8,26 @@ export type KawaiTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
  * The tooltip variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ tooltip: { variants } })` registers the names here, so templates and the
  * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), filled
- * with the raised surface color; and `danger`, for an error explanation on a field or button.
+ * with the raised surface color; `danger`, for an error explanation on a field or button; and
+ * `glass`, frosted and see-through, for a tooltip over an image or a busy background.
  */
 export interface KawaiTooltipVariantRegistry {
   tertiary: true;
   danger: true;
+  glass: true;
 }
 
 /** A tooltip variant name: a built-in one or one an app registered in {@link KawaiTooltipVariantRegistry}. */
 export type KawaiTooltipVariant = Extract<keyof KawaiTooltipVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiTooltipBuiltInVariant = 'tertiary' | 'danger';
+export type KawaiTooltipBuiltInVariant = 'tertiary' | 'danger' | 'glass';
 
 /**
- * Every color of a tooltip variant. Values are CSS values, normally `var(--kawai-sys-…)`
- * references.
+ * Every color of a tooltip variant, and its optional looks (blur, gradient border; `shadow` it
+ * always has). Values are CSS values, normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiTooltipVariantValues {
+export interface KawaiTooltipVariantValues extends KawaiVariantLooks {
   background: string;
   color: string;
   shadow: string;

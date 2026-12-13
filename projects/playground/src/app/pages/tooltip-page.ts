@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { KawaiTooltipDirective } from 'kawai-ui';
 
-/** A described button, and text that only gets a tooltip while it is cut off. */
+/** A described button, and text that only gets a tooltip while it is cut off. *
+ * Last, the `glass` variant on a busy backdrop.
+ */
 @Component({
   selector: 'app-tooltip-page',
   imports: [KawaiTooltipDirective],
@@ -17,6 +19,13 @@ import { KawaiTooltipDirective } from 'kawai-ui';
       <p class="note">
         Hover or focus the button. The line above shows a tooltip only while cut off.
       </p>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <button type="button" [kawaiTooltip]="{ text: 'Frosted glass', variant: 'glass' }">
+          Glass tooltip
+        </button>
+      </div>
     </section>
   `,
   styles: `

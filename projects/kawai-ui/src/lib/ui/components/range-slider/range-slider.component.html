@@ -27,7 +27,10 @@
         [style.--_kawai-range-slider-start]="startAt()"
         [style.--_kawai-range-slider-end]="endAt()"
       >
-        <span class="track"><span class="fill"></span></span>
+        <span class="track"
+          ><span class="looks" aria-hidden="true"></span
+          ><span class="fill"><span class="looks" aria-hidden="true"></span></span
+        ></span>
         @if (ticksShown().length) {
           <span class="ticks" aria-hidden="true">
             @for (tick of ticksShown(); track tick.value) {
@@ -91,13 +94,13 @@
                 </svg>
               }
               @default {
-                <span class="knob"></span>
+                <span class="knob"><span class="looks"></span></span>
               }
             }
           }
           @if (tooltipValue()) {
             <span class="bubble-anchor" aria-hidden="true">
-              <span class="bubble">{{ startText() }}</span>
+              <span class="bubble"><span class="looks"></span>{{ startText() }}</span>
             </span>
           }
         </span>
@@ -149,13 +152,13 @@
                 </svg>
               }
               @default {
-                <span class="knob"></span>
+                <span class="knob"><span class="looks"></span></span>
               }
             }
           }
           @if (tooltipValue()) {
             <span class="bubble-anchor" aria-hidden="true">
-              <span class="bubble">{{ endText() }}</span>
+              <span class="bubble"><span class="looks"></span>{{ endText() }}</span>
             </span>
           }
         </span>

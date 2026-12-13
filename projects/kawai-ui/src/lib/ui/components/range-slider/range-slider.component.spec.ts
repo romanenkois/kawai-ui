@@ -791,3 +791,69 @@ describe('KawaiRangeSliderComponent handle', () => {
     await expectNoAxeViolations(root);
   });
 });
+
+describe('KawaiRangeSliderComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-range-slider id="glass" variant="glass" label="Price" />
+      <kawai-range-slider id="plain" label="Price" />
+    `,
+    imports: [KawaiRangeSliderComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          rangeSlider: {
+            variants: {
+              primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-range-slider-variant-track-border-color' })).toBe(
+      'var(--kawai-sys-color-glass-border)',
+    );
+    expect(
+      style({ id: 'glass', name: '--_kawai-range-slider-variant-track-backdrop-filter' }),
+    ).toBe('var(--kawai-sys-glass-backdrop-filter)');
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-range-slider-variant-handle-shadow' })).toBe(
+      '0 0 4px red',
+    );
+    expect(style({ id: 'plain', name: '--_kawai-range-slider-variant-handle-shadow-hover' })).toBe(
+      '0 0 8px red',
+    );
+    expect(
+      style({ id: 'plain', name: '--_kawai-range-slider-variant-handle-shadow-disabled' }),
+    ).toBe('none'); // a distinct state
+    expect(
+      style({ id: 'plain', name: '--_kawai-range-slider-variant-handle-backdrop-filter' }),
+    ).toBe(''); // never set
+  });
+});

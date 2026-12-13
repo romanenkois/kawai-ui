@@ -86,6 +86,7 @@ let nextId = 0;
     '[class.bordered]': 'layoutOptions().border',
     '[class.separated]': "layoutOptions().body === 'separated'",
     '[class.square-inner]': "layoutOptions().innerCorners === 'square'",
+    '[class.has-looks]': 'styling.drawsLooks()',
   },
 })
 export class KawaiAccordionComponent implements OnChanges {

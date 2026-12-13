@@ -31,7 +31,9 @@
     />
     <!-- What is seen. Screen readers hear the state from the checkbox instead. -->
     <span class="track" aria-hidden="true">
+      <span class="looks"></span>
       <span class="thumb">
+        <span class="looks"></span>
         @if (loading()) {
           <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
         } @else if (showIcons()) {

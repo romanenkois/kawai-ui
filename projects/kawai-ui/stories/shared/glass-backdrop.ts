@@ -1,0 +1,65 @@
+import { type IStory, type StoryObj, componentWrapperDecorator } from '@storybook/angular';
+
+/**
+ * A busy backdrop for `glass` stories: a gradient and a few shapes behind the story, all from sys
+ * colors, so it follows light and dark mode and shows the blur. Text outside the glass parts
+ * would sit on it unchecked: stories keep their labels hidden or inside the glass.
+ */
+export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropAround(story));
+
+/** `glassBackdrop` inside `kawai-glass="solid"`, for the opaque glass level. */
+export const solidGlassBackdrop = componentWrapperDecorator(
+  (story) => `<div kawai-glass="solid">${glassBackdropAround(story)}</div>`,
+);
+
+/**
+ * The `GlassSolid` twin of a `Glass` story: the same story inside `kawai-glass="solid"`, with its
+ * ids renamed (`glass-…` to `solid-glass-…`) so the two never share one on the docs page. It keeps
+ * every axe rule, and takes no `screenshot` tag: `test-styles` measures the solid level instead.
+ */
+export function solidGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
+  const render = glass.render;
+  if (!render) {
+    throw new Error('solidGlassStory: the Glass story has no render');
+  }
+
+  return {
+    ...glass,
+    tags: [],
+    decorators: [solidGlassBackdrop],
+    render: (args, context): IStory => {
+      const rendered = render(args, context);
+      return {
+        ...rendered,
+        template: rendered.template?.replaceAll('id="glass-', 'id="solid-glass-'),
+      };
+    },
+  };
+}
+
+/** The backdrop of `glassBackdrop` around any markup, for a story that shows glass in one part. */
+export function glassBackdropAround(content: string): string {
+  return `
+    <div
+      style="position: relative; overflow: hidden; padding: 2rem; border-radius: var(--kawai-sys-radius-md);
+        background: linear-gradient(135deg, var(--kawai-sys-color-primary), var(--kawai-sys-color-secondary) 55%, var(--kawai-sys-color-success))"
+    >
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block-start: -1.5rem; inset-inline-start: 35%; inline-size: 7rem;
+          block-size: 7rem; border-radius: 50%; background: var(--kawai-sys-color-surface)"
+      ></span>
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block-end: -2rem; inset-inline-start: 1rem; inline-size: 9rem;
+          block-size: 4rem; rotate: -12deg; background: var(--kawai-sys-color-text)"
+      ></span>
+      <span
+        aria-hidden="true"
+        style="position: absolute; inset-block: 0; inset-inline-end: 3rem; inline-size: 1.5rem;
+          background: repeating-linear-gradient(var(--kawai-sys-color-on-primary) 0 0.25rem, transparent 0.25rem 0.75rem)"
+      ></span>
+      <div style="position: relative; display: grid; gap: 1rem; justify-items: start">${content}</div>
+    </div>
+  `;
+}

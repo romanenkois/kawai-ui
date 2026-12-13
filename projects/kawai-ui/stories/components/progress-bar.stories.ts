@@ -18,6 +18,7 @@ import {
   type KawaiProgressBarStatus,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -246,6 +247,52 @@ export const States: Story = {
     `,
   }),
 };
+
+/**
+ * `glass`: the fills on a frosted, see-through track, for a bar over an image or a busy
+ * background: unknown, active and segmented. The labels and values would sit on the backdrop
+ * itself, so they are left out here; so are the done and failed states, whose status text shows
+ * even without a value text.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-progress-bar
+          id="glass-unknown"
+          variant="glass"
+          [label]="{ text: 'Preparing', position: 'hidden' }"
+          [display]="null"
+          indeterminate
+        />
+        <kawai-progress-bar
+          id="glass-active"
+          variant="glass"
+          [label]="{ text: 'Generating', position: 'hidden' }"
+          [display]="null"
+          [value]="58"
+        />
+        <kawai-progress-bar
+          id="glass-segments"
+          variant="glass"
+          [label]="{ text: 'Steps', position: 'hidden' }"
+          [display]="null"
+          [value]="50"
+          [segments]="4"
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** A task as an app runs it: unknown while it prepares, then known, then done. */
 export const UnknownThenKnown: Story = {

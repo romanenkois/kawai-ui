@@ -948,3 +948,80 @@ describe("KawaiSegmentedControlComponent with motion 'expressive'", () => {
     await expectNoAxeViolations(root);
   });
 });
+
+describe('KawaiSegmentedControlComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-segmented-control
+        id="glass"
+        variant="glass"
+        label="View"
+        [options]="options"
+        value="map"
+      />
+      <kawai-segmented-control id="plain" label="View" [options]="options" value="map" />
+    `,
+    imports: [KawaiSegmentedControlComponent],
+  })
+  class LooksHostComponent {
+    readonly options: KawaiSegmentedControlOption<string>[] = [
+      { value: 'map', label: 'Map' },
+      { value: 'list', label: 'List' },
+    ];
+  }
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          segmentedControl: {
+            variants: {
+              tertiary: { option: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(
+      style({ id: 'glass', name: '--_kawai-segmented-control-variant-option-background-checked' }),
+    ).toBe('var(--kawai-sys-color-surface-hover)');
+    expect(style({ id: 'glass', name: '--_kawai-segmented-control-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-segmented-control-variant-option-shadow' })).toBe(
+      '0 0 4px red',
+    );
+    expect(
+      style({ id: 'plain', name: '--_kawai-segmented-control-variant-option-shadow-hover' }),
+    ).toBe('0 0 8px red');
+    expect(
+      style({ id: 'plain', name: '--_kawai-segmented-control-variant-option-shadow-disabled' }),
+    ).toBe('none'); // a distinct state
+    expect(
+      style({ id: 'plain', name: '--_kawai-segmented-control-variant-option-backdrop-filter' }),
+    ).toBe(''); // never set
+  });
+});

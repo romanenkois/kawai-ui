@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-text-field-motion-duration, var(--kawai-sys-motion-duration-md));
 $easing: var(--kawai-comp-text-field-motion-easing, var(--kawai-sys-motion-easing-standard));
 $label-font-size: var(
@@ -20,8 +22,9 @@ $counter-font-size: var(
 /*
  * Private custom properties (`--_kawai-text-field-*`, not tokens):
  * - `min-lines` and `max-lines`, set inline on the host while the field grows;
- * - the colors of the current state, set by the state rules on the host and read by the border
- *   pieces and the box, so their order in this file says which state wins;
+ * - the colors and looks of the current state, set by the state rules on the host and read by the
+ *   border pieces, the frame and the box, so their order in this file says which state wins;
+ * - `gaps`, set inline on the frame while a gradient border is drawn: see `.frame > .looks`;
  * - `radius`, the token capped at a line's height, so a pill radius still leaves room between the
  *   corners for the texts in the border;
  * - `row`, the height of the first line: the text, or a button where that is taller;
@@ -34,6 +37,18 @@ $counter-font-size: var(
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-variant-border-color-hover);
   --_kawai-text-field-background: var(--_kawai-text-field-variant-background);
   --_kawai-text-field-color: var(--_kawai-text-field-variant-color);
+  --_kawai-text-field-backdrop-filter: var(--_kawai-text-field-variant-backdrop-filter, none);
+  --_kawai-text-field-shadow: var(--_kawai-text-field-variant-shadow, none);
+  --_kawai-text-field-border-gradient: var(--_kawai-text-field-variant-border-gradient, none);
+  --_kawai-text-field-backdrop-filter-hover: var(
+    --_kawai-text-field-variant-backdrop-filter-hover,
+    none
+  );
+  --_kawai-text-field-shadow-hover: var(--_kawai-text-field-variant-shadow-hover, none);
+  --_kawai-text-field-border-gradient-hover: var(
+    --_kawai-text-field-variant-border-gradient-hover,
+    none
+  );
   --_kawai-text-field-radius: min(
     var(--kawai-comp-text-field-radius, var(--_kawai-text-field-size-radius)),
     1lh
@@ -64,11 +79,29 @@ $counter-font-size: var(
 :host(.readonly) {
   --_kawai-text-field-background: var(--_kawai-text-field-variant-background-readonly);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
+  --_kawai-text-field-backdrop-filter: var(
+    --_kawai-text-field-variant-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-text-field-shadow: var(--_kawai-text-field-variant-shadow-readonly, none);
+  --_kawai-text-field-border-gradient: var(
+    --_kawai-text-field-variant-border-gradient-readonly,
+    none
+  );
+  --_kawai-text-field-backdrop-filter-hover: var(--_kawai-text-field-backdrop-filter);
+  --_kawai-text-field-shadow-hover: var(--_kawai-text-field-shadow);
+  --_kawai-text-field-border-gradient-hover: var(--_kawai-text-field-border-gradient);
 }
 
 :host(.invalid) {
   --_kawai-text-field-border-color: var(--_kawai-text-field-variant-border-color-error);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
+  --_kawai-text-field-backdrop-filter: var(--_kawai-text-field-variant-backdrop-filter-error, none);
+  --_kawai-text-field-shadow: var(--_kawai-text-field-variant-shadow-error, none);
+  --_kawai-text-field-border-gradient: var(--_kawai-text-field-variant-border-gradient-error, none);
+  --_kawai-text-field-backdrop-filter-hover: var(--_kawai-text-field-backdrop-filter);
+  --_kawai-text-field-shadow-hover: var(--_kawai-text-field-shadow);
+  --_kawai-text-field-border-gradient-hover: var(--_kawai-text-field-border-gradient);
 }
 
 /*
@@ -80,6 +113,18 @@ $counter-font-size: var(
   --_kawai-text-field-background: var(--_kawai-text-field-variant-background);
   --_kawai-text-field-border-color-hover: var(--_kawai-text-field-border-color);
   --_kawai-text-field-color: var(--_kawai-text-field-variant-color-disabled);
+  --_kawai-text-field-backdrop-filter: var(
+    --_kawai-text-field-variant-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-text-field-shadow: var(--_kawai-text-field-variant-shadow-disabled, none);
+  --_kawai-text-field-border-gradient: var(
+    --_kawai-text-field-variant-border-gradient-disabled,
+    none
+  );
+  --_kawai-text-field-backdrop-filter-hover: var(--_kawai-text-field-backdrop-filter);
+  --_kawai-text-field-shadow-hover: var(--_kawai-text-field-shadow);
+  --_kawai-text-field-border-gradient-hover: var(--_kawai-text-field-border-gradient);
 }
 
 .label {
@@ -96,11 +141,60 @@ $counter-font-size: var(
   min-inline-size: 0;
 }
 
-/* The box and its border. The padding is the room the border pieces are drawn in. */
+/*
+ * The box and its border. The padding is the room the border pieces are drawn in. The frame
+ * carries the shadow and the gradient border; the blur is behind the box and each text in the
+ * border, as a blurred frame would keep the texts from blurring what is behind it.
+ */
 .frame {
   position: relative;
   padding: var(--kawai-sys-border-width);
+  border-radius: var(--_kawai-text-field-radius);
   line-height: var(--kawai-sys-line-height-normal);
+
+  @include looks.part(none, var(--_kawai-text-field-shadow));
+}
+
+.frame:hover {
+  --_kawai-text-field-backdrop-filter: var(--_kawai-text-field-backdrop-filter-hover);
+  --_kawai-text-field-shadow: var(--_kawai-text-field-shadow-hover);
+  --_kawai-text-field-border-gradient: var(--_kawai-text-field-border-gradient-hover);
+}
+
+/*
+ * The blur behind the box: a layer under the frame's content, over the box's place (the frame's
+ * padding is the border), with the box's tint over it. On the box itself it would make the box a
+ * stacking context, painted over the label in the top border.
+ */
+.frame::before {
+  position: absolute;
+  inset: var(--kawai-sys-border-width);
+  z-index: -1;
+  border-radius: var(--_kawai-text-field-radius);
+  backdrop-filter: var(--_kawai-text-field-backdrop-filter);
+  content: '';
+  pointer-events: none;
+}
+
+/*
+ * The gradient border: one ring around the frame, with a hole under each text in the border, as
+ * the border pieces leave a gap there. `TextFieldGapsDirective` measures them (`gaps`).
+ */
+.frame > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-text-field-border-gradient),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
+
+  mask: var(--_kawai-text-field-gaps, linear-gradient(transparent 0 0)), linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 /* Texts in the border hang half a line out of the box. */
@@ -270,6 +364,13 @@ $counter-font-size: var(
 .edge > :is(.message, .counter) {
   align-self: flex-end;
   translate: 0 calc(50% - var(--kawai-sys-border-width) / 2);
+}
+
+/* A blurred frame: each text in the border on the box's background and blur, not the page's. */
+:host(.frosted) .edge > :is(.label, .message, .counter) {
+  border-radius: var(--kawai-sys-radius-sm);
+  background: var(--_kawai-text-field-background);
+  backdrop-filter: var(--_kawai-text-field-backdrop-filter);
 }
 
 .message {
@@ -579,6 +680,11 @@ textarea.native {
 @media (forced-colors: active) {
   .native.fade {
     mask-image: none;
+  }
+
+  .frame::before,
+  :host(.frosted) .edge > :is(.label, .message, .counter) {
+    backdrop-filter: none;
   }
 
   .frame:has(.native:focus-visible) :is(.corner, .line)::before {

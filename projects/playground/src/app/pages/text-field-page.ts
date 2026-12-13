@@ -11,6 +11,8 @@ const TILES: ReadonlySet<string> = new Set<string>(['07-mb', '12-ka', '31-zz']);
 /**
  * "Go to tile" in a plain form (Enter submits, an unknown tile is an error), and Signal Forms
  * fields: a save name that grows, a password and notes.
+ *
+ * Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-text-field-page',
@@ -57,6 +59,15 @@ const TILES: ReadonlySet<string> = new Set<string>(['07-mb', '12-ka', '31-zz']);
       <p class="note" aria-live="polite">
         Saved: {{ saved() || 'nothing yet' }}; valid: {{ game().valid() }}
       </p>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-text-field
+          variant="glass"
+          [label]="{ text: 'Seed', position: 'border' }"
+          hint="Any text"
+        />
+      </div>
     </section>
   `,
 })

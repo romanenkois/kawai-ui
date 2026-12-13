@@ -1,3 +1,5 @@
+@use '../../shared/styling/looks';
+
 $duration: var(--kawai-comp-segmented-control-motion-duration, var(--kawai-sys-motion-duration-md));
 $easing: var(--kawai-comp-segmented-control-motion-easing, var(--kawai-sys-motion-easing-standard));
 
@@ -52,14 +54,34 @@ $easing: var(--kawai-comp-segmented-control-motion-easing, var(--kawai-sys-motio
   color: var(--_kawai-segmented-control-variant-label-color-disabled);
 }
 
+/* The track: the variant's optional background and looks (`looks.scss`). */
 .options {
   display: flex;
   min-inline-size: 0;
   border: var(--kawai-sys-border-width) solid var(--_kawai-segmented-control-variant-border-color);
   border-radius: var(--kawai-comp-segmented-control-radius, var(--kawai-sys-radius-sm));
+  background: var(--_kawai-segmented-control-variant-background, transparent);
   font-size: var(
     --kawai-comp-segmented-control-font-size,
     var(--_kawai-segmented-control-size-font-size)
+  );
+
+  @include looks.part(
+    var(--_kawai-segmented-control-variant-backdrop-filter, none),
+    var(--_kawai-segmented-control-variant-shadow, none)
+  );
+}
+
+.options > .looks {
+  @include looks.layer(
+    var(--kawai-sys-border-width),
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-segmented-control-variant-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false
   );
 }
 
@@ -109,7 +131,7 @@ button + button {
     var(--_kawai-segmented-control-variant-border-color);
 }
 
-.options span {
+.option {
   display: block;
   padding: var(
     --kawai-comp-segmented-control-option-padding,
@@ -127,17 +149,84 @@ button + button {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--_kawai-segmented-control-variant-option-color);
+
+  /*
+   * The option's looks in its current state; the hover background fades in on its `.looks`. It
+   * has no border, so a gradient border is a ring inside it, as wide as the track's border.
+   */
+  --_kawai-segmented-control-option-backdrop-filter: var(
+    --_kawai-segmented-control-variant-option-backdrop-filter,
+    none
+  );
+  --_kawai-segmented-control-option-shadow: var(
+    --_kawai-segmented-control-variant-option-shadow,
+    none
+  );
+  --_kawai-segmented-control-option-border-gradient: var(
+    --_kawai-segmented-control-variant-option-border-gradient,
+    none
+  );
+
+  @include looks.part(
+    var(--_kawai-segmented-control-option-backdrop-filter),
+    var(--_kawai-segmented-control-option-shadow)
+  );
+}
+
+.option > .looks {
+  @include looks.layer(
+    0px,
+    var(--_kawai-segmented-control-variant-option-background-hover),
+    transparent,
+    var(--_kawai-segmented-control-variant-option-shadow-hover, none),
+    var(--_kawai-segmented-control-option-border-gradient),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
 }
 
 /* Not on the selected option: hover would replace its selected look. */
 button:hover:not([aria-disabled='true'], :disabled, [aria-pressed='true'], [aria-checked='true'])
-  span {
-  background: var(--_kawai-segmented-control-variant-option-background-hover);
+  .option {
+  --_kawai-segmented-control-option-backdrop-filter: var(
+    --_kawai-segmented-control-variant-option-backdrop-filter-hover,
+    none
+  );
+  --_kawai-segmented-control-option-shadow: var(
+    --_kawai-segmented-control-variant-option-shadow-hover,
+    none
+  );
+  --_kawai-segmented-control-option-border-gradient: var(
+    --_kawai-segmented-control-variant-option-border-gradient-hover,
+    none
+  );
+
   color: var(--_kawai-segmented-control-variant-option-color-hover);
 }
 
-button[aria-pressed='true'] span,
-button[aria-checked='true'] span {
+button:hover:not([aria-disabled='true'], :disabled, [aria-pressed='true'], [aria-checked='true'])
+  .option
+  > .looks::before {
+  opacity: 1;
+}
+
+button[aria-pressed='true'] .option,
+button[aria-checked='true'] .option {
+  --_kawai-segmented-control-option-backdrop-filter: var(
+    --_kawai-segmented-control-variant-option-backdrop-filter-checked,
+    none
+  );
+  --_kawai-segmented-control-option-shadow: var(
+    --_kawai-segmented-control-variant-option-shadow-checked,
+    none
+  );
+  --_kawai-segmented-control-option-border-gradient: var(
+    --_kawai-segmented-control-variant-option-border-gradient-checked,
+    none
+  );
+
   background: var(--_kawai-segmented-control-variant-option-background-checked);
   color: var(--_kawai-segmented-control-variant-option-color-checked);
   font-weight: var(--_kawai-segmented-control-variant-option-font-weight-checked);
@@ -152,8 +241,21 @@ button:disabled {
   cursor: default;
 }
 
-button[aria-disabled='true'] span,
-button:disabled span {
+button[aria-disabled='true'] .option,
+button:disabled .option {
+  --_kawai-segmented-control-option-backdrop-filter: var(
+    --_kawai-segmented-control-variant-option-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-segmented-control-option-shadow: var(
+    --_kawai-segmented-control-variant-option-shadow-disabled,
+    none
+  );
+  --_kawai-segmented-control-option-border-gradient: var(
+    --_kawai-segmented-control-variant-option-border-gradient-disabled,
+    none
+  );
+
   color: var(--_kawai-segmented-control-variant-option-color-disabled);
 }
 
@@ -167,11 +269,11 @@ button:focus-visible {
  * `motion: 'expressive'`. Press feedback: the option's look shrinks a little while pressed; the
  * button around it, the hit area, keeps its size.
  */
-:host(.kawai-motion-expressive) button span {
+:host(.kawai-motion-expressive) .option {
   transition: scale $duration $easing;
 }
 
-:host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) span {
+:host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) .option {
   scale: 0.97;
 }
 
@@ -192,8 +294,8 @@ button:focus-visible {
     position: relative;
   }
 
-  :host(.kawai-motion-expressive) button[aria-pressed='true'] span,
-  :host(.kawai-motion-expressive) button[aria-checked='true'] span {
+  :host(.kawai-motion-expressive) button[aria-pressed='true'] .option,
+  :host(.kawai-motion-expressive) button[aria-checked='true'] .option {
     background: none;
     anchor-name: var(--_kawai-segmented-control-anchor);
   }
@@ -224,10 +326,10 @@ button:focus-visible {
  * system's highlight, disabled ones its gray.
  */
 @media (forced-colors: active) {
-  button[aria-pressed='true'] span,
-  button[aria-checked='true'] span,
-  :host(.kawai-motion-expressive) button[aria-pressed='true'] span,
-  :host(.kawai-motion-expressive) button[aria-checked='true'] span {
+  button[aria-pressed='true'] .option,
+  button[aria-checked='true'] .option,
+  :host(.kawai-motion-expressive) button[aria-pressed='true'] .option,
+  :host(.kawai-motion-expressive) button[aria-checked='true'] .option {
     background: Highlight;
     color: HighlightText;
   }
@@ -239,19 +341,19 @@ button:focus-visible {
 
   :host(.disabled) .label,
   :host(:has(button:disabled)) .label,
-  button[aria-disabled='true'] span,
-  button:disabled span {
+  button[aria-disabled='true'] .option,
+  button:disabled .option {
     color: GrayText;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :host(.kawai-motion-expressive) button span,
+  :host(.kawai-motion-expressive) .option,
   :host(.kawai-motion-expressive) .highlight {
     transition: none;
   }
 
-  :host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) span {
+  :host(.kawai-motion-expressive) button:active:not([aria-disabled='true'], :disabled) .option {
     scale: none;
   }
 }

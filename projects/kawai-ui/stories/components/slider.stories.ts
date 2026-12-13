@@ -24,6 +24,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -258,6 +259,54 @@ export const DecimalsWithFormat: Story = {
     `,
   }),
 };
+
+/**
+ * `glass`: the primary fill and handle on a frosted, see-through track, for a slider over an image
+ * or a busy background; the value tooltip is glass too (focus a handle with Tab to see it). Usable,
+ * read-only and disabled. The label and display would sit on the backdrop itself, so they are left
+ * out here.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 20rem">
+        <kawai-slider
+          id="glass-slider"
+          variant="glass"
+          [label]="{ text: 'Volume', position: 'hidden' }"
+          [value]="40"
+          [display]="null"
+          tooltip
+        />
+        <kawai-slider
+          id="glass-slider-readonly"
+          variant="glass"
+          [label]="{ text: 'Balance', position: 'hidden' }"
+          [value]="60"
+          [display]="null"
+          readonly
+        />
+        <kawai-slider
+          id="glass-slider-disabled"
+          variant="glass"
+          [label]="{ text: 'Bass', position: 'hidden' }"
+          [value]="30"
+          [display]="null"
+          disabled
+        />
+      </div>
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /** `display: 'field'`: type an exact number; it applies once the field is left or on Enter. */
 export const TypedField: Story = {

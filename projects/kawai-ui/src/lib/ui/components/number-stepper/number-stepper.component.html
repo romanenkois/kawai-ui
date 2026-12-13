@@ -12,6 +12,7 @@
     [attr.aria-disabled]="blocked() || atMin()"
     (click)="step(-1); clicked()"
   >
+    <span class="looks" aria-hidden="true"></span>
     <span class="glyph">−</span>
   </button>
   <span class="value">
@@ -57,6 +58,9 @@
     [attr.aria-disabled]="blocked() || atMax()"
     (click)="step(1); clicked()"
   >
+    <span class="looks" aria-hidden="true"></span>
     <span class="glyph">+</span>
   </button>
+  <!-- Last, so its ring paints over the buttons' own backgrounds. -->
+  <span class="looks" aria-hidden="true"></span>
 </div>

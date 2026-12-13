@@ -7,6 +7,8 @@ const APPLY_TIME = 3000;
 /**
  * A debug flag the page binds two-way, and a setting whose change takes a while to apply: the
  * page sets `loading` until its fake rebuild is done.
+ *
+ * Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-switch-page',
@@ -28,6 +30,15 @@ const APPLY_TIME = 3000;
       <p class="note" aria-live="polite">
         {{ applying() ? 'Rebuilding chunks…' : 'Chunk bounds are ' + (bounds() ? 'on.' : 'off.') }}
       </p>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-switch
+          variant="glass"
+          [label]="{ text: 'Wireframe', position: 'hidden' }"
+          [(value)]="wireframe"
+        />
+      </div>
     </section>
   `,
 })

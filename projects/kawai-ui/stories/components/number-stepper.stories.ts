@@ -9,6 +9,7 @@ import {
 import { fn } from 'storybook/test';
 
 import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
+import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -161,6 +162,38 @@ export const LabelAtStart: Story = {
 export const HiddenLabel: Story = {
   args: { labelPosition: 'hidden' },
 };
+
+/**
+ * `glass`: a frosted, see-through box in the text color, for a stepper over an image or a busy
+ * background, its border a faint hairline (3:1 in `solid`, below). A visible label would sit on
+ * the backdrop itself, so these are hidden.
+ */
+export const Glass: Story = {
+  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: (args) => ({
+    props: args,
+    template: `
+      <kawai-number-stepper
+        id="glass-stepper"
+        variant="glass"
+        [label]="{ text: 'Guests', position: 'hidden' }"
+        [value]="value"
+        [min]="0"
+        [max]="10"
+        (valueChange)="value = $event; valueChange($event)"
+      />
+      <kawai-number-stepper variant="glass" [label]="{ text: 'Rooms', position: 'hidden' }" [value]="1" disabled />
+    `,
+  }),
+};
+
+/**
+ * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
+ */
+export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
  * At the start, the label gets its own column. A fixed width (the label width token) lines up

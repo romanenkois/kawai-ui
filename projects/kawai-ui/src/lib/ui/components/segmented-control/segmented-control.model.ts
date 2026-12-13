@@ -3,7 +3,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /** One option of a segmented control. */
 export interface KawaiSegmentedControlOption<T extends string> {
@@ -56,10 +56,14 @@ export type KawaiSegmentedControlOptionAlign = 'start' | 'center' | 'end';
 /**
  * The segmented control variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ segmentedControl: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), a bordered group of primary-colored options, the checked one filled with the neutral hover surface and bold.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default),
+ * a bordered group of primary-colored options, the checked one filled with the neutral hover
+ * surface and bold, and `glass`, a frosted, see-through track with options in the text color, for
+ * a control over an image or a busy background.
  */
 export interface KawaiSegmentedControlVariantRegistry {
   tertiary: true;
+  glass: true;
 }
 
 /** A segmented control variant name: a built-in one or one an app registered in {@link KawaiSegmentedControlVariantRegistry}. */
@@ -69,13 +73,16 @@ export type KawaiSegmentedControlVariant = Extract<
 >;
 
 /** The variants the library defines. */
-export type KawaiSegmentedControlBuiltInVariant = 'tertiary';
+export type KawaiSegmentedControlBuiltInVariant = 'tertiary' | 'glass';
 
 /**
- * Every color of a segmented control variant, by part and state. Values are CSS values, normally
- * `var(--kawai-sys-…)` references.
+ * Every color of a segmented control variant, by part and state, and the optional looks (blur,
+ * shadow, gradient border) of the track (top level) and the options. Values are CSS values,
+ * normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiSegmentedControlVariantValues {
+export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
+  /** The track behind the options. Left out: transparent. */
+  background?: string;
   borderColor: string;
   focusRingColor: string;
   label: {
@@ -84,18 +91,18 @@ export interface KawaiSegmentedControlVariantValues {
       color: string;
     };
   };
-  option: {
+  option: KawaiVariantLooks & {
     color: string;
-    hover: {
+    hover: KawaiVariantLooks & {
       background: string;
       color: string;
     };
-    checked: {
+    checked: KawaiVariantLooks & {
       background: string;
       color: string;
       fontWeight: string;
     };
-    disabled: {
+    disabled: KawaiVariantLooks & {
       color: string;
     };
   };

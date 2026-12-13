@@ -11,6 +11,8 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
  * pressing the selected size again clears it, so its options are toggle buttons, each a Tab stop,
  * which Enter or Space selects. The map layer is a vertical column, which Up and Down move
  * through.
+ *
+ * Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-segmented-control-page',
@@ -44,6 +46,16 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
         [(value)]="layer"
       />
       <p class="note" aria-live="polite">Showing the {{ layer() }} layer.</p>
+
+      <h2>Glass</h2>
+      <div class="glass">
+        <kawai-segmented-control
+          variant="glass"
+          [label]="{ text: 'Layer', position: 'hidden' }"
+          [options]="layers"
+          [(value)]="layer"
+        />
+      </div>
     </section>
   `,
 })

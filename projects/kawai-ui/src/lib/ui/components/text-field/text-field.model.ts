@@ -4,7 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
-import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
+import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /** The native kinds of text field. Only `text` can grow; the others always scroll sideways. */
 export type KawaiTextFieldType = 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
@@ -95,37 +95,42 @@ export interface KawaiTextFieldTemplateContext {
 /**
  * The text field variants, for declaration merging: an app that adds its own in
  * `provideKawaiDefaults({ textField: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the default), an outlined field on the page's background.
+ * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
+ * default), an outlined field on the page's background, and `glass`, a frosted, see-through field
+ * for a form over an image or a busy background; the texts in its border get the same tint.
  */
 export interface KawaiTextFieldVariantRegistry {
   'primary-hollow': true;
+  glass: true;
 }
 
 /** A text field variant name: a built-in one or one an app registered in {@link KawaiTextFieldVariantRegistry}. */
 export type KawaiTextFieldVariant = Extract<keyof KawaiTextFieldVariantRegistry, string>;
 
 /** The variants the library defines. */
-export type KawaiTextFieldBuiltInVariant = 'primary-hollow';
+export type KawaiTextFieldBuiltInVariant = 'primary-hollow' | 'glass';
 
 /**
- * Every color of a text field variant, by part and state. Values are CSS values, normally
- * `var(--kawai-sys-…)` references.
+ * Every color of a text field variant, by part and state, and the optional looks of the frame
+ * (top level). A `backdropFilter` blurs behind the box and behind each text in the border, which
+ * then also gets the box's background. A `borderGradient` leaves the same gaps under those texts as
+ * the border. Values are CSS values, normally `var(--kawai-sys-…)` references.
  */
-export interface KawaiTextFieldVariantValues {
+export interface KawaiTextFieldVariantValues extends KawaiVariantLooks {
   color: string;
   background: string;
   borderColor: string;
   focusRingColor: string;
-  hover: {
+  hover: KawaiVariantLooks & {
     borderColor: string;
   };
-  readonly: {
+  readonly: KawaiVariantLooks & {
     background: string;
   };
-  error: {
+  error: KawaiVariantLooks & {
     borderColor: string;
   };
-  disabled: {
+  disabled: KawaiVariantLooks & {
     color: string;
   };
   label: {

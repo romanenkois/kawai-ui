@@ -323,3 +323,93 @@ describe('KawaiAccordionComponent disabled', () => {
     expect(fixture.componentInstance.open()).toBe(false);
   });
 });
+
+describe('KawaiAccordionComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
+    `,
+    imports: [KawaiAccordionComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          accordion: { variants: { tertiary: { shadow: '0 0 4px red' } } },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-accordion-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-accordion-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-accordion-variant-shadow' })).toBe('0 0 4px red');
+    expect(style({ id: 'plain', name: '--_kawai-accordion-variant-backdrop-filter' })).toBe(''); // never set
+  });
+});
+
+describe('KawaiAccordionComponent has-looks', () => {
+  @Component({
+    template: `
+      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
+    `,
+    imports: [KawaiAccordionComponent],
+  })
+  class HasLooksHostComponent {}
+
+  let fixture: ComponentFixture<HasLooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      // A look of `none` draws nothing.
+      providers: [
+        provideKawaiDefaults({ accordion: { variants: { tertiary: { shadow: 'none' } } } }),
+      ],
+    });
+    fixture = TestBed.createComponent(HasLooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  // The class sets up the looks layer, a stacking context the app's popups in the body would sit in.
+  it('is set only while the variant draws looks', () => {
+    expect(host('glass').classList.contains('has-looks')).toBe(true);
+    expect(host('plain').classList.contains('has-looks')).toBe(false);
+  });
+});

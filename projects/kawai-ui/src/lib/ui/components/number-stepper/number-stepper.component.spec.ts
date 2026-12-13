@@ -696,3 +696,71 @@ describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
     expect(subtle ? roll(subtle) : null).toBeNull();
   });
 });
+
+describe('KawaiNumberStepperComponent looks', () => {
+  @Component({
+    template: `
+      <kawai-number-stepper id="glass" variant="glass" label="Guests" />
+      <kawai-number-stepper id="plain" label="Guests" />
+    `,
+    imports: [KawaiNumberStepperComponent],
+  })
+  class LooksHostComponent {}
+
+  let fixture: ComponentFixture<LooksHostComponent>;
+
+  function host(id: string): HTMLElement {
+    const found = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!found) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return found;
+  }
+  function style(params: { id: string; name: string }): string {
+    const { id, name } = params;
+    return host(id).style.getPropertyValue(name);
+  }
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        // The default variant with a look of its own, as an app adds one.
+        provideKawaiDefaults({
+          numberStepper: {
+            variants: {
+              'primary-hollow': {
+                button: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+              },
+            },
+          },
+        }),
+      ],
+    });
+    fixture = TestBed.createComponent(LooksHostComponent);
+    await fixture.whenStable();
+  });
+
+  it('has the built-in glass', () => {
+    expect(style({ id: 'glass', name: '--_kawai-number-stepper-variant-background' })).toBe(
+      'var(--kawai-sys-color-glass)',
+    );
+    expect(style({ id: 'glass', name: '--_kawai-number-stepper-variant-backdrop-filter' })).toBe(
+      'var(--kawai-sys-glass-backdrop-filter)',
+    );
+  });
+
+  it('sets the looks a variant gives on the host, in every state', () => {
+    expect(style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow' })).toBe(
+      '0 0 4px red',
+    );
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow-hover' }),
+    ).toBe('0 0 8px red');
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-shadow-disabled' }),
+    ).toBe('none'); // a distinct state
+    expect(
+      style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-backdrop-filter' }),
+    ).toBe(''); // never set
+  });
+});
