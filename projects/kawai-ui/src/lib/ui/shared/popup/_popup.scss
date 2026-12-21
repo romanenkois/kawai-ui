@@ -1,0 +1,106 @@
+/*
+ * The box of a popup (`utils/popup/popup.controller.ts` opens, places and closes it), so every
+ * popup looks and moves the same with its own variant's and size's values. Its markup:
+ *
+ *   <div class="box">                 geometry only: position, width, height cap
+ *     <div class="surface">           background, border, blur, shadow, under the content
+ *       <span class="looks" …>        the gradient border
+ *     </div>
+ *     <div class="content">…</div>    the app's content; scrolls when the box is capped
+ *   </div>
+ *
+ * The surface is a layer of its own, never an ancestor of the content: a blurred ancestor would be
+ * all a glass button in the content sees. For the same reason the box itself never fades (a blur
+ * in it would be gone until the fade ends) or scales (the script measures it): its two layers do.
+ *
+ * The controller sets the classes on the box: `shown`, `closing`, `instant`, `capped`,
+ * `contained`, `anchor-hidden`. Reach the layers with `>`: a popup of the same component can be
+ * inside the content.
+ */
+
+/// The box. `$gap` is the distance to the anchor and the least one to the viewport's edge: nothing
+/// in the box has it, the script reads it as a computed length.
+@mixin box($width, $gap, $border-width, $radius) {
+  position: fixed;
+  inset: auto;
+  display: none;
+  flex-direction: column;
+  gap: $gap;
+  box-sizing: border-box;
+  inline-size: $width;
+  max-inline-size: calc(100% - 2 * #{$gap});
+  margin: 0;
+  padding: $border-width;
+  border: 0;
+  border-radius: $radius;
+  background: none;
+  color: inherit;
+  overflow: visible;
+  pointer-events: auto;
+
+  &.shown {
+    display: flex;
+  }
+
+  &.contained {
+    position: absolute;
+  }
+
+  /* Its anchor is scrolled away: out of the tab order and the accessibility tree too. */
+  &.anchor-hidden {
+    visibility: hidden;
+  }
+
+  &.closing {
+    pointer-events: none;
+  }
+}
+
+/// The layer that draws the box. Its blur and shadow come from `looks.part(…, $position: null)`.
+@mixin surface($background, $border-width, $border-color) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: $border-width solid $border-color;
+  border-radius: inherit;
+  background: $background;
+}
+
+/// The content, over the surface as the later positioned one. Its corners follow the inside of the
+/// border, so what scrolls is cut off along it.
+@mixin content($padding, $radius, $border-width) {
+  position: relative;
+  flex: 0 1 auto;
+  min-block-size: 0;
+  box-sizing: border-box;
+  padding: $padding;
+  border-radius: max(0px, #{$radius} - #{$border-width});
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/// The content of a capped box: the scrollbar counts in the box's natural width, or it would take
+/// its room from the content.
+@mixin capped-content {
+  overflow-y: scroll;
+}
+
+/// How a layer appears and disappears: a short fade. At once with reduced motion.
+@mixin fading($duration, $easing) {
+  transition: opacity $duration $easing;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/// `motion: 'expressive'`: it also grows from the side facing the anchor.
+@mixin growing($duration, $easing) {
+  transition:
+    opacity $duration $easing,
+    scale $duration $easing;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

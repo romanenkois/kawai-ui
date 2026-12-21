@@ -477,6 +477,7 @@ for (const kind of ['components', 'directives']) {
 const SURFACES = [
   'components/accordion',
   'components/button',
+  'components/dropdown',
   'components/number-stepper',
   'components/progress-bar',
   'components/range-slider',

@@ -45,6 +45,186 @@ const settleAnimations = (page) =>
   );
 
 /**
+ * Opens a dropdown story's dropdown by its trigger, unless it is open, and waits until it is in
+ * place: a scroll or resize places it again on the next frame.
+ */
+const openDropdown = async (page, trigger) => {
+  await page.evaluate((selector) => {
+    const button = document.querySelector(`#storybook-root ${selector}`);
+    if (button.getAttribute('aria-expanded') !== 'true') {
+      button.click();
+    }
+  }, trigger);
+  await settlePopups(page);
+};
+const settlePopups = async (page) => {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      ),
+  );
+  await settleAnimations(page);
+};
+/** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
+const DROPDOWN_GAP = 6;
+/** Clicks a point of the `At a point` story's area, given from the area's corner. */
+const clickArea = async (page, x, y) => {
+  await page.click('#storybook-root #point-area', { position: { x: x, y: y } });
+  await settlePopups(page);
+};
+
+/**
+ * Where dropdowns go. Each check runs twice and has to give the same pixels: with the browser keeping
+ * the box attached (CSS anchor positioning), and with `scriptPlacement`, where the library's script
+ * does it alone, as in browsers without that.
+ */
+const DROPDOWN_PLACEMENT = [
+  {
+    story: 'components-dropdown--at-the-edges',
+    name: 'opens above its button at the bottom edge',
+    act: (page) => openDropdown(page, '#edge-bottom button'),
+    elements: { button: '#edge-bottom button', box: '#edge-bottom-dropdown .box' },
+    verify: ({ button, box }) =>
+      (near(box.bottom, button.top - DROPDOWN_GAP) && near(box.left, button.left)) ||
+      `button at ${button.left}, ${button.top}; box ${box.left}, bottom ${box.bottom}`,
+  },
+  {
+    story: 'components-dropdown--at-the-edges',
+    name: 'moves back into view at the side edge, at its full width',
+    act: (page) => openDropdown(page, '#edge-side button'),
+    elements: {
+      screen: '#edges',
+      button: '#edge-side button',
+      box: '#edge-side-dropdown .box',
+      text: '#edge-side-dropdown p',
+    },
+    verify: ({ screen, button, box, text }) =>
+      (near(box.right, screen.right - DROPDOWN_GAP) &&
+        near(box.top, button.bottom + DROPDOWN_GAP) &&
+        near(text.width, 256)) ||
+      `screen ends at ${screen.right}px, box at ${box.right}; text ${text.width}px wide`,
+  },
+  {
+    story: 'components-dropdown--at-the-edges',
+    name: 'taller than the room, it ends at the edge and scrolls inside, its text not squeezed',
+    act: (page) => openDropdown(page, '#edge-tall button'),
+    elements: {
+      screen: '#edges',
+      button: '#edge-tall button',
+      box: '#edge-tall-dropdown .box',
+      content: '#edge-tall-dropdown .content',
+      line: '#edge-tall-dropdown p',
+    },
+    verify: ({ screen, button, box, content, line }) =>
+      (near(box.top, button.bottom + DROPDOWN_GAP) &&
+        near(box.bottom, screen.bottom - DROPDOWN_GAP) &&
+        content.scrollHeight > content.clientHeight &&
+        content.scrollWidth <= content.clientWidth &&
+        line.height < 2 * line.lineHeight) ||
+      `box ${box.top} to ${box.bottom} of ${screen.bottom}px; content ${content.scrollHeight} in ` +
+        `${content.clientHeight}px, ${content.scrollWidth} in ${content.clientWidth}px wide`,
+  },
+  {
+    story: 'components-dropdown--stay-open',
+    name: 'follows its button while a container scrolls',
+    act: async (page) => {
+      await openDropdown(page, '#stay-open button');
+      await page.evaluate(() => (document.querySelector('#stay-scroller').scrollTop = 40));
+      await settlePopups(page);
+    },
+    elements: { button: '#stay-open button', box: '#stay-dropdown .box' },
+    verify: ({ button, box }) =>
+      (near(box.top, button.bottom + DROPDOWN_GAP) && box.visibility === 'visible') ||
+      `button ends at ${button.bottom}px; box ${box.visibility} at ${box.top}px`,
+  },
+  {
+    story: 'components-dropdown--stay-open',
+    name: 'hides while its button is scrolled out of view, and stays open',
+    act: async (page) => {
+      await openDropdown(page, '#stay-open button');
+      await page.evaluate(() => (document.querySelector('#stay-scroller').scrollTop = 250));
+      await settlePopups(page);
+    },
+    elements: { box: '#stay-dropdown .box' },
+    verify: ({ box }) =>
+      (box.visibility === 'hidden' && box.display === 'flex') || `${box.display} ${box.visibility}`,
+  },
+  {
+    story: 'components-dropdown--inline',
+    name: 'inline, an ancestor’s overflow neither cuts it off nor moves it',
+    act: (page) => openDropdown(page, '#inline button'),
+    elements: { clip: '#inline-clip', button: '#inline button', box: '#inline-dropdown .box' },
+    verify: ({ clip, button, box }) =>
+      (box.position === 'fixed' &&
+        box.bottom > clip.bottom &&
+        near(box.left, button.left) &&
+        near(box.top, button.bottom + DROPDOWN_GAP)) ||
+      `${box.position} at ${box.left}, ${box.top}; button ends at ${button.bottom}px`,
+  },
+  {
+    story: 'components-dropdown--at-a-point',
+    name: 'opens at the point clicked, and moves to the next one',
+    act: async (page) => {
+      await clickArea(page, 100, 60);
+      await clickArea(page, 500, 80);
+    },
+    elements: { area: '#point-area', box: '#point-dropdown .box' },
+    // `position`s count from inside the area's 1px border.
+    verify: ({ area, box }) =>
+      (near(box.left, area.left + 501 + DROPDOWN_GAP) && near(box.top, area.top + 81)) ||
+      `area at ${area.left}, ${area.top}; box at ${box.left}, ${box.top}`,
+  },
+  {
+    story: 'components-dropdown--at-a-point',
+    name: 'with focus inside, a point in an element moves with it as the page scrolls',
+    act: async (page) => {
+      await clickArea(page, 100, 60);
+      await clickArea(page, 500, 80);
+      await page.focus('#storybook-root #point-dropdown button');
+      await page.evaluate(() => {
+        document.body.style.minBlockSize = '200vh';
+        window.scrollTo(0, 50);
+      });
+      await settlePopups(page);
+    },
+    elements: { area: '#point-area', box: '#point-dropdown .box' },
+    verify: ({ area, box }) =>
+      (area.top < 0 && near(box.top, area.top + 81)) || `area at ${area.top}px, box ${box.top}px`,
+  },
+  {
+    story: 'components-dropdown--at-a-point',
+    name: 'opens at a point of the screen',
+    act: async (page) => {
+      await page.evaluate(() => {
+        document.body.style.removeProperty('min-block-size');
+        window.scrollTo(0, 0);
+      });
+      await settlePopups(page);
+      await page.keyboard.press('Escape');
+      await page.click('#storybook-root #point-corner button');
+      await settlePopups(page);
+    },
+    elements: { box: '#point-dropdown .box' },
+    verify: ({ box }) =>
+      (near(box.left, 40 + DROPDOWN_GAP) && near(box.top, 40)) || `box at ${box.left}, ${box.top}`,
+  },
+  {
+    story: 'components-dropdown--positions',
+    dir: 'rtl',
+    name: 'right to left, `start` below is the right edge and the left side stays left',
+    act: (page) => openDropdown(page, '#position-bottom-start button'),
+    elements: {
+      button: '#position-bottom-start button',
+      box: '#position-bottom-start + kawai-dropdown .box',
+    },
+    verify: ({ button, box }) =>
+      (near(box.right, button.right) && near(box.top, button.bottom + DROPDOWN_GAP)) ||
+      `button ${button.left} to ${button.right}px; box ${box.left} to ${box.right}px`,
+  },
+];
+
+/**
  * Components that fill their container in their `Default` story, so their `Sizes` story must not
  * shrink them: at their smallest width a slider's track has almost no length to drag along.
  */
@@ -77,7 +257,8 @@ const LABELLED_CONTROLS = [
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
  * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
- * with `forced-colors: active`. `act(page)` runs before
+ * with `forced-colors: active`, `scriptPlacement: true` in a browser that says it has no CSS anchor
+ * positioning. `act(page)` runs before
  * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
  * and a page may measure the same story again (the other `reducedMotion`) without rendering it
  * afresh, so an `act` must give the same state when it runs twice.
@@ -1500,6 +1681,68 @@ const CHECKS = [
       `frame ${frame.position} ${frame.isolation}`,
   },
   {
+    story: 'components-dropdown--glass',
+    name: 'Looks: a glass dropdown blurs in a layer under its content, never around it',
+    elements: {
+      box: '#glass-dropdown .box',
+      surface: '#glass-dropdown .surface',
+      content: '#glass-dropdown .content',
+      button: '#glass-dropdown button',
+    },
+    verify: ({ box, surface, content, button }) =>
+      (surface.backdropFilter !== 'none' &&
+        button.backdropFilter !== 'none' &&
+        box.backdropFilter === 'none' &&
+        content.backdropFilter === 'none') ||
+      `blur: box ${box.backdropFilter}, surface ${surface.backdropFilter}, content ` +
+        `${content.backdropFilter}, button ${button.backdropFilter}`,
+  },
+  {
+    story: 'components-dropdown--glass-solid',
+    name: 'Glass: kawai-glass="solid" around the page makes a dropdown in the top layer solid too',
+    elements: { surface: '#solid-glass-dropdown .surface' },
+    verify: ({ surface }) =>
+      near(alphaOf(surface.background) * 100, 90) || `tint ${surface.background}`,
+  },
+  {
+    story: 'components-dropdown--sizes',
+    name: 'Dropdown: a size sets the padding (sm 4px, md 8px, lg 12px)',
+    elements: {
+      sm: '#size-sm-dropdown .content',
+      md: '#size-md-dropdown .content',
+      lg: '#size-lg-dropdown .content',
+    },
+    verify: ({ sm, md, lg }) =>
+      [sm, md, lg].map(({ paddingLeft }) => paddingLeft).join() === '4px,8px,12px' ||
+      `${sm.paddingLeft}, ${md.paddingLeft}, ${lg.paddingLeft}`,
+  },
+  {
+    story: 'components-dropdown--contained',
+    name: 'Dropdown: contained, it scrolls with its row and is cut off with it at the list’s edge',
+    act: async (page) => {
+      await openDropdown(page, '#contained-Desert button');
+      await page.evaluate(() => (document.querySelector('#contained-list').scrollTop = 60));
+      await settlePopups(page);
+    },
+    elements: {
+      list: '#contained-list',
+      button: '#contained-Desert button',
+      box: '#contained-Desert-dropdown .box',
+    },
+    verify: ({ list, button, box }) =>
+      (box.position === 'absolute' &&
+        box.visibility === 'visible' &&
+        button.top < list.top &&
+        near(box.top, button.bottom + DROPDOWN_GAP) &&
+        near(box.right, button.right)) ||
+      `${box.position}, ${box.visibility}; list at ${list.top}, button ends at ${button.bottom}, ` +
+        `box at ${box.top}px`,
+  },
+  ...DROPDOWN_PLACEMENT.flatMap((check) => [
+    { ...check, name: `Dropdown: ${check.name}` },
+    { ...check, name: `Dropdown, placed by script: ${check.name}`, scriptPlacement: true },
+  ]),
+  {
     story: 'directives-tooltip--glass',
     name: 'Glass: the tooltip is the clear tint, its looks layer first',
     elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
@@ -1575,6 +1818,7 @@ function measure(elements) {
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           position: style.position,
+          visibility: style.visibility,
           isolation: style.isolation,
           firstChildClass: element.firstElementChild?.className ?? null,
           color: style.color,
@@ -1601,18 +1845,21 @@ const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
   const reducedMotion = check.reducedMotion ?? false;
   const forcedColors = check.forcedColors ?? false;
-  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors}`;
+  const scriptPlacement = check.scriptPlacement ?? false;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors} ${scriptPlacement}`;
   const group = checksByStory.get(key) ?? {
     story: check.story,
     dir: check.dir,
     reducedMotion: reducedMotion,
     forcedColors: forcedColors,
+    scriptPlacement: scriptPlacement,
     checks: [],
   };
   group.checks.push({ check: check, index: index });
   checksByStory.set(key, group);
 });
-const groups = [...checksByStory.values()];
+/** Script placement last: it needs a page of its own, so each worker changes pages at most once. */
+const groups = [...checksByStory.values()].sort((a, b) => a.scriptPlacement - b.scriptPlacement);
 const pages = Math.min(pageCount(), groups.length);
 const server = await serveStorybook();
 /** Failures by check, so they print in table order. */
@@ -1651,6 +1898,16 @@ async function measureStory(params) {
   }
 }
 
+/** A page whose browser says it has no CSS anchor positioning, before anything asks. */
+async function scriptPlacementPage() {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...query) => !query.join(' ').includes('anchor(') && supports(...query);
+  });
+  return page;
+}
+
 /** Measures one check on the story `page` shows, into `results`. */
 async function runCheck(params) {
   const { page, check, index } = params;
@@ -1676,7 +1933,8 @@ const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars']
 try {
   await Promise.all(
     Array.from({ length: pages }, async () => {
-      const page = await browser.newPage();
+      let page = await browser.newPage();
+      let placesByScript = false;
       let loaded = false;
       /** The direction the loaded preview was opened in; another one opens it afresh. */
       let loadedDir;
@@ -1685,7 +1943,15 @@ try {
       /** Whether the page emulates `forced-colors: active`. */
       let emulatedForcedColors = false;
       while (next < groups.length) {
-        const { story, dir, reducedMotion, forcedColors, checks } = groups[next++];
+        const { story, dir, reducedMotion, forcedColors, scriptPlacement, checks } = groups[next++];
+        if (scriptPlacement && !placesByScript) {
+          await page.close();
+          page = await scriptPlacementPage();
+          placesByScript = true;
+          loaded = false;
+          emulatedReducedMotion = false;
+          emulatedForcedColors = false;
+        }
         if (dir !== loadedDir) {
           loaded = false;
           loadedDir = dir;

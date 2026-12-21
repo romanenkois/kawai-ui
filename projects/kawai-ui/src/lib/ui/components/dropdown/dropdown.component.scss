@@ -1,0 +1,142 @@
+@use '../../shared/popup/popup';
+@use '../../shared/styling/looks';
+
+$duration: var(--kawai-comp-dropdown-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-dropdown-motion-easing, var(--kawai-sys-motion-easing-standard));
+$radius: var(--kawai-comp-dropdown-radius, var(--_kawai-dropdown-size-radius));
+$border-width: var(--kawai-comp-dropdown-border-width, var(--kawai-sys-border-width));
+
+/* It takes no room where it sits: only its box shows, placed at the anchor. */
+:host {
+  display: contents;
+}
+
+/*
+ * The layers are reached with `>` everywhere: a dropdown inside this one has the same classes and
+ * the same encapsulation attribute, and must not take this one's state.
+ */
+.box {
+  @include popup.box(
+    $width: var(--kawai-comp-dropdown-width, max-content),
+    $gap: var(--kawai-comp-dropdown-gap, var(--kawai-sys-space-sm)),
+    $border-width: $border-width,
+    $radius: $radius
+  );
+}
+
+.surface {
+  @include popup.surface(
+    $background: var(--_kawai-dropdown-variant-background),
+    $border-width: $border-width,
+    $border-color: var(--_kawai-dropdown-variant-border-color)
+  );
+}
+
+:host(.has-looks) > .box > .surface {
+  @include looks.part(
+    var(--_kawai-dropdown-variant-backdrop-filter, none),
+    var(--_kawai-dropdown-variant-shadow, none),
+    $position: null
+  );
+}
+
+.looks {
+  @include looks.layer(
+    $border-width,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-dropdown-variant-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false
+  );
+}
+
+:host(:not(.has-looks)) > .box > .surface > .looks {
+  display: none;
+}
+
+.content {
+  @include popup.content(
+    $padding: var(
+        --kawai-comp-dropdown-padding,
+        var(--kawai-comp-dropdown-padding-y, var(--_kawai-dropdown-size-padding-y))
+          var(--kawai-comp-dropdown-padding-x, var(--_kawai-dropdown-size-padding-x))
+      ),
+    $radius: $radius,
+    $border-width: $border-width
+  );
+
+  color: var(--_kawai-dropdown-variant-color);
+  font-family: var(--kawai-sys-font-family);
+  line-height: var(--kawai-sys-line-height-normal);
+}
+
+.box.capped > .content {
+  @include popup.capped-content;
+}
+
+/* A scrolling box with nothing to focus inside is a tab stop itself. */
+.content:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-dropdown-variant-focus-ring-color);
+  outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
+}
+
+/*
+ * Opening and closing. `@starting-style` counts each time the box is shown; closing, the box stays
+ * until its layers' transitions have ended.
+ */
+.box > :is(.surface, .content) {
+  @include popup.fading($duration, $easing);
+}
+
+.box.closing > :is(.surface, .content) {
+  opacity: 0;
+}
+
+@starting-style {
+  .box.shown > :is(.surface, .content) {
+    opacity: 0;
+  }
+}
+
+:host(.kawai-motion-expressive) > .box > :is(.surface, .content) {
+  @include popup.growing($duration, $easing);
+}
+
+:host(.kawai-motion-expressive) > .box.closing > :is(.surface, .content) {
+  scale: 0.96;
+}
+
+@starting-style {
+  :host(.kawai-motion-expressive) > .box.shown > :is(.surface, .content) {
+    scale: 0.96;
+  }
+}
+
+/* It grows from the side facing the anchor. */
+:host(.side-top) > .box > :is(.surface, .content) {
+  transform-origin: bottom;
+}
+
+:host(.side-right) > .box > :is(.surface, .content) {
+  transform-origin: left;
+}
+
+:host(.side-bottom) > .box > :is(.surface, .content) {
+  transform-origin: top;
+}
+
+:host(.side-left) > .box > :is(.surface, .content) {
+  transform-origin: right;
+}
+
+/*
+ * `motion: 'none'`, a box open from the start, and one moved to another trigger: at once. Reduced
+ * motion is in the mixins above.
+ */
+:host(.kawai-motion-none) > .box > :is(.surface, .content),
+:host > .box.instant > :is(.surface, .content) {
+  transition: none;
+}

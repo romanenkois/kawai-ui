@@ -21,6 +21,10 @@ import type {
   KawaiButtonSize,
 } from '../ui/components/button/button.model';
 import type {
+  KawaiDropdownDefaultsConfig,
+  KawaiDropdownSize,
+} from '../ui/components/dropdown/dropdown.model';
+import type {
   KawaiInfoPanelDefaultsConfig,
   KawaiInfoPanelSize,
 } from '../ui/components/info-panel/info-panel.model';
@@ -72,6 +76,7 @@ import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.mo
 export type KawaiSharedSize = KawaiAccordionSize &
   KawaiBreadcrumbsSize &
   KawaiButtonSize &
+  KawaiDropdownSize &
   KawaiInfoPanelSize &
   KawaiNumberStepperSize &
   KawaiProgressBarSize &
@@ -91,6 +96,7 @@ export interface KawaiDefaultsConfig {
   accordion?: KawaiAccordionDefaultsConfig;
   breadcrumbs?: KawaiBreadcrumbsDefaultsConfig;
   button?: KawaiButtonDefaultsConfig;
+  dropdown?: KawaiDropdownDefaultsConfig;
   infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A

@@ -1,6 +1,7 @@
 export * from './accordion';
 export * from './breadcrumbs';
 export * from './button';
+export * from './dropdown';
 export * from './info-panel';
 export * from './number-stepper';
 export * from './progress-bar';

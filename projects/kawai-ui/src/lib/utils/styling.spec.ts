@@ -6,6 +6,7 @@ import { KawaiAccordionBodyDirective } from '../ui/components/accordion/accordio
 import { KawaiAccordionComponent } from '../ui/components/accordion/accordion.component';
 import { KawaiBreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
 import { KawaiButtonComponent } from '../ui/components/button/button.component';
+import { KawaiDropdownComponent } from '../ui/components/dropdown/dropdown.component';
 import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
 import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
 import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
@@ -240,6 +241,7 @@ describe('styleProperties', () => {
       ]"
     />
     <kawai-button>Save</kawai-button>
+    <kawai-dropdown>Card</kawai-dropdown>
     <kawai-info-panel [items]="[{ type: 'title', text: 'Tile' }]" />
     <kawai-number-stepper label="Count" [value]="1" />
     <kawai-progress-bar label="Upload" [value]="40" />
@@ -255,6 +257,7 @@ describe('styleProperties', () => {
     KawaiAccordionComponent,
     KawaiBreadcrumbsComponent,
     KawaiButtonComponent,
+    KawaiDropdownComponent,
     KawaiInfoPanelComponent,
     KawaiNumberStepperComponent,
     KawaiProgressBarComponent,
@@ -275,6 +278,7 @@ describe('every component', () => {
     'kawai-accordion',
     'kawai-breadcrumbs',
     'kawai-button',
+    'kawai-dropdown',
     'kawai-info-panel',
     'kawai-number-stepper',
     'kawai-progress-bar',
