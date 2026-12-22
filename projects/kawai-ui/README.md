@@ -350,8 +350,8 @@ declare module 'kawai-ui' {
 ```
 
 A name that is registered but given no values at any level warns in dev mode and falls back to
-the name a farther level chose, then to the component's default. The shared `size` key takes only
-names every component has.
+the name a farther level chose, then to the component's default. The shared `size` key takes any
+name one component has registered; the components you didn't define it for fall back the same way.
 
 ### Glass and looks
 

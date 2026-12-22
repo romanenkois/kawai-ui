@@ -350,6 +350,22 @@ describe('every component', () => {
     });
   });
 
+  it('takes a shared size only one component has, the others keeping theirs', async () => {
+    const medium = properties({ selector: 'kawai-dropdown', kind: 'size' });
+    appDefaults.set({ size: 'xl', switch: { sizes: { xl: { trackSize: '5rem' } } } });
+    await fixture.whenStable();
+
+    const { '--_kawai-switch-size-track-size': trackSize } = properties({
+      selector: 'kawai-switch',
+      kind: 'size',
+    });
+    expect(trackSize).toBe('5rem');
+    expect(properties({ selector: 'kawai-dropdown', kind: 'size' })).toEqual(medium);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringContaining('kawai-dropdown: size `xl` has no values'),
+    );
+  });
+
   it('has no motion class by default, and follows the shared motion key, live', async () => {
     for (const selector of selectors) {
       expect(hostOf(selector).className, selector).not.toMatch(/kawai-motion-/);
@@ -438,6 +454,7 @@ declare module '../ui/components/switch/switch.model' {
   }
   interface KawaiSwitchSizeRegistry {
     unset: true;
+    xl: true;
   }
 }
 
