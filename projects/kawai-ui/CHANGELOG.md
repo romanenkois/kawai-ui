@@ -58,6 +58,7 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Accordion**: in an app with zone.js, the `expandedChange` that goes back to a bound `[expanded]`
   now fires inside Angular's zone, so what your handler starts there (a timer, a request) updates
   the page.
+- **Number stepper**: the + button's outer corners are rounded again, like the − button's.
 
 ## [0.4.0] - 2026-12-13
 
