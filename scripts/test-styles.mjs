@@ -1565,6 +1565,16 @@ const CHECKS = [
       `− ${decrease.left}-${decrease.right}, + ${increase.left}-${increase.right}`,
   },
   {
+    story: 'components-number-stepper--default',
+    name: 'Number stepper: the + button is rounded at its outer corners like the box',
+    elements: { box: '.stepper', increase: '.stepper button:last-of-type' },
+    verify: ({ box, increase }) =>
+      (parseFloat(box.radius) > 0 &&
+        increase.startEndRadius === box.radius &&
+        increase.endEndRadius === box.radius) ||
+      `box ${box.radius}, + ${increase.startEndRadius} and ${increase.endEndRadius}`,
+  },
+  {
     story: 'components-button--default',
     name: 'Looks: a variant with none (the default primary-hollow button) has no blur or shadow',
     elements: { button: 'button', looks: 'button .looks' },
@@ -1876,6 +1886,8 @@ function measure(elements) {
           clientHeight: element.clientHeight,
           scrollHeight: element.scrollHeight,
           radius: style.borderStartStartRadius,
+          startEndRadius: style.borderStartEndRadius,
+          endEndRadius: style.borderEndEndRadius,
           minBlockSize: style.minBlockSize,
           maskImage: style.maskImage,
           display: style.display,
