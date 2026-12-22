@@ -176,7 +176,8 @@ button:first-child {
   );
 }
 
-button:last-child {
+/* Not `:last-child`: the box's `.looks` comes after it. */
+button:last-of-type {
   border-start-end-radius: var(
     --kawai-comp-number-stepper-radius,
     var(--_kawai-number-stepper-size-radius)
