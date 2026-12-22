@@ -21,6 +21,10 @@ import type {
   KawaiButtonSize,
 } from '../ui/components/button/button.model';
 import type {
+  KawaiDropdownDefaultsConfig,
+  KawaiDropdownSize,
+} from '../ui/components/dropdown/dropdown.model';
+import type {
   KawaiInfoPanelDefaultsConfig,
   KawaiInfoPanelSize,
 } from '../ui/components/info-panel/info-panel.model';
@@ -65,23 +69,26 @@ import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
 
 /**
- * A size name every component and the tooltip have: what the shared `size` key in
- * {@link KawaiDefaultsConfig} takes. Built in: `sm`, `md` and `lg`. A name an app adds counts
- * once it is registered in every component's sizes interface (`KawaiButtonSizeRegistry`, …).
+ * What the shared `size` key in {@link KawaiDefaultsConfig} takes: a size name any component or the
+ * tooltip has. Built in: `sm`, `md` and `lg`. A name an app adds counts once it is registered in one
+ * component's sizes interface (`KawaiButtonSizeRegistry`, …); components without it keep the size a
+ * farther level chose, else their default. The button's own `none` is left out.
  */
-export type KawaiSharedSize = KawaiAccordionSize &
-  KawaiBreadcrumbsSize &
-  KawaiButtonSize &
-  KawaiInfoPanelSize &
-  KawaiNumberStepperSize &
-  KawaiProgressBarSize &
-  KawaiRangeSliderSize &
-  KawaiSegmentedControlSize &
-  KawaiSliderSize &
-  KawaiSpinnerSize &
-  KawaiSwitchSize &
-  KawaiTextFieldSize &
-  KawaiTooltipSize;
+export type KawaiSharedSize =
+  | KawaiAccordionSize
+  | KawaiBreadcrumbsSize
+  | Exclude<KawaiButtonSize, 'none'>
+  | KawaiDropdownSize
+  | KawaiInfoPanelSize
+  | KawaiNumberStepperSize
+  | KawaiProgressBarSize
+  | KawaiRangeSliderSize
+  | KawaiSegmentedControlSize
+  | KawaiSliderSize
+  | KawaiSpinnerSize
+  | KawaiSwitchSize
+  | KawaiTextFieldSize
+  | KawaiTooltipSize;
 
 /**
  * Defaults for kawai-ui components, given to {@link provideKawaiDefaults}. Every field is
@@ -91,6 +98,7 @@ export interface KawaiDefaultsConfig {
   accordion?: KawaiAccordionDefaultsConfig;
   breadcrumbs?: KawaiBreadcrumbsDefaultsConfig;
   button?: KawaiButtonDefaultsConfig;
+  dropdown?: KawaiDropdownDefaultsConfig;
   infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A
@@ -112,8 +120,8 @@ export interface KawaiDefaultsConfig {
   /**
    * The size of every component below this level (`sm`, `md` or `lg` built in): a dense section
    * sets `size: 'sm'` once. A component's own key (`button.size`) beats this one, whichever level
-   * either is set at. Only names every component has are allowed: an app's own size name has to be
-   * registered (and defined) for each of them.
+   * either is set at. An app's own size name works once any component has it registered: the ones it
+   * isn't defined for keep the size a farther level chose, else their default, and say so in dev mode.
    */
   size?: KawaiSharedSize;
   slider?: KawaiSliderDefaultsConfig;

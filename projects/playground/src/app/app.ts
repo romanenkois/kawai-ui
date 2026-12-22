@@ -29,6 +29,7 @@ export class App {
     { path: 'accordion', label: 'Accordion' },
     { path: 'breadcrumbs', label: 'Breadcrumbs' },
     { path: 'button', label: 'Button' },
+    { path: 'dropdown', label: 'Dropdown' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
     { path: 'number-stepper', label: 'Number stepper' },

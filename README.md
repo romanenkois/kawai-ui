@@ -22,6 +22,7 @@ Accessible, themable Angular components. Signals and CSS tokens.
 | [Accordion](https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs)                 | collapsible section                         |
 | [Breadcrumbs](https://romanenkois.github.io/kawai-ui/?path=/docs/components-breadcrumbs--docs)             | path of links or buttons                    |
 | [Button](https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs)                       | button or button-styled link, with a status |
+| [Dropdown](https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs)                   | small window for any content, by a button   |
 | [Info panel](https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs)               | fields, tables and buttons from data        |
 | [Number stepper](https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs)       | number field with − and +                   |
 | [Progress bar](https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs)           | known or unknown progress                   |

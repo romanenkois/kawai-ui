@@ -1,0 +1,25 @@
+<div #box class="box" [attr.popover]="renderValue() === 'top-layer' ? 'manual' : null">
+  <div #surface class="surface" aria-hidden="true">
+    <span class="looks" aria-hidden="true"></span>
+  </div>
+  <!-- What screen readers know as the box: the part that scrolls, so it can be a tab stop. -->
+  <div
+    #content
+    class="content"
+    [id]="popup.boxId"
+    [attr.role]="roleValue()"
+    [attr.aria-label]="ariaLabel() ?? null"
+    [attr.aria-labelledby]="labelledBy()"
+    [attr.tabindex]="popup.scrollsText() ? 0 : null"
+  >
+    @if (contentTemplate(); as custom) {
+      @if (popup.rendered()) {
+        <ng-container [ngTemplateOutlet]="custom.template" />
+      }
+    } @else {
+      <ng-container [ngTemplateOutlet]="projected" />
+    }
+  </div>
+</div>
+<!-- `<ng-content>` out here, so dev mode can look at it while a content template replaces it. -->
+<ng-template #projected><ng-content /></ng-template>

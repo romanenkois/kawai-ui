@@ -6,6 +6,59 @@ Every change apps can notice, newest first. The format follows
 and a patch release (0.2.1) never does, so a `^0.x.y` range only picks up safe updates. Breaking
 changes are marked **Breaking**, each with what to change in your app.
 
+## [0.5.0] - Unreleased
+
+### Added
+
+- **Dropdown**: `kawai-dropdown`, a small window next to a button or at a point, for any content: a
+  few actions, a filter form, a card. It draws only the box; everything in it is yours.
+  - `[kawaiDropdownTrigger]="actions"` on a `<button>` or a `<kawai-button>` opens and closes
+    `<kawai-dropdown #actions>`, tells screen readers whether it is open and gets the focus back.
+    From code: `show()`, `hide()`, `toggle()` or `[(open)]`; a one-way `[open]` decides, as the
+    accordion's `[expanded]` does. Put the dropdown right after its trigger, where screen readers
+    read it. Several triggers can share one: it moves to the one pressed.
+  - It opens next to its trigger, to `anchor` (an element or a point), or to what
+    `show({ anchor: { x, y } })` names. `position`: the `side` (default `bottom`) and `align`
+    (default `start`). Without room there it takes another side, and when it fits nowhere it scrolls
+    inside.
+  - Escape, a click outside, Tab leaving it and a scroll that moves its anchor close it, each turned
+    off with `dismiss` (`{ scroll: false }`). `[dismiss]="false"` makes it stay open and follow its
+    anchor, until Escape or your code closes it. One opened from inside another keeps that one open.
+    A click inside never closes it: call `hide()` in your action.
+  - Opening leaves the focus on the trigger, and Tab goes in; `autofocus` on something inside moves
+    it there. It has no role of its own. For a window that is more like a dialog, give it
+    `role="dialog"` and an `aria-label`.
+  - Content in the element is created with the page and kept while closed.
+    `<ng-template kawaiDropdownContent>` is created on opening and destroyed after closing.
+  - `render`: `top-layer` (default) is above everything; `inline` stays in the page's stacking, so
+    your own drawer can cover it; `contained` stays inside its scroll container, which needs
+    `position: relative`. The last two are at `z-index: 1` (`--kawai-comp-dropdown-z-index`), and
+    each trigger needs a dropdown of its own.
+  - `stopClicks` (default `false`): clicks in it and on its trigger don't reach the elements around
+    them, such as a table row that opens on click.
+  - `variant`: `tertiary` (default) or `glass`. `size`: `sm`, `md` (default) or `lg`, its padding.
+    `motion`: a fade; `expressive` also grows from the anchor.
+  - `position`, `dismiss`, `render`, `stopClicks`, `variant`, `size` and `motion` also through
+    `provideKawaiDefaults({ dropdown: { … } })`.
+  - Styled by the `--kawai-comp-dropdown-*` tokens, e.g. `-width` (default: as wide as its content).
+    Exported types: `KawaiPopupAnchor` (with `KawaiPopupPoint`), `KawaiPopupPositionOptions` (with
+    `KawaiPopupSide` and `KawaiPopupAlign`), `KawaiPopupDismissOptions`, `KawaiPopupRender`,
+    `KawaiDropdownShowOptions`, `KawaiDropdownDefaults`, `KawaiDropdownDefaultsConfig` and the
+    variant and size types every component has, with `KAWAI_DROPDOWN_DEFAULTS`.
+
+### Changed
+
+- **Defaults**: the shared `size` key (`KawaiSharedSize`) takes any size name one component has
+  registered, so an app's own size no longer has to be registered for every component. The
+  components you didn't define it for keep the size a farther level chose, else their default, and
+  say so in dev mode.
+
+### Fixed
+
+- **Accordion**: in an app with zone.js, the `expandedChange` that goes back to a bound `[expanded]`
+  now fires inside Angular's zone, so what your handler starts there (a timer, a request) updates
+  the page.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

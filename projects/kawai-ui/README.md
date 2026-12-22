@@ -115,6 +115,7 @@ protected save(next: boolean): void {
 | Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                     |
 | Breadcrumbs       | `kawai-breadcrumbs`               | [Path of links or buttons that ends at the current item][breadcrumbs]     |
 | Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
+| Dropdown          | `kawai-dropdown`                  | [Small window for any content, next to a button or a point][dropdown]     |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
 | Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]  |
@@ -130,6 +131,7 @@ protected save(next: boolean): void {
 [accordion]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs
 [breadcrumbs]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-breadcrumbs--docs
 [button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
+[dropdown]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
 [progress]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs
@@ -141,6 +143,28 @@ protected save(next: boolean): void {
 [text-field]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-text-field--docs
 [label]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-label--docs
 [tooltip]: https://romanenkois.github.io/kawai-ui/?path=/docs/directives-tooltip--docs
+
+The dropdown is opened by `kawaiDropdownTrigger` on your button, or from code. It draws only the
+box, and a click inside doesn't close it, so your actions call `hide()`:
+
+```html
+<kawai-button [kawaiDropdownTrigger]="actions" aria-label="More actions">⋯</kawai-button>
+<kawai-dropdown #actions>
+  <kawai-button variant="tertiary" (click)="actions.hide(); rename()">Rename</kawai-button>
+</kawai-dropdown>
+```
+
+`show({ anchor: { x: event.clientX, y: event.clientY } })` opens it at a point. Opening leaves focus
+on the button, and Tab goes in; `autofocus` on a field inside moves it there. Escape, a click
+outside, Tab leaving it and a scroll that moves its button close it; `[dismiss]="false"` keeps it
+open. It sits in the browser's top layer, above everything. If your app has drawers of its own that
+should cover it, set `provideKawaiDefaults({ dropdown: { render: 'inline' } })`; in a scrolling list,
+`render="contained"` keeps it inside. Both are drawn at `z-index: 1`
+(`--kawai-comp-dropdown-z-index`).
+
+A click in the dropdown or on its button also reaches the elements around it, as clicks do. In a
+table row that opens on click, `[stopClicks]="true"` keeps it from the row, or for the whole app
+`provideKawaiDefaults({ dropdown: { stopClicks: true } })`.
 
 The sliders are form controls like the number stepper, without `required` (a slider always has a
 value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow
@@ -332,15 +356,15 @@ declare module 'kawai-ui' {
 ```
 
 A name that is registered but given no values at any level warns in dev mode and falls back to
-the name a farther level chose, then to the component's default. The shared `size` key takes only
-names every component has.
+the name a farther level chose, then to the component's default. The shared `size` key takes any
+name one component has registered; the components you didn't define it for fall back the same way.
 
 ### Glass and looks
 
 The `glass` variant is a frosted, see-through surface for controls over an image or a busy
-background, on the accordion, button, number stepper, progress bar, range slider, segmented
-control, slider, switch, text field and tooltip. Filled parts keep their colors on it: an on
-switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
+background, on the accordion, button, dropdown, number stepper, progress bar, range slider,
+segmented control, slider, switch, text field and tooltip. Filled parts keep their colors on it:
+an on switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
 
 ```html
 <kawai-button variant="glass">Play</kawai-button>
@@ -402,8 +426,8 @@ had), `expressive` or `none`.
 - **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
   the text field's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
   control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
-  button's success check drawing itself and a shake on error, and the number stepper's value
-  rolling after − and +.
+  dropdown growing from its button, the button's success check drawing itself and a shake on error,
+  and the number stepper's value rolling after − and +.
 - **`none`** stops everything, the spinner and the progress bar's running stripe included.
 
 ```ts

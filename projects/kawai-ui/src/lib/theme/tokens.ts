@@ -209,6 +209,18 @@ export const KAWAI_COMP_TOKENS = [
   /** The status marks' own motion (`expressive`): the check drawing itself, the shake on error. */
   '--kawai-comp-button-mark-motion-duration',
 
+  '--kawai-comp-dropdown-width',
+  '--kawai-comp-dropdown-gap',
+  '--kawai-comp-dropdown-padding',
+  '--kawai-comp-dropdown-padding-y',
+  '--kawai-comp-dropdown-padding-x',
+  '--kawai-comp-dropdown-radius',
+  '--kawai-comp-dropdown-border-width',
+  /** With `render` `inline` and `contained` only: the top layer is above every `z-index`. */
+  '--kawai-comp-dropdown-z-index',
+  '--kawai-comp-dropdown-motion-duration',
+  '--kawai-comp-dropdown-motion-easing',
+
   '--kawai-comp-info-panel-field-gap',
   '--kawai-comp-info-panel-cell-padding-x',
   '--kawai-comp-info-panel-font-size',

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { followZone } from '../../../testing/zone';
 import { KawaiAccordionBodyDirective } from './accordion-templates.directive';
 import { KawaiAccordionComponent } from './accordion.component';
 
@@ -255,6 +256,20 @@ describe('KawaiAccordionComponent events', () => {
     await fixture.whenStable();
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.componentInstance.changes).toEqual([false, true]);
+  });
+
+  it("emits the return to a one-way [expanded] in Angular's zone", async () => {
+    const fixture = TestBed.createComponent(OneWayComponent);
+    await fixture.whenStable();
+    const isInZone = followZone();
+    const inZone: boolean[] = [];
+    fixture.componentInstance.changes.push = (): number => inZone.push(isInZone());
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')?.click();
+    await fixture.whenStable();
+    // The press's own emission runs wherever the browser's event does.
+    expect(inZone).toEqual([false, true]);
+    vi.restoreAllMocks();
   });
 
   it('keeps a press the one-way parent follows, now or later', async () => {
