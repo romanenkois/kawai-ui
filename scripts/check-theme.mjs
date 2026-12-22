@@ -202,7 +202,7 @@ for (const mode of ['light', 'dark']) {
 }
 
 // 3. Comp token names: `--kawai-comp-<component>[-<part>]-<property>[-<state>]`. Lengths, font
-// weights and motion only: colors come from a component's variant, never a comp token.
+// weights, motion and a popup's stacking only: colors come from a component's variant, never a comp token.
 const PROPERTIES = [
   'border-width',
   'radius',
@@ -218,6 +218,7 @@ const PROPERTIES = [
   'font-weight',
   'motion-duration',
   'motion-easing',
+  'z-index',
 ];
 const STATES = [
   'hover',

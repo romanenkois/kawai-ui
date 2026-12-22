@@ -68,6 +68,9 @@ const settlePopups = async (page) => {
 };
 /** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
 const DROPDOWN_GAP = 6;
+/** Whether two measured elements overlap: only then does it matter which is on top (`overlap`). */
+const overlapping = (a, b) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 /** Clicks a point of the `At a point` story's area, given from the area's corner. */
 const clickArea = async (page, x, y) => {
   await page.click('#storybook-root #point-area', { position: { x: x, y: y } });
@@ -161,6 +164,15 @@ const DROPDOWN_PLACEMENT = [
         near(box.left, button.left) &&
         near(box.top, button.bottom + DROPDOWN_GAP)) ||
       `${box.position} at ${box.left}, ${box.top}; button ends at ${button.bottom}px`,
+  },
+  {
+    story: 'components-dropdown--inline',
+    name: 'inline, the app’s drawer covers it',
+    act: (page) => openDropdown(page, '#inline button'),
+    elements: { drawer: '#inline-drawer', box: '#inline-dropdown .box' },
+    overlap: ['drawer', 'box'],
+    verify: ({ drawer, box }, onTop) =>
+      (overlapping(drawer, box) && onTop === 'drawer') || `${onTop} is on top`,
   },
   {
     story: 'components-dropdown--at-a-point',
@@ -258,7 +270,8 @@ const LABELLED_CONTROLS = [
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
  * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
  * with `forced-colors: active`, `scriptPlacement: true` in a browser that says it has no CSS anchor
- * positioning. `act(page)` runs before
+ * positioning. `overlap: ['a', 'b']` also gives `verify`, as its second argument, which of those two
+ * is on top where they overlap. `act(page)` runs before
  * the measuring, such as a click on the story's own controls. The story isn't reset afterwards,
  * and a page may measure the same story again (the other `reducedMotion`) without rendering it
  * afresh, so an `act` must give the same state when it runs twice.
@@ -1717,6 +1730,59 @@ const CHECKS = [
       `${sm.paddingLeft}, ${md.paddingLeft}, ${lg.paddingLeft}`,
   },
   {
+    story: 'components-dropdown--open',
+    name: 'Dropdown: once its closing animation is over, the box is gone',
+    act: async (page) => {
+      await openDropdown(page, '#trigger button');
+      await page.keyboard.press('Escape');
+      await settlePopups(page);
+    },
+    elements: { box: '#dropdown .box' },
+    verify: ({ box }) => box.display === 'none' || `box ${box.display}`,
+  },
+  {
+    story: 'components-dropdown--in-a-clickable-row',
+    name: 'Dropdown: the text styles of the cell it is in don’t reach the box',
+    act: (page) => openDropdown(page, '#row-Ocean button'),
+    elements: { cell: 'td:last-child', content: '#row-Ocean-dropdown .content' },
+    verify: ({ cell, content }) =>
+      (cell.textAlign === 'end' &&
+        cell.whiteSpace === 'nowrap' &&
+        content.textAlign === 'start' &&
+        content.whiteSpace === 'normal') ||
+      `cell ${cell.textAlign}, ${cell.whiteSpace}; box ${content.textAlign}, ${content.whiteSpace}`,
+  },
+  {
+    story: 'components-dropdown--contained',
+    name: 'Dropdown: contained, it covers the buttons of the rows below it',
+    act: (page) => openDropdown(page, '#contained-Desert button'),
+    elements: { next: '#contained-Forest button', box: '#contained-Desert-dropdown .box' },
+    overlap: ['next', 'box'],
+    verify: ({ next, box }, onTop) =>
+      (overlapping(next, box) && onTop === 'box') || `${onTop} is on top`,
+  },
+  {
+    story: 'components-dropdown--contained',
+    name: 'Dropdown: contained in a narrow positioned cell, it is as wide as its content',
+    act: async (page) => {
+      await page.evaluate(() => {
+        const cell = document.querySelector('#contained-Ocean').parentElement;
+        cell.id = 'narrow-cell';
+        cell.style.position = 'relative';
+      });
+      await openDropdown(page, '#contained-Ocean button');
+    },
+    elements: {
+      cell: '#narrow-cell',
+      box: '#contained-Ocean-dropdown .box',
+      content: '#contained-Ocean-dropdown .content',
+    },
+    verify: ({ cell, box, content }) =>
+      (box.width > cell.width + 1 && content.scrollWidth <= content.clientWidth) ||
+      `cell ${cell.width}px, box ${box.width}px, content ${content.scrollWidth} in ` +
+        `${content.clientWidth}px`,
+  },
+  {
     story: 'components-dropdown--contained',
     name: 'Dropdown: contained, it scrolls with its row and is cut off with it at the list’s edge',
     act: async (page) => {
@@ -1828,12 +1894,28 @@ function measure(elements) {
           fontWeight: style.fontWeight,
           animationName: style.animationName,
           paddingLeft: style.paddingInlineStart,
+          textAlign: style.textAlign,
+          whiteSpace: style.whiteSpace,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
         },
       ];
     }),
   );
+}
+
+/** In the page: which of two named elements is on top in the middle of where they overlap. */
+function topmost(params) {
+  const { elements, names } = params;
+
+  const root = document.querySelector('#storybook-root');
+  const found = names.map((name) => root.querySelector(elements[name]));
+  const [a, b] = found.map((element) => element.getBoundingClientRect());
+  const hit = document.elementFromPoint(
+    (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2,
+    (Math.max(a.top, b.top) + Math.min(a.bottom, b.bottom)) / 2,
+  );
+  return names.find((_, i) => found[i].contains(hit)) ?? null;
 }
 
 const known = new Set(readStories().map((story) => story.id));
@@ -1922,7 +2004,10 @@ async function runCheck(params) {
     );
     return;
   }
-  const result = check.verify(measured);
+  const onTop = check.overlap
+    ? await page.evaluate(topmost, { elements: check.elements, names: check.overlap })
+    : undefined;
+  const result = check.verify(measured, onTop);
   if (result !== true) {
     results[index].push(`${check.name}: ${result}`);
   }

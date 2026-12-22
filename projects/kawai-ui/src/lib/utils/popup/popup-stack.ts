@@ -221,23 +221,21 @@ export class PopupStack {
   };
 
   /**
-   * Escape closes the topmost popup, unless something inside has handled the key. Handled here, it
-   * is cancelled, or the browser would hand the same press to the `CloseWatcher` of the popup
-   * below, or to the app's `<dialog>` around it.
+   * Escape closes the topmost popup that lets it (`dismiss.escape`), unless something inside has
+   * handled the key. Handled here, it is cancelled, or the browser would hand the same press to the
+   * `CloseWatcher` of the popup below, or to the app's `<dialog>` around it.
    */
   private readonly _onEscape = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
       return;
     }
 
-    const popups = this._fromTop();
-    if (!popups.some((popup) => popup.closesOnEscape())) {
+    const topmost = this._fromTop().find((popup) => popup.closesOnEscape());
+    if (!topmost) {
       return;
     }
     event.preventDefault();
-    if (popups[0].closesOnEscape()) {
-      popups[0].dismiss('escape');
-    }
+    topmost.dismiss('escape');
   };
 
   private readonly _onFocusin = (event: Event): void => {

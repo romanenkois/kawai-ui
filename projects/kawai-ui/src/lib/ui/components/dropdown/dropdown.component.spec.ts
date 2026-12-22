@@ -1,8 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, effect, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { followZone } from '../../../testing/zone';
 import { KawaiDeepPartial } from '../../../utils/options';
 import {
   KawaiPopupAnchor,
@@ -10,6 +11,7 @@ import {
   KawaiPopupRender,
 } from '../../shared/popup/popup.model';
 import { KawaiButtonComponent } from '../button/button.component';
+import { KawaiTextFieldComponent } from '../text-field/text-field.component';
 import { KawaiDropdownContentDirective } from './dropdown-templates.directive';
 import { KawaiDropdownTriggerDirective } from './dropdown-trigger.directive';
 import { KawaiDropdownComponent } from './dropdown.component';
@@ -188,6 +190,7 @@ afterEach(() => {
 
     <button #anchorButton id="toggle" type="button" (click)="other.toggle()">Toggle</button>
     <button id="move" type="button" (click)="other.show({ anchor: point })">Move</button>
+    <button id="pin" type="button" (click)="pinned.show()">Pin</button>
     <kawai-button id="disabled" [disabled]="true">Off</kawai-button>
     <button id="after" type="button">After</button>
   `,
@@ -263,6 +266,15 @@ describe('kawaiDropdownTrigger', () => {
     element('#native').click();
     await settle();
     expect(document.activeElement).toBe(element('#after'));
+  });
+
+  it('makes a native button with no type a plain one, and leaves a type alone', () => {
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    fixture = TestBed.createComponent(FormComponent);
+
+    expect(element('#typeless').getAttribute('type')).toBe('button');
+    expect(element('#submit').getAttribute('type')).toBe('submit');
   });
 
   it('has no accessibility violations, closed and open', async () => {
@@ -399,6 +411,17 @@ describe('KawaiDropdownComponent dismissal', () => {
     expect(placeOf('actions')).toEqual({ left: '10px', top: '90px' });
   });
 
+  it('closes the topmost one that lets Escape, under one that does not', async () => {
+    await press(element('#pin'));
+    host.otherDismiss.set({ outsideClick: false, escape: false });
+    await press(element('#native'));
+
+    const event = await pressKey('Escape');
+    expect(event.defaultPrevented).toBe(true);
+    expect(isOpen('pinned')).toBe(false);
+    expect(isOpen('other')).toBe(true);
+  });
+
   describe('that stays open', () => {
     it('ignores a click outside, Tab and other dropdowns, and closes on Escape', async () => {
       host.otherDismiss.set(false);
@@ -515,6 +538,217 @@ describe('KawaiDropdownComponent, several open', () => {
     expect(isOpen('nested')).toBe(false);
     expect(isOpen('actions')).toBe(false);
     expect(isOpen('other')).toBe(true);
+  });
+});
+
+@Component({
+  template: `
+    <form>
+      <button id="typeless" [kawaiDropdownTrigger]="menu">Open</button>
+      <button id="submit" type="submit" [kawaiDropdownTrigger]="menu">Open and send</button>
+    </form>
+    <kawai-dropdown #menu>Text</kawai-dropdown>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
+})
+class FormComponent {}
+
+@Component({
+  template: `
+    <button id="outer-trigger" type="button" [kawaiDropdownTrigger]="outer">Outer</button>
+    <kawai-dropdown #outer id="outer">
+      <button id="inner-trigger" type="button" [kawaiDropdownTrigger]="inner">Inner</button>
+      <kawai-dropdown #inner id="inner" [(open)]="innerOpen">Inner</kawai-dropdown>
+    </kawai-dropdown>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
+})
+class WaitingComponent {
+  readonly innerOpen = signal<boolean>(true);
+}
+
+describe('KawaiDropdownComponent bound open in a closed one', () => {
+  it('waits, and opens with the one around it', async () => {
+    await render(WaitingComponent);
+    expect(isOpen('inner')).toBe(false);
+
+    await press(element('#outer-trigger'));
+    expect(isOpen('outer')).toBe(true);
+    expect(isOpen('inner')).toBe(true);
+    expect(element('#outer').classList).toContain('has-open-child');
+  });
+});
+
+@Component({
+  template: `
+    <button id="trigger" type="button" [kawaiDropdownTrigger]="card">Card</button>
+    <kawai-dropdown #card id="card">Card</kawai-dropdown>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
+})
+class EffectComponent {
+  readonly card = viewChild.required<KawaiDropdownComponent>('card');
+  readonly tile = signal<KawaiPopupAnchor | null>(null);
+  readonly moving = signal<boolean>(false);
+  readonly toggles = signal<number>(0);
+
+  constructor() {
+    effect(() => {
+      const tile = this.tile();
+      if (tile) {
+        this.card().show({ anchor: tile });
+      }
+    });
+    effect(() => {
+      if (this.moving()) {
+        this.card().hide();
+      }
+    });
+    effect(() => {
+      if (this.toggles()) {
+        this.card().toggle();
+      }
+    });
+  }
+}
+
+describe("KawaiDropdownComponent called from an app's effect", () => {
+  let host: EffectComponent;
+
+  beforeEach(async () => {
+    host = (await render(EffectComponent)).componentInstance;
+  });
+
+  it('stays closed once the user has closed it', async () => {
+    host.tile.set({ x: 300, y: 200 });
+    await settle();
+    expect(isOpen('card')).toBe(true);
+
+    await pressKey('Escape');
+    expect(isOpen('card')).toBe(false);
+
+    host.tile.set({ x: 100, y: 200 });
+    await settle();
+    expect(placeOf('card')).toEqual({ left: '100px', top: '200px' });
+  });
+
+  it('stays open when the user opens it after a hide()', async () => {
+    host.moving.set(true);
+    await settle();
+    await press(element('#trigger'));
+    expect(isOpen('card')).toBe(true);
+  });
+
+  it('toggles once per change', async () => {
+    host.toggles.set(1);
+    await settle();
+    expect(isOpen('card')).toBe(true);
+    host.toggles.set(2);
+    await settle();
+    expect(isOpen('card')).toBe(false);
+  });
+});
+
+@Component({
+  template: `
+    <button id="native-trigger" type="button" [kawaiDropdownTrigger]="native">Native</button>
+    <kawai-dropdown #native id="native-form">
+      <button type="button">First</button>
+      <input id="native-field" aria-label="Name" />
+    </kawai-dropdown>
+    <button id="kawai-trigger" type="button" [kawaiDropdownTrigger]="kawai">Kawai</button>
+    <kawai-dropdown #kawai id="kawai-form">
+      <button type="button">First</button>
+      <kawai-text-field id="kawai-field" label="Name" />
+    </kawai-dropdown>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective, KawaiTextFieldComponent],
+})
+class AutofocusComponent {}
+
+describe('KawaiDropdownComponent with autofocus inside', () => {
+  beforeEach(async () => {
+    await render(AutofocusComponent);
+    // Lint keeps it out of templates, since on a page it takes focus as the page loads.
+    for (const selector of ['#native-field', '#kawai-field']) {
+      element(selector).setAttribute('autofocus', '');
+    }
+  });
+
+  it('opens with focus on that element, and gives it back', async () => {
+    await press(element('#native-trigger'));
+    expect(document.activeElement).toBe(element('#native-field'));
+
+    await pressKey('Escape');
+    expect(document.activeElement).toBe(element('#native-trigger'));
+  });
+
+  it('focuses the control inside a kawai one', async () => {
+    await press(element('#kawai-trigger'));
+    expect(document.activeElement).toBe(element('#kawai-field input'));
+  });
+});
+
+@Component({
+  template: `
+    <div id="row">
+      <button id="trigger" type="button" [kawaiDropdownTrigger]="menu" (click)="log.push('own')">
+        ⋯
+      </button>
+      <kawai-dropdown #menu id="menu" [stopClicks]="stopClicks()">
+        <button id="rename" type="button" (click)="log.push('rename')">Rename</button>
+      </kawai-dropdown>
+    </div>
+    <button id="other-trigger" type="button" [kawaiDropdownTrigger]="other">Other</button>
+    <kawai-dropdown #other id="other" [dismiss]="false">Other</kawai-dropdown>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
+})
+class RowComponent {
+  readonly stopClicks = signal<boolean | undefined>(undefined);
+  readonly log: string[] = [];
+}
+
+describe('KawaiDropdownComponent stopClicks', () => {
+  let host: RowComponent;
+
+  async function renderRow(defaults: KawaiDefaultsConfig = {}): Promise<void> {
+    host = (await render(RowComponent, defaults)).componentInstance;
+    element('#row').addEventListener('click', () => {
+      host.log.push('row');
+    });
+  }
+
+  it('lets clicks on to the elements around it by default', async () => {
+    await renderRow();
+    await press(element('#trigger'));
+    await press(element('#rename'));
+    expect(host.log).toEqual(['own', 'row', 'rename', 'row']);
+  });
+
+  it("keeps the trigger's and the box's clicks, which still work", async () => {
+    await renderRow();
+    host.stopClicks.set(true);
+    await settle();
+
+    await press(element('#trigger'));
+    expect(isOpen('menu')).toBe(true);
+    await press(element('#rename'));
+    expect(host.log).toEqual(['own', 'rename']);
+
+    await press(element('#other-trigger'));
+    expect(isOpen('menu')).toBe(false);
+  });
+
+  it('takes the app default, which an instance can undo', async () => {
+    await renderRow({ dropdown: { stopClicks: true } });
+    await press(element('#trigger'));
+    expect(host.log).toEqual(['own']);
+
+    host.stopClicks.set(false);
+    await settle();
+    await press(element('#rename'));
+    expect(host.log).toEqual(['own', 'rename', 'row']);
   });
 });
 
@@ -699,6 +933,19 @@ describe('KawaiDropdownComponent, one for several triggers', () => {
     <kawai-dropdown #twoWay id="two-way" [(open)]="shown">
       <button id="two-way-inside" type="button">Inside</button>
     </kawai-dropdown>
+
+    <button id="reshow" type="button" (click)="twoWay.hide(); twoWay.show({ anchor: point })">
+      Show elsewhere
+    </button>
+    <button
+      id="reshow-twice"
+      type="button"
+      (click)="twoWay.hide(); twoWay.show(); twoWay.show({ anchor: point })"
+    >
+      Show elsewhere, asked twice
+    </button>
+    <button id="reshow-plain" type="button" (click)="twoWay.hide(); twoWay.show()">Again</button>
+    <button id="refused" type="button" (click)="second.show({ anchor: point })">Refused</button>
   `,
   imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
 })
@@ -706,6 +953,7 @@ class BoundComponent {
   readonly open = signal<boolean>(true);
   readonly secondOpen = signal<boolean>(true);
   readonly shown = signal<boolean>(false);
+  readonly point: KawaiPopupAnchor = { x: 300, y: 200 };
   readonly log: boolean[] = [];
 }
 
@@ -763,6 +1011,46 @@ describe('KawaiDropdownComponent with a bound open', () => {
     expect(host.shown()).toBe(false);
     expect(document.activeElement).toBe(element('#two-way-trigger'));
   });
+
+  it('moves on a hide() and show() in one go, as it does unbound', async () => {
+    boxes.set('two-way-trigger', { left: 10, top: 20, width: 80, height: 30 });
+    await press(element('#two-way-trigger'));
+    expect(placeOf('two-way')).toEqual({ left: '10px', top: '50px' });
+
+    for (const id of ['reshow', 'reshow-twice']) {
+      await press(element(`#${id}`));
+      expect(isOpen('two-way')).toBe(true);
+      expect(placeOf('two-way')).toEqual({ left: '300px', top: '200px' });
+
+      await press(element('#reshow-plain'));
+      expect(isOpen('two-way')).toBe(true);
+      expect(placeOf('two-way')).toEqual({ left: '10px', top: '50px' });
+    }
+  });
+
+  it('forgets the anchor of a show() its parent refused', async () => {
+    boxes.set('second-trigger', { left: 10, top: 20, width: 80, height: 30 });
+    host.secondOpen.set(false);
+    await settle();
+    await press(element('#refused'));
+    expect(isOpen('second')).toBe(false);
+
+    host.secondOpen.set(true);
+    await settle();
+    expect(placeOf('second')).toEqual({ left: '10px', top: '50px' });
+  });
+
+  it("emits the return to the bound value in Angular's zone", async () => {
+    host.secondOpen.set(false);
+    await settle();
+    const isInZone = followZone();
+    const inZone: boolean[] = [];
+    host.log.push = (): number => inZone.push(isInZone());
+
+    await tabTo(element('#held-inside'));
+    await pressKey('Escape');
+    expect(inZone).toEqual([true, true]);
+  });
 });
 
 @Component({
@@ -787,10 +1075,15 @@ describe('KawaiDropdownComponent with a bound open', () => {
       </kawai-dropdown>
     }
     <div id="area">Area</div>
+    <button id="at-a-point" type="button" (click)="dropdown()?.show({ anchor: point })">
+      At a point
+    </button>
   `,
   imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
 })
 class PlaceComponent {
+  readonly dropdown = viewChild<KawaiDropdownComponent>('box');
+  readonly point: KawaiPopupAnchor = { x: 300, y: 200 };
   readonly alive = signal<boolean>(true);
   readonly between = signal<boolean>(false);
   readonly focusable = signal<boolean>(false);
@@ -857,6 +1150,11 @@ describe('KawaiDropdownComponent place', () => {
     await scroll(document);
     expect(isOpen('box')).toBe(true);
     expect(boxOf('box').classList).not.toContain('anchor-hidden');
+
+    // Unlike a scroll, a resize places it again.
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+    expect(boxOf('box').classList).not.toContain('anchor-hidden');
   });
 
   it('is a named tab stop while it scrolls with nothing to focus inside', async () => {
@@ -874,6 +1172,22 @@ describe('KawaiDropdownComponent place', () => {
     await settle();
     expect(content.hasAttribute('tabindex')).toBe(false);
     expect(content.hasAttribute('role')).toBe(false);
+  });
+
+  it('warns once when that tab stop has no trigger to name it', async () => {
+    const content = element('#box > .box > .content');
+    vi.spyOn(content, 'scrollHeight', 'get').mockReturnValue(900);
+    vi.spyOn(content, 'clientHeight', 'get').mockReturnValue(80);
+    await press(element('#trigger'));
+    await pressKey('Escape');
+    expect(warnings).toEqual([]);
+
+    for (let i = 0; i < 2; i++) {
+      await press(element('#at-a-point'));
+      expect(content.getAttribute('tabindex')).toBe('0');
+      await pressKey('Escape');
+    }
+    expect(warnings).toEqual([expect.stringContaining('no name for screen readers')]);
   });
 
   it('emits nothing when it is destroyed while open', async () => {

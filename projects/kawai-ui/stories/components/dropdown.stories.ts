@@ -33,6 +33,7 @@ interface Args {
   dismissFocusOut: 'default' | 'on' | 'off';
   dismissScroll: 'default' | 'on' | 'off';
   render: KawaiPopupRender;
+  stopClicks: boolean;
   variant: KawaiDropdownVariant;
   size: KawaiDropdownSize;
   motion: KawaiMotion;
@@ -95,6 +96,7 @@ const meta: Meta<Args> = {
     dismissFocusOut: 'default',
     dismissScroll: 'default',
     render: 'top-layer',
+    stopClicks: false,
     variant: 'tertiary',
     size: 'md',
     motion: 'subtle',
@@ -150,6 +152,7 @@ const meta: Meta<Args> = {
         [position]="position"
         [dismiss]="dismiss"
         [render]="render"
+        [stopClicks]="stopClicks"
         [variant]="variant"
         [size]="size"
         [motion]="motion"
@@ -341,8 +344,9 @@ export const Nested: Story = {
 };
 
 /**
- * `render="inline"`: in the page's own stacking, so your own drawer with a `z-index` covers it, while
- * an ancestor's `overflow` still doesn't cut it off. Set it once for the app with
+ * `render="inline"`: in the page's own stacking, so your own drawer with a `z-index` above 1 covers
+ * it (`--kawai-comp-dropdown-z-index` sets another), while an ancestor's `overflow` still doesn't cut
+ * it off. Set it once for the app with
  * `provideKawaiDefaults({ dropdown: { render: 'inline' } })`. Each trigger needs its own dropdown
  * right after it.
  */
@@ -403,6 +407,48 @@ export const Contained: Story = {
       </div>
     `,
   }),
+};
+
+/**
+ * `stopClicks`: a press on "⋯" or on an action stays in the dropdown. Without it the click goes on to
+ * the elements around it, as clicks do, and here would open the row too. Set it once for an app full
+ * of clickable rows with `provideKawaiDefaults({ dropdown: { stopClicks: true } })`. The cell's own
+ * text alignment and `white-space` don't reach the box.
+ */
+export const InAClickableRow: Story = {
+  decorators: [room('16rem')],
+  render: () => ({
+    props: { rows: ['Ocean', 'Desert', 'Forest'], opened: 'no row' },
+    template: `
+      <p style="margin-block-start: 0">Opened: <span id="row-opened">{{ opened }}</span></p>
+      <table style="border-collapse: collapse; inline-size: 20rem">
+        <thead>
+          <tr>
+            <th scope="col" style="text-align: start">Biome</th>
+            <th scope="col" style="text-align: end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row) {
+            <tr style="cursor: pointer; border-block-start: 1px solid var(--kawai-sys-color-border)" (click)="opened = row">
+              <td><kawai-button variant="tertiary">{{ row }}</kawai-button></td>
+              <td style="text-align: end; white-space: nowrap">
+                <kawai-button [id]="'row-' + row" variant="tertiary" [aria-label]="'Actions for ' + row" [kawaiDropdownTrigger]="menu">⋯</kawai-button>
+                <kawai-dropdown #menu [id]="'row-' + row + '-dropdown'" [stopClicks]="true" [position]="{ align: 'end' }">
+                  <p style="margin: 0; inline-size: 12rem">Renaming keeps the tiles; deleting gives them back to the ocean.</p>
+                  <div style="${ACTIONS_STYLE}">
+                    <kawai-button [id]="'row-' + row + '-rename'" variant="tertiary" width="full" (click)="menu.hide()">Rename</kawai-button>
+                    <kawai-button variant="tertiary" width="full" (click)="menu.hide()">Delete</kawai-button>
+                  </div>
+                </kawai-dropdown>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    `,
+  }),
+  play: openWith('row-Ocean'),
 };
 
 /**

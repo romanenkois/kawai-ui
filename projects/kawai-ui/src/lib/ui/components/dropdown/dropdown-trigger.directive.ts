@@ -26,7 +26,8 @@ let nextId = 0;
  *
  * A click opens the dropdown next to the button, and the next one closes it. The button gets
  * `aria-expanded` and `aria-controls`, so leave those to it, and focus comes back to it when the
- * dropdown closes with focus inside.
+ * dropdown closes with focus inside. A native button with no `type` gets `type="button"`, so it
+ * doesn't submit a form around it.
  *
  * Several triggers can share one dropdown (a button per row): it moves to the one pressed, and only
  * that one is expanded. Set which row it is about in the button's own `(click)`. This needs the
@@ -72,6 +73,10 @@ export class KawaiDropdownTriggerDirective {
   // #region Lifecycle
 
   constructor() {
+    if (this._host.localName === 'button' && !this._host.hasAttribute('type')) {
+      this._host.setAttribute('type', 'button');
+    }
+
     effect((onCleanup) => {
       const unregister = this._popup()?.register(this._trigger);
       onCleanup(() => {
@@ -106,6 +111,8 @@ export class KawaiDropdownTriggerDirective {
 
   /** A click on the button, not on the label a `<kawai-button>` may have above it. */
   protected press(event: Event): void {
+    this._popup()?.clicked(event);
+
     const button = this._button();
     if (button && !event.composedPath().includes(button)) {
       return;

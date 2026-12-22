@@ -123,6 +123,7 @@ export class PopupController implements StackedPopup {
   private readonly _position: Signal<KawaiPopupPositionOptions>;
   private readonly _dismissOptions: Signal<KawaiPopupDismissOptions>;
   private readonly _render: Signal<KawaiPopupRender>;
+  private readonly _stopClicks: Signal<boolean>;
   private readonly _box: Signal<ElementRef<HTMLElement>>;
   private readonly _content: Signal<ElementRef<HTMLElement>>;
   private readonly _layers: () => readonly HTMLElement[];
@@ -156,7 +157,8 @@ export class PopupController implements StackedPopup {
   private _lastTrigger: PopupTrigger | null = null;
   /** What was focused when it opened from code with no trigger: it stands in for one. */
   private _opener: HTMLElement | null = null;
-  private _request: PopupRequest = {};
+  /** What the last `show()` or press asked for, until it has opened or been refused. */
+  private _request: PopupRequest | null = null;
   /** The anchor the last `show()` named; it beats the input and the trigger. */
   private _shownAt: KawaiPopupAnchor | undefined;
 
@@ -224,6 +226,7 @@ export class PopupController implements StackedPopup {
     position: Signal<KawaiPopupPositionOptions>;
     dismiss: Signal<KawaiPopupDismissOptions>;
     render: Signal<KawaiPopupRender>;
+    stopClicks: Signal<boolean>;
     styles: Signal<unknown>;
     box: Signal<ElementRef<HTMLElement>>;
     content: Signal<ElementRef<HTMLElement>>;
@@ -236,6 +239,7 @@ export class PopupController implements StackedPopup {
     this._position = params.position;
     this._dismissOptions = params.dismiss;
     this._render = params.render;
+    this._stopClicks = params.stopClicks;
     this._box = params.box;
     this._content = params.content;
     this._layers = params.layers;
@@ -306,31 +310,39 @@ export class PopupController implements StackedPopup {
     };
   }
 
-  /** Opens it, or moves an open one to a new anchor. */
+  /**
+   * Opens it, or moves an open one to a new anchor. `untracked`, like `hide()` and `toggle()`: an
+   * app's effect that calls it must not run again when the popup opens or closes, or it would undo
+   * what the user did.
+   */
   show(anchor?: KawaiPopupAnchor): void {
-    this._changes++;
-    if (!this._open()) {
-      this._request = { anchor: anchor };
-      this._setOpen(true);
-      return;
-    }
-    if (this._state() !== 'open') {
-      this._request = { ...this._request, anchor: anchor ?? this._request.anchor };
-      return;
-    }
-    if (anchor) {
-      this._shownAt = anchor;
-      this._attach();
-    }
+    untracked(() => {
+      this._changes++;
+      if (!this._open()) {
+        this._request = { anchor: anchor };
+        this._setOpen(true);
+        return;
+      }
+      if (this._state() !== 'open' || this._request) {
+        this._request = { ...this._request, anchor: anchor ?? this._request?.anchor };
+        return;
+      }
+      if (anchor) {
+        this._shownAt = anchor;
+        this._attach();
+      }
+    });
   }
 
   hide(): void {
-    this._changes++;
-    this.dismiss('code');
+    untracked(() => {
+      this._changes++;
+      this.dismiss('code');
+    });
   }
 
   toggle(anchor?: KawaiPopupAnchor): void {
-    if (this._open()) {
+    if (untracked(this._open)) {
       this.hide();
     } else {
       this.show(anchor);
@@ -359,6 +371,16 @@ export class PopupController implements StackedPopup {
     this._changes++;
     this._closeReason = reason;
     this._setOpen(false);
+  }
+
+  /**
+   * A click in the box or on a trigger, once it has reached everything in there. With `stopClicks`,
+   * nothing around them hears it. The stack still does: it listens in the capture phase.
+   */
+  clicked(event: Event): void {
+    if (this._stopClicks()) {
+      event.stopPropagation();
+    }
   }
 
   clickedOutside(changes: number): void {
@@ -468,9 +490,7 @@ export class PopupController implements StackedPopup {
     if (!open && this._boundOpen === undefined) {
       this._closeNested();
     }
-    this._ngZone.run(() => {
-      this._open.set(open);
-    });
+    this._writeOpen(open);
     if (this._destroyed || untracked(this._open) !== open) {
       return;
     }
@@ -490,7 +510,7 @@ export class PopupController implements StackedPopup {
         this._unanswered = false;
         const bound = this._boundOpen;
         if (bound !== undefined && this._open() !== bound) {
-          this._open.set(bound);
+          this._writeOpen(bound);
         }
         if (this._wanted() && this._state() === 'open') {
           this._stayOpen();
@@ -502,10 +522,21 @@ export class PopupController implements StackedPopup {
     );
   }
 
+  /** In Angular's zone, where an app that has one expects `openChange`: render hooks run outside. */
+  private _writeOpen(open: boolean): void {
+    this._ngZone.run(() => {
+      this._open.set(open);
+    });
+  }
+
   /** Brings what is on the screen in line with `open`. */
   private _sync(): void {
     if (this._unanswered || this._destroyed) {
       return;
+    }
+    if (!untracked(this._open)) {
+      // Refused, or taken back: the next opening must not go there.
+      this._request = null;
     }
 
     const wanted = untracked(this._wanted);
@@ -519,12 +550,18 @@ export class PopupController implements StackedPopup {
 
   /**
    * What closed it is over, but its bound value keeps it open: a close request has used the watcher
-   * up, a scroll has moved the anchor, or the anchor is gone and another has to do.
+   * up, a scroll has moved the anchor, the anchor is gone and another has to do, or `show()` right
+   * after `hide()` asked for another place.
    */
   private _stayOpen(): void {
+    const request = this._request;
+    this._request = null;
+
     this._closeReason = 'code';
     this._watchCloseRequests();
-    if (this._anchor?.element && !this._anchor.element.isConnected) {
+    if (request) {
+      this._moveTo(request);
+    } else if (this._anchor?.element && !this._anchor.element.isConnected) {
       this._attach();
     } else {
       this._schedulePlace();
@@ -533,8 +570,8 @@ export class PopupController implements StackedPopup {
 
   private _show(): void {
     const box = this._box().nativeElement;
-    const { anchor, trigger = this._triggerFor(anchor) } = this._request;
-    this._request = {};
+    const { anchor, trigger = this._triggerFor(anchor) } = this._request ?? {};
+    this._request = null;
 
     this._setTrigger(trigger);
     this._adoptParent(trigger?.parent ?? this._outerPopup);
@@ -711,8 +748,21 @@ export class PopupController implements StackedPopup {
     this._shownSource = source;
   }
 
+  /** An open one goes where it would have opened. With an anchor, its trigger stays the same. */
+  private _moveTo(request: PopupRequest): void {
+    const { anchor, trigger = anchor ? null : this._triggerFor(anchor) } = request;
+
+    if (trigger && trigger !== this._trigger()) {
+      this._moveToTrigger(trigger);
+      return;
+    }
+    this._shownAt = anchor;
+    this._attach();
+  }
+
   /** Another trigger takes over: what is inside stays as it is. */
   private _moveToTrigger(trigger: PopupTrigger): void {
+    this._request = null;
     this._adoptParent(trigger.parent ?? this._outerPopup);
     this._setTrigger(trigger);
     this._opener = null;
@@ -817,7 +867,13 @@ export class PopupController implements StackedPopup {
     this._stopObserving();
     this._unnameAnchor?.();
     this._unnameAnchor = null;
-    for (const property of ['left', 'top', 'position-anchor', 'position-visibility']) {
+    for (const property of [
+      'left',
+      'top',
+      'max-inline-size',
+      'position-anchor',
+      'position-visibility',
+    ]) {
       style.removeProperty(property);
     }
 
@@ -898,6 +954,9 @@ export class PopupController implements StackedPopup {
       return;
     }
 
+    if (contained) {
+      this._limitWidth();
+    }
     let placement = this._decide(rect);
     if (this._cap(placement.maxHeight)) {
       // A scrollbar inside takes room of its own, so the box may be wider now.
@@ -938,10 +997,26 @@ export class PopupController implements StackedPopup {
       anchor: anchorRect,
       size: { width: width, height: height + (hiddenHeight > 1 ? hiddenHeight : 0) },
       area: this._render() === 'contained' ? visibleArea(box) : viewportRect(this._document),
-      gap: parseFloat(style?.rowGap ?? '') || 0,
+      gap: this._gap(),
       position: this._position(),
       rightToLeft: style?.direction === 'rtl',
     });
+  }
+
+  /** The distance to the anchor and to the edge: the stylesheet gives it as the box's `gap`. */
+  private _gap(): number {
+    const style = this._document.defaultView?.getComputedStyle(this._box().nativeElement);
+    return parseFloat(style?.rowGap ?? '') || 0;
+  }
+
+  /**
+   * A contained box may be as wide as what shows of its container. The stylesheet's own limit
+   * counts from the nearest positioned ancestor, which may be a narrow table cell.
+   */
+  private _limitWidth(): void {
+    const box = this._box().nativeElement;
+    const { left, right } = visibleArea(box);
+    box.style.maxInlineSize = `${Math.max(right - left - 2 * this._gap(), 0)}px`;
   }
 
   /** Caps the box's height, or lifts the cap with `null`. Returns whether that changed. */

@@ -56,4 +56,5 @@ export const KAWAI_DROPDOWN_DEFAULTS: Readonly<KawaiDropdownDefaults> = {
     scroll: true,
   },
   render: 'top-layer',
+  stopClicks: false,
 };

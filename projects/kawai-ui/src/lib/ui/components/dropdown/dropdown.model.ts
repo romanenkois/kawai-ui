@@ -95,6 +95,7 @@ export interface KawaiDropdownDefaults {
   position: KawaiPopupPositionOptions;
   dismiss: KawaiPopupDismissOptions;
   render: KawaiPopupRender;
+  stopClicks: boolean;
 }
 
 /**
@@ -122,4 +123,6 @@ export interface KawaiDropdownDefaultsConfig {
   dismiss?: boolean | KawaiDeepPartial<KawaiPopupDismissOptions>;
   /** Where dropdowns are drawn: an app with its own `z-index` drawers sets `'inline'` once. */
   render?: KawaiPopupRender;
+  /** Whether clicks in dropdowns and on their triggers stay there: an app full of clickable rows sets `true` once. */
+  stopClicks?: boolean;
 }

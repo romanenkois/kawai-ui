@@ -154,11 +154,17 @@ box, and a click inside doesn't close it, so your actions call `hide()`:
 </kawai-dropdown>
 ```
 
-`show({ anchor: { x: event.clientX, y: event.clientY } })` opens it at a point. Escape, a click
+`show({ anchor: { x: event.clientX, y: event.clientY } })` opens it at a point. Opening leaves focus
+on the button, and Tab goes in; `autofocus` on a field inside moves it there. Escape, a click
 outside, Tab leaving it and a scroll that moves its button close it; `[dismiss]="false"` keeps it
 open. It sits in the browser's top layer, above everything. If your app has drawers of its own that
 should cover it, set `provideKawaiDefaults({ dropdown: { render: 'inline' } })`; in a scrolling list,
-`render="contained"` keeps it inside.
+`render="contained"` keeps it inside. Both are drawn at `z-index: 1`
+(`--kawai-comp-dropdown-z-index`).
+
+A click in the dropdown or on its button also reaches the elements around it, as clicks do. In a
+table row that opens on click, `[stopClicks]="true"` keeps it from the row, or for the whole app
+`provideKawaiDefaults({ dropdown: { stopClicks: true } })`.
 
 The sliders are form controls like the number stepper, without `required` (a slider always has a
 value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow

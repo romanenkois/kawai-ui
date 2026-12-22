@@ -20,7 +20,8 @@ $border-width: var(--kawai-comp-dropdown-border-width, var(--kawai-sys-border-wi
     $width: var(--kawai-comp-dropdown-width, max-content),
     $gap: var(--kawai-comp-dropdown-gap, var(--kawai-sys-space-sm)),
     $border-width: $border-width,
-    $radius: $radius
+    $radius: $radius,
+    $z-index: var(--kawai-comp-dropdown-z-index, 1)
   );
 }
 
@@ -71,6 +72,10 @@ $border-width: var(--kawai-comp-dropdown-border-width, var(--kawai-sys-border-wi
   color: var(--_kawai-dropdown-variant-color);
   font-family: var(--kawai-sys-font-family);
   line-height: var(--kawai-sys-line-height-normal);
+
+  /* The box sits inside a table cell, say, but its text isn't the cell's. */
+  text-align: start;
+  white-space: normal;
 }
 
 .box.capped > .content {

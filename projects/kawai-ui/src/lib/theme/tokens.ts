@@ -216,6 +216,8 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-dropdown-padding-x',
   '--kawai-comp-dropdown-radius',
   '--kawai-comp-dropdown-border-width',
+  /** With `render` `inline` and `contained` only: the top layer is above every `z-index`. */
+  '--kawai-comp-dropdown-z-index',
   '--kawai-comp-dropdown-motion-duration',
   '--kawai-comp-dropdown-motion-easing',
 

@@ -19,9 +19,12 @@
  */
 
 /// The box. `$gap` is the distance to the anchor and the least one to the viewport's edge: nothing
-/// in the box has it, the script reads it as a computed length.
-@mixin box($width, $gap, $border-width, $radius) {
+/// in the box has it, the script reads it as a computed length. `$z-index` counts outside the top
+/// layer: with none, every positioned element after the box in the page (a `<kawai-button>` is one)
+/// is painted over it and takes its clicks.
+@mixin box($width, $gap, $border-width, $radius, $z-index) {
   position: fixed;
+  z-index: $z-index;
   inset: auto;
   display: none;
   flex-direction: column;
@@ -42,6 +45,7 @@
     display: flex;
   }
 
+  /* The script sets its `max-inline-size`: `100%` is the nearest positioned ancestor's width. */
   &.contained {
     position: absolute;
   }

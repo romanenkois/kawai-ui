@@ -49,7 +49,10 @@ export interface KawaiPopupDismissOptions {
    * opening don't close it.
    */
   outsideClick: boolean;
-  /** Escape, while it is the topmost open popup. */
+  /**
+   * Escape. Of several open popups it closes the topmost one that has this on, with the ones opened
+   * from inside it.
+   */
   escape: boolean;
   /**
    * The keyboard moving focus out of it and its trigger (Tab past its end, Shift+Tab from the
@@ -70,8 +73,8 @@ export interface KawaiPopupDismissOptions {
 /**
  * Where a popup is drawn:
  * - `top-layer`: above everything, whatever the page's `z-index` and `overflow`.
- * - `inline`: in the page's own stacking (an app's `z-index` drawer covers it), still out of an
- *   ancestor's `overflow` (`position: fixed`), except under a `transform`, `filter` or `contain`.
+ * - `inline`: in the page's own stacking (an app's drawer with a higher `z-index` covers it), still
+ *   out of an ancestor's `overflow` (`position: fixed`), except under a `transform`, `filter` or `contain`.
  * - `contained`: inside its scroll container (`position: absolute`): it scrolls with the content
  *   by itself and is cut off at the container's edge. Placed inside the nearest positioned
  *   ancestor, which must also hold the anchor: give the scroll container `position: relative`.

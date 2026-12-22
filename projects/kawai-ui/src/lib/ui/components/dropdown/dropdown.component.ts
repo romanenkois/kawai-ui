@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
@@ -65,6 +66,12 @@ let nextId = 0;
  * the trigger by then.
  *
  * Put `<kawai-dropdown>` right after its trigger: screen readers read it where it is in the page.
+ * So a click in it or on its trigger also reaches the elements around them, like a table row with
+ * its own `(click)`; `stopClicks` keeps it from them.
+ *
+ * Opening leaves focus on the trigger, and Tab goes in. To start inside, on the first field of a
+ * form say, put `autofocus` on it: `<input autofocus>`, or a kawai control
+ * (`<kawai-text-field autofocus>`).
  *
  * Escape, a click outside, Tab leaving it and a scroll that moves its anchor close it (`dismiss`;
  * `[dismiss]="false"` makes it stay open and follow its anchor). Opening one closes the others,
@@ -107,6 +114,7 @@ let nextId = 0;
     '[class.side-right]': "popup.side() === 'right'",
     '[class.side-bottom]': "popup.side() === 'bottom'",
     '[class.side-left]': "popup.side() === 'left'",
+    '(click)': 'popup.clicked($event)',
   },
 })
 export class KawaiDropdownComponent implements OnChanges {
@@ -141,16 +149,26 @@ export class KawaiDropdownComponent implements OnChanges {
   /**
    * What closes it, besides your code: {@link KawaiPopupDismissOptions}, or a boolean for
    * `outsideClick` alone. `[dismiss]="false"` makes it stay open: other dropdowns and Tab don't
-   * close it either and it follows its anchor, but Escape still closes it while it is the topmost.
+   * close it either and it follows its anchor, but Escape still closes it, the topmost one first.
    */
   readonly dismiss = input<boolean | KawaiDeepPartial<KawaiPopupDismissOptions>>();
   /**
    * Where it is drawn: `top-layer` (default) above everything, `inline` in the page's own stacking
    * (a `z-index` drawer covers it), `contained` inside its scroll container. See
    * {@link KawaiPopupRender}. With `inline` and `contained`, each trigger needs its own dropdown
-   * right after it, since Tab then follows the order of the page.
+   * right after it, since Tab then follows the order of the page. They are drawn at `z-index: 1`
+   * (`--kawai-comp-dropdown-z-index`).
    */
   readonly render = input<KawaiPopupRender>();
+  /**
+   * Keeps clicks in the box and on its trigger from reaching the elements around them: without it,
+   * a press on "Rename" in a table row that opens on click also opens the row. Default `false`,
+   * since nothing else outside hears those clicks then, such as click analytics or another
+   * library's open menu. `(click)` on the trigger and inside the box always works.
+   */
+  readonly stopClicks = input<boolean | undefined, unknown>(undefined, {
+    transform: optionalBooleanAttribute,
+  });
   /**
    * The look: a name from `dropdown.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
    * {@link KawaiDropdownVariantRegistry}.
@@ -232,6 +250,12 @@ export class KawaiDropdownComponent implements OnChanges {
       defaults: KAWAI_DROPDOWN_DEFAULTS.dismiss,
     }),
   );
+  private readonly _stopClicks = computed<boolean>(() =>
+    resolveValueChain({
+      levels: [...this._defaults().map((level) => level?.stopClicks), this.stopClicks()],
+      fallback: KAWAI_DROPDOWN_DEFAULTS.stopClicks,
+    }),
+  );
   /** Opening, closing, placing, dismissing and focus: what every popup shares. */
   protected readonly popup = new PopupController({
     component: this,
@@ -242,6 +266,7 @@ export class KawaiDropdownComponent implements OnChanges {
     position: this._positionOptions,
     dismiss: this._dismissOptions,
     render: this.renderValue,
+    stopClicks: this._stopClicks,
     styles: this.styling.style,
     box: this._box,
     content: this._content,
@@ -281,6 +306,19 @@ export class KawaiDropdownComponent implements OnChanges {
         }
         console.warn(
           'kawai-dropdown: `role="dialog"` needs a name. Give it `aria-label`, or ' +
+            '`aria-labelledby` with the id of its heading.',
+        );
+      });
+      let warnedAboutName = false;
+      effect(() => {
+        const isNamed = Boolean(this.ariaLabel()) || this.labelledBy() !== null;
+        if (warnedAboutName || !this.popup.scrollsText() || isNamed) {
+          return;
+        }
+        warnedAboutName = true;
+        console.warn(
+          'kawai-dropdown: it scrolls with nothing in it to focus, so it is a tab stop itself, and ' +
+            'with no trigger it has no name for screen readers. Give it `aria-label`, or ' +
             '`aria-labelledby` with the id of its heading.',
         );
       });

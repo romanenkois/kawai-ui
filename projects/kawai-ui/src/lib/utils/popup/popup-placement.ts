@@ -85,7 +85,8 @@ export function placePopup(params: {
     .find(({ side, x, y }) => {
       const fitsHeight =
         y >= room.top - TOLERANCE_PX && y + size.height <= room.bottom + TOLERANCE_PX;
-      // Above and below, the box's own maximum width keeps it inside the area.
+      // Above and below, the box's own maximum width keeps it inside the area (a contained one's
+      // is set by the controller).
       const fitsWidth =
         side === 'top' ||
         side === 'bottom' ||
