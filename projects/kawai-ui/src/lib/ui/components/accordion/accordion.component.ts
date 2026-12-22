@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   Injector,
+  NgZone,
   OnChanges,
   Signal,
   SimpleChanges,
@@ -91,6 +92,7 @@ let nextId = 0;
 })
 export class KawaiAccordionComponent implements OnChanges {
   private readonly _injector = inject(Injector);
+  private readonly _ngZone = inject(NgZone);
 
   private readonly _defaultLevels = injectKawaiDefaults();
 
@@ -333,7 +335,11 @@ export class KawaiAccordionComponent implements OnChanges {
     if (this.expanded() === this._boundExpanded) {
       return;
     }
-    this.expanded.set(this._boundExpanded);
+    // Render hooks run outside Angular's zone; an app that has one expects `expandedChange` in it.
+    const bound = this._boundExpanded;
+    this._ngZone.run(() => {
+      this.expanded.set(bound);
+    });
   }
 
   // #endregion Private methods
