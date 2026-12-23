@@ -296,6 +296,7 @@ interface Row {
       label="All"
       [value]="all()"
       [indeterminate]="some()"
+      (indeterminateChange)="cleared.push($event)"
       (valueChange)="chooseAll($event)"
     />
   `,
@@ -307,15 +308,15 @@ class ListComponent {
     { name: 'Desert', chosen: false, disabled: false },
     { name: 'Forest', chosen: false, disabled: true },
   ]);
-  readonly all = computed<boolean>(() =>
-    this.rows()
-      .filter((row) => !row.disabled)
-      .every((row) => row.chosen),
+  readonly choosable = computed<Row[]>(() => this.rows().filter((row) => !row.disabled));
+  readonly all = computed<boolean>(
+    () => this.choosable().length > 0 && this.choosable().every((row) => row.chosen),
   );
   readonly some = computed<boolean>(
     () => this.rows().some((row) => row.chosen) && !this.rows().every((row) => row.chosen),
   );
   readonly calls: boolean[] = [];
+  readonly cleared: boolean[] = [];
 
   chooseAll(chosen: boolean): void {
     this.calls.push(chosen);
@@ -337,7 +338,8 @@ describe('KawaiCheckboxComponent over a list', () => {
     await fixture.whenStable();
     expect(app.rows().map((row) => row.chosen)).toEqual([true, true, false]);
     expect(input.indeterminate).toBe(true);
-    expect(app.calls).toEqual([true]); // the dash coming back calls nothing
+    expect(app.calls).toEqual([true]);
+    expect(app.cleared).toEqual([false]); // the dash coming back emits nothing
 
     input.click();
     await fixture.whenStable();
@@ -345,6 +347,25 @@ describe('KawaiCheckboxComponent over a list', () => {
     expect(input.indeterminate).toBe(false);
     expect(input.checked).toBe(false);
     expect(app.calls).toEqual([true, false]);
+    expect(app.cleared).toEqual([false, false]); // each click that clears a dash emits
+  });
+
+  it('shows a new "some chosen" bound while a click has cleared the last one', async () => {
+    const fixture = TestBed.createComponent(ToggleComponent);
+    const app = fixture.componentInstance;
+    app.mixed.set(true);
+    await fixture.whenStable();
+    const { input } = parts({ root: fixture.nativeElement as HTMLElement });
+    input.click();
+    app.mixed.set(true); // before the next render
+    await fixture.whenStable();
+    expect(input.indeterminate).toBe(true);
+    input.click();
+    await fixture.whenStable();
+    expect(input.indeterminate).toBe(false);
+    app.mixed.set(true); // after it
+    await fixture.whenStable();
+    expect(input.indeterminate).toBe(true);
   });
 
   it('shows all once every row is chosen', async () => {
@@ -595,6 +616,23 @@ describe('KawaiCheckboxComponent in forms', () => {
   });
 });
 
+describe('KawaiCheckboxComponent label presses', () => {
+  // jsdom doesn't move focus on a press, so this checks what keeps it there in a browser.
+  it('keeps focus while its label is pressed, only when it already has it', async () => {
+    const fixture = TestBed.createComponent(ToggleComponent);
+    await fixture.whenStable();
+    const { input, label } = parts({ root: fixture.nativeElement as HTMLElement });
+    const pressed = (): boolean => {
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      label.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(pressed()).toBe(false);
+    input.focus();
+    expect(pressed()).toBe(true);
+  });
+});
+
 describe('KawaiCheckboxComponent mark, names and looks', () => {
   it("draws the app's own mark while on or at some chosen, told which", async () => {
     @Component({
@@ -639,7 +677,8 @@ describe('KawaiCheckboxComponent mark, names and looks', () => {
     warn.mockRestore();
   });
 
-  it('has the built-in glass, on an invalid and a read-only box too', async () => {
+  // What an invalid box draws of it is a row in `test-styles.mjs`.
+  it('sets the built-in glass for every state', async () => {
     @Component({
       template: `<kawai-checkbox label="Clouds" variant="glass" />`,
       imports: [KawaiCheckboxComponent],

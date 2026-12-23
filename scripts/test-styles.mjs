@@ -766,6 +766,133 @@ const CHECKS = [
       `editable ${editable.background}; read-only ${off.background}, ${off.borderStyle}`,
   },
   {
+    story: 'components-checkbox--combined-states',
+    name: 'Checkbox: an invalid box keeps its border when on or read-only, not when disabled',
+    elements: {
+      invalid: '#combined-invalid .box',
+      on: '#combined-invalid-on .box',
+      readonly: '#combined-invalid-readonly .box',
+      all: '#combined-all .box',
+      disabled: '#combined-disabled-on .box',
+    },
+    verify: ({ invalid, on, readonly, all, disabled }) =>
+      (on.borderColor === invalid.borderColor &&
+        on.background !== invalid.background &&
+        readonly.borderColor === invalid.borderColor &&
+        readonly.background === invalid.background &&
+        all.borderColor === disabled.borderColor &&
+        all.borderColor !== invalid.borderColor &&
+        all.background === disabled.background &&
+        all.color === disabled.color) ||
+      `borders: invalid ${invalid.borderColor}, on ${on.borderColor}, read-only ` +
+        `${readonly.borderColor}, all ${all.borderColor} (disabled: ${disabled.borderColor})`,
+  },
+  {
+    story: 'components-checkbox--error-looks',
+    name: "Checkbox: an empty invalid box draws the variant's error shadow, one that is on doesn't",
+    elements: {
+      off: '#looks-off .box',
+      invalid: '#looks-invalid .box',
+      on: '#looks-invalid-on .box',
+    },
+    verify: ({ off, invalid, on }) =>
+      (off.boxShadow !== 'none' &&
+        invalid.boxShadow.includes('0px 0px 0px 3px') &&
+        on.boxShadow === off.boxShadow) || // `checked` leaves it out, so it takes the idle one
+      `shadows: off ${off.boxShadow}, invalid ${invalid.boxShadow}, on ${on.boxShadow}`,
+  },
+  {
+    story: 'components-checkbox--states',
+    forcedColors: true,
+    name: 'Checkbox: under forced colors, on and "some chosen" fill the box and the mark shows',
+    elements: { off: '#state-off .box', on: '#state-on .box', some: '#state-some .box' },
+    verify: ({ off, on, some }) =>
+      (on.background !== off.background &&
+        some.background === on.background &&
+        on.color !== on.background &&
+        off.borderColor !== off.background) ||
+      `off ${off.background}, border ${off.borderColor}; on ${on.background}, mark ${on.color}; ` +
+        `some ${some.background}`,
+  },
+  {
+    story: 'components-checkbox--combined-states',
+    forcedColors: true,
+    name: 'Checkbox: under forced colors, read-only and on has no fill, and disabled wins',
+    elements: {
+      invalid: '#combined-invalid .box',
+      readonly: '#combined-invalid-readonly .box',
+      all: '#combined-all .box',
+      disabled: '#combined-disabled-on .box',
+    },
+    verify: ({ invalid, readonly, all, disabled }) =>
+      (readonly.background === invalid.background &&
+        readonly.color !== readonly.background &&
+        all.borderColor === disabled.borderColor &&
+        all.color === disabled.color &&
+        all.color !== readonly.color) ||
+      `read-only ${readonly.background}, mark ${readonly.color}; all ${all.borderColor}, ` +
+        `${all.color} (disabled: ${disabled.borderColor}, ${disabled.color})`,
+  },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-checkbox--motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Checkbox: under reduced motion, an expressive mark never draws itself'
+      : 'Checkbox: an expressive mark draws itself after a click',
+    act: async (page) => {
+      const input = page.locator('#storybook-root #motion-expressive .input');
+      if (!(await input.isChecked())) {
+        await input.click();
+      }
+      await page.waitForSelector('#motion-expressive.mark-changed .mark path');
+    },
+    elements: { path: '#motion-expressive .mark path' },
+    verify: ({ path }) =>
+      (reducedMotion
+        ? path.animationName === 'none'
+        : path.animationName.includes('kawai-checkbox-draw')) || `animation ${path.animationName}`,
+  })),
+  {
+    story: 'components-checkbox--glass-solid',
+    name: 'Checkbox: solid glass is the opaque tint with a solid border, the error border on top',
+    elements: { off: '#solid-glass-off .box', invalid: '#solid-glass-invalid .box' },
+    verify: ({ off, invalid }) =>
+      (near(alphaOf(off.background) * 100, 90) &&
+        alphaOf(off.borderColor) === 1 &&
+        off.backdropFilter.includes('blur(12px)') &&
+        invalid.backdropFilter === off.backdropFilter &&
+        invalid.boxShadow === off.boxShadow &&
+        invalid.borderColor !== off.borderColor) ||
+      `tint ${off.background}, border ${off.borderColor}, blur ${off.backdropFilter}; invalid ` +
+        `${invalid.borderColor}, ${invalid.backdropFilter}`,
+  },
+  ...[
+    ['off', 1],
+    ['disabled', 0],
+    ['readonly', 0],
+  ].map(([state, opacity]) => ({
+    story: 'components-checkbox--glass',
+    name:
+      opacity === 1
+        ? 'Looks: hovering a glass checkbox shows its hover layer'
+        : `Looks: hovering a ${state} glass checkbox leaves its box as it is`,
+    act: async (page) => {
+      await page.hover(`#storybook-root #glass-${state} .input`, { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: `#glass-${state} .box > .looks` },
+    verify: ({ looks }) =>
+      looks.beforeOpacity === opacity || `hover layer at ${looks.beforeOpacity}`,
+  })),
+  {
+    story: 'components-checkbox--mark',
+    name: "Checkbox: an app's 1em icon fits the box",
+    elements: { box: '#mark-icon .box', icon: '#mark-icon svg' },
+    verify: ({ box, icon }) =>
+      (near(icon.width, 16) && near(icon.left - box.left, box.right - icon.right)) ||
+      `icon ${icon.width}px wide, ${icon.left} to ${icon.right}; box ${box.left} to ${box.right}`,
+  },
+  {
     story: 'components-checkbox--in-disabled-fieldset',
     name: 'Checkbox: in a disabled fieldset it looks disabled',
     elements: {

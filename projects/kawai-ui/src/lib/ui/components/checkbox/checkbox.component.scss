@@ -85,6 +85,17 @@ $label-font-size: var(
   );
 }
 
+/* Invalid, while empty: its own blur and shadow. Before `.marked`, which keeps the fill's. */
+:host(.invalid) {
+  --_kawai-checkbox-box-backdrop-filter: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-error,
+    none
+  );
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow-error, none);
+  --_kawai-checkbox-box-backdrop-filter-hover: var(--_kawai-checkbox-box-backdrop-filter);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-box-shadow);
+}
+
 /* On, or "some chosen": the box fills. The border follows the fill. */
 :host(.marked) {
   --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-checked);
@@ -113,7 +124,7 @@ $label-font-size: var(
   );
 }
 
-/* Invalid: the border only. A gradient border gives way to it. */
+/* Invalid, empty or on: the border. A gradient border gives way to it. */
 :host(.invalid) {
   --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color-error);
   --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-border-color);
@@ -149,6 +160,15 @@ $label-font-size: var(
 :host(.readonly.marked) {
   --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-background-checked);
   --_kawai-checkbox-mark-color: var(--_kawai-checkbox-variant-box-background-checked);
+}
+
+/* The error's border stays, whatever the box shows. */
+:host(.readonly.invalid) {
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color-error);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-error,
+    none
+  );
 }
 
 /* `readonlyStyle: 'hollow'` (the default): dashes tell an empty one from one that can be used. */
@@ -391,7 +411,8 @@ $label-font-size: var(
     --_kawai-checkbox-box-border-color: Highlight;
   }
 
-  :host(.invalid) {
+  :host(.invalid),
+  :host(.readonly.invalid) {
     --_kawai-checkbox-box-border-color: CanvasText;
   }
 

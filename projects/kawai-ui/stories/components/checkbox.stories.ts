@@ -53,9 +53,11 @@ interface ListProps {
 }
 
 function listProps(rows: Row[]): ListProps {
+  const choosable = rows.filter((row) => !row.disabled);
   return {
     rows: rows,
-    all: () => rows.filter((row) => !row.disabled).every((row) => row.chosen),
+    // `every()` is `true` for an empty list, so ask for at least one row.
+    all: () => choosable.length > 0 && choosable.every((row) => row.chosen),
     some: () => rows.some((row) => row.chosen) && !rows.every((row) => row.chosen),
     chooseAll: (chosen): void => {
       for (const row of rows) {
@@ -157,6 +159,65 @@ export const States: Story = {
         <kawai-checkbox id="state-on" label="On" [value]="true" />
         <kawai-checkbox id="state-some" label="Some chosen" [indeterminate]="true" />
         <kawai-checkbox id="state-invalid" label="Invalid" invalid />
+      </div>
+    `,
+  }),
+};
+
+/** States together: an invalid box keeps its border when on, unless it is disabled too. */
+export const CombinedStates: Story = {
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 0.5rem">
+        <kawai-checkbox id="combined-invalid" label="Invalid" invalid />
+        <kawai-checkbox id="combined-invalid-on" label="Invalid, on" invalid [value]="true" />
+        <kawai-checkbox
+          id="combined-invalid-readonly"
+          label="Invalid, read-only, on"
+          invalid
+          readonly
+          [value]="true"
+        />
+        <kawai-checkbox
+          id="combined-all"
+          label="Invalid, read-only, disabled, on"
+          invalid
+          readonly
+          disabled
+          [value]="true"
+        />
+        <kawai-checkbox id="combined-disabled-on" label="Disabled, on" disabled [value]="true" />
+      </div>
+    `,
+  }),
+};
+
+/** A variant's own look for an invalid box: here a shadow, drawn while the box is empty. */
+export const ErrorLooks: Story = {
+  decorators: [
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          checkbox: {
+            variants: {
+              primary: {
+                box: {
+                  shadow: 'var(--kawai-sys-shadow-raised)',
+                  error: { shadow: '0 0 0 3px var(--kawai-sys-color-danger)' },
+                },
+              },
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 0.5rem; padding: 0.25rem">
+        <kawai-checkbox id="looks-off" label="Off" />
+        <kawai-checkbox id="looks-invalid" label="Invalid" invalid />
+        <kawai-checkbox id="looks-invalid-on" label="Invalid, on" invalid [value]="true" />
       </div>
     `,
   }),
@@ -378,8 +439,8 @@ export const Sizes: Story = {
 };
 
 /**
- * `kawaiCheckboxMark` replaces the check and the dash, told which one it stands for. A round box
- * needs only its radius token.
+ * `kawaiCheckboxMark` replaces the check and the dash, told which one it stands for. An icon takes
+ * `1em` as its size. A round box needs only its radius token.
  */
 export const Mark: Story = {
   decorators: [moduleMetadata({ imports: [KawaiCheckboxComponent, KawaiCheckboxMarkDirective] })],
@@ -388,6 +449,13 @@ export const Mark: Story = {
       <div style="display: grid; gap: 0.5rem">
         <kawai-checkbox label="Favourite" [value]="true">
           <ng-template kawaiCheckboxMark let-state>{{ state === 'checked' ? '★' : '☆' }}</ng-template>
+        </kawai-checkbox>
+        <kawai-checkbox id="mark-icon" label="Visited" [value]="true">
+          <ng-template kawaiCheckboxMark>
+            <svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor" focusable="false">
+              <circle cx="8" cy="8" r="5" />
+            </svg>
+          </ng-template>
         </kawai-checkbox>
         <kawai-checkbox label="Round" [value]="true" style="--kawai-comp-checkbox-box-radius: 50%" />
       </div>

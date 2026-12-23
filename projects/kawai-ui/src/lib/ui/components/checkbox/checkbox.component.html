@@ -46,6 +46,7 @@
   [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
   [for]="inputId"
   [kawaiLabel]="labelOptions()"
+  (mousedown)="pressLabel({ event: $event, field: field })"
 ></label>
 @if (errorText() || hint()) {
   <div class="messages">

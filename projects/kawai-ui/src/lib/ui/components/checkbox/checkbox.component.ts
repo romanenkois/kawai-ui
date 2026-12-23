@@ -3,10 +3,7 @@ import {
   Component,
   ElementRef,
   Injector,
-  NgZone,
-  OnChanges,
   Signal,
-  SimpleChanges,
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
@@ -16,6 +13,7 @@ import {
   inject,
   input,
   isDevMode,
+  linkedSignal,
   model,
   output,
   signal,
@@ -66,7 +64,8 @@ let nextId = 0;
  *
  * `indeterminate` draws a dash for "some chosen" over `value`, which stays `true` or `false`. A
  * click clears it and toggles `value`; the dash comes back while a one-way `[indeterminate]` is
- * still `true`. A box over a list, whose `all()` counts only the rows that can be chosen:
+ * still `true`. A box over a list, whose `all()` is `true` once every row that can be chosen is, and
+ * there is at least one:
  *
  * ```html
  * <kawai-checkbox label="All" [value]="all()" [indeterminate]="some()" (valueChange)="chooseAll($event)" />
@@ -109,10 +108,9 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiCheckboxComponent implements OnChanges {
+export class KawaiCheckboxComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _injector = inject(Injector);
-  private readonly _ngZone = inject(NgZone);
 
   private readonly _defaultLevels = injectKawaiDefaults();
 
@@ -137,7 +135,7 @@ export class KawaiCheckboxComponent implements OnChanges {
    * that can't be chosen keeps the list at "some"), the dash comes back. Two-way
    * (`[(indeterminate)]`) it stays cleared.
    */
-  readonly indeterminate = model<boolean>(false);
+  readonly indeterminate = input<boolean>(false);
   /** Short help, shown under the label: "You can change this later". */
   readonly hint = input<string>();
   /**
@@ -205,6 +203,11 @@ export class KawaiCheckboxComponent implements OnChanges {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * The user cleared "some chosen": always `false`, before `valueChange`. The dash coming back
+   * doesn't emit.
+   */
+  readonly indeterminateChange = output<boolean>();
+  /**
    * Focus has left the checkbox, or a click didn't focus it. Forms listen to it to mark the
    * control touched.
    */
@@ -229,20 +232,19 @@ export class KawaiCheckboxComponent implements OnChanges {
   protected readonly errorId = `kawai-checkbox-${this._id}-error`;
   /**
    * Whether the mark has changed since the first render: the `expressive` drawing of it waits for
-   * this, so a box that starts out on doesn't play it on page load.
+   * this, so a box that starts out on doesn't play it on page load. A value that arrives after that
+   * render does play it, `ngModel`'s first one included: it can't be told from a later change.
    */
   protected readonly markChanged = signal<boolean>(false);
   /** Set after the first render, for {@link markChanged}. */
   private _rendered = false;
-  /** `indeterminate` as last bound from outside; `undefined` while it never was. */
-  private _boundIndeterminate: boolean | undefined;
-  /** A click cleared a bound "some chosen", and the parent hasn't bound a new one yet. */
-  private _clearPending = false;
 
   // #endregion Internal state
 
   // #region Derived state
 
+  /** Whether the dash shows: `indeterminate`, until a click clears it. */
+  protected readonly dash = linkedSignal<boolean>(() => this.indeterminate());
   /** The variant's colors and the size's lengths, as private properties on the host. */
   protected readonly styling = injectKawaiStyling<
     KawaiCheckboxVariantValues,
@@ -274,7 +276,7 @@ export class KawaiCheckboxComponent implements OnChanges {
   );
   /** What the box shows; `null` while it is empty. */
   protected readonly markState = computed<KawaiCheckboxMarkState | null>(() => {
-    if (this.indeterminate()) {
+    if (this.dash()) {
       return 'indeterminate';
     }
     return this.value() ? 'checked' : null;
@@ -318,12 +320,12 @@ export class KawaiCheckboxComponent implements OnChanges {
       write: () => {
         const field = this._field()?.nativeElement;
         const value = this.value();
-        const indeterminate = this.indeterminate();
+        const dash = this.dash();
         if (!field) {
           return;
         }
         field.checked = value;
-        field.indeterminate = indeterminate;
+        field.indeterminate = dash;
       },
     });
 
@@ -355,15 +357,6 @@ export class KawaiCheckboxComponent implements OnChanges {
     }
   }
 
-  /** Keeps "some chosen" as last bound from outside. A new one answers a click that cleared it. */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (!('indeterminate' in changes)) {
-      return;
-    }
-    this._boundIndeterminate = this.indeterminate();
-    this._clearPending = false;
-  }
-
   // #endregion Lifecycle
 
   // #region Public methods
@@ -388,7 +381,7 @@ export class KawaiCheckboxComponent implements OnChanges {
       event.preventDefault();
     } else {
       // The dash first: a `valueChange` handler that sets it again has the last word.
-      this._clearIndeterminate();
+      this._clearDash();
       this.value.set(field.checked);
     }
     touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
@@ -405,6 +398,19 @@ export class KawaiCheckboxComponent implements OnChanges {
     field.click();
   }
 
+  /**
+   * Pressing the label takes focus off a focused checkbox until the click gives it back, which would
+   * mark it touched, and flash its error, while the button is held. So focus stays; the click still
+   * comes.
+   */
+  protected pressLabel(params: { event: MouseEvent; field: HTMLInputElement }): void {
+    const { event, field } = params;
+
+    if (field.matches(':focus')) {
+      event.preventDefault();
+    }
+  }
+
   /** Touched once focus leaves the checkbox. */
   protected leave(event: FocusEvent): void {
     const next = event.relatedTarget;
@@ -418,35 +424,20 @@ export class KawaiCheckboxComponent implements OnChanges {
 
   // #region Private methods
 
-  private _clearIndeterminate(): void {
-    if (!this.indeterminate()) {
+  private _clearDash(): void {
+    if (!this.dash()) {
       return;
     }
-    // Before the write: a two-way parent may bind the cleared value at once.
-    this._clearPending = this._boundIndeterminate === true;
-    this.indeterminate.set(false);
+    this.dash.set(false);
+    this.indeterminateChange.emit(false);
 
-    if (!this._clearPending) {
-      return;
-    }
-    // Once the parent has rendered, the dash is back unless it bound a new value.
+    // Once the parent has rendered, what it binds decides again: still `true`, the dash is back.
     afterNextRender(
       () => {
-        this._restoreIndeterminate();
+        this.dash.set(this.indeterminate());
       },
       { injector: this._injector },
     );
-  }
-
-  private _restoreIndeterminate(): void {
-    if (!this._clearPending) {
-      return;
-    }
-    this._clearPending = false;
-    // Render hooks run outside Angular's zone; an app that has one expects the output in it.
-    this._ngZone.run(() => {
-      this.indeterminate.set(true);
-    });
   }
 
   // #endregion Private methods

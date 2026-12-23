@@ -93,7 +93,7 @@ show/hide button: set `autocomplete` on passwords (`current-password` or `new-pa
 The checkbox shows its own hint and error under its label, from the same places. `indeterminate`
 draws a dash for "some chosen" over its `value`, which stays `true` or `false`: a click clears the
 dash and toggles `value`, and the dash comes back while your `[indeterminate]` is still `true`. A box
-over a list, where `all()` counts only the rows that can be chosen:
+over a list:
 
 ```html
 <kawai-checkbox
@@ -102,6 +102,17 @@ over a list, where `all()` counts only the rows that can be chosen:
   [indeterminate]="some()"
   (valueChange)="chooseAll($event)"
 />
+```
+
+```ts
+private readonly choosable = computed(() => this.rows().filter((row) => !row.disabled));
+// `every()` is `true` for an empty list, so ask for at least one row.
+readonly all = computed(
+  () => this.choosable().length > 0 && this.choosable().every((row) => row.chosen),
+);
+readonly some = computed(
+  () => this.rows().some((row) => row.chosen) && !this.rows().every((row) => row.chosen),
+);
 ```
 
 Put a link beside a checkbox, not in its label: screen readers don't say a label holds one. A label

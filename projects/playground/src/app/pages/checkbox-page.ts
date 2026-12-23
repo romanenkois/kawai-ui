@@ -78,7 +78,9 @@ export class CheckboxPage {
     { name: 'Desert', chosen: false },
     { name: 'Forest', chosen: false },
   ]);
-  protected readonly all = computed<boolean>(() => this.biomes().every((biome) => biome.chosen));
+  protected readonly all = computed<boolean>(
+    () => this.biomes().length > 0 && this.biomes().every((biome) => biome.chosen),
+  );
   protected readonly some = computed<boolean>(
     () => !this.all() && this.biomes().some((biome) => biome.chosen),
   );
