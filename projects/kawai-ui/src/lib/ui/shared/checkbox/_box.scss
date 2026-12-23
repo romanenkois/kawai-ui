@@ -1,0 +1,88 @@
+/*
+ * The box of a checkbox and its mark, for everything that shows one: the checkbox itself, and a
+ * list whose rows only look like they hold one. Its markup:
+ *
+ *   <span class="box" aria-hidden="true">
+ *     <span class="looks"></span>
+ *     <span class="mark">                              only while on or "some chosen"
+ *       <svg viewBox="0 0 16 16" focusable="false">
+ *         <path pathLength="1" d="M3.5 8.5l3 3 6-7" />   or the dash: M4 8h8
+ *       </svg>
+ *     </span>
+ *   </span>
+ *
+ * It reads private properties the component sets on an ancestor, picked by its own state rules:
+ * `--_kawai-checkbox-box-size`, `-box-radius`, `-box-border-width`, `-box-border-style`,
+ * `-box-background[-hover]`, `-box-border-color[-hover]`, `-box-backdrop-filter[-hover]`,
+ * `-box-shadow[-hover]`, `-box-border-gradient[-hover]` and `-mark-color`. The component's hover
+ * rule includes `hovered` on the box, and sets `opacity: 1` on `> .looks::before`.
+ */
+
+@use '../styling/looks';
+
+/// The box, and the mark in its middle.
+@mixin box($duration, $easing) {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--_kawai-checkbox-box-size);
+  block-size: var(--_kawai-checkbox-box-size);
+  border: var(--_kawai-checkbox-box-border-width) var(--_kawai-checkbox-box-border-style)
+    var(--_kawai-checkbox-box-border-color);
+  border-radius: var(--_kawai-checkbox-box-radius);
+  background: var(--_kawai-checkbox-box-background);
+  color: var(--_kawai-checkbox-mark-color);
+  font-size: calc(var(--_kawai-checkbox-box-size) * 0.8);
+  line-height: var(--kawai-sys-line-height-tight);
+  transition:
+    background-color $duration $easing,
+    border-color $duration $easing;
+
+  @include looks.part(
+    var(--_kawai-checkbox-box-backdrop-filter),
+    var(--_kawai-checkbox-box-shadow)
+  );
+
+  > .looks {
+    @include looks.layer(
+      var(--_kawai-checkbox-box-border-width),
+      var(--_kawai-checkbox-box-background-hover),
+      var(--_kawai-checkbox-box-border-color-hover),
+      var(--_kawai-checkbox-box-shadow-hover),
+      var(--_kawai-checkbox-box-border-gradient),
+      $duration,
+      $easing
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/// The hovered box's looks.
+@mixin hovered {
+  --_kawai-checkbox-box-backdrop-filter: var(--_kawai-checkbox-box-backdrop-filter-hover);
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-box-shadow-hover);
+  --_kawai-checkbox-box-border-gradient: var(--_kawai-checkbox-box-border-gradient-hover);
+}
+
+/// The mark: sized from its font size, so an app's own text or icon in it fits too. It may be
+/// larger than the space inside the border, and then stays centred.
+@mixin mark {
+  display: grid;
+  place-items: center;
+  inline-size: 1em;
+  block-size: 1em;
+
+  > svg {
+    inline-size: 1em;
+    block-size: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

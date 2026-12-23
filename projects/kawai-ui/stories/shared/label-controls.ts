@@ -45,9 +45,9 @@ export const LABEL_ARG_TYPES: Partial<ArgTypes<LabelArgs>> = {
   },
   labelPosition: {
     description:
-      "`label.position`: above the control, beside it in the same line, in the text field's top border (`top` on the others), or only for screen readers.",
+      "`label.position`: above the control, beside it in the same line, after it (the checkbox; `top` on the others), in the text field's top border (`top` on the others), or only for screen readers.",
     control: 'inline-radio',
-    options: ['top', 'start', 'border', 'hidden'],
+    options: ['top', 'start', 'end', 'border', 'hidden'],
   },
 };
 

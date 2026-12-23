@@ -1,0 +1,67 @@
+<span class="control">
+  <!--
+    The checkbox itself is invisible and covers the box, and at least the pointer target around
+    it. `attr.checked` is its default too, so a native form reset shows `value` again. `checked`
+    and `indeterminate` are set from the class.
+  -->
+  <input
+    #field
+    class="input"
+    type="checkbox"
+    [id]="inputId"
+    [attr.checked]="value() ? '' : null"
+    [required]="required()"
+    [attr.aria-disabled]="disabled() || null"
+    [attr.aria-readonly]="readonly() || null"
+    [attr.aria-invalid]="invalidShown() || null"
+    [attr.aria-describedby]="describedBy()"
+    (click)="clicked({ event: $event, field: field })"
+    (keydown.enter)="enter({ event: $event, field: field })"
+  />
+  <!-- What is seen (`shared/checkbox/_box.scss`). Screen readers hear the checkbox instead. -->
+  <span class="box" aria-hidden="true">
+    <span class="looks"></span>
+    @if (markState(); as state) {
+      <span class="mark">
+        @if (markTemplate(); as mark) {
+          <ng-container
+            [ngTemplateOutlet]="mark.template"
+            [ngTemplateOutletContext]="{ $implicit: state, state: state }"
+          />
+        } @else {
+          <svg viewBox="0 0 16 16" focusable="false">
+            @if (state === 'indeterminate') {
+              <path pathLength="1" d="M4 8h8" />
+            } @else {
+              <path pathLength="1" d="M3.5 8.5l3 3 6-7" />
+            }
+          </svg>
+        }
+      </span>
+    }
+  </span>
+</span>
+<label
+  class="label"
+  [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+  [for]="inputId"
+  [kawaiLabel]="labelOptions()"
+  (mousedown)="pressLabel({ event: $event, field: field })"
+></label>
+@if (errorText() || hint()) {
+  <div class="messages">
+    @if (errorText(); as text) {
+      <div class="error">
+        <svg class="error-icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" />
+          <path d="M8 4.5v4" />
+          <path d="M8 11.25v.01" />
+        </svg>
+        <span [id]="errorId">{{ text }}</span>
+      </div>
+    }
+    @if (hint(); as text) {
+      <div class="hint" [id]="hintId">{{ text }}</div>
+    }
+  </div>
+}

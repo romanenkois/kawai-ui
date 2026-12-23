@@ -7,11 +7,13 @@ export type KawaiLabelAlign = 'start' | 'center' | 'end';
  * Where a component puts its label:
  * - `top`: above the control, across its full width.
  * - `start`: beside it in the same line, on the left in left-to-right text.
+ * - `end`: after it in the same line, as the checkbox has it. Every other control treats it as
+ *   `top`.
  * - `border`: in the top border of the text field's box. Every other control has no such box and
  *   treats it as `top`, so it can be set for the whole app.
  * - `hidden`: not shown and no space kept for it; screen readers still get it.
  */
-export type KawaiLabelPosition = 'top' | 'start' | 'border' | 'hidden';
+export type KawaiLabelPosition = 'top' | 'start' | 'end' | 'border' | 'hidden';
 
 /**
  * Options for `kawaiLabel` and for a component's label or heading (`label`, `heading`). Pass
@@ -29,7 +31,7 @@ export interface KawaiLabelOptions {
   tooltip: KawaiDeepPartial<Pick<KawaiTooltipOptions, 'position'>> | null;
   /**
    * Alignment of the text within the label's area: the full width of the component with
-   * `position: 'top'`, the label column with `position: 'start'`, the top border with
+   * `position: 'top'`, the label column with `position: 'start'` or `'end'`, the top border with
    * `position: 'border'`.
    */
   align: KawaiLabelAlign;

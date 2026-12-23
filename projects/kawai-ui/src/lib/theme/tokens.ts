@@ -209,6 +209,18 @@ export const KAWAI_COMP_TOKENS = [
   /** The status marks' own motion (`expressive`): the check drawing itself, the shake on error. */
   '--kawai-comp-button-mark-motion-duration',
 
+  '--kawai-comp-checkbox-gap',
+  '--kawai-comp-checkbox-label-width',
+  '--kawai-comp-checkbox-min-size',
+  '--kawai-comp-checkbox-box-size',
+  '--kawai-comp-checkbox-box-radius',
+  '--kawai-comp-checkbox-box-border-width',
+  '--kawai-comp-checkbox-label-font-size',
+  '--kawai-comp-checkbox-hint-font-size',
+  '--kawai-comp-checkbox-error-font-size',
+  '--kawai-comp-checkbox-motion-duration',
+  '--kawai-comp-checkbox-motion-easing',
+
   '--kawai-comp-dropdown-width',
   '--kawai-comp-dropdown-gap',
   '--kawai-comp-dropdown-padding',

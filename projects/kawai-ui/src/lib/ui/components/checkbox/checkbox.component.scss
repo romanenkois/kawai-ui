@@ -1,0 +1,440 @@
+@use '../../shared/checkbox/box';
+@use '../../shared/styling/looks';
+
+$duration: var(--kawai-comp-checkbox-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-checkbox-motion-easing, var(--kawai-sys-motion-easing-standard));
+$gap: var(--kawai-comp-checkbox-gap, var(--kawai-sys-space-md));
+$label-font-size: var(
+  --kawai-comp-checkbox-label-font-size,
+  var(--_kawai-checkbox-size-label-font-size)
+);
+
+/*
+ * Private custom properties (`--_kawai-checkbox-*`, not tokens): the box's measures from their
+ * tokens, and the colors and looks of its current state (empty, marked, invalid, read-only,
+ * disabled), set by the state rules on the host and read by the box (`shared/checkbox/_box.scss`).
+ * So the state rules only ever change these, never fight over specificity with hover, and their
+ * order in this file says which wins (disabled last). The forced-colors block at the end sets the
+ * same properties with the same selectors.
+ */
+
+:host {
+  --_kawai-checkbox-box-size: var(
+    --kawai-comp-checkbox-box-size,
+    var(--_kawai-checkbox-size-box-size)
+  );
+  --_kawai-checkbox-box-radius: var(--kawai-comp-checkbox-box-radius, var(--kawai-sys-radius-sm));
+  --_kawai-checkbox-box-border-width: var(
+    --kawai-comp-checkbox-box-border-width,
+    var(--kawai-sys-border-width)
+  );
+  --_kawai-checkbox-box-border-style: solid;
+  /* The area that takes clicks: the box, or the pointer target around a smaller one. */
+  --_kawai-checkbox-target: max(
+    var(--_kawai-checkbox-box-size),
+    var(--kawai-comp-checkbox-min-size, var(--_kawai-checkbox-size-min-size))
+  );
+
+  /* Empty. Hover changes the fill only; the border keeps its color unless a state says otherwise. */
+  --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background);
+  --_kawai-checkbox-box-background-hover: var(--_kawai-checkbox-variant-box-background-hover);
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-border-color);
+  --_kawai-checkbox-mark-color: var(--_kawai-checkbox-variant-mark-color);
+  /* The looks (`looks.scss`): blur, shadow and gradient border, and the hover ones. */
+  --_kawai-checkbox-box-backdrop-filter: var(--_kawai-checkbox-variant-box-backdrop-filter, none);
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow, none);
+  --_kawai-checkbox-box-border-gradient: var(--_kawai-checkbox-variant-box-border-gradient, none);
+  --_kawai-checkbox-box-backdrop-filter-hover: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-hover,
+    none
+  );
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-variant-box-shadow-hover, none);
+  --_kawai-checkbox-box-border-gradient-hover: var(
+    --_kawai-checkbox-variant-box-border-gradient-hover,
+    none
+  );
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--kawai-sys-space-xs);
+  font-family: var(--kawai-sys-font-family);
+}
+
+/*
+ * The label after the box (the default): the texts under it line up with it. The box is centred on
+ * the label's first line, however tall either is: both take `max(1lh, target)` there.
+ */
+:host(.label-end) {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: $gap;
+}
+
+/* `label.position: 'start'`: the label in its own column, beside the box. */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-checkbox-label-width, fit-content(50%)) minmax(0, 1fr);
+  column-gap: var(--kawai-comp-checkbox-gap, var(--kawai-sys-space-lg));
+}
+
+/* `readonlyStyle: 'filled'`: every empty box has a faint fill, except the read-only one. */
+:host(.filled) {
+  --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-filled-box-background);
+  --_kawai-checkbox-box-background-hover: var(
+    --_kawai-checkbox-variant-filled-box-background-hover
+  );
+}
+
+/* Invalid, while empty: its own blur and shadow. Before `.marked`, which keeps the fill's. */
+:host(.invalid) {
+  --_kawai-checkbox-box-backdrop-filter: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-error,
+    none
+  );
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow-error, none);
+  --_kawai-checkbox-box-backdrop-filter-hover: var(--_kawai-checkbox-box-backdrop-filter);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-box-shadow);
+}
+
+/* On, or "some chosen": the box fills. The border follows the fill. */
+:host(.marked) {
+  --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-checked);
+  --_kawai-checkbox-box-background-hover: var(
+    --_kawai-checkbox-variant-box-background-checked-hover
+  );
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-box-background);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-background-hover);
+  --_kawai-checkbox-box-backdrop-filter: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-checked,
+    none
+  );
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow-checked, none);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-checked,
+    none
+  );
+  --_kawai-checkbox-box-backdrop-filter-hover: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-checked-hover,
+    none
+  );
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-variant-box-shadow-checked-hover, none);
+  --_kawai-checkbox-box-border-gradient-hover: var(
+    --_kawai-checkbox-variant-box-border-gradient-checked-hover,
+    none
+  );
+}
+
+/* Invalid, empty or on: the border. A gradient border gives way to it. */
+:host(.invalid) {
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color-error);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-border-color);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-error,
+    none
+  );
+  --_kawai-checkbox-box-border-gradient-hover: var(--_kawai-checkbox-box-border-gradient);
+}
+
+/*
+ * Read-only: no fill and no hover. On, the checked color moves to the border and the mark, so a
+ * themed "on" color carries over.
+ */
+:host(.readonly) {
+  --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-readonly);
+  --_kawai-checkbox-box-background-hover: var(--_kawai-checkbox-box-background);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-border-color);
+  --_kawai-checkbox-box-backdrop-filter: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow-readonly, none);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-readonly,
+    none
+  );
+  --_kawai-checkbox-box-backdrop-filter-hover: var(--_kawai-checkbox-box-backdrop-filter);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-box-shadow);
+  --_kawai-checkbox-box-border-gradient-hover: var(--_kawai-checkbox-box-border-gradient);
+}
+
+:host(.readonly.marked) {
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-background-checked);
+  --_kawai-checkbox-mark-color: var(--_kawai-checkbox-variant-box-background-checked);
+}
+
+/* The error's border stays, whatever the box shows. */
+:host(.readonly.invalid) {
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color-error);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-error,
+    none
+  );
+}
+
+/* `readonlyStyle: 'hollow'` (the default): dashes tell an empty one from one that can be used. */
+:host(.readonly:not(.filled, .marked)) {
+  --_kawai-checkbox-box-border-style: dashed;
+}
+
+/*
+ * Disabled, or inside a `<fieldset disabled>`: muted, no hover. Last, so it wins over every other
+ * state (the longer selectors match their specificity). Exempt from contrast minimums (WCAG
+ * 1.4.3, 1.4.11).
+ */
+:host(.disabled),
+:host(.disabled.readonly),
+:host(:has(.input:disabled)) {
+  --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-disabled);
+  --_kawai-checkbox-box-background-hover: var(--_kawai-checkbox-box-background);
+  --_kawai-checkbox-box-border-style: solid;
+  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color-disabled);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-border-color);
+  --_kawai-checkbox-mark-color: var(--_kawai-checkbox-variant-mark-color-disabled);
+  --_kawai-checkbox-box-backdrop-filter: var(
+    --_kawai-checkbox-variant-box-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-checkbox-box-shadow: var(--_kawai-checkbox-variant-box-shadow-disabled, none);
+  --_kawai-checkbox-box-border-gradient: var(
+    --_kawai-checkbox-variant-box-border-gradient-disabled,
+    none
+  );
+  --_kawai-checkbox-box-backdrop-filter-hover: var(--_kawai-checkbox-box-backdrop-filter);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-box-shadow);
+  --_kawai-checkbox-box-border-gradient-hover: var(--_kawai-checkbox-box-border-gradient);
+}
+
+.control {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  align-self: start;
+  block-size: max(1lh, var(--_kawai-checkbox-target));
+  font-size: $label-font-size;
+  line-height: var(--kawai-sys-line-height-tight);
+}
+
+/* Over the box and the target around it, centred; it may reach past the component's edge. */
+.input {
+  position: absolute;
+  inset-block-start: calc((100% - var(--_kawai-checkbox-target)) / 2);
+  inset-inline-start: calc((100% - var(--_kawai-checkbox-target)) / 2);
+  inline-size: var(--_kawai-checkbox-target);
+  block-size: var(--_kawai-checkbox-target);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+/* The box lets clicks through to the checkbox over it. */
+.box {
+  pointer-events: none;
+
+  @include box.box($duration, $easing);
+}
+
+.mark {
+  @include box.mark;
+}
+
+/* Hovering the label hovers the checkbox too. */
+.input:hover + .box {
+  @include box.hovered;
+}
+
+/* Disabled and read-only show no hover: the layer would paint their background twice. */
+:host(:not(.disabled, .readonly)) .input:not(:disabled):hover + .box > .looks::before {
+  opacity: 1;
+}
+
+.input:focus-visible + .box {
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-checkbox-variant-focus-ring-color);
+  outline-offset: var(--kawai-sys-focus-ring-offset);
+}
+
+.label {
+  min-inline-size: 0;
+  color: var(--_kawai-checkbox-variant-label-color);
+  font-size: $label-font-size;
+  line-height: var(--kawai-sys-line-height-tight);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* Beside the box, the first line is as tall as the box's row, so one line is centred on it. */
+:host(.label-end) .label,
+:host(.label-start) .label {
+  padding-block: calc((max(1lh, var(--_kawai-checkbox-target)) - 1lh) / 2);
+}
+
+:host(.label-end) .control,
+:host(.label-start) .label {
+  grid-area: 1 / 1;
+}
+
+:host(.label-end) .label,
+:host(.label-start) .control {
+  grid-area: 1 / 2;
+}
+
+/* On top: first, though it comes after the box in the markup. */
+:host(:not(.label-start, .label-end)) .label {
+  order: -1;
+}
+
+:host(.readonly) :is(.input, .label),
+:host(.disabled) :is(.input, .label),
+:host(:has(.input:disabled)) :is(.input, .label) {
+  cursor: default;
+}
+
+:host(.disabled) .label,
+:host(:has(.input:disabled)) .label {
+  color: var(--_kawai-checkbox-variant-label-color-disabled);
+}
+
+/* The error before the hint, wrapping. */
+.messages {
+  display: grid;
+  gap: var(--kawai-sys-space-2xs);
+  min-inline-size: 0;
+  line-height: var(--kawai-sys-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+:host(.label-end) .messages,
+:host(.label-start) .messages {
+  grid-column: 2;
+}
+
+.hint {
+  color: var(--_kawai-checkbox-variant-hint-color);
+  font-size: var(--kawai-comp-checkbox-hint-font-size, var(--_kawai-checkbox-size-hint-font-size));
+}
+
+.error {
+  display: flex;
+  gap: var(--kawai-sys-space-xs);
+  color: var(--_kawai-checkbox-variant-error-text-color);
+  font-size: var(
+    --kawai-comp-checkbox-error-font-size,
+    var(--_kawai-checkbox-size-error-font-size)
+  );
+}
+
+/* Centred on the first line. */
+.error-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1lh;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* `motion: 'none'`: the colors change at once. */
+:host(.kawai-motion-none) .box {
+  transition: none;
+}
+
+:host(.kawai-motion-none) .box > .looks {
+  @include looks.still;
+}
+
+/*
+ * `motion: 'expressive'`: the box shrinks while pressed (the input over it doesn't, so the hit area
+ * stays), and a mark that appears after the first render draws itself.
+ */
+:host(.kawai-motion-expressive) .box {
+  transition:
+    background-color $duration $easing,
+    border-color $duration $easing,
+    scale $duration $easing;
+}
+
+:host(.kawai-motion-expressive:not(.disabled, .readonly)) .input:not(:disabled):active + .box {
+  scale: 0.88;
+}
+
+:host(.kawai-motion-expressive.mark-changed) .mark > svg > path {
+  stroke-dasharray: 1;
+  animation: kawai-checkbox-draw $duration $easing;
+}
+
+@keyframes kawai-checkbox-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  :host(.kawai-motion-expressive) .box {
+    transition: none;
+  }
+
+  :host(.kawai-motion-expressive:not(.disabled, .readonly)) .input:not(:disabled):active + .box {
+    scale: none;
+  }
+
+  :host(.kawai-motion-expressive.mark-changed) .mark > svg > path {
+    animation: none;
+  }
+}
+
+/*
+ * Forced colors replace backgrounds, which would hide the mark, so the box opts out and takes
+ * system colors of its own, set on the same private properties with the same selectors as above:
+ * Highlight when on, GrayText when disabled, no hover.
+ */
+@media (forced-colors: active) {
+  .box {
+    forced-color-adjust: none;
+  }
+
+  .input:focus-visible + .box {
+    outline-color: Highlight;
+  }
+
+  :host,
+  :host(.filled) {
+    --_kawai-checkbox-box-background: Canvas;
+    --_kawai-checkbox-box-border-color: CanvasText;
+    --_kawai-checkbox-mark-color: HighlightText;
+  }
+
+  :host(.marked) {
+    --_kawai-checkbox-box-background: Highlight;
+    --_kawai-checkbox-box-border-color: Highlight;
+  }
+
+  :host(.invalid),
+  :host(.readonly.invalid) {
+    --_kawai-checkbox-box-border-color: CanvasText;
+  }
+
+  :host(.readonly) {
+    --_kawai-checkbox-box-background: Canvas;
+  }
+
+  :host(.readonly.marked) {
+    --_kawai-checkbox-box-border-color: Highlight;
+    --_kawai-checkbox-mark-color: Highlight;
+  }
+
+  :host(.disabled),
+  :host(.disabled.readonly),
+  :host(:has(.input:disabled)) {
+    --_kawai-checkbox-box-background: Canvas;
+    --_kawai-checkbox-box-border-color: GrayText;
+    --_kawai-checkbox-mark-color: GrayText;
+  }
+
+  :host(.disabled) .label,
+  :host(:has(.input:disabled)) .label {
+    color: GrayText;
+  }
+}

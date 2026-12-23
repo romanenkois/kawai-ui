@@ -30,6 +30,9 @@ const alphaOf = (color) => {
   return match ? Number(match[1]) : 1;
 };
 
+/** How many lines a measured text takes, from its height without padding. */
+const wrappedLines = ({ height, lineHeight }) => Math.floor(height / lineHeight);
+
 /** Waits for every running transition and animation to end (a hover fading in). */
 const settleAnimations = (page) =>
   page.evaluate(() =>
@@ -243,6 +246,7 @@ const DROPDOWN_PLACEMENT = [
 const FULL_WIDTH_SIZES = [
   'accordion',
   'breadcrumbs',
+  'checkbox',
   'info-panel',
   'number-stepper',
   'range-slider',
@@ -258,6 +262,7 @@ const LABELLED_CONTROLS = [
   ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
   ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
   ['switch', 'Switch', 'kawai-switch', '.control'],
+  ['checkbox', 'Checkbox', 'kawai-checkbox', '.control'],
   ['button', 'Button', 'kawai-button', 'button'],
   ['slider', 'Slider', 'kawai-slider', '.body'],
   ['range-slider', 'Range slider', 'kawai-range-slider', '.body'],
@@ -609,6 +614,300 @@ const CHECKS = [
       (label.color === disabledLabel.color && option.color === disabledOption.color) ||
       `label ${label.color} (disabled: ${disabledLabel.color}); option ${option.color} ` +
         `(${disabledOption.color})`,
+  },
+  {
+    story: 'components-checkbox--default',
+    name: 'Checkbox: a 20px box in a 24px pointer target, centred on it',
+    elements: { box: '.box', input: '.input' },
+    verify: ({ box, input }) =>
+      (near(box.width, 20) &&
+        near(box.height, 20) &&
+        near(input.width, 24) &&
+        near(input.height, 24) &&
+        near(input.left + 2, box.left) &&
+        near(input.top + 2, box.top)) ||
+      `box ${box.width} by ${box.height}px at ${box.left}, ${box.top}; input ${input.width} by ` +
+        `${input.height}px at ${input.left}, ${input.top}`,
+  },
+  ...['ltr', 'rtl'].map((dir) => ({
+    story: 'components-checkbox--default',
+    dir: dir,
+    name: `Checkbox: the label comes after the box, 8px from it (${dir})`,
+    elements: { host: 'kawai-checkbox', box: '.box', label: '.label' },
+    verify: ({ host, box, label }) =>
+      (dir === 'ltr'
+        ? near(box.left, host.left) && near(label.left, box.right + 8)
+        : near(box.right, host.right) && near(label.right, box.left - 8)) ||
+      `host ${host.left}-${host.right}, box ${box.left}-${box.right}, label ${label.left}-` +
+        `${label.right}`,
+  })),
+  {
+    story: 'components-checkbox--default',
+    name: 'Checkbox: the box is centred on a one-line label',
+    elements: { box: '.box', label: '.label' },
+    verify: ({ box, label }) =>
+      Math.abs((box.top + box.bottom) / 2 - label.textMiddle) <= 1 ||
+      `box middle ${(box.top + box.bottom) / 2}px, text middle ${label.textMiddle}px`,
+  },
+  {
+    story: 'components-checkbox--long-label',
+    name: 'Checkbox: a long label is cut off, or wraps with the box on its first line',
+    elements: {
+      cut: '#long-cut .label',
+      box: '#long-wrapped .box',
+      wrapped: '#long-wrapped .label',
+    },
+    verify: ({ cut, box, wrapped }) => {
+      const firstLine =
+        wrapped.top + (wrapped.height - wrapped.lineHeight * wrappedLines(wrapped)) / 2;
+      const middle = firstLine + wrapped.lineHeight / 2;
+      return (
+        (cut.scrollWidth > cut.clientWidth &&
+          wrappedLines(wrapped) > 1 &&
+          Math.abs((box.top + box.bottom) / 2 - middle) <= 1) ||
+        `cut ${cut.scrollWidth} in ${cut.clientWidth}px; ${wrappedLines(wrapped)} lines, box ` +
+          `middle ${(box.top + box.bottom) / 2}px, first line middle ${middle}px`
+      );
+    },
+  },
+  {
+    story: 'components-checkbox--with-error',
+    name: 'Checkbox: the error and the hint sit under the label, lined up with it',
+    elements: { label: '.label', error: '.error', hint: '.hint' },
+    verify: ({ label, error, hint }) =>
+      (near(error.left, label.left) &&
+        near(hint.left, label.left) &&
+        error.top >= label.bottom &&
+        hint.top >= error.bottom) ||
+      `label ${label.left}, ${label.bottom}; error ${error.left}, ${error.top}-${error.bottom}; ` +
+        `hint ${hint.left}, ${hint.top}`,
+  },
+  {
+    story: 'components-checkbox--label-on-top',
+    name: 'Checkbox: a label on top is above the box, the hint under it',
+    elements: { label: '.label', box: '.box', hint: '.hint' },
+    verify: ({ label, box, hint }) =>
+      (label.bottom <= box.top && hint.top >= box.bottom && near(label.left, box.left)) ||
+      `label ends at ${label.bottom}px, box ${box.top}-${box.bottom}, hint at ${hint.top}px`,
+  },
+  {
+    story: 'components-checkbox--label-at-start-aligned',
+    name: 'Checkbox: the label width token sets the label column (7rem)',
+    elements: { label: '.label' },
+    verify: ({ label }) => near(label.width, 112) || `label ${label.width}px wide`,
+  },
+  {
+    story: 'components-checkbox--select-all',
+    name: 'Checkbox: a click chooses all, and the native dash comes back over a disabled row',
+    act: async (page) => {
+      const input = page.locator('#storybook-root #all .input');
+      if (!(await input.isChecked())) {
+        await input.click();
+        await settleAnimations(page);
+      }
+    },
+    elements: { input: '#all .input' },
+    verify: ({ input }) =>
+      (input.checked && input.indeterminate) ||
+      `checked ${input.checked}, indeterminate ${input.indeterminate}`,
+  },
+  {
+    story: 'components-checkbox--disabled',
+    name: 'Checkbox: a click on a disabled one leaves the native dash',
+    act: (page) => page.click('#storybook-root #disabled-some .input', { force: true }),
+    elements: { input: '#disabled-some .input' },
+    verify: ({ input }) =>
+      (!input.checked && input.indeterminate) ||
+      `checked ${input.checked}, indeterminate ${input.indeterminate}`,
+  },
+  {
+    story: 'components-checkbox--states',
+    name: 'Checkbox: on and "some chosen" fill the box alike, invalid has its own border',
+    elements: {
+      off: '#state-off .box',
+      on: '#state-on .box',
+      some: '#state-some .box',
+      invalid: '#state-invalid .box',
+    },
+    verify: ({ off, on, some, invalid }) =>
+      (on.background !== off.background &&
+        some.background === on.background &&
+        some.borderColor === on.background &&
+        invalid.background === off.background &&
+        invalid.borderColor !== off.borderColor) ||
+      `off ${off.background}, on ${on.background}, some ${some.background}; borders ` +
+        `${off.borderColor}, ${on.borderColor}, invalid ${invalid.borderColor}`,
+  },
+  {
+    story: 'components-checkbox--read-only',
+    name: 'Checkbox: read-only (hollow) is dashed while empty and has no fill when on',
+    elements: {
+      editable: '#editable-off .box',
+      editableOn: '#editable-on .box',
+      off: '#readonly-off .box',
+      on: '#readonly-on .box',
+    },
+    verify: ({ editable, editableOn, off, on }) =>
+      (editable.borderStyle === 'solid' &&
+        off.borderStyle === 'dashed' &&
+        on.borderStyle === 'solid' &&
+        on.background === off.background &&
+        on.borderColor === editableOn.background &&
+        on.color === editableOn.background) ||
+      `editable ${editable.borderStyle}; read-only off ${off.borderStyle}, on ${on.borderStyle} ` +
+        `${on.borderColor}, mark ${on.color}, fill ${on.background}`,
+  },
+  {
+    story: 'components-checkbox--read-only-filled',
+    name: 'Checkbox: read-only (filled) is the only outlined box',
+    elements: { editable: '#filled-off .box', off: '#filled-readonly-off .box' },
+    verify: ({ editable, off }) =>
+      (editable.background !== off.background && off.borderStyle === 'solid') ||
+      `editable ${editable.background}; read-only ${off.background}, ${off.borderStyle}`,
+  },
+  {
+    story: 'components-checkbox--combined-states',
+    name: 'Checkbox: an invalid box keeps its border when on or read-only, not when disabled',
+    elements: {
+      invalid: '#combined-invalid .box',
+      on: '#combined-invalid-on .box',
+      readonly: '#combined-invalid-readonly .box',
+      all: '#combined-all .box',
+      disabled: '#combined-disabled-on .box',
+    },
+    verify: ({ invalid, on, readonly, all, disabled }) =>
+      (on.borderColor === invalid.borderColor &&
+        on.background !== invalid.background &&
+        readonly.borderColor === invalid.borderColor &&
+        readonly.background === invalid.background &&
+        all.borderColor === disabled.borderColor &&
+        all.borderColor !== invalid.borderColor &&
+        all.background === disabled.background &&
+        all.color === disabled.color) ||
+      `borders: invalid ${invalid.borderColor}, on ${on.borderColor}, read-only ` +
+        `${readonly.borderColor}, all ${all.borderColor} (disabled: ${disabled.borderColor})`,
+  },
+  {
+    story: 'components-checkbox--error-looks',
+    name: "Checkbox: an empty invalid box draws the variant's error shadow, one that is on doesn't",
+    elements: {
+      off: '#looks-off .box',
+      invalid: '#looks-invalid .box',
+      on: '#looks-invalid-on .box',
+    },
+    verify: ({ off, invalid, on }) =>
+      (off.boxShadow !== 'none' &&
+        invalid.boxShadow.includes('0px 0px 0px 3px') &&
+        on.boxShadow === off.boxShadow) || // `checked` leaves it out, so it takes the idle one
+      `shadows: off ${off.boxShadow}, invalid ${invalid.boxShadow}, on ${on.boxShadow}`,
+  },
+  {
+    story: 'components-checkbox--states',
+    forcedColors: true,
+    name: 'Checkbox: under forced colors, on and "some chosen" fill the box and the mark shows',
+    elements: { off: '#state-off .box', on: '#state-on .box', some: '#state-some .box' },
+    verify: ({ off, on, some }) =>
+      (on.background !== off.background &&
+        some.background === on.background &&
+        on.color !== on.background &&
+        off.borderColor !== off.background) ||
+      `off ${off.background}, border ${off.borderColor}; on ${on.background}, mark ${on.color}; ` +
+        `some ${some.background}`,
+  },
+  {
+    story: 'components-checkbox--combined-states',
+    forcedColors: true,
+    name: 'Checkbox: under forced colors, read-only and on has no fill, and disabled wins',
+    elements: {
+      invalid: '#combined-invalid .box',
+      readonly: '#combined-invalid-readonly .box',
+      all: '#combined-all .box',
+      disabled: '#combined-disabled-on .box',
+    },
+    verify: ({ invalid, readonly, all, disabled }) =>
+      (readonly.background === invalid.background &&
+        readonly.color !== readonly.background &&
+        all.borderColor === disabled.borderColor &&
+        all.color === disabled.color &&
+        all.color !== readonly.color) ||
+      `read-only ${readonly.background}, mark ${readonly.color}; all ${all.borderColor}, ` +
+        `${all.color} (disabled: ${disabled.borderColor}, ${disabled.color})`,
+  },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-checkbox--motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Checkbox: under reduced motion, an expressive mark never draws itself'
+      : 'Checkbox: an expressive mark draws itself after a click',
+    act: async (page) => {
+      const input = page.locator('#storybook-root #motion-expressive .input');
+      if (!(await input.isChecked())) {
+        await input.click();
+      }
+      await page.waitForSelector('#motion-expressive.mark-changed .mark path');
+    },
+    elements: { path: '#motion-expressive .mark path' },
+    verify: ({ path }) =>
+      (reducedMotion
+        ? path.animationName === 'none'
+        : path.animationName.includes('kawai-checkbox-draw')) || `animation ${path.animationName}`,
+  })),
+  {
+    story: 'components-checkbox--glass-solid',
+    name: 'Checkbox: solid glass is the opaque tint with a solid border, the error border on top',
+    elements: { off: '#solid-glass-off .box', invalid: '#solid-glass-invalid .box' },
+    verify: ({ off, invalid }) =>
+      (near(alphaOf(off.background) * 100, 90) &&
+        alphaOf(off.borderColor) === 1 &&
+        off.backdropFilter.includes('blur(12px)') &&
+        invalid.backdropFilter === off.backdropFilter &&
+        invalid.boxShadow === off.boxShadow &&
+        invalid.borderColor !== off.borderColor) ||
+      `tint ${off.background}, border ${off.borderColor}, blur ${off.backdropFilter}; invalid ` +
+        `${invalid.borderColor}, ${invalid.backdropFilter}`,
+  },
+  ...[
+    ['off', 1],
+    ['disabled', 0],
+    ['readonly', 0],
+  ].map(([state, opacity]) => ({
+    story: 'components-checkbox--glass',
+    name:
+      opacity === 1
+        ? 'Looks: hovering a glass checkbox shows its hover layer'
+        : `Looks: hovering a ${state} glass checkbox leaves its box as it is`,
+    act: async (page) => {
+      await page.hover(`#storybook-root #glass-${state} .input`, { force: true });
+      await settleAnimations(page);
+    },
+    elements: { looks: `#glass-${state} .box > .looks` },
+    verify: ({ looks }) =>
+      looks.beforeOpacity === opacity || `hover layer at ${looks.beforeOpacity}`,
+  })),
+  {
+    story: 'components-checkbox--mark',
+    name: "Checkbox: an app's 1em icon fits the box",
+    elements: { box: '#mark-icon .box', icon: '#mark-icon svg' },
+    verify: ({ box, icon }) =>
+      (near(icon.width, 16) && near(icon.left - box.left, box.right - icon.right)) ||
+      `icon ${icon.width}px wide, ${icon.left} to ${icon.right}; box ${box.left} to ${box.right}`,
+  },
+  {
+    story: 'components-checkbox--in-disabled-fieldset',
+    name: 'Checkbox: in a disabled fieldset it looks disabled',
+    elements: {
+      label: '#fieldset-checkbox .label',
+      box: '#fieldset-checkbox .box',
+      disabledLabel: '#disabled-checkbox .label',
+      disabledBox: '#disabled-checkbox .box',
+    },
+    verify: ({ label, box, disabledLabel, disabledBox }) =>
+      (label.color === disabledLabel.color &&
+        box.background === disabledBox.background &&
+        box.borderColor === disabledBox.borderColor &&
+        box.color === disabledBox.color) ||
+      `label ${label.color} (disabled: ${disabledLabel.color}); box ${box.background} ` +
+        `(${disabledBox.background}), mark ${box.color} (${disabledBox.color})`,
   },
   {
     story: 'components-switch--default',
@@ -1899,9 +2198,12 @@ function measure(elements) {
           visibility: style.visibility,
           isolation: style.isolation,
           firstChildClass: element.firstElementChild?.className ?? null,
+          checked: element.checked,
+          indeterminate: element.indeterminate,
           color: style.color,
           background: style.backgroundColor,
           borderColor: style.borderInlineStartColor,
+          borderStyle: style.borderInlineStartStyle,
           fontSize: style.fontSize,
           fontWeight: style.fontWeight,
           animationName: style.animationName,
