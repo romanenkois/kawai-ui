@@ -50,17 +50,17 @@ a press of its header opens and closes it with no binding at all. Bind it two-wa
 open, say), the accordion goes back to yours. State only your app knows, such as a button's
 `status`, is yours to set.
 
-The number stepper, the segmented control, the slider, the range slider, the switch and the text
-field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
+The checkbox, the number stepper, the segmented control, the slider, the range slider, the switch
+and the text field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
 doesn't hold them at that value; bind `[(value)]` or a form. They are form controls: they work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
 disabled and touched, through Angular's signal form-control contract (no `ControlValueAccessor`).
 A value the form writes doesn't emit `valueChange`; only the user's changes do. The forms also pass
 in their state: all take `required` and `invalid` (screen readers say "required", and "invalid
 entry" once the control is touched; the segmented control says "required" only as a radio group,
-its default), and with Signal Forms the stepper's `min`, `max` and `readonly` and the switch's
-`readonly` come from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to
-`[formField]`. On the switch, `required` means "must be on" only with Signal Forms' `required()`;
+its default), and with Signal Forms the stepper's `min`, `max` and `readonly` and the checkbox's
+and switch's `readonly` come from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to
+`[formField]`. On the checkbox and the switch, `required` means "must be on" only with Signal Forms' `required()`;
 reactive forms check that with `Validators.requiredTrue`, which doesn't set it. Link your error
 text with `[aria-describedby]` on any of them.
 
@@ -90,6 +90,24 @@ text scrolls sideways, faded at a side where it goes on, except near the caret (
 `lineBreaks` makes it a text area. `maxLength` adds a character counter, and `type="password"` a
 show/hide button: set `autocomplete` on passwords (`current-password` or `new-password`).
 
+The checkbox shows its own hint and error under its label, from the same places. `indeterminate`
+draws a dash for "some chosen" over its `value`, which stays `true` or `false`: a click clears the
+dash and toggles `value`, and the dash comes back while your `[indeterminate]` is still `true`. A box
+over a list, where `all()` counts only the rows that can be chosen:
+
+```html
+<kawai-checkbox
+  label="All"
+  [value]="all()"
+  [indeterminate]="some()"
+  (valueChange)="chooseAll($event)"
+/>
+```
+
+Put a link beside a checkbox, not in its label: screen readers don't say a label holds one. A label
+that has to be read in full wraps with `{ text: 'I accept…', truncate: false }`. For a setting that
+takes effect at once, use the switch.
+
 The switch also takes `loading` while your app applies a slow change: a spinner sits on the thumb,
 nothing toggles it, and screen readers hear `strings.status.loading` once it has lasted
 `statusAnnounceDelay`. Bind `[(value)]` to update at once, or bind `[value]` one way and set it
@@ -110,27 +128,29 @@ protected save(next: boolean): void {
 
 ## Components and directives
 
-| Name              | Selector                          | What it is                                                                |
-| ----------------- | --------------------------------- | ------------------------------------------------------------------------- |
-| Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                     |
-| Breadcrumbs       | `kawai-breadcrumbs`               | [Path of links or buttons that ends at the current item][breadcrumbs]     |
-| Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]   |
-| Dropdown          | `kawai-dropdown`                  | [Small window for any content, next to a button or a point][dropdown]     |
-| Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]    |
-| Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]               |
-| Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]  |
-| Range slider      | `kawai-range-slider`              | [Slider with two handles that picks a start and an end][range]            |
-| Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented] |
-| Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]   |
-| Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner] |
-| Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]       |
-| Text field        | `kawai-text-field`                | [Labelled text box: one line, growing, password or text area][text-field] |
-| Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]   |
-| Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                 |
+| Name              | Selector                          | What it is                                                                 |
+| ----------------- | --------------------------------- | -------------------------------------------------------------------------- |
+| Accordion         | `kawai-accordion`                 | [Collapsible section with a header button][accordion]                      |
+| Breadcrumbs       | `kawai-breadcrumbs`               | [Path of links or buttons that ends at the current item][breadcrumbs]      |
+| Button            | `kawai-button`, `a[kawai-button]` | [Button or button-styled link, with a field label and a status][button]    |
+| Checkbox          | `kawai-checkbox`                  | [Labelled checkbox: on, off or some chosen, with hint and error][checkbox] |
+| Dropdown          | `kawai-dropdown`                  | [Small window for any content, next to a button or a point][dropdown]      |
+| Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]     |
+| Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]                |
+| Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]   |
+| Range slider      | `kawai-range-slider`              | [Slider with two handles that picks a start and an end][range]             |
+| Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented]  |
+| Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]    |
+| Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner]  |
+| Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]        |
+| Text field        | `kawai-text-field`                | [Labelled text box: one line, growing, password or text area][text-field]  |
+| Label             | `kawaiLabel`                      | [The one-line label every component uses, for your own controls][label]    |
+| Tooltip           | `kawaiTooltip`                    | [Plain-text tooltip on hover and keyboard focus][tooltip]                  |
 
 [accordion]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-accordion--docs
 [breadcrumbs]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-breadcrumbs--docs
 [button]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-button--docs
+[checkbox]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-checkbox--docs
 [dropdown]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
@@ -362,9 +382,9 @@ name one component has registered; the components you didn't define it for fall 
 ### Glass and looks
 
 The `glass` variant is a frosted, see-through surface for controls over an image or a busy
-background, on the accordion, button, dropdown, number stepper, progress bar, range slider,
+background, on the accordion, button, checkbox, dropdown, number stepper, progress bar, range slider,
 segmented control, slider, switch, text field and tooltip. Filled parts keep their colors on it:
-an on switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
+an on checkbox or switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
 
 ```html
 <kawai-button variant="glass">Play</kawai-button>
@@ -531,8 +551,9 @@ Components that pair a label with a control (number stepper, segmented control, 
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position: 'hidden'` leaves it to screen readers
-only, with no space kept, and `position: 'border'` puts it in the text field's top border; the other
-controls treat `border` as `top`, so you can set it for the whole app. `position` has no effect on a bare
+only, with no space kept, and `position: 'border'` puts it in the text field's top border. The checkbox has its
+label after the box, `position: 'end'`, unless you set another for the whole app. Controls that don't have
+`border` or `end` treat them as `top`, so you can set any for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.
 
 The `label` key of `provideKawaiDefaults()` sets these options for every label and heading at
@@ -627,6 +648,8 @@ change a component whose own key is set at the app level.
 - **Glass**: the default `clear` glass level is chosen for its look, and over a busy backdrop or
   one close to its tint, text (1.4.3) and control borders (1.4.11) can miss WCAG AA contrast.
   Where you need AA, set `kawai-glass="solid"` ([Glass and looks](#glass-and-looks)).
+- **Read-only checkboxes** have no fill, and a dashed border while empty; `readonlyStyle: 'filled'`
+  works as on the switch (next).
 - **Read-only switches**: a read-only switch stands apart from one that can be used by its
   `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
   switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,

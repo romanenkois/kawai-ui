@@ -19,6 +19,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/button-page').then((m) => m.ButtonPage),
   },
   {
+    path: 'checkbox',
+    title: 'Checkbox',
+    loadComponent: () => import('./pages/checkbox-page').then((m) => m.CheckboxPage),
+  },
+  {
     path: 'dropdown',
     title: 'Dropdown',
     loadComponent: () => import('./pages/dropdown-page').then((m) => m.DropdownPage),

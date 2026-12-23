@@ -21,6 +21,10 @@ import type {
   KawaiButtonSize,
 } from '../ui/components/button/button.model';
 import type {
+  KawaiCheckboxDefaultsConfig,
+  KawaiCheckboxSize,
+} from '../ui/components/checkbox/checkbox.model';
+import type {
   KawaiDropdownDefaultsConfig,
   KawaiDropdownSize,
 } from '../ui/components/dropdown/dropdown.model';
@@ -78,6 +82,7 @@ export type KawaiSharedSize =
   | KawaiAccordionSize
   | KawaiBreadcrumbsSize
   | Exclude<KawaiButtonSize, 'none'>
+  | KawaiCheckboxSize
   | KawaiDropdownSize
   | KawaiInfoPanelSize
   | KawaiNumberStepperSize
@@ -98,6 +103,7 @@ export interface KawaiDefaultsConfig {
   accordion?: KawaiAccordionDefaultsConfig;
   breadcrumbs?: KawaiBreadcrumbsDefaultsConfig;
   button?: KawaiButtonDefaultsConfig;
+  checkbox?: KawaiCheckboxDefaultsConfig;
   dropdown?: KawaiDropdownDefaultsConfig;
   infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**
