@@ -10,6 +10,37 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Checkbox**: `kawai-checkbox`, a native checkbox with its label: "I accept the terms" in a form, a
+  row of a list, or the box over them that shows "some chosen". A click on it or its label, Space and
+  Enter toggle it; Enter never submits a surrounding form. For a setting that applies at once, use the
+  switch.
+  - A form control like the switch: bind `[(value)]`, or use it with Signal Forms (`[formField]`),
+    reactive forms or `ngModel`. It takes `disabled`, `readonly`, `required`, `invalid`, `touched` and
+    `errors`, emits `touch`, and `focus()` focuses it. `required` means "must be on" only with Signal
+    Forms' `required()`; reactive forms check that with `Validators.requiredTrue`, which doesn't set
+    it. `aria-describedby` is an input that reaches the checkbox.
+  - `indeterminate`: a dash for "some chosen" over `value`, which stays `true` or `false`. A click
+    clears it, toggles `value` and emits `indeterminateChange`; the dash comes back, without emitting,
+    while a one-way `[indeterminate]` is still `true`.
+  - `label`: the text or label options, after the box (`position: 'end'`), on one line with a tooltip
+    once it is cut off; `truncate: false` wraps it. Put a link beside the checkbox, not in its label.
+  - `hint` and `error` show under the label. The error, your own or the first message of a Signal
+    Forms field, shows once the checkbox is touched and gives the box a red border.
+  - `disabled` and `readonly` keep it focusable and block every toggle. `readonlyStyle` says how
+    read-only stands apart: `hollow` (default) has no fill, and a dashed border while empty; `filled`
+    gives every other empty box a faint fill, so only the read-only one is outlined.
+  - `<ng-template kawaiCheckboxMark let-state>` (`KawaiCheckboxMarkDirective`) draws your own mark in
+    place of the check and the dash; `state` is `checked` or `indeterminate`.
+  - `variant`: `primary` (default) or `glass`. `size`: `sm`, `md` (default) or `lg`, boxes of 16, 20
+    and 24px; `sm` is smaller than the 24px pointer target WCAG 2.5.8 asks for. `motion`:
+    `expressive` also draws the mark and shrinks the box while pressed.
+  - `label`, `readonlyStyle`, `variant`, `size` and `motion` also through
+    `provideKawaiDefaults({ checkbox: { … } })`.
+  - Styled by the `--kawai-comp-checkbox-*` tokens, e.g. `-box-radius` (`50%` makes it round).
+    Exported types: `KawaiCheckboxReadonlyStyle`, `KawaiCheckboxError`, `KawaiCheckboxMarkState`,
+    `KawaiCheckboxMarkContext`, `KawaiCheckboxBoxValues`, `KawaiCheckboxFilledBoxValues`,
+    `KawaiCheckboxMarkValues`, `KawaiCheckboxDefaults`, `KawaiCheckboxDefaultsConfig` and the variant
+    and size types every component has, with `KAWAI_CHECKBOX_DEFAULTS`.
 - **Dropdown**: `kawai-dropdown`, a small window next to a button or at a point, for any content: a
   few actions, a filter form, a card. It draws only the box; everything in it is yours.
   - `[kawaiDropdownTrigger]="actions"` on a `<button>` or a `<kawai-button>` opens and closes
@@ -45,6 +76,10 @@ changes are marked **Breaking**, each with what to change in your app.
     `KawaiPopupSide` and `KawaiPopupAlign`), `KawaiPopupDismissOptions`, `KawaiPopupRender`,
     `KawaiDropdownShowOptions`, `KawaiDropdownDefaults`, `KawaiDropdownDefaultsConfig` and the
     variant and size types every component has, with `KAWAI_DROPDOWN_DEFAULTS`.
+- **Label**: one more value of `position`, `end`: after the control, in the same line. Only the
+  checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
+  whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
+  too.
 
 ### Changed
 
