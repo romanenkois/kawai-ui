@@ -119,6 +119,7 @@ export class PopupController implements StackedPopup {
   readonly boxId: string;
   private readonly _name: string;
   private readonly _open: ModelSignal<boolean>;
+  private readonly _mayOpen: Signal<boolean> | undefined;
   private readonly _anchorInput: Signal<KawaiPopupAnchor | undefined>;
   private readonly _position: Signal<KawaiPopupPositionOptions>;
   private readonly _dismissOptions: Signal<KawaiPopupDismissOptions>;
@@ -198,7 +199,10 @@ export class PopupController implements StackedPopup {
 
   /** A popup in a closed one waits: its box would be inside a box that isn't there. */
   private readonly _wanted = computed<boolean>(
-    () => this._open() && (!this._outerPopup || this._outerPopup.state() === 'open'),
+    () =>
+      this._open() &&
+      (this._mayOpen?.() ?? true) &&
+      (!this._outerPopup || this._outerPopup.state() === 'open'),
   );
   /** Whether content made on opening exists: from the render that opens it to its last frame. */
   readonly rendered = computed<boolean>(
@@ -221,16 +225,20 @@ export class PopupController implements StackedPopup {
    * waits for. `styles` changes whenever the box's size may.
    *
    * For a list: `scroller` is the part that scrolls when only some of the content does (a search
-   * box above it stays put); it may have a `max-block-size` of its own. `initialFocus` is what gets
-   * the focus on opening, unless something inside has `autofocus` or the popup was open from the
-   * start. `givesAnchorWidth` writes the anchor's width on the box, as
-   * `--_kawai-popup-anchor-width`.
+   * box above it stays put); it may have a `max-block-size` of its own. `initialFocus` brings the
+   * list to where it starts, on every opening, and returns what gets the focus, unless something
+   * inside has `autofocus` or the popup was open from the start. `givesAnchorWidth` writes the
+   * anchor's width on the box, as `--_kawai-popup-anchor-width`.
+   *
+   * While `mayOpen` is false (a disabled control) nothing shows, whatever `open` says: a bound
+   * `open` may stay `true`, and then shows once it may.
    */
   constructor(params: {
     component: object;
     name: string;
     boxId: string;
     open: ModelSignal<boolean>;
+    mayOpen?: Signal<boolean>;
     anchor: Signal<KawaiPopupAnchor | undefined>;
     position: Signal<KawaiPopupPositionOptions>;
     dismiss: Signal<KawaiPopupDismissOptions>;
@@ -247,6 +255,7 @@ export class PopupController implements StackedPopup {
     this.boxId = params.boxId;
     this._name = params.name;
     this._open = params.open;
+    this._mayOpen = params.mayOpen;
     this._anchorInput = params.anchor;
     this._position = params.position;
     this._dismissOptions = params.dismiss;
@@ -550,8 +559,9 @@ export class PopupController implements StackedPopup {
       return;
     }
     if (!untracked(this._open)) {
-      // Refused, or taken back: the next opening must not go there.
+      // Refused, or taken back: the next opening must not go there, and is the user's.
       this._request = null;
+      this._openFromStart = false;
     }
 
     const wanted = untracked(this._wanted);
@@ -1015,10 +1025,11 @@ export class PopupController implements StackedPopup {
     // they can differ by one on a box that doesn't.
     const scroller = (this._scroller() ?? this._content()).nativeElement;
     // A list may have a height of its own to stop at: what it hides past that isn't missing room.
-    const ownLimit = parseFloat(view?.getComputedStyle(scroller).maxHeight ?? '');
+    // Only one in pixels counts (`none`, a percentage of a height that has no limit).
+    const ownLimit = view?.getComputedStyle(scroller).maxHeight ?? '';
     const naturalHeight = Math.min(
       scroller.scrollHeight,
-      Number.isNaN(ownLimit) ? Infinity : ownLimit,
+      ownLimit.endsWith('px') ? parseFloat(ownLimit) : Infinity,
     );
     const hiddenHeight = naturalHeight - scroller.clientHeight;
 
@@ -1142,9 +1153,10 @@ export class PopupController implements StackedPopup {
    * says where it goes. A popup open from the start never takes it from the page by itself.
    */
   private _focusInside(params: { fromStart: boolean }): void {
+    // Asked for also when the focus goes elsewhere: a list starts at its chosen option either way.
+    const initial = this._initialFocus?.() ?? null;
     const target =
-      autofocusTarget(this._content().nativeElement) ??
-      (params.fromStart ? null : (this._initialFocus?.() ?? null));
+      autofocusTarget(this._content().nativeElement) ?? (params.fromStart ? null : initial);
     if (target && target !== focusedElement(target)) {
       target.focus({ preventScroll: true });
     }

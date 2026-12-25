@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -213,7 +213,6 @@ export class KawaiSelectComponent<
   K extends KawaiSelectOptionKey<T, unknown> = never,
 > implements OnChanges {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly _document = inject(DOCUMENT);
 
   private readonly _defaultLevels = injectKawaiDefaults();
   /** The popup the whole select sits in, if any: its list is nested in that one. */
@@ -266,7 +265,8 @@ export class KawaiSelectComponent<
   readonly compare = input<KawaiSelectCompare>();
   /**
    * What shows for a chosen value no option is known for: the `value` itself (default; an object
-   * can't, so then the placeholder), or the `placeholder`.
+   * can't, so then the placeholder), or the `placeholder`. Only matters with `optionValue`: without
+   * it the value is an option, and shows as one.
    */
   readonly unknownValue = input<KawaiSelectUnknownValue>();
   /** Options are on their way: the list says so, below the ones already there. */
@@ -387,7 +387,8 @@ export class KawaiSelectComponent<
   readonly motion = input<KawaiMotion>();
   /**
    * The end of the list is near while `hasMore` and not `loading`: load the next options. Once for
-   * the options there, and again if `loading` ended without new ones.
+   * the options there. If `loading` ended without new ones (the request failed), again only when the
+   * user scrolls or moves on down the list, or opens it again.
    */
   readonly loadMore = output<void>();
   /**
@@ -451,6 +452,10 @@ export class KawaiSelectComponent<
   /** A new error while focus is in the select, for the live region. */
   private readonly _newError = signal<string>('');
   private _focusInside = false;
+  /** The list had options when it last rendered. */
+  private _hadOptions = false;
+  /** Told a bound `open` that it can't be open now: once, as the parent may keep it `true`. */
+  private _refused = false;
   /** The error the user has heard, announced or with the field on entering it. */
   private _heardError = '';
 
@@ -587,8 +592,9 @@ export class KawaiSelectComponent<
     return this.knownOptions().map((option) => rowOf({ option: option, keys: keys }));
   });
   /**
-   * What is chosen. While the value stays the same it remembers its option: which one of two with
-   * that value was clicked, and its text once it has left the list.
+   * What is chosen; `null` for nothing, an empty string no option has included. While the value
+   * stays the same it remembers its option: which one of two with that value was clicked, and its
+   * text once it is in neither list any more.
    */
   private readonly _chosen = linkedSignal<
     { value: unknown; rows: readonly SelectRow<T>[]; known: readonly SelectRow<T>[] },
@@ -599,12 +605,18 @@ export class KawaiSelectComponent<
       const last = previous?.value ?? null;
       const kept = last && this._isSame({ first: last.value, second: value }) ? last.row : null;
 
-      const row =
+      const listed =
         this._find({ rows: rows, value: value, id: kept?.id }) ??
-        kept ??
-        this._find({ rows: known, value: value, id: undefined }) ??
-        this._rowOfValue(value);
-      return row || (value !== null && value !== undefined) ? { value: value, row: row } : null;
+        this._find({ rows: known, value: value, id: kept?.id });
+      // Read again, as its text may follow the app's language.
+      const remembered = kept && rowOf({ option: kept.option, keys: this._keys() });
+      const own = this._rowOfValue(value);
+      // A new object for the same option is newer than what is remembered.
+      const isNew = last?.value !== value;
+      const row = listed ?? (isNew ? (own ?? remembered) : (remembered ?? own));
+
+      const isNothing = value === null || value === undefined || value === '';
+      return row || !isNothing ? { value: value, row: row } : null;
     },
   });
   /** The options in the list: a read-only select may show only the chosen one. */
@@ -676,7 +688,7 @@ export class KawaiSelectComponent<
   );
   protected readonly canClear = computed<boolean>(() => {
     const value = this.value();
-    return !this.blocked() && value !== null && value !== undefined;
+    return !this.blocked() && this._chosen() !== null && value !== null && value !== undefined;
   });
   /** Invalid, as seen and heard: once `touched`. */
   protected readonly invalidShown = computed<boolean>(
@@ -711,6 +723,7 @@ export class KawaiSelectComponent<
     name: 'kawai-select',
     boxId: `${this._idBase}-popup`,
     open: this.open,
+    mayOpen: this.opens,
     anchor: computed<KawaiPopupAnchor>(() => this._fieldBox().frame()),
     position: this._positionOptions,
     dismiss: this._dismissOptions,
@@ -775,9 +788,16 @@ export class KawaiSelectComponent<
     };
     this.popup.register(this._trigger);
 
-    // Disabled or read-only while open, or opened by a binding while it may not.
+    // Disabled or read-only while open, or opened by a binding while it may not: `open` turns
+    // false. A parent that keeps it `true` isn't told again; the list just doesn't show.
     effect(() => {
-      if (this.open() && !this.opens()) {
+      const isOpen = this.open();
+      if (this.opens()) {
+        this._refused = false;
+        return;
+      }
+      if (isOpen && !this._refused) {
+        this._refused = true;
         untracked(() => {
           this.popup.hide();
         });
@@ -797,12 +817,13 @@ export class KawaiSelectComponent<
 
     // The options came or went: the focus follows to where it can be.
     afterRenderEffect(() => {
-      this.shownRows();
+      const hadOptions = this._hadOptions;
+      this._hadOptions = this.shownRows().length > 0;
       if (!this.isOpen() || this.contentTemplate()) {
         return;
       }
       untracked(() => {
-        this._keepFocus();
+        this._keepFocus({ hadOptions: hadOptions });
       });
     });
 
@@ -826,6 +847,7 @@ export class KawaiSelectComponent<
   /** Keeps the value last bound from outside: from then on it decides (see `open`). */
   ngOnChanges(changes: SimpleChanges): void {
     if ('open' in changes) {
+      this._refused = false;
       this.popup.bindOpen(this.open());
     }
   }
@@ -865,7 +887,7 @@ export class KawaiSelectComponent<
     if (focusedElement(trigger) !== trigger && !this.popup.hasFocus()) {
       trigger.focus({ preventScroll: true, focusVisible: false });
     }
-    if (this.open() || this._mayOpen()) {
+    if (this.isOpen() || this._mayOpen()) {
       this._start = 'chosen';
       this.popup.press(this._trigger);
     }
@@ -1096,7 +1118,7 @@ export class KawaiSelectComponent<
     }
   }
 
-  /** Where focus goes when the list opens. */
+  /** Brings the list to where it starts. Returns what gets the focus when it opens. */
   private _firstFocus(): HTMLElement {
     const start = this._start;
     this._start = 'chosen';
@@ -1110,19 +1132,20 @@ export class KawaiSelectComponent<
 
   /**
    * With no options the focus is on the popup itself; it goes to the options once they come, and
-   * back when they go. Focus anywhere else, on a control in the header say, stays.
+   * back when they go. Focus anywhere else, on a control in the header say, stays, and so does one
+   * on the popup from a press on an empty part of it: more options must not scroll the list.
    */
-  private _keepFocus(): void {
+  private _keepFocus(params: { hadOptions: boolean }): void {
     const content = this._content().nativeElement;
     const focused = focusedElement(content);
-    const isLost = focused === null && this._focusInside;
-    if (focused !== content && !isLost) {
+
+    if (focused === content && !params.hadOptions) {
+      this._list()?.start(this.selectedIndex())?.focus({ preventScroll: true });
       return;
     }
-
-    const option =
-      focused === content ? this._list()?.start(this.selectedIndex()) : this._list()?.current();
-    (option ?? content).focus({ preventScroll: true });
+    if (focused === null && this._focusInside) {
+      (this._list()?.current() ?? content).focus({ preventScroll: true });
+    }
   }
 
   private _left(): void {

@@ -160,7 +160,7 @@ export class FieldBoxComponent {
   /**
    * A press on the box outside the control. On one of the field's own buttons it doesn't take
    * focus from the control; the app's interactive parts are left alone; anywhere else it is the
-   * control's.
+   * control's, unless it only opens the browser's menu (another button, Ctrl on macOS).
    */
   protected press(params: { event: MouseEvent; box: HTMLElement }): void {
     const { event, box } = params;
@@ -177,7 +177,9 @@ export class FieldBoxComponent {
     }
 
     event.preventDefault();
-    this.pressed.emit();
+    if (event.button === 0 && !event.ctrlKey) {
+      this.pressed.emit();
+    }
   }
 
   // #endregion Template methods

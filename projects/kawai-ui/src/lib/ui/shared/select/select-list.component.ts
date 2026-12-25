@@ -13,6 +13,7 @@ import {
   output,
   signal,
   untracked,
+  viewChildren,
 } from '@angular/core';
 
 import { hasTabStop } from '../../../utils/popup/popup-dom';
@@ -24,6 +25,18 @@ import { SelectRow, SelectTypeahead, findByText, isTyping } from './select.util'
 const PAGE = 10;
 /** With more options than this the list scrolls, so it keeps the room of its scrollbar. */
 const LONG_FROM = 8;
+
+/**
+ * Whether more options were asked for: `asked`, then `loading` while the app loads them, then `done`
+ * if that ended without any. Other options bring it back to `no`.
+ */
+type Asked = 'no' | 'asked' | 'loading' | 'done';
+
+/** What {@link Asked} follows. */
+interface AskedSource {
+  rows: readonly SelectRow<unknown>[];
+  loading: boolean;
+}
 
 /**
  * Library internal, not exported: the options in a select's popup, the part that scrolls. The
@@ -39,10 +52,11 @@ const LONG_FROM = 8;
     '[class.long]': `rows().length > ${LONG_FROM}`,
     '[class.wraps]': 'wraps()',
     '[class.readonly]': 'readonly()',
+    '[class.still]': 'still()',
     '(click)': 'clicked($event)',
     '(keydown)': 'keyed($event)',
     '(pointermove)': 'pointed($event)',
-    '(scroll)': 'askForMore()',
+    '(scroll)': 'scrolled()',
   },
 })
 export class SelectListComponent {
@@ -64,6 +78,8 @@ export class SelectListComponent {
   readonly loadingText = input.required<string>();
   readonly emptyText = input.required<string>();
   readonly hasMore = input.required<boolean>();
+  /** `motion: 'none'`: the options' checkboxes change at once. */
+  readonly still = input.required<boolean>();
   /** Whether the popup is open and placed, so the list can be measured. */
   readonly shown = input.required<boolean>();
   readonly template = input<TemplateRef<unknown> | null>(null);
@@ -73,20 +89,38 @@ export class SelectListComponent {
 
   /** An option that can be chosen was: its place. */
   readonly picked = output<number>();
-  /** The end is near, while there is more: once for these options. */
+  /**
+   * The end is near, while there is more: once for these options. If loading ended without others,
+   * again only when the user goes on: a server that fails must not be asked without end.
+   */
   readonly nearEnd = output<void>();
 
   // #endregion Inputs
 
+  // #region Queries
+
+  /** What the app's template draws, in the options' order. */
+  private readonly _drawn = viewChildren<ElementRef<HTMLElement>>('drawn');
+
+  // #endregion Queries
+
   // #region Internal state
 
-  /** The place of the option the keyboard is on. */
-  protected readonly active = signal<number>(0);
-  /** Asked for more; again once other options are there, or loading is over without any. */
-  private readonly _asked = linkedSignal<unknown, boolean>({
-    source: () => [this.rows(), this.loading()],
-    computation: () => false,
+  /** The option the keyboard went to last; there may be fewer options since (see `active`). */
+  private readonly _active = signal<number>(0);
+  private readonly _asked = linkedSignal<AskedSource, Asked>({
+    source: () => ({ rows: this.rows(), loading: this.loading() }),
+    computation: ({ rows, loading }, previous) => {
+      if (!previous || !hasSameOptions({ first: previous.source.rows, second: rows })) {
+        return 'no';
+      }
+      if (previous.value === 'asked' && loading) {
+        return 'loading';
+      }
+      return previous.value === 'loading' && !loading ? 'done' : previous.value;
+    },
   });
+  private _scrollTop = 0;
   /** Where the mouse was: a list that scrolls under a resting one sends the same place again. */
   private _pointer: { x: number; y: number } | null = null;
 
@@ -100,6 +134,10 @@ export class SelectListComponent {
 
   // #region Derived state
 
+  /** The place of the option the keyboard is on: always one there is, so Tab reaches the list. */
+  protected readonly active = computed<number>(() =>
+    Math.max(Math.min(this._active(), this.rows().length - 1), 0),
+  );
   protected readonly wraps = computed<boolean>(() => this.overflow() === 'wrap');
 
   // #endregion Derived state
@@ -114,7 +152,7 @@ export class SelectListComponent {
       this.hasMore();
       if (this.shown()) {
         untracked(() => {
-          this.askForMore();
+          this._askForMore();
         });
       }
     });
@@ -124,9 +162,9 @@ export class SelectListComponent {
       if (!this.shown() || !this.template()) {
         return;
       }
-      const drawn = this._elementRef.nativeElement.querySelectorAll('.custom');
+      const drawn = this._drawn();
       const unnamed = rows.flatMap(({ label }, index) =>
-        drawn.item(index).textContent.includes(label) ? [] : [index],
+        drawn[index].nativeElement.textContent.includes(label) ? [] : [index],
       );
       this.unnamed.set(new Set<number>(unnamed));
     });
@@ -134,12 +172,11 @@ export class SelectListComponent {
     if (isDevMode()) {
       let warned = false;
       afterRenderEffect(() => {
-        this.rows();
-        const host = this._elementRef.nativeElement;
+        const drawn = this._drawn();
         if (warned || !this.shown() || !this.template()) {
           return;
         }
-        if (!Array.from(host.querySelectorAll('.custom')).some(hasTabStop)) {
+        if (!drawn.some(({ nativeElement }) => hasTabStop(nativeElement))) {
           return;
         }
         warned = true;
@@ -166,7 +203,7 @@ export class SelectListComponent {
     }
     const active = Math.min(Math.max(index, 0), last);
 
-    this.active.set(active);
+    this._active.set(active);
     const element = this._element(active);
     if (element) {
       this._scrollTo({ element: element, centred: true });
@@ -176,12 +213,7 @@ export class SelectListComponent {
 
   /** The active option's element, also after the options changed; `null` with none. */
   current(): HTMLElement | null {
-    const active = Math.min(this.active(), this.rows().length - 1);
-    if (active < 0) {
-      return null;
-    }
-    this.active.set(active);
-    return this._element(active);
+    return this.rows().length > 0 ? this._element(this.active()) : null;
   }
 
   /** A key pressed in the list, or on the popup around it. */
@@ -231,7 +263,7 @@ export class SelectListComponent {
     if (index === null) {
       return;
     }
-    this.active.set(index);
+    this._active.set(index);
     this._pick(index);
   }
 
@@ -251,31 +283,52 @@ export class SelectListComponent {
     ) {
       return;
     }
-    this.active.set(index);
+    this._active.set(index);
     // Not from a control in the header the user is typing in.
     if (this._elementRef.nativeElement.matches(':focus-within')) {
       this._element(index)?.focus({ preventScroll: true });
     }
   }
 
-  protected askForMore(): void {
-    if (!this.shown() || !this.hasMore() || this.loading() || this._asked()) {
+  /** Only further down: a list that gets shorter (the loading row goes) scrolls up by itself. */
+  protected scrolled(): void {
+    const { scrollTop } = this._elementRef.nativeElement;
+    const isDown = scrollTop > this._scrollTop;
+    this._scrollTop = scrollTop;
+
+    if (isDown) {
+      this._wentOn();
+    }
+  }
+
+  // #endregion Template methods
+
+  // #region Private methods
+
+  private _askForMore(): void {
+    // Read first, so it follows `loading` also while nothing is asked.
+    const asked = this._asked();
+    if (!this.shown() || !this.hasMore() || this.loading() || asked !== 'no') {
       return;
     }
     const { scrollHeight, scrollTop, clientHeight } = this._elementRef.nativeElement;
     if (scrollHeight - scrollTop - clientHeight > clientHeight) {
       return;
     }
-    this._asked.set(true);
+    this._asked.set('asked');
     // Render hooks run outside Angular's zone, where an app that has one expects its outputs.
     this._ngZone.run(() => {
       this.nearEnd.emit();
     });
   }
 
-  // #endregion Template methods
-
-  // #region Private methods
+  /** The user went on down the list, which may ask again for what didn't come. */
+  private _wentOn(): void {
+    if (this._asked() === 'done') {
+      this._asked.set('no');
+    }
+    this._askForMore();
+  }
 
   /** Where a key goes; `null` for one the list has no use for. */
   private _targetOf(key: string): number | null {
@@ -301,13 +354,18 @@ export class SelectListComponent {
   }
 
   private _moveTo(index: number): void {
-    this.active.set(index);
+    // Down on the last option goes nowhere, but is how the keyboard asks for more.
+    const isOnward = index > this.active() || index === this.rows().length - 1;
+    this._active.set(index);
     const element = this._element(index);
     if (!element) {
       return;
     }
     element.focus({ preventScroll: true });
     this._scrollTo({ element: element, centred: false });
+    if (isOnward) {
+      this._wentOn();
+    }
   }
 
   private _pick(index: number): void {
@@ -319,14 +377,15 @@ export class SelectListComponent {
 
   private _element(index: number): HTMLElement | null {
     return this._elementRef.nativeElement.querySelector<HTMLElement>(
-      `.option[data-index="${index}"]`,
+      `[data-kawai-select-option="${index}"]`,
     );
   }
 
+  /** By an attribute of the library's own: the app's template may have any class. */
   private _indexAt(event: Event): number | null {
     const target = event.target instanceof Element ? event.target : null;
-    const index = target?.closest('.option')?.getAttribute('data-index');
-    return index === null || index === undefined ? null : Number(index);
+    const option = target?.closest('[data-kawai-select-option]');
+    return option ? Number(option.getAttribute('data-kawai-select-option')) : null;
   }
 
   /** Scrolls only the list: `scrollIntoView()` would scroll the page too. */
@@ -352,4 +411,16 @@ export class SelectListComponent {
   }
 
   // #endregion Private methods
+}
+
+/** The same options in the same places, also in a new array. */
+function hasSameOptions(params: {
+  first: readonly SelectRow<unknown>[];
+  second: readonly SelectRow<unknown>[];
+}): boolean {
+  const { first, second } = params;
+  return (
+    first.length === second.length &&
+    first.every(({ option }, index) => Object.is(option, second[index].option))
+  );
 }

@@ -10,6 +10,12 @@ $list-border-width: var(--kawai-comp-select-list-border-width, var(--kawai-sys-b
 $list-gap: var(--kawai-comp-select-list-gap, var(--kawai-sys-space-sm));
 
 /*
+ * This select's own button, in `<kawai-field-box>`. Step by step, since what an app puts in the
+ * slots (another select in the header) may have a `.trigger` too.
+ */
+$own-trigger: '> .field > .frame > .box > .trigger';
+
+/*
  * `<kawai-field-box>` draws the field from the `--_kawai-field-*` properties set here
  * (`_field.scss`), and `<kawai-select-list>` the options from the `--_kawai-select-*` ones
  * (`_select.scss`), so the field lines up with a text field of the same size.
@@ -105,13 +111,13 @@ $list-gap: var(--kawai-comp-select-list-gap, var(--kawai-sys-space-sm));
 
 /* Also inside a `<fieldset disabled>`. */
 :host(.disabled),
-:host(:has(.trigger:disabled)) {
+:host(:has(#{$own-trigger}:disabled)) {
   @include field.disabled('select');
 
   --_kawai-select-indicator-color: var(--_kawai-select-variant-indicator-color-disabled);
 }
 
-:host(:has(.trigger:focus-visible)) {
+:host(:has(#{$own-trigger}:focus-visible)) {
   @include field.focused;
 }
 
@@ -320,7 +326,7 @@ $list-gap: var(--kawai-comp-select-list-gap, var(--kawai-sys-space-sm));
 
 @media (forced-colors: active) {
   :host(.disabled) .indicator,
-  :host(:has(.trigger:disabled)) .indicator {
+  :host(:has(#{$own-trigger}:disabled)) .indicator {
     color: GrayText;
   }
 }

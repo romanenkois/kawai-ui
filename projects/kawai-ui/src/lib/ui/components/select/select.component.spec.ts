@@ -5,6 +5,8 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
+import type { KawaiPopupRender, KawaiPopupSide } from '../../shared/popup/popup.model';
 import {
   KawaiSelectContentDirective,
   KawaiSelectEmptyDirective,
@@ -134,6 +136,12 @@ async function key(name: string, init: KeyboardEventInit = {}): Promise<Keyboard
   }
   await settle();
   return event;
+}
+/** A press on the field beside its text: on the arrow, say. */
+function pressBox(init: MouseEventInit = {}): void {
+  element('.indicator').dispatchEvent(
+    new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...init }),
+  );
 }
 async function open(): Promise<void> {
   trigger().click();
@@ -379,6 +387,35 @@ describe('KawaiSelectComponent keyboard', () => {
     expect(focused()).toBe('Breeze');
   });
 
+  it('takes Space as part of a word being typed, not as a choice', async () => {
+    const app = await render(TrackComponent);
+    app.options.set([
+      { id: 1, name: 'New age' },
+      { id: 2, name: 'New wave' },
+    ]);
+    await settle();
+    await open();
+    for (const letter of 'new w') {
+      const event = new KeyboardEvent('keydown', { key: letter, bubbles: true, cancelable: true });
+      document.activeElement?.dispatchEvent(event);
+    }
+    await settle();
+    expect(focused()).toBe('New wave');
+    expect(isOpen()).toBe(true);
+    expect(app.changes).toEqual([]);
+  });
+
+  it('goes back into the list with Down after the focus went to the field', async () => {
+    await render(TrackComponent);
+    await open();
+    await key('ArrowDown');
+    trigger().focus(); // Shift+Tab
+    await settle();
+    expect(isOpen()).toBe(true);
+    await key('ArrowDown');
+    expect(focused()).toBe('Breeze');
+  });
+
   it('chooses with Enter and Space, and a held Enter chooses nothing', async () => {
     const app = await render(TrackComponent);
     await open();
@@ -573,6 +610,76 @@ describe('KawaiSelectComponent options and values', () => {
     expect(app.changes).toEqual([]);
   });
 
+  it('follows the text of a choice that is not in the list', async () => {
+    const app = await render(TrackComponent);
+    app.known.set([{ id: 77, name: '…' }]);
+    app.value.set(77);
+    await settle();
+    expect(shown()).toBe('…');
+    app.known.set([{ id: 77, name: 'Zenith' }]);
+    await settle();
+    expect(shown()).toBe('Zenith');
+    app.known.set([]);
+    await settle();
+    expect(shown()).toBe('Zenith');
+  });
+
+  it('reads a remembered option again, and takes a newer object for it', async () => {
+    @Component({
+      template: `<kawai-select
+        label="Track"
+        optionId="id"
+        [options]="options()"
+        [optionLabel]="text"
+        [value]="value()"
+      />`,
+      imports: [KawaiSelectComponent],
+    })
+    class LanguageComponent {
+      readonly language = signal<string>('en');
+      readonly options = signal<readonly Track[]>(TRACKS);
+      readonly value = signal<Track>(TRACKS[0]);
+      readonly text = (track: Track): string => `${track.name} (${this.language()})`;
+    }
+    const app = await render(LanguageComponent);
+    app.options.set([]);
+    await settle();
+    expect(shown()).toBe('Aurora (en)');
+    app.language.set('uk');
+    await settle();
+    expect(shown()).toBe('Aurora (uk)');
+    app.value.set({ id: 1, name: 'Aurora II' });
+    await settle();
+    expect(shown()).toBe('Aurora II (uk)');
+  });
+
+  it('counts an empty string as no choice, unless an option has it', async () => {
+    @Component({
+      template: `<kawai-select
+        label="Biome"
+        optionValue="value"
+        optionLabel="label"
+        clearButton
+        value=""
+        [options]="biomes()"
+      />`,
+      imports: [KawaiSelectComponent],
+    })
+    class EmptyStringComponent {
+      readonly biomes = signal<readonly { value: string; label: string }[]>([
+        { value: 'sea', label: 'Ocean' },
+      ]);
+    }
+    const app = await render(EmptyStringComponent);
+    expect(shown()).toBe('Choose…');
+    expect(element('.clear').classList).toContain('hidden');
+    expect(warnings).toEqual([]);
+    app.biomes.set([{ value: '', label: 'Any biome' }]);
+    await settle();
+    expect(shown()).toBe('Any biome');
+    expect(element('.clear').classList).not.toContain('hidden');
+  });
+
   it('shows an option that stands for no choice', async () => {
     @Component({
       template: `<kawai-select
@@ -727,7 +834,7 @@ describe('KawaiSelectComponent states', () => {
     expect(app.touches).toBe(0);
   });
 
-  it('asks for more once per page, and again when loading brought none', async () => {
+  it('asks for more once per page, and after a failed load only when the user goes on', async () => {
     const app = await render(TrackComponent);
     app.hasMore.set(true);
     await settle();
@@ -747,13 +854,60 @@ describe('KawaiSelectComponent states', () => {
     expect(app.pages).toBe(2);
     app.loading.set(true);
     await settle();
+    app.options.set([...app.options()]); // the same options in a new array
     app.loading.set(false);
     await settle();
+    expect(app.pages).toBe(2); // the request failed: never again by itself
+
+    const list = element('kawai-select-list');
+    list.scrollTop = 40;
+    list.dispatchEvent(new Event('scroll'));
+    await settle();
     expect(app.pages).toBe(3);
+    list.scrollTop = 80;
+    list.dispatchEvent(new Event('scroll'));
+    await settle();
+    expect(app.pages).toBe(3); // still waiting for that one
+
+    app.loading.set(true);
+    await settle();
+    app.loading.set(false);
+    await settle();
+    list.scrollTop = 60; // the loading row went
+    list.dispatchEvent(new Event('scroll'));
+    await key('ArrowUp');
+    expect(app.pages).toBe(3);
+    await key('End');
+    expect(app.pages).toBe(4);
+
+    app.loading.set(true);
+    await settle();
+    app.loading.set(false);
+    await settle();
+    await key('Escape');
+    await open();
+    expect(app.pages).toBe(5);
+
     app.hasMore.set(false);
     app.options.set(TRACKS);
     await settle();
-    expect(app.pages).toBe(3);
+    expect(app.pages).toBe(5);
+  });
+
+  it('stays where it was scrolled when options come after a press on an empty part', async () => {
+    const app = await render(TrackComponent);
+    app.value.set(1);
+    await settle();
+    await open();
+    await key('End');
+    const content = element('.content');
+    content.focus(); // as a press on the loading row does
+    app.options.set([...TRACKS, { id: 5, name: 'Dune' }]);
+    await settle();
+    expect(document.activeElement).toBe(content);
+    expect(element('.option.active').textContent.trim()).toBe('Breaker');
+    await key('ArrowDown');
+    expect(focused()).toBe('Dune');
   });
 
   it('lets a bound open decide', async () => {
@@ -772,6 +926,190 @@ describe('KawaiSelectComponent states', () => {
     app.open.set(false);
     await settle();
     expect(isOpen()).toBe(false);
+  });
+
+  it.each(['disabled', 'readonly'] as const)(
+    'shows nothing while a bound open meets %s, and opens after',
+    async (state) => {
+      @Component({
+        template: `<kawai-select
+          label="Biome"
+          [options]="['Ocean']"
+          [open]="true"
+          [disabled]="blocked() && state === 'disabled'"
+          [readonly]="blocked() && state === 'readonly'"
+          (openChange)="changes.push($event)"
+        />`,
+        imports: [KawaiSelectComponent],
+      })
+      class PinnedComponent {
+        readonly state = state;
+        readonly blocked = signal<boolean>(true);
+        readonly changes: boolean[] = [];
+      }
+      const app = await render(PinnedComponent);
+      expect(isOpen()).toBe(false);
+      expect(app.changes).toEqual([false, true]); // told once, and the binding won
+
+      app.blocked.set(false);
+      await settle();
+      expect(isOpen()).toBe(true);
+      app.blocked.set(true);
+      await settle();
+      expect(isOpen()).toBe(false);
+      expect(app.changes).toEqual([false, true, false, true]);
+    },
+  );
+
+  it('turns a two-way bound open off while disabled, and stays closed after', async () => {
+    @Component({
+      template: `<kawai-select
+        label="Biome"
+        [options]="['Ocean']"
+        [disabled]="disabled()"
+        [(open)]="open"
+      />`,
+      imports: [KawaiSelectComponent],
+    })
+    class TwoWayComponent {
+      readonly open = signal<boolean>(true);
+      readonly disabled = signal<boolean>(true);
+    }
+    const app = await render(TwoWayComponent);
+    expect(app.open()).toBe(false);
+    app.open.set(true);
+    await settle();
+    expect(app.open()).toBe(false);
+
+    app.disabled.set(false);
+    await settle();
+    expect(isOpen()).toBe(false);
+    await open();
+    expect(isOpen()).toBe(true);
+    expect(focused()).toBe('Ocean'); // not as one open from the start
+  });
+
+  it('starts at the chosen option when open from the start', async () => {
+    @Component({
+      template: `<kawai-select label="Biome" [options]="biomes" [open]="true" value="Tundra" />`,
+      imports: [KawaiSelectComponent],
+    })
+    class StartComponent {
+      readonly biomes = ['Ocean', 'Desert', 'Tundra'];
+    }
+    await render(StartComponent);
+    expect(focused()).toBeUndefined();
+    expect(element('[role="option"][tabindex="0"]').textContent.trim()).toBe('Tundra');
+  });
+
+  it('stays closed in a disabled fieldset', async () => {
+    @Component({
+      template: `<fieldset disabled>
+        <kawai-select label="Biome" [options]="['Ocean']" />
+      </fieldset>`,
+      imports: [KawaiSelectComponent],
+    })
+    class FieldsetComponent {
+      readonly select = viewChild.required<KawaiSelectComponent<string>>(KawaiSelectComponent);
+    }
+    const app = await render(FieldsetComponent);
+    app.select().show();
+    pressBox();
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('opens on a press beside the text, but not on one for the browser menu', async () => {
+    await render(TrackComponent);
+    pressBox({ button: 2 });
+    pressBox({ button: 1 });
+    pressBox({ ctrlKey: true });
+    await settle();
+    expect(isOpen()).toBe(false);
+    pressBox();
+    await settle();
+    expect(isOpen()).toBe(true);
+  });
+});
+
+describe('KawaiSelectComponent popup options', () => {
+  @Component({
+    template: `
+      <div id="row">
+        <kawai-select
+          label="Biome"
+          [options]="['Ocean', 'Desert']"
+          [stopClicks]="stopClicks()"
+          [position]="position()"
+          [render]="render()"
+          [motion]="motion()"
+        />
+      </div>
+    `,
+    imports: [KawaiSelectComponent],
+  })
+  class PopupComponent {
+    readonly stopClicks = signal<boolean | undefined>(undefined);
+    readonly position = signal<KawaiPopupSide | undefined>(undefined);
+    readonly render = signal<KawaiPopupRender | undefined>(undefined);
+    readonly motion = signal<KawaiMotion | undefined>(undefined);
+  }
+
+  it('lets clicks on to what is around it, unless `stopClicks`', async () => {
+    const app = await render(PopupComponent);
+    let clicks = 0;
+    element('#row').addEventListener('click', () => {
+      clicks++;
+    });
+    await open();
+    await choose(1);
+    expect(clicks).toBe(2);
+
+    app.stopClicks.set(true);
+    await settle();
+    await open();
+    await choose(0);
+    expect(shown()).toBe('Ocean');
+    expect(clicks).toBe(2);
+  });
+
+  it('opens on the side and in the place asked for', async () => {
+    const app = await render(PopupComponent);
+    expect(element('.popup').getAttribute('popover')).toBe('manual');
+    app.position.set('right');
+    app.render.set('inline');
+    await settle();
+    expect(element('.popup').hasAttribute('popover')).toBe(false);
+    await open();
+    expect(element('kawai-select').classList).toContain('side-right');
+  });
+
+  it('hands `motion` on to the list', async () => {
+    const app = await render(PopupComponent);
+    await open();
+    expect(element('kawai-select-list').classList).not.toContain('still');
+    app.motion.set('none');
+    await settle();
+    expect(element('kawai-select').classList).toContain('kawai-motion-none');
+    expect(element('kawai-select-list').classList).toContain('still');
+  });
+
+  it('shows the whole text of a cut-off option while the keyboard is on it', async () => {
+    // jsdom has no layout: every text counts as cut off.
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(200);
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ tooltip: { showDelay: 0 } })],
+    });
+    await render(PopupComponent);
+    await open();
+    await key('ArrowDown');
+    const tooltips = (): string[] =>
+      Array.from(document.querySelectorAll('.kawai-tooltip')).map((tooltip) =>
+        tooltip.textContent.trim(),
+      );
+    expect(tooltips()).toEqual(['Desert']);
+    await key('ArrowUp');
+    expect(tooltips()).toEqual(['Ocean']);
   });
 });
 
@@ -870,6 +1208,63 @@ describe('KawaiSelectComponent slots', () => {
     await open();
     expect(all('[role="option"] .unseen')).toHaveLength(0);
     expect(options()[0]).toBe('Aurora, 3 min');
+  });
+
+  it('keeps a tab stop in the list, at the chosen option, under a filter in the header', async () => {
+    @Component({
+      template: `
+        <kawai-select label="Biome" [options]="shown()" [(value)]="biome">
+          <ng-template kawaiSelectHeader>
+            <!-- eslint-disable-next-line @angular-eslint/template/no-autofocus -->
+            <input id="filter" autofocus />
+          </ng-template>
+        </kawai-select>
+      `,
+      imports: [KawaiSelectComponent, KawaiSelectHeaderDirective],
+    })
+    class FilterComponent {
+      readonly shown = signal<readonly string[]>(['Ocean', 'Desert', 'Tundra', 'Taiga']);
+      readonly biome = signal<string | null>('Taiga');
+    }
+    const app = await render(FilterComponent);
+    await open();
+    expect(document.activeElement).toBe(element('#filter'));
+    const tabStops = (): string[] =>
+      all('[role="option"][tabindex="0"]').map((each) => each.textContent.trim());
+    expect(tabStops()).toEqual(['Taiga']);
+
+    app.shown.set(['Desert', 'Tundra']);
+    await settle();
+    expect(document.activeElement).toBe(element('#filter'));
+    expect(tabStops()).toEqual(['Tundra']);
+    element('[role="option"][tabindex="0"]').focus();
+    await key('ArrowUp');
+    expect(focused()).toBe('Desert');
+  });
+
+  it("chooses with a click whatever classes the app's template has", async () => {
+    @Component({
+      template: `
+        <kawai-select label="Biome" [options]="biomes" [(value)]="biome">
+          <ng-template [kawaiSelectOption]="biomes" let-each>
+            <span class="option custom"
+              ><b>{{ each === 'Desert' ? '☀' : each }}</b></span
+            >
+          </ng-template>
+        </kawai-select>
+      `,
+      imports: [KawaiSelectComponent, KawaiSelectOptionDirective],
+    })
+    class ClassesComponent {
+      readonly biomes = ['Ocean', 'Desert'];
+      readonly biome = signal<string | null>(null);
+    }
+    const app = await render(ClassesComponent);
+    await open();
+    expect(all('[role="option"] > .unseen').map((each) => each.textContent)).toEqual(['Desert']);
+    all('[role="option"] b')[1].click();
+    await settle();
+    expect(app.biome()).toBe('Desert');
   });
 
   it('shows its own empty state', async () => {
@@ -1076,6 +1471,8 @@ describe('KawaiSelectComponent defaults', () => {
 
   it('merges app and local levels, and lets the instance win', async () => {
     expect(all('#plain .edge > .label')).toHaveLength(1); // the shared `label` key
+    // Its own `label` key.
+    expect(element('#own > .label').classList).not.toContain('kawai-label-truncate');
     expect(element('#plain .clear').getAttribute('aria-label')).toBe('Leeren: Plain');
     element('#plain .trigger').click();
     await settle();

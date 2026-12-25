@@ -47,15 +47,23 @@
   /* On, the border takes the fill's color; the others have their own. */
   @if $name == 'checked' {
     #{$to}-border-color: var(#{$from}-background#{$state});
+    #{$to}-border-color-hover: var(#{$from}-background#{$state}-hover);
   } @else {
     #{$to}-border-color: var(#{$from}-border-color#{$state});
+    #{$to}-border-color-hover: var(#{$from}-border-color#{$state});
   }
 
+  $hover: '#{$state}-hover';
+
+  /* Disabled has no hover. */
   @if $name == 'disabled' {
-    #{$to}-background-hover: var(#{$from}-background#{$state});
-  } @else {
-    #{$to}-background-hover: var(#{$from}-background#{$state}-hover);
+    $hover: $state;
   }
+
+  #{$to}-background-hover: var(#{$from}-background#{$hover});
+  #{$to}-backdrop-filter-hover: var(#{$from}-backdrop-filter#{$hover}, none);
+  #{$to}-shadow-hover: var(#{$from}-shadow#{$hover}, none);
+  #{$to}-border-gradient-hover: var(#{$from}-border-gradient#{$hover}, none);
 }
 
 /// On an option: the box of that state, for `box.box()`.
@@ -63,9 +71,15 @@
   --_kawai-checkbox-box-background: var(--_kawai-select-box-#{$name}-background);
   --_kawai-checkbox-box-background-hover: var(--_kawai-select-box-#{$name}-background-hover);
   --_kawai-checkbox-box-border-color: var(--_kawai-select-box-#{$name}-border-color);
-  --_kawai-checkbox-box-border-color-hover: var(--_kawai-select-box-#{$name}-border-color);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-select-box-#{$name}-border-color-hover);
   --_kawai-checkbox-box-backdrop-filter: var(--_kawai-select-box-#{$name}-backdrop-filter);
+  --_kawai-checkbox-box-backdrop-filter-hover: var(
+    --_kawai-select-box-#{$name}-backdrop-filter-hover
+  );
   --_kawai-checkbox-box-shadow: var(--_kawai-select-box-#{$name}-shadow);
-  --_kawai-checkbox-box-shadow-hover: var(--_kawai-select-box-#{$name}-shadow);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-select-box-#{$name}-shadow-hover);
   --_kawai-checkbox-box-border-gradient: var(--_kawai-select-box-#{$name}-border-gradient);
+  --_kawai-checkbox-box-border-gradient-hover: var(
+    --_kawai-select-box-#{$name}-border-gradient-hover
+  );
 }

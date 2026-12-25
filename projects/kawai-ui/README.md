@@ -50,7 +50,7 @@ a press of its header opens and closes it with no binding at all. Bind it two-wa
 open, say), the accordion goes back to yours. State only your app knows, such as a button's
 `status`, is yours to set.
 
-The checkbox, the number stepper, the segmented control, the slider, the range slider, the switch
+The checkbox, the number stepper, the segmented control, the select, the slider, the range slider, the switch
 and the text field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
 doesn't hold them at that value; bind `[(value)]` or a form. They are form controls: they work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
@@ -64,7 +64,7 @@ and switch's `readonly` come from the schema (`min(path.guests, 0)`), so don't b
 reactive forms check that with `Validators.requiredTrue`, which doesn't set it. Link your error
 text with `[aria-describedby]` on any of them.
 
-The text field shows its own hint and error. The error text is the `message` of a Signal Forms rule
+The text field and the select show their own hint and error. The error text is the `message` of a Signal Forms rule
 (`required(path.name, { message: 'Give it a name' })`), or the `error` input, which wins and works
 without a form too; reactive forms and `ngModel` have no messages, so bind `error` there. Put
 `novalidate` on a plain `<form>` with `required` fields, or the browser stops the submit with its own
@@ -458,7 +458,7 @@ Every component (and `kawaiTooltip`) takes `motion`: `subtle` (the default, the 
 had), `expressive` or `none`.
 
 - **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
-  the text field's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
+  the text field's and the select's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
   control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
   dropdown growing from its button and the select's list from its field, the button's success check
   drawing itself and a shake on error, and the number stepper's value rolling after − and +.
@@ -561,11 +561,11 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control, switch, text field, button, progress bar) put it on top
+Components that pair a label with a control (number stepper, segmented control, select, switch, text field, button, progress bar) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position: 'hidden'` leaves it to screen readers
-only, with no space kept, and `position: 'border'` puts it in the text field's top border. The checkbox has its
+only, with no space kept, and `position: 'border'` puts it in the top border of the text field or the select. The checkbox has its
 label after the box, `position: 'end'`, unless you set another for the whole app. Controls that don't have
 `border` or `end` treat them as `top`, so you can set any for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.

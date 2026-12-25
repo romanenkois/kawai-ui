@@ -125,6 +125,7 @@
           [loadingText]="stringsValue().loading"
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
+          [still]="styling.motion() === 'none'"
           [shown]="isOpen()"
           [template]="optionTemplate()?.template ?? null"
           [emptyTemplate]="empty()?.template ?? null"

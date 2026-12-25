@@ -15,7 +15,7 @@
         [class.active]="$index === active()"
         [class.selected]="$index === selected()"
         [class.disabled]="row.disabled"
-        [attr.data-index]="$index"
+        [attr.data-kawai-select-option]="$index"
         [attr.tabindex]="$index === active() ? 0 : -1"
         [attr.aria-selected]="$index === selected()"
         [attr.aria-disabled]="row.disabled || null"
@@ -32,7 +32,7 @@
           @if (unnamed().has($index)) {
             <span class="unseen">{{ row.label }}</span>
           }
-          <div class="custom">
+          <div #drawn class="custom">
             <ng-container
               [ngTemplateOutlet]="custom"
               [ngTemplateOutletContext]="{

@@ -150,8 +150,11 @@ export interface KawaiSelectVariantValues extends KawaiVariantLooks {
       color: string;
     };
   };
-  /** The box of `optionMark="checkbox"`, as the checkbox's. */
-  box: KawaiCheckboxBoxValues;
+  /**
+   * The box of `optionMark="checkbox"`, as the checkbox's; `hover` is the active option's. The list
+   * has no read-only or invalid look of its own.
+   */
+  box: Omit<KawaiCheckboxBoxValues, 'readonly' | 'error'>;
   /** The check in that box. */
   mark: KawaiCheckboxMarkValues;
 }

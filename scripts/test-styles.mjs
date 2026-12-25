@@ -71,6 +71,8 @@ const settlePopups = async (page) => {
 };
 /** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
 const DROPDOWN_GAP = 6;
+/** Of the window every story is measured in: Playwright's default. */
+const WINDOW_HEIGHT = 720;
 /** Whether two measured elements overlap: only then does it matter which is on top (`overlap`). */
 const overlapping = (a, b) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -2101,6 +2103,57 @@ const CHECKS = [
       `header ends at ${header.bottom}, list ${list.top}–${list.bottom}, footer from ${footer.top}`,
   },
   {
+    story: 'components-select--tall-list',
+    name: 'Select: taller than the window, it ends at the edge, and only the options scroll',
+    elements: {
+      field: '.frame',
+      popup: '.popup',
+      header: '.header',
+      list: 'kawai-select-list',
+      chosen: '[role="option"][aria-selected="true"]',
+      footer: '.footer',
+    },
+    verify: ({ field, popup, header, list, chosen, footer }) =>
+      (popup.top > field.bottom &&
+        popup.bottom <= WINDOW_HEIGHT - DROPDOWN_GAP + 0.5 &&
+        header.top >= popup.top &&
+        header.bottom <= list.top + 0.5 &&
+        footer.top >= list.bottom - 0.5 &&
+        footer.bottom <= popup.bottom + 0.5 &&
+        list.scrollHeight > list.clientHeight &&
+        chosen.top >= list.top - 0.5 &&
+        chosen.bottom <= list.bottom + 0.5) ||
+      `popup ${popup.top}–${popup.bottom} of ${WINDOW_HEIGHT}px; header ends at ${header.bottom}, ` +
+        `list ${list.top}–${list.bottom}, footer ends at ${footer.bottom}; chosen ${chosen.top}`,
+  },
+  {
+    story: 'components-select--header-controls',
+    name: 'Select: focus on a select in its header rings that one only',
+    act: async (page) => {
+      await page.focus('#inner-select .trigger');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+    },
+    elements: {
+      outer: '#outer-select > .field > .frame > .top > .corner',
+      inner: '#inner-select > .field > .frame > .top > .corner',
+    },
+    verify: ({ outer, inner }) =>
+      (outer.beforeContent === 'none' && inner.beforeContent !== 'none') ||
+      `ring of the outer ${outer.beforeContent}, of the inner ${inner.beforeContent}`,
+  },
+  {
+    story: 'components-select--option-marks',
+    name: 'Looks: the active option hovers its checkbox, the others do not',
+    elements: {
+      active: '#mark-checkbox .option.active .looks',
+      other: '#mark-checkbox .option:not(.active) .looks',
+    },
+    verify: ({ active, other }) =>
+      (active.beforeOpacity === 1 && other.beforeOpacity === 0) ||
+      `active ${active.beforeOpacity}, other ${other.beforeOpacity}`,
+  },
+  {
     story: 'components-select--glass',
     name: 'Looks: a glass select blurs its list in a layer under the options, never around them',
     elements: {
@@ -2312,6 +2365,7 @@ function measure(elements) {
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
+          beforeContent: getComputedStyle(element, '::before').content,
           position: style.position,
           visibility: style.visibility,
           isolation: style.isolation,

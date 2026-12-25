@@ -1,5 +1,6 @@
 @use '../field/field';
 @use '../checkbox/box';
+@use '../styling/looks';
 @use 'select';
 
 /*
@@ -96,6 +97,24 @@
 
 .box {
   @include box.box(var(--_kawai-select-motion-duration), var(--kawai-sys-motion-easing-standard));
+}
+
+/* The active option's box hovers with it. Disabled and read-only show no hover. */
+:host(:not(.readonly)) .option.active:not(.disabled) > .box {
+  @include box.hovered;
+}
+
+:host(:not(.readonly)) .option.active:not(.disabled) > .box > .looks::before {
+  opacity: 1;
+}
+
+/* `motion: 'none'`: the colors change at once. */
+:host(.still) .box {
+  transition: none;
+}
+
+:host(.still) .box > .looks {
+  @include looks.still;
 }
 
 .mark {

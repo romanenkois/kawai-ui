@@ -76,8 +76,6 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           background: 'var(--kawai-sys-color-primary)',
           hover: { background: 'var(--kawai-sys-color-primary-hover)' },
         },
-        readonly: { background: 'var(--kawai-sys-color-surface)' },
-        error: { borderColor: 'var(--kawai-sys-color-danger)' },
         disabled: {
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'var(--kawai-sys-color-surface-hover)',
@@ -163,8 +161,6 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           background: 'var(--kawai-sys-color-primary)',
           hover: { background: 'var(--kawai-sys-color-primary-hover)' },
         },
-        readonly: { background: 'transparent' },
-        error: { borderColor: 'var(--kawai-sys-color-danger)' },
         disabled: {
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-text-muted)',

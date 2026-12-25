@@ -393,6 +393,45 @@ export const Templates: Story = {
   play: openList(),
 };
 
+/** Controls in the header: a filter of your own, and a select in the select. */
+export const HeaderControls: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: BIOMES, planets: ['Kepler', 'Vesta'], query: '' },
+    template: `
+      <kawai-select id="outer-select" label="Biome" value="Taiga"
+        [options]="query ? options.filter((each) => each.toLowerCase().includes(query.toLowerCase())) : options">
+        <ng-template kawaiSelectHeader>
+          <div style="display: grid; gap: 0.5rem">
+            <kawai-select id="inner-select" label="Planet" [options]="planets" value="Kepler" />
+            <kawai-text-field label="Filter" [value]="query" (valueChange)="query = $event" />
+          </div>
+        </ng-template>
+      </kawai-select>
+    `,
+  }),
+  play: openList('outer-select'),
+};
+
+/**
+ * `--kawai-comp-select-list-max-size` lets the list be as tall as the window: it ends at the edge, and
+ * only the options scroll, between the header and the footer.
+ */
+export const TallList: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: Array.from({ length: 60 }, (_, index) => `Sector ${index + 1}`) },
+    template: `
+      <kawai-select label="Sector" [options]="options" value="Sector 40"
+        style="--kawai-comp-select-list-max-size: 100rem">
+        <ng-template kawaiSelectHeader>60 sectors</ng-template>
+        <ng-template kawaiSelectFooter>Scanned today</ng-template>
+      </kawai-select>
+    `,
+  }),
+  play: openList(),
+};
+
 /** `kawaiSelectContent` replaces the whole popup: its keyboard and what is heard are yours. */
 export const OwnContent: Story = {
   decorators: [room],
