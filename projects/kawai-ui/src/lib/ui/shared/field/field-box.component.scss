@@ -1,0 +1,427 @@
+@use '../styling/looks';
+@use 'field';
+
+$duration: var(--_kawai-field-motion-duration);
+$easing: var(--_kawai-field-motion-easing);
+
+/*
+ * The private properties it reads come from its component (`_field.scss`). Two are its own: `ring`,
+ * how far the focus ring reaches out of the box, and `gaps`, set inline on the frame while a
+ * gradient border is drawn: see `.frame > .looks`.
+ */
+:host {
+  --_kawai-field-ring: calc(var(--kawai-sys-focus-ring-width) + var(--kawai-sys-focus-ring-offset));
+
+  display: block;
+  min-inline-size: 0;
+}
+
+/*
+ * The box and its border. The padding is the room the border pieces are drawn in. The frame
+ * carries the shadow and the gradient border; the blur is behind the box and each text in the
+ * border, as a blurred frame would keep the texts from blurring what is behind it.
+ */
+.frame {
+  position: relative;
+  padding: var(--kawai-sys-border-width);
+  border-radius: var(--_kawai-field-radius);
+  line-height: var(--kawai-sys-line-height-normal);
+}
+
+/*
+ * The frame's looks (`looks.scss`), only while the variant draws looks (`has-looks`): the part
+ * makes the frame a stacking context, which would hold the app's popups in the prefix or suffix
+ * under what follows the field, so a variant without looks keeps none.
+ */
+:host(.has-looks) .frame {
+  @include looks.part(none, var(--_kawai-field-shadow));
+}
+
+:host(:not(.has-looks)) .frame::before,
+:host(:not(.has-looks)) .frame > .looks {
+  display: none;
+}
+
+.frame:hover {
+  --_kawai-field-backdrop-filter: var(--_kawai-field-backdrop-filter-hover);
+  --_kawai-field-shadow: var(--_kawai-field-shadow-hover);
+  --_kawai-field-border-gradient: var(--_kawai-field-border-gradient-hover);
+}
+
+/*
+ * The blur behind the box: a layer under the frame's content, over the box's place (the frame's
+ * padding is the border), with the box's tint over it. On the box itself it would make the box a
+ * stacking context, painted over the label in the top border.
+ */
+.frame::before {
+  position: absolute;
+  inset: var(--kawai-sys-border-width);
+  z-index: -1;
+  border-radius: var(--_kawai-field-radius);
+  backdrop-filter: var(--_kawai-field-backdrop-filter);
+  content: '';
+  pointer-events: none;
+}
+
+/*
+ * The gradient border: one ring around the frame, with a hole under each text in the border, as
+ * the border pieces leave a gap there. `FieldGapsDirective` measures them (`gaps`).
+ */
+.frame > .looks {
+  @include looks.layer(
+    0px,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-field-border-gradient),
+    $duration,
+    $easing,
+    $fade: false,
+    $ring-width: var(--kawai-sys-border-width)
+  );
+
+  mask: var(--_kawai-field-gaps, linear-gradient(transparent 0 0)), linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* Texts in the border hang half a line out of the box. */
+.frame.label-space {
+  margin-block-start: calc(
+    var(--_kawai-field-label-font-size) * var(--kawai-sys-line-height-tight) / 2
+  );
+}
+
+.frame.message-space {
+  margin-block-end: calc(
+    var(--_kawai-field-border-text-size) * var(--kawai-sys-line-height-tight) / 2
+  );
+}
+
+/* Half of the border: a row of corner, lines and texts, and corner. Presses go through to the box. */
+.edge {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  block-size: 50%;
+  pointer-events: none;
+}
+
+.edge.top {
+  inset-block-start: 0;
+}
+
+.edge.bottom {
+  inset-block-end: 0;
+}
+
+.corner,
+.line {
+  position: relative;
+  box-sizing: border-box;
+  border: 0 solid var(--_kawai-field-border-color);
+}
+
+.frame:hover :is(.corner, .line) {
+  border-color: var(--_kawai-field-border-color-hover);
+}
+
+.corner {
+  flex: none;
+  inline-size: max(var(--kawai-sys-space-sm), var(--_kawai-field-radius));
+}
+
+.line {
+  flex: 1 1 0;
+  min-inline-size: var(--kawai-sys-space-xs);
+}
+
+/* Beside a label aligned to that end of the border. */
+.line.none {
+  flex-grow: 0;
+  min-inline-size: 0;
+}
+
+.top > :is(.corner, .line) {
+  border-block-start-width: var(--kawai-sys-border-width);
+}
+
+.bottom > :is(.corner, .line) {
+  border-block-end-width: var(--kawai-sys-border-width);
+}
+
+.corner.start {
+  border-inline-start-width: var(--kawai-sys-border-width);
+}
+
+.corner.end {
+  border-inline-end-width: var(--kawai-sys-border-width);
+}
+
+.top > .corner.start {
+  border-start-start-radius: var(--_kawai-field-radius);
+}
+
+.top > .corner.end {
+  border-start-end-radius: var(--_kawai-field-radius);
+}
+
+.bottom > .corner.start {
+  border-end-start-radius: var(--_kawai-field-radius);
+}
+
+.bottom > .corner.end {
+  border-end-end-radius: var(--_kawai-field-radius);
+}
+
+/*
+ * The focus ring: drawn in pieces too, around the border's, as an outline would run through the
+ * texts in it. There only while the control has keyboard focus (`field.focused`).
+ */
+:is(.corner, .line)::before {
+  content: var(--_kawai-field-focus-ring);
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--_kawai-field-focus-ring-color);
+}
+
+.top > :is(.corner, .line)::before {
+  /* From the border's outer edge, since `inset` counts from its inner one. */
+  margin-block-start: calc(-1 * (var(--_kawai-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.bottom > :is(.corner, .line)::before {
+  margin-block-end: calc(-1 * (var(--_kawai-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.corner.start::before {
+  margin-inline-start: calc(-1 * (var(--_kawai-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.corner.end::before {
+  margin-inline-end: calc(-1 * (var(--_kawai-field-ring) + var(--kawai-sys-border-width)));
+}
+
+.top > :is(.corner, .line)::before {
+  border-block-start-width: var(--kawai-sys-focus-ring-width);
+}
+
+.bottom > :is(.corner, .line)::before {
+  border-block-end-width: var(--kawai-sys-focus-ring-width);
+}
+
+.corner.start::before {
+  border-inline-start-width: var(--kawai-sys-focus-ring-width);
+}
+
+.corner.end::before {
+  border-inline-end-width: var(--kawai-sys-focus-ring-width);
+}
+
+.top > .corner.start::before {
+  border-start-start-radius: calc(var(--_kawai-field-radius) + var(--_kawai-field-ring));
+}
+
+.top > .corner.end::before {
+  border-start-end-radius: calc(var(--_kawai-field-radius) + var(--_kawai-field-ring));
+}
+
+.bottom > .corner.start::before {
+  border-end-start-radius: calc(var(--_kawai-field-radius) + var(--_kawai-field-ring));
+}
+
+.bottom > .corner.end::before {
+  border-end-end-radius: calc(var(--_kawai-field-radius) + var(--_kawai-field-ring));
+}
+
+/* The texts in the border, centred on its line. */
+.edge > .label {
+  @include field.border-text(top);
+
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  color: var(--_kawai-field-label-color);
+  font-size: var(--_kawai-field-label-font-size);
+}
+
+.edge > .message {
+  @include field.border-text(bottom);
+}
+
+/* A blurred box: each text in the border on the box's background and blur, not the page's. */
+:host(.frosted) .edge > :is(.label, .message) {
+  @include field.frosted-text;
+}
+
+.message {
+  display: flex;
+  flex: 0 1 auto;
+  gap: var(--kawai-sys-space-xs);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.message-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hint {
+  color: var(--_kawai-field-hint-color);
+  font-size: var(--_kawai-field-hint-font-size);
+}
+
+.error {
+  color: var(--_kawai-field-error-text-color);
+  font-size: var(--_kawai-field-error-font-size);
+}
+
+.error-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+/* Below the box: wrapping, the error before the hint. */
+.below {
+  margin-block-start: var(--kawai-sys-space-xs);
+  line-height: var(--kawai-sys-line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+.below.error {
+  display: flex;
+  gap: var(--kawai-sys-space-xs);
+}
+
+/* Centred on the first line. */
+.below .error-icon {
+  block-size: 1lh;
+}
+
+/*
+ * Prefix, control, then suffix and buttons, all level with the first line. A minimum size larger
+ * than the content centres it.
+ */
+.box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: start;
+  box-sizing: border-box;
+  min-block-size: var(--_kawai-field-min-size);
+  padding: var(--_kawai-field-padding);
+  border-radius: var(--_kawai-field-radius);
+  background: var(--_kawai-field-background);
+  color: var(--_kawai-field-color);
+  font-size: var(--_kawai-field-font-size);
+  cursor: var(--_kawai-field-cursor);
+}
+
+.prefix,
+.suffix,
+.after {
+  display: flex;
+  gap: var(--kawai-sys-space-xs);
+  align-items: center;
+  min-block-size: var(--_kawai-field-row);
+}
+
+.prefix {
+  grid-column: 1;
+  margin-inline-end: var(--kawai-sys-space-sm);
+  color: var(--_kawai-field-prefix-color);
+}
+
+.after {
+  grid-column: 3;
+  margin-inline-start: var(--kawai-sys-space-sm);
+}
+
+.suffix {
+  color: var(--_kawai-field-suffix-color);
+}
+
+.button {
+  @include field.button;
+}
+
+.button.hidden,
+.button:disabled {
+  visibility: hidden;
+}
+
+.icon {
+  @include field.icon;
+}
+
+.unseen {
+  @include field.unseen;
+}
+
+/* Forced colors replace every color: the ring uses the system's own. */
+@media (forced-colors: active) {
+  .frame::before {
+    backdrop-filter: none;
+  }
+
+  :is(.corner, .line)::before {
+    border-color: Highlight;
+  }
+}
+
+/*
+ * `motion: 'expressive'`: a hint or error that appears after the first render fades and slides in
+ * a little (the ones there from the start just show), and the clear button fades in and out as
+ * the field fills and empties.
+ */
+:host(.expressive.rendered) .message,
+:host(.expressive.rendered) .below {
+  transition:
+    opacity $duration $easing,
+    translate $duration $easing;
+}
+
+@starting-style {
+  :host(.expressive.rendered) .message,
+  :host(.expressive.rendered) .below {
+    opacity: 0;
+    translate: 0 -25%;
+  }
+
+  /* In the border, the message already sits half below it: the slide starts a quarter above. */
+  :host(.expressive.rendered) .edge > .message {
+    translate: 0 calc(25% - var(--kawai-sys-border-width) / 2);
+  }
+}
+
+:host(.expressive) .button {
+  transition:
+    opacity $duration $easing,
+    scale $duration $easing,
+    visibility 0s;
+}
+
+:host(.expressive) .button.hidden,
+:host(.expressive) .button:disabled {
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity $duration $easing,
+    scale $duration $easing,
+    visibility 0s linear $duration;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.expressive.rendered) .message,
+  :host(.expressive.rendered) .below,
+  :host(.expressive) .button,
+  :host(.expressive) .button.hidden,
+  :host(.expressive) .button:disabled {
+    transition: none;
+  }
+}

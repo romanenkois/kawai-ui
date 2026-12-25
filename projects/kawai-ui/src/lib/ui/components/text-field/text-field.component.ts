@@ -1,4 +1,4 @@
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -31,11 +31,11 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import { FieldBoxComponent } from '../../shared/field/field-box.component';
+import { setsLook } from '../../shared/field/field.util';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
-import { TextFieldGapsDirective } from './text-field-gaps.directive';
-import { TextFieldMessageDirective } from './text-field-message.directive';
 import {
   KawaiTextFieldPrefixDirective,
   KawaiTextFieldSuffixDirective,
@@ -87,10 +87,6 @@ const NATIVE_ATTRIBUTES = [
   'aria-describedby',
 ] as const;
 
-/** Parts of the box that take a press themselves; a press on anything else focuses the field. */
-const INTERACTIVE =
-  'a[href], button, input, select, textarea, label, summary, [tabindex], [contenteditable]';
-
 type NativeField = HTMLInputElement | HTMLTextAreaElement;
 
 let nextId = 0;
@@ -133,13 +129,7 @@ let nextId = 0;
   selector: 'kawai-text-field',
   styleUrl: './text-field.component.scss',
   templateUrl: './text-field.component.html',
-  imports: [
-    KawaiLabelDirective,
-    NgTemplateOutlet,
-    TextFieldFadeDirective,
-    TextFieldGapsDirective,
-    TextFieldMessageDirective,
-  ],
+  imports: [FieldBoxComponent, KawaiLabelDirective, TextFieldFadeDirective],
   viewProviders: [
     {
       provide: HOST_MOTION,
@@ -154,9 +144,7 @@ let nextId = 0;
     '[class.readonly]': 'readonly()',
     '[class.invalid]': 'invalidShown()',
     '[class.grow]': 'multiline()',
-    '[class.rendered]': 'rendered()',
     '[class.frosted]': 'frosted()',
-    '[class.has-looks]': 'styling.drawsLooks()',
     '[style.--_kawai-text-field-min-lines]': 'multiline() ? overflowOptions().minLines : null',
     '[style.--_kawai-text-field-max-lines]': 'multiline() ? overflowOptions().maxLines : null',
     '(focusin)': 'enter()',
@@ -344,11 +332,6 @@ export class KawaiTextFieldComponent {
     source: () => this.hasPasswordButton() && !this.disabled(),
     computation: () => false,
   });
-  /**
-   * True after the first render, so only messages that appear later fade in
-   * (`motion: 'expressive'`), not the ones there from the start.
-   */
-  protected readonly rendered = signal<boolean>(false);
   /** Whether the user is typing: from a key press until the pause after it. */
   private readonly _typing = signal<boolean>(false);
   /** {@link _counterText} in the field's description: it stands still while the user types. */
@@ -386,16 +369,13 @@ export class KawaiTextFieldComponent {
     motion: this.motion,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
-  /** Whether the variant draws a gradient border in some state, so its gaps are measured. */
-  protected readonly gradientBorder = computed<boolean>(() =>
-    this._setsLook('--_kawai-text-field-variant-border-gradient'),
-  );
-  /**
-   * Whether the variant blurs behind the box in some state: the texts in the border then get the
-   * box's background and blur too.
-   */
+  /** Whether the variant blurs behind the box in some state: the counter in the border then too. */
   protected readonly frosted = computed<boolean>(() =>
-    this._setsLook('--_kawai-text-field-variant-backdrop-filter'),
+    setsLook({
+      style: this.styling.style(),
+      component: 'text-field',
+      look: 'backdrop-filter',
+    }),
   );
   /** `provideKawaiDefaults()` levels above this field, app level first. */
   private readonly _defaults = computed<readonly (KawaiTextFieldDefaultsConfig | undefined)[]>(() =>
@@ -553,10 +533,6 @@ export class KawaiTextFieldComponent {
     }
     return this.errors().find(({ message }) => message)?.message ?? '';
   });
-  /** Whether an error in the border has the place of a hint there. */
-  protected readonly hintReplaced = computed<boolean>(
-    () => this.errorInBorder() && this.errorText() !== '',
-  );
   /**
    * Whether the texts in the bottom border have their space below the box. It doesn't follow the
    * texts themselves, so nothing moves when an error appears.
@@ -624,8 +600,6 @@ export class KawaiTextFieldComponent {
     });
 
     afterNextRender(() => {
-      this.rendered.set(true);
-
       const root = host.getRootNode();
       const view = this._document.defaultView;
 
@@ -793,29 +767,6 @@ export class KawaiTextFieldComponent {
     submitImplicitly(field);
   }
 
-  /**
-   * A press on the box outside the native element. On one of the field's own buttons it doesn't
-   * take focus from the field; the app's interactive parts are left alone; anywhere else it
-   * focuses the field.
-   */
-  protected press(params: { event: MouseEvent; box: HTMLElement }): void {
-    const { event, box } = params;
-
-    const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest('[data-kawai-text-field-button]')) {
-      event.preventDefault();
-      return;
-    }
-
-    const interactive = target?.closest(INTERACTIVE);
-    if (interactive && box.contains(interactive)) {
-      return;
-    }
-
-    event.preventDefault();
-    this.focus();
-  }
-
   protected clear(): void {
     if (!this.canClear()) {
       return;
@@ -872,13 +823,6 @@ export class KawaiTextFieldComponent {
   // #endregion Template methods
 
   // #region Private methods
-
-  /** Whether the resolved variant sets a look (any state's property) to something but `none`. */
-  private _setsLook(property: string): boolean {
-    return Object.entries(this.styling.style()).some(
-      ([name, value]) => name.startsWith(property) && value !== 'none',
-    );
-  }
 
   /** One message after a pause in typing: a new error first, then the count if the user typed. */
   private _announceAfterPause(): void {

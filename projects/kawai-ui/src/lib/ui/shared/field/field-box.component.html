@@ -1,0 +1,111 @@
+<ng-template #errorIcon>
+  <svg class="error-icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+    <circle cx="8" cy="8" r="6.5" />
+    <path d="M8 4.5v4" />
+    <path d="M8 11.25v.01" />
+  </svg>
+</ng-template>
+
+<!--
+  The border is drawn in pieces, in two halves over the box: corners and lines, with the texts
+  between them, so the line has a real gap at each text.
+-->
+<div
+  class="frame"
+  [class.label-space]="label().position === 'border'"
+  [class.message-space]="borderSpace()"
+  [kawaiFieldGaps]="gradientBorder()"
+>
+  <span class="looks" aria-hidden="true"></span>
+  <div class="edge top">
+    <span class="corner start"></span>
+    @if (label().position === 'border') {
+      <span class="line" [class.none]="label().align === 'start'"></span>
+      @for (key of [controlKey()]; track key) {
+        <label class="label" [for]="controlId()" [kawaiLabel]="label()"></label>
+      }
+    }
+    <span
+      class="line"
+      [class.none]="label().position === 'border' && label().align === 'end'"
+    ></span>
+    <span class="corner end"></span>
+  </div>
+
+  <div #box class="box" (mousedown)="press({ event: $event, box: box })">
+    @if (prefix(); as template) {
+      <div class="prefix">
+        <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="context()" />
+      </div>
+    }
+    <ng-content />
+    @if (suffix() || clearName() !== null || after()) {
+      <div class="after">
+        @if (suffix(); as template) {
+          <div class="suffix">
+            <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="context()" />
+          </div>
+        }
+        @if (clearName() !== null) {
+          <!-- Keeps its space while hidden, so the control's width doesn't change. -->
+          <button
+            type="button"
+            class="button clear"
+            data-kawai-field-button
+            [class.hidden]="!canClear()"
+            [attr.aria-label]="clearName()"
+            (click)="cleared.emit()"
+          >
+            <svg class="icon" viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
+        }
+        <ng-container [ngTemplateOutlet]="after()" />
+      </div>
+    }
+  </div>
+
+  <div class="edge bottom">
+    <span class="corner start"></span>
+    @if (errorInBorder() && errorText()) {
+      <span class="message error">
+        <ng-container [ngTemplateOutlet]="errorIcon" />
+        <span
+          class="message-text"
+          [id]="errorId()"
+          [kawaiFieldMessage]="errorText()"
+          [kawaiFieldMessageBox]="box"
+        ></span>
+      </span>
+    }
+    @if (hintInBorder() && hint(); as text) {
+      @if (hintReplaced()) {
+        <!-- The error has its place; screen readers still get it. -->
+        <span class="unseen" [id]="hintId()">{{ text }}</span>
+      } @else {
+        <span class="message hint">
+          <span
+            class="message-text"
+            [id]="hintId()"
+            [kawaiFieldMessage]="text"
+            [kawaiFieldMessageBox]="box"
+          ></span>
+        </span>
+      }
+    }
+    <span class="line"></span>
+    <ng-container [ngTemplateOutlet]="borderEnd()" />
+    <span class="corner end"></span>
+  </div>
+</div>
+
+@if (!errorInBorder() && errorText()) {
+  <div class="below error">
+    <ng-container [ngTemplateOutlet]="errorIcon" />
+    <span [id]="errorId()">{{ errorText() }}</span>
+  </div>
+}
+@if (!hintInBorder() && hint(); as text) {
+  <div class="below hint" [id]="hintId()">{{ text }}</div>
+}

@@ -475,6 +475,14 @@ for (const kind of ['components', 'directives']) {
 // Looks (component-guide.md §7): every component with a surface, and the tooltip, has a built-in
 // `glass` variant, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and holds
 // the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
+// A component that draws its box with `<kawai-field-box>` (`shared/field/`) has them there: its
+// stylesheet and markup count together with the box's, for the variant its own stylesheet names.
+const FIELD_BOX = join(UI, 'shared/field');
+const fieldBoxStyles = (name) =>
+  ['_field.scss', 'field-box.component.scss']
+    .map((file) => read(join(FIELD_BOX, file)) ?? '')
+    .join('\n')
+    .replaceAll('#{$component}', name);
 const SURFACES = [
   'components/accordion',
   'components/button',
@@ -495,10 +503,16 @@ for (const where of SURFACES) {
   const isTooltip = name === 'tooltip';
 
   const constant = read(join(dir, `${name}.constant.ts`)) ?? '';
-  const styles = isTooltip ? themeText : (read(join(dir, `${name}.component.scss`)) ?? '');
-  const markup = isTooltip
+  const ownStyles = isTooltip ? themeText : (read(join(dir, `${name}.component.scss`)) ?? '');
+  const ownMarkup = isTooltip
     ? (read(join(dir, 'tooltip.controller.ts')) ?? '')
     : (read(join(dir, `${name}.component.html`)) ?? '');
+  const inFieldBox =
+    ownMarkup.includes('<kawai-field-box') && ownStyles.includes(`field.idle('${name}'`);
+  const styles = inFieldBox ? ownStyles + fieldBoxStyles(name) : ownStyles;
+  const markup = inFieldBox
+    ? ownMarkup + (read(join(FIELD_BOX, 'field-box.component.html')) ?? '')
+    : ownMarkup;
 
   if (!/^ {4}glass: \{$/m.test(constant)) {
     failures.push(`${where}: no built-in \`glass\` variant in ${name}.constant.ts`);
