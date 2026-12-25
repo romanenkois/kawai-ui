@@ -1,0 +1,186 @@
+/*
+ * For the components that draw their control in a `<kawai-field-box>` (`field-box.component.ts`:
+ * the text field, the select), so their boxes line up and look the same in every state.
+ *
+ * The box reads private properties its component sets on its own host, all of them always, so a
+ * field inside another never takes the outer one's:
+ * - the colors and looks of the current state (`idle` on `:host`, then `readonly`, `invalid` and
+ *   `disabled` in this order, so the last that applies wins), from the component's own variant
+ * - the lengths, from its comp tokens and size: `--_kawai-field-radius` (capped at a line's
+ *   height, so a pill radius still leaves room between the corners for the texts in the border),
+ *   `-min-size`, `-padding`, `-font-size`, `-label-font-size`, `-hint-font-size`,
+ *   `-error-font-size`, `-border-text-size` (the largest font size in the bottom border) and
+ *   `-motion-duration`, `-motion-easing`
+ * - `--_kawai-field-focus-ring`, on while its control has keyboard focus (`focused`)
+ */
+
+/// On `:host`: the idle look, from the variant of `$component` (`'text-field'`).
+@mixin idle($component, $cursor) {
+  --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color);
+  --_kawai-field-border-color-hover: var(--_kawai-#{$component}-variant-border-color-hover);
+  --_kawai-field-background: var(--_kawai-#{$component}-variant-background);
+  --_kawai-field-color: var(--_kawai-#{$component}-variant-color);
+  --_kawai-field-backdrop-filter: var(--_kawai-#{$component}-variant-backdrop-filter, none);
+  --_kawai-field-shadow: var(--_kawai-#{$component}-variant-shadow, none);
+  --_kawai-field-border-gradient: var(--_kawai-#{$component}-variant-border-gradient, none);
+  --_kawai-field-backdrop-filter-hover: var(
+    --_kawai-#{$component}-variant-backdrop-filter-hover,
+    none
+  );
+  --_kawai-field-shadow-hover: var(--_kawai-#{$component}-variant-shadow-hover, none);
+  --_kawai-field-border-gradient-hover: var(
+    --_kawai-#{$component}-variant-border-gradient-hover,
+    none
+  );
+
+  --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color);
+  --_kawai-field-hint-color: var(--_kawai-#{$component}-variant-hint-color);
+  --_kawai-field-error-text-color: var(--_kawai-#{$component}-variant-error-text-color);
+  --_kawai-field-prefix-color: var(--_kawai-#{$component}-variant-prefix-color);
+  --_kawai-field-suffix-color: var(--_kawai-#{$component}-variant-suffix-color);
+  --_kawai-field-button-color: var(--_kawai-#{$component}-variant-button-color);
+  --_kawai-field-button-color-hover: var(--_kawai-#{$component}-variant-button-color-hover);
+  --_kawai-field-button-background-hover: var(
+    --_kawai-#{$component}-variant-button-background-hover
+  );
+  --_kawai-field-focus-ring-color: var(--_kawai-#{$component}-variant-focus-ring-color);
+  --_kawai-field-focus-ring: none;
+  --_kawai-field-cursor: #{$cursor};
+
+  /* The height of the first line: the text, or a button where that is taller. */
+  --_kawai-field-row: max(1lh, var(--kawai-sys-size-target-min));
+}
+
+/// Read-only: filled, with the text as usual. Nothing happens on a click, so no hover.
+@mixin readonly($component) {
+  --_kawai-field-background: var(--_kawai-#{$component}-variant-background-readonly);
+
+  @include _state($component, 'readonly');
+}
+
+@mixin invalid($component) {
+  --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color-error);
+
+  @include _state($component, 'error');
+}
+
+/// Muted text, no hover. After read-only, whose fill it drops. Exempt from contrast minimums (WCAG
+/// 1.4.3).
+@mixin disabled($component) {
+  --_kawai-field-background: var(--_kawai-#{$component}-variant-background);
+  --_kawai-field-color: var(--_kawai-#{$component}-variant-color-disabled);
+  --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color-disabled);
+  --_kawai-field-cursor: default;
+
+  @include _state($component, 'disabled');
+
+  @media (forced-colors: active) {
+    --_kawai-field-color: GrayText;
+    --_kawai-field-label-color: GrayText;
+    --_kawai-field-button-color: GrayText;
+  }
+}
+
+/// While the control has keyboard focus: the ring around the box (the `content` of its pieces).
+@mixin focused {
+  --_kawai-field-focus-ring: '';
+}
+
+/// The looks of a state with no hover of its own.
+@mixin _state($component, $state) {
+  --_kawai-field-border-color-hover: var(--_kawai-field-border-color);
+  --_kawai-field-backdrop-filter: var(
+    --_kawai-#{$component}-variant-backdrop-filter-#{$state},
+    none
+  );
+  --_kawai-field-shadow: var(--_kawai-#{$component}-variant-shadow-#{$state}, none);
+  --_kawai-field-border-gradient: var(
+    --_kawai-#{$component}-variant-border-gradient-#{$state},
+    none
+  );
+  --_kawai-field-backdrop-filter-hover: var(--_kawai-field-backdrop-filter);
+  --_kawai-field-shadow-hover: var(--_kawai-field-shadow);
+  --_kawai-field-border-gradient-hover: var(--_kawai-field-border-gradient);
+}
+
+/// A text in the border, centred on its line. `$edge` is `top` or `bottom`.
+@mixin border-text($edge) {
+  box-sizing: border-box;
+  padding-inline: var(--kawai-sys-space-xs);
+  line-height: var(--kawai-sys-line-height-tight);
+  white-space: nowrap;
+  pointer-events: auto;
+
+  @if $edge == top {
+    align-self: flex-start;
+    translate: 0 calc(-50% + var(--kawai-sys-border-width) / 2);
+  } @else {
+    align-self: flex-end;
+    translate: 0 calc(50% - var(--kawai-sys-border-width) / 2);
+  }
+}
+
+/// A text in the border of a blurred box: on the box's background and blur, not the page's.
+@mixin frosted-text {
+  border-radius: var(--kawai-sys-radius-sm);
+  background: var(--_kawai-field-background);
+  backdrop-filter: var(--_kawai-field-backdrop-filter);
+
+  @media (forced-colors: active) {
+    backdrop-filter: none;
+  }
+}
+
+/// A button in the box, marked `data-kawai-field-button`.
+@mixin button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  min-inline-size: var(--kawai-sys-size-target-min);
+  min-block-size: var(--kawai-sys-size-target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--kawai-sys-radius-sm);
+  background: none;
+  color: var(--_kawai-field-button-color);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not([aria-disabled='true'], :disabled) {
+    background: var(--_kawai-field-button-background-hover);
+    color: var(--_kawai-field-button-color-hover);
+  }
+
+  &[aria-disabled='true'],
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-field-focus-ring-color);
+    outline-offset: var(--kawai-sys-focus-ring-offset);
+  }
+}
+
+/// The drawn icon of such a button.
+@mixin icon {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/// Read by screen readers, never shown.
+@mixin unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

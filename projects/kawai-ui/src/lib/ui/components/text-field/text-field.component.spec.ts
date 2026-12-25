@@ -1030,7 +1030,7 @@ describe('KawaiTextFieldComponent looks', () => {
       'var(--kawai-sys-color-danger)',
     );
     const frame = host('plain').querySelector<HTMLElement>('.frame');
-    const gaps = frame?.style.getPropertyValue('--_kawai-text-field-gaps') ?? '';
+    const gaps = frame?.style.getPropertyValue('--_kawai-field-gaps') ?? '';
     expect(gaps.match(/linear-gradient/g)?.length).toBe(2); // the label and the hint
   });
 
@@ -1068,7 +1068,9 @@ describe('KawaiTextFieldComponent has-looks', () => {
   // The class sets up the frame's looks, a stacking context the app's popups in the prefix or
   // suffix would sit in.
   it('is set only while the variant draws looks', () => {
-    expect(host('glass').classList.contains('has-looks')).toBe(true);
-    expect(host('plain').classList.contains('has-looks')).toBe(false);
+    const hasLooks = (id: string): boolean | undefined =>
+      host(id).querySelector('.field')?.classList.contains('has-looks');
+    expect(hasLooks('glass')).toBe(true);
+    expect(hasLooks('plain')).toBe(false);
   });
 });

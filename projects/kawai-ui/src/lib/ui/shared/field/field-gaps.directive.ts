@@ -4,22 +4,22 @@ import { DestroyRef, Directive, ElementRef, afterRenderEffect, inject, input } f
 const TEXTS = ':scope > .edge > :is(.label, .message, .counter)';
 
 /**
- * Text field internal, not exported: on the frame, cuts the gradient border (the ring of its
+ * Field box internal, not exported: on the frame, cuts the gradient border (the ring of its
  * `.looks`) open under each text in the border (label, hint, error, counter), where the drawn
- * border pieces leave a gap. Only while `kawaiTextFieldGaps` is true (the variant sets a
+ * border pieces leave a gap. Only while `kawaiFieldGaps` is true (the variant sets a
  * `borderGradient`): it then watches which texts there are and their sizes, and writes their
- * boxes as mask holes (`--_kawai-text-field-gaps`) on the frame.
+ * boxes as mask holes (`--_kawai-field-gaps`) on the frame.
  */
 @Directive({
-  selector: '[kawaiTextFieldGaps]',
+  selector: '[kawaiFieldGaps]',
 })
-export class TextFieldGapsDirective {
+export class FieldGapsDirective {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // #region Inputs
 
   /** Whether a gradient border is drawn, so the gaps are needed. */
-  readonly active = input.required<boolean>({ alias: 'kawaiTextFieldGaps' });
+  readonly active = input.required<boolean>({ alias: 'kawaiFieldGaps' });
 
   // #endregion Inputs
 
@@ -74,7 +74,7 @@ export class TextFieldGapsDirective {
     this._resizeObserver = null;
     this._mutationObserver = null;
 
-    this._elementRef.nativeElement.style.removeProperty('--_kawai-text-field-gaps');
+    this._elementRef.nativeElement.style.removeProperty('--_kawai-field-gaps');
   }
 
   /** Watches the frame and every text in it now; a new observation measures at once. */
@@ -106,11 +106,11 @@ export class TextFieldGapsDirective {
       return `linear-gradient(#000 0 0) ${left}px ${top ? '0%' : '100%'} / ${width}px 50% no-repeat`;
     });
     if (holes.length === 0) {
-      frame.style.removeProperty('--_kawai-text-field-gaps');
+      frame.style.removeProperty('--_kawai-field-gaps');
       return;
     }
 
-    frame.style.setProperty('--_kawai-text-field-gaps', holes.join(', '));
+    frame.style.setProperty('--_kawai-field-gaps', holes.join(', '));
   }
 
   // #endregion Private methods
