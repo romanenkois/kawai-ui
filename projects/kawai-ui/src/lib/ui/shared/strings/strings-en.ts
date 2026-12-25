@@ -3,6 +3,7 @@ import type { KawaiButtonStrings } from '../../components/button/button.model';
 import type { KawaiNumberStepperStrings } from '../../components/number-stepper/number-stepper.model';
 import type { KawaiProgressBarStrings } from '../../components/progress-bar/progress-bar.model';
 import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
+import type { KawaiSelectStrings } from '../../components/select/select.model';
 import type { KawaiSwitchStrings } from '../../components/switch/switch.model';
 import type { KawaiTextFieldStrings } from '../../components/text-field/text-field.model';
 import type { KawaiStrings } from './strings.model';
@@ -38,6 +39,14 @@ export const RANGE_SLIDER_STRINGS_EN: Readonly<KawaiRangeSliderStrings> = {
   endHandle: 'Maximum {label}',
 };
 
+export const SELECT_STRINGS_EN: Readonly<KawaiSelectStrings> = {
+  placeholder: 'Choose…',
+  clear: 'Clear {label}',
+  loading: 'Loading',
+  empty: 'Nothing to choose from',
+  readonly: 'Read only',
+};
+
 export const SWITCH_STRINGS_EN: Readonly<KawaiSwitchStrings> = {
   on: 'On',
   off: 'Off',
@@ -65,6 +74,7 @@ export const KAWAI_STRINGS_EN: Readonly<KawaiStrings> = {
   numberStepper: NUMBER_STEPPER_STRINGS_EN,
   progressBar: PROGRESS_BAR_STRINGS_EN,
   rangeSlider: RANGE_SLIDER_STRINGS_EN,
+  select: SELECT_STRINGS_EN,
   switch: SWITCH_STRINGS_EN,
   textField: TEXT_FIELD_STRINGS_EN,
 };

@@ -4,6 +4,7 @@ export * from './shared/checkbox';
 export * from './shared/heading';
 export * from './shared/motion';
 export * from './shared/popup';
+export * from './shared/select';
 export * from './shared/slider';
 export * from './shared/strings';
 export * from './shared/styling';

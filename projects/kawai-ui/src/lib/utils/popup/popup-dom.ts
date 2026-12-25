@@ -61,7 +61,12 @@ export function isTabStop(element: Element): boolean {
 
 /** Whether Tab stops anywhere inside the element. */
 export function hasTabStop(element: Element): boolean {
-  return Array.from(element.querySelectorAll(FOCUSABLE)).some(isTabStop);
+  return firstTabStop(element) !== null;
+}
+
+/** The first element Tab stops at inside `element`. */
+export function firstTabStop(element: Element): HTMLElement | null {
+  return Array.from(element.querySelectorAll<HTMLElement>(FOCUSABLE)).find(isTabStop) ?? null;
 }
 
 /**

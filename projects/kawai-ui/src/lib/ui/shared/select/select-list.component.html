@@ -1,0 +1,85 @@
+@if (rows().length > 0) {
+  <div
+    class="rows"
+    role="listbox"
+    [id]="listId()"
+    [attr.aria-label]="label()"
+    [attr.aria-readonly]="readonly() || null"
+  >
+    <!-- By place, so the option that has the focus keeps it when the options change. -->
+    @for (row of rows(); track $index) {
+      <div
+        #element
+        class="option"
+        role="option"
+        [class.active]="$index === active()"
+        [class.selected]="$index === selected()"
+        [class.disabled]="row.disabled"
+        [attr.data-index]="$index"
+        [attr.tabindex]="$index === active() ? 0 : -1"
+        [attr.aria-selected]="$index === selected()"
+        [attr.aria-disabled]="row.disabled || null"
+      >
+        @if (mark() === 'checkbox') {
+          <span class="box" aria-hidden="true">
+            <span class="looks"></span>
+            @if ($index === selected()) {
+              <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>
+            }
+          </span>
+        }
+        @if (template(); as custom) {
+          @if (unnamed().has($index)) {
+            <span class="unseen">{{ row.label }}</span>
+          }
+          <div class="custom">
+            <ng-container
+              [ngTemplateOutlet]="custom"
+              [ngTemplateOutletContext]="{
+                $implicit: row.option,
+                option: row.option,
+                selected: $index === selected(),
+                active: $index === active(),
+                disabled: row.disabled,
+              }"
+            />
+          </div>
+        } @else if ($index === active() && !wraps()) {
+          <span
+            class="text"
+            [kawaiSelectOptionText]="row.label"
+            [kawaiSelectOptionTextOwner]="element"
+          ></span>
+        } @else {
+          <span class="text">{{ row.label }}</span>
+        }
+        @if (mark() === 'check') {
+          <!-- Keeps its space, so choosing moves nothing. -->
+          <span class="check" aria-hidden="true">
+            @if ($index === selected()) {
+              <ng-container [ngTemplateOutlet]="check" />
+            }
+          </span>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (loading()) {
+  <div class="status">{{ loadingText() }}</div>
+} @else if (rows().length === 0) {
+  <div class="status">
+    @if (emptyTemplate(); as custom) {
+      <ng-container [ngTemplateOutlet]="custom" />
+    } @else {
+      {{ emptyText() }}
+    }
+  </div>
+}
+
+<ng-template #check>
+  <svg viewBox="0 0 16 16" focusable="false">
+    <path pathLength="1" d="M3.5 8.5l3 3 6-7" />
+  </svg>
+</ng-template>

@@ -8,6 +8,7 @@ import { KawaiNumberStepperComponent } from '../../components/number-stepper/num
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from '../../components/number-stepper/number-stepper.constant';
 import { KAWAI_PROGRESS_BAR_DEFAULTS } from '../../components/progress-bar/progress-bar.constant';
 import { KAWAI_RANGE_SLIDER_DEFAULTS } from '../../components/range-slider/range-slider.constant';
+import { KAWAI_SELECT_DEFAULTS } from '../../components/select/select.constant';
 import { KAWAI_SWITCH_DEFAULTS } from '../../components/switch/switch.constant';
 import { KAWAI_TEXT_FIELD_DEFAULTS } from '../../components/text-field/text-field.constant';
 import { KAWAI_STRINGS_EN } from './strings.constant';
@@ -86,6 +87,7 @@ describe('strings', () => {
     expect(KAWAI_NUMBER_STEPPER_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.numberStepper);
     expect(KAWAI_PROGRESS_BAR_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.progressBar);
     expect(KAWAI_RANGE_SLIDER_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.rangeSlider);
+    expect(KAWAI_SELECT_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.select);
     expect(KAWAI_SWITCH_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.switch);
     expect(KAWAI_TEXT_FIELD_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.textField);
   });

@@ -1,0 +1,71 @@
+/*
+ * For the selects: the colors of their options, so the shared `<kawai-select-list>` looks as the
+ * component's own variant says. The lengths come from the component's comp tokens and size:
+ * `--_kawai-select-list-max-size`, `-list-padding`, `--_kawai-select-option-min-size`,
+ * `-option-padding`, `-option-radius`, `-option-gap`, and the box of `optionMark="checkbox"`
+ * (`--_kawai-checkbox-box-size`, `-radius`, `-border-width`; see `shared/checkbox/_box.scss`).
+ */
+
+/// On `:host`: from the variant of `$component` (`'select'`).
+@mixin options($component) {
+  --_kawai-select-option-color: var(--_kawai-#{$component}-variant-option-color);
+  --_kawai-select-option-color-checked: var(--_kawai-#{$component}-variant-option-color-checked);
+  --_kawai-select-option-color-disabled: var(--_kawai-#{$component}-variant-option-color-disabled);
+  --_kawai-select-option-background: var(--_kawai-#{$component}-variant-option-background);
+  --_kawai-select-option-background-hover: var(
+    --_kawai-#{$component}-variant-option-background-hover
+  );
+  --_kawai-select-option-background-checked: var(
+    --_kawai-#{$component}-variant-option-background-checked
+  );
+  --_kawai-select-option-background-checked-hover: var(
+    --_kawai-#{$component}-variant-option-background-checked-hover
+  );
+  --_kawai-select-status-color: var(--_kawai-#{$component}-variant-status-color);
+  --_kawai-select-check-color: var(--_kawai-#{$component}-variant-check-color);
+  --_kawai-select-check-color-disabled: var(--_kawai-#{$component}-variant-check-color-disabled);
+  --_kawai-select-focus-ring-color: var(--_kawai-#{$component}-variant-focus-ring-color);
+
+  @include _box-colors($component, 'idle', '');
+  @include _box-colors($component, 'checked', '-checked');
+  @include _box-colors($component, 'disabled', '-disabled');
+
+  --_kawai-select-box-mark-color: var(--_kawai-#{$component}-variant-mark-color);
+  --_kawai-select-box-mark-color-disabled: var(--_kawai-#{$component}-variant-mark-color-disabled);
+}
+
+/// One state of the box, under a name the list picks it by.
+@mixin _box-colors($component, $name, $state) {
+  $from: '--_kawai-#{$component}-variant-box';
+  $to: '--_kawai-select-box-#{$name}';
+
+  #{$to}-background: var(#{$from}-background#{$state});
+  #{$to}-backdrop-filter: var(#{$from}-backdrop-filter#{$state}, none);
+  #{$to}-shadow: var(#{$from}-shadow#{$state}, none);
+  #{$to}-border-gradient: var(#{$from}-border-gradient#{$state}, none);
+
+  /* On, the border takes the fill's color; the others have their own. */
+  @if $name == 'checked' {
+    #{$to}-border-color: var(#{$from}-background#{$state});
+  } @else {
+    #{$to}-border-color: var(#{$from}-border-color#{$state});
+  }
+
+  @if $name == 'disabled' {
+    #{$to}-background-hover: var(#{$from}-background#{$state});
+  } @else {
+    #{$to}-background-hover: var(#{$from}-background#{$state}-hover);
+  }
+}
+
+/// On an option: the box of that state, for `box.box()`.
+@mixin box-state($name) {
+  --_kawai-checkbox-box-background: var(--_kawai-select-box-#{$name}-background);
+  --_kawai-checkbox-box-background-hover: var(--_kawai-select-box-#{$name}-background-hover);
+  --_kawai-checkbox-box-border-color: var(--_kawai-select-box-#{$name}-border-color);
+  --_kawai-checkbox-box-border-color-hover: var(--_kawai-select-box-#{$name}-border-color);
+  --_kawai-checkbox-box-backdrop-filter: var(--_kawai-select-box-#{$name}-backdrop-filter);
+  --_kawai-checkbox-box-shadow: var(--_kawai-select-box-#{$name}-shadow);
+  --_kawai-checkbox-box-shadow-hover: var(--_kawai-select-box-#{$name}-shadow);
+  --_kawai-checkbox-box-border-gradient: var(--_kawai-select-box-#{$name}-border-gradient);
+}

@@ -29,6 +29,7 @@ Accessible, themable Angular components. Signals and CSS tokens.
 | [Progress bar](https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs)           | known or unknown progress                   |
 | [Range slider](https://romanenkois.github.io/kawai-ui/?path=/docs/components-range-slider--docs)           | picks a start and an end                    |
 | [Segmented control](https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs) | one of a few options                        |
+| [Select](https://romanenkois.github.io/kawai-ui/?path=/docs/components-select--docs)                       | field that opens a list to choose from      |
 | [Slider](https://romanenkois.github.io/kawai-ui/?path=/docs/components-slider--docs)                       | picks a number                              |
 | [Spinner](https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs)                     | loading indicator                           |
 | [Switch](https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs)                       | on/off setting                              |

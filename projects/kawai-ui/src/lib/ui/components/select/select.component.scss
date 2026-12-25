@@ -1,0 +1,326 @@
+@use '../../shared/field/field';
+@use '../../shared/popup/popup';
+@use '../../shared/select/select';
+@use '../../shared/styling/looks';
+
+$duration: var(--kawai-comp-select-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-select-motion-easing, var(--kawai-sys-motion-easing-standard));
+$list-radius: var(--kawai-comp-select-list-radius, var(--kawai-sys-radius-md));
+$list-border-width: var(--kawai-comp-select-list-border-width, var(--kawai-sys-border-width));
+$list-gap: var(--kawai-comp-select-list-gap, var(--kawai-sys-space-sm));
+
+/*
+ * `<kawai-field-box>` draws the field from the `--_kawai-field-*` properties set here
+ * (`_field.scss`), and `<kawai-select-list>` the options from the `--_kawai-select-*` ones
+ * (`_select.scss`), so the field lines up with a text field of the same size.
+ */
+:host {
+  @include field.idle('select', pointer);
+  @include select.options('select');
+
+  --_kawai-field-radius: min(
+    var(--kawai-comp-select-radius, var(--_kawai-select-size-radius)),
+    1lh
+  );
+  --_kawai-field-min-size: var(--kawai-comp-select-min-size, var(--_kawai-select-size-min-size));
+  --_kawai-field-padding: var(
+    --kawai-comp-select-padding,
+    var(--kawai-comp-select-padding-y, var(--_kawai-select-size-padding-y))
+      var(--kawai-comp-select-padding-x, var(--_kawai-select-size-padding-x))
+  );
+  --_kawai-field-font-size: var(--kawai-comp-select-font-size, var(--_kawai-select-size-font-size));
+  --_kawai-field-label-font-size: var(
+    --kawai-comp-select-label-font-size,
+    var(--_kawai-select-size-label-font-size)
+  );
+  --_kawai-field-hint-font-size: var(
+    --kawai-comp-select-hint-font-size,
+    var(--_kawai-select-size-hint-font-size)
+  );
+  --_kawai-field-error-font-size: var(
+    --kawai-comp-select-error-font-size,
+    var(--_kawai-select-size-error-font-size)
+  );
+  --_kawai-field-border-text-size: max(
+    var(--_kawai-field-hint-font-size),
+    var(--_kawai-field-error-font-size)
+  );
+  --_kawai-field-motion-duration: #{$duration};
+  --_kawai-field-motion-easing: #{$easing};
+
+  --_kawai-select-indicator-color: var(--_kawai-select-variant-indicator-color);
+  --_kawai-select-motion-duration: #{$duration};
+
+  --_kawai-select-option-min-size: var(
+    --kawai-comp-select-option-min-size,
+    var(--_kawai-select-size-option-min-size)
+  );
+  --_kawai-select-option-padding: var(
+    --kawai-comp-select-option-padding,
+    var(--kawai-comp-select-option-padding-y, var(--_kawai-select-size-option-padding-y))
+      var(--kawai-comp-select-option-padding-x, var(--_kawai-select-size-option-padding-x))
+  );
+  --_kawai-select-option-radius: var(--kawai-comp-select-option-radius, var(--kawai-sys-radius-sm));
+  --_kawai-select-option-gap: var(--kawai-comp-select-option-gap, var(--kawai-sys-space-md));
+  --_kawai-select-list-padding: var(--kawai-comp-select-list-padding, var(--kawai-sys-space-xs));
+  /* Eight options and a half: the half one shows that the list scrolls. */
+  --_kawai-select-list-max-size: var(
+    --kawai-comp-select-list-max-size,
+    calc(8.5 * var(--_kawai-select-option-min-size) + var(--kawai-sys-space-xs))
+  );
+
+  --_kawai-checkbox-box-size: var(--kawai-comp-select-box-size, var(--_kawai-select-size-box-size));
+  --_kawai-checkbox-box-radius: var(--kawai-comp-select-box-radius, var(--kawai-sys-radius-sm));
+  --_kawai-checkbox-box-border-width: var(
+    --kawai-comp-select-box-border-width,
+    var(--kawai-sys-border-width)
+  );
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--kawai-comp-select-gap, var(--kawai-sys-space-xs));
+  font-family: var(--kawai-sys-font-family);
+}
+
+/* `label.position: 'start'`: the label in its own column, level with the choice. */
+:host(.label-start) {
+  grid-template-columns: var(--kawai-comp-select-label-width, fit-content(50%)) minmax(0, 1fr);
+  gap: 0 var(--kawai-comp-select-gap, var(--kawai-sys-space-lg));
+  align-items: baseline;
+}
+
+/* In this order: the last that applies wins. */
+:host(.readonly) {
+  @include field.readonly('select');
+}
+
+:host(.readonly:not(.opens)) {
+  --_kawai-field-cursor: default;
+}
+
+:host(.invalid) {
+  @include field.invalid('select');
+}
+
+/* Also inside a `<fieldset disabled>`. */
+:host(.disabled),
+:host(:has(.trigger:disabled)) {
+  @include field.disabled('select');
+
+  --_kawai-select-indicator-color: var(--_kawai-select-variant-indicator-color-disabled);
+}
+
+:host(:has(.trigger:focus-visible)) {
+  @include field.focused;
+}
+
+/* Outside the border; the box draws the one in it. */
+.label {
+  min-inline-size: 0;
+  color: var(--_kawai-field-label-color);
+}
+
+.trigger {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--_kawai-field-row);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
+}
+
+.text,
+.custom {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.placeholder {
+  color: var(--_kawai-select-variant-placeholder-color);
+}
+
+.indicator {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--_kawai-select-indicator-color);
+}
+
+.arrow {
+  @include field.icon;
+
+  transition: rotate $duration $easing;
+}
+
+.arrow.turned {
+  rotate: 180deg;
+}
+
+.unseen {
+  @include field.unseen;
+}
+
+/*
+ * The popup (`_popup.scss`), at least as wide as the field. The layers are reached with `>`: a
+ * dropdown or select in the header has the same classes.
+ */
+.popup {
+  @include popup.box(
+    $width: var(--kawai-comp-select-list-width, max-content),
+    $gap: $list-gap,
+    $border-width: $list-border-width,
+    $radius: $list-radius,
+    $z-index: var(--kawai-comp-select-list-z-index, 1)
+  );
+
+  min-inline-size: min(var(--_kawai-popup-anchor-width, 0px), 100% - 2 * #{$list-gap});
+}
+
+/* `100%` is the field's own width there. */
+.popup.contained {
+  min-inline-size: var(--_kawai-popup-anchor-width, 0px);
+}
+
+.surface {
+  @include popup.surface(
+    $background: var(--_kawai-select-variant-list-background),
+    $border-width: $list-border-width,
+    $border-color: var(--_kawai-select-variant-list-border-color)
+  );
+  @include looks.part(
+    var(--_kawai-select-variant-list-backdrop-filter, none),
+    var(--_kawai-select-variant-list-shadow, none),
+    $position: null
+  );
+}
+
+.surface > .looks {
+  @include looks.layer(
+    $list-border-width,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-select-variant-list-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false
+  );
+}
+
+/* Only the list in it scrolls. The limit of its width is here, as a script sets the box's. */
+.content {
+  @include popup.content($padding: 0, $radius: $list-radius, $border-width: $list-border-width);
+
+  display: flex;
+  flex-direction: column;
+  max-inline-size: max(
+    var(--_kawai-popup-anchor-width, 0px) - 2 * #{$list-border-width},
+    var(--kawai-comp-select-list-max-width, calc(10 * var(--kawai-sys-size-control-lg)))
+  );
+  overflow: hidden;
+  outline: none;
+  color: var(--_kawai-select-variant-list-color);
+  font-size: var(--_kawai-field-font-size);
+  line-height: var(--kawai-sys-line-height-normal);
+
+  /* The field may sit in a table cell, but the options' text isn't the cell's. */
+  text-align: start;
+  white-space: normal;
+}
+
+/* `kawaiSelectContent`: the app's own content, which scrolls as a whole. */
+.content.whole {
+  display: block;
+  overflow: auto;
+}
+
+.header,
+.footer {
+  flex: none;
+  padding: var(--_kawai-select-list-padding);
+}
+
+/*
+ * Opening and closing: as the dropdown's. `@starting-style` counts each time the box is shown;
+ * closing, the box stays until its layers' transitions have ended.
+ */
+.popup > :is(.surface, .content) {
+  @include popup.fading($duration, $easing);
+}
+
+.popup.closing > :is(.surface, .content) {
+  opacity: 0;
+}
+
+@starting-style {
+  .popup.shown > :is(.surface, .content) {
+    opacity: 0;
+  }
+}
+
+:host(.kawai-motion-expressive) > .popup > :is(.surface, .content) {
+  @include popup.growing($duration, $easing);
+}
+
+:host(.kawai-motion-expressive) > .popup.closing > :is(.surface, .content) {
+  scale: 0.96;
+}
+
+@starting-style {
+  :host(.kawai-motion-expressive) > .popup.shown > :is(.surface, .content) {
+    scale: 0.96;
+  }
+}
+
+/* It grows from the side facing the field. */
+:host(.side-top) > .popup > :is(.surface, .content) {
+  transform-origin: bottom;
+}
+
+:host(.side-right) > .popup > :is(.surface, .content) {
+  transform-origin: left;
+}
+
+:host(.side-bottom) > .popup > :is(.surface, .content) {
+  transform-origin: top;
+}
+
+:host(.side-left) > .popup > :is(.surface, .content) {
+  transform-origin: right;
+}
+
+:host(.kawai-motion-none) > .popup > :is(.surface, .content),
+:host > .popup.instant > :is(.surface, .content),
+:host(.kawai-motion-none) .arrow {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :host(.disabled) .indicator,
+  :host(:has(.trigger:disabled)) .indicator {
+    color: GrayText;
+  }
+}

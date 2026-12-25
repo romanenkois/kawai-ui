@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  ElementRef,
   TemplateRef,
   afterNextRender,
   booleanAttribute,
@@ -8,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 
 import type { KawaiStyling } from '../../../utils/styling';
@@ -91,6 +93,13 @@ export class FieldBoxComponent {
   readonly cleared = output<void>();
 
   // #endregion Inputs
+
+  // #region Queries
+
+  /** The box with its border: what a popup of the field opens next to. */
+  readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+
+  // #endregion Queries
 
   // #region Internal state
 

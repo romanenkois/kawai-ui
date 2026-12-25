@@ -151,6 +151,7 @@ protected save(next: boolean): void {
 | Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]   |
 | Range slider      | `kawai-range-slider`              | [Slider with two handles that picks a start and an end][range]             |
 | Segmented control | `kawai-segmented-control`         | [Row or column of mutually exclusive options, one button each][segmented]  |
+| Select            | `kawai-select`                    | [Field that opens a list to choose one option from][select]                |
 | Slider            | `kawai-slider`                    | [Slider that picks a number, with an optional field to type in][slider]    |
 | Spinner           | `kawai-spinner`                   | [Indeterminate loading indicator, sized from the text around it][spinner]  |
 | Switch            | `kawai-switch`                    | [Labelled on/off switch for a setting that applies at once][switch]        |
@@ -168,6 +169,7 @@ protected save(next: boolean): void {
 [progress]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs
 [range]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-range-slider--docs
 [segmented]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-segmented-control--docs
+[select]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-select--docs
 [slider]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-slider--docs
 [spinner]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-spinner--docs
 [switch]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-switch--docs
@@ -394,8 +396,9 @@ name one component has registered; the components you didn't define it for fall 
 
 The `glass` variant is a frosted, see-through surface for controls over an image or a busy
 background, on the accordion, button, checkbox, dropdown, number stepper, progress bar, range slider,
-segmented control, slider, switch, text field and tooltip. Filled parts keep their colors on it:
-an on checkbox or switch, the sliders' and the progress bar's fill, and a button's `success` and `error`.
+segmented control, select, slider, switch, text field and tooltip. Filled parts keep their colors on
+it: an on checkbox or switch, the sliders' and the progress bar's fill, and a button's `success` and
+`error`.
 
 ```html
 <kawai-button variant="glass">Play</kawai-button>
@@ -457,8 +460,8 @@ had), `expressive` or `none`.
 - **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
   the text field's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
   control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
-  dropdown growing from its button, the button's success check drawing itself and a shake on error,
-  and the number stepper's value rolling after − and +.
+  dropdown growing from its button and the select's list from its field, the button's success check
+  drawing itself and a shake on error, and the number stepper's value rolling after − and +.
 - **`none`** stops everything, the spinner and the progress bar's running stripe included.
 
 ```ts

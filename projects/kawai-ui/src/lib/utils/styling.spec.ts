@@ -13,6 +13,7 @@ import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/num
 import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
 import { KawaiRangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
 import { KawaiSegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
+import { KawaiSelectComponent } from '../ui/components/select/select.component';
 import { KawaiSliderComponent } from '../ui/components/slider/slider.component';
 import { KawaiSpinnerComponent } from '../ui/components/spinner/spinner.component';
 import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
@@ -249,6 +250,7 @@ describe('styleProperties', () => {
     <kawai-progress-bar label="Upload" [value]="40" />
     <kawai-range-slider label="Range" [value]="{ start: 10, end: 20 }" />
     <kawai-segmented-control label="Mode" [options]="[{ value: 'a', label: 'A' }]" value="a" />
+    <kawai-select label="Biome" [options]="['Ocean']" />
     <kawai-slider label="Level" [value]="5" />
     <kawai-spinner />
     <kawai-switch label="Wireframe" [value]="false" />
@@ -266,6 +268,7 @@ describe('styleProperties', () => {
     KawaiProgressBarComponent,
     KawaiRangeSliderComponent,
     KawaiSegmentedControlComponent,
+    KawaiSelectComponent,
     KawaiSliderComponent,
     KawaiSpinnerComponent,
     KawaiSwitchComponent,
@@ -288,6 +291,7 @@ describe('every component', () => {
     'kawai-progress-bar',
     'kawai-range-slider',
     'kawai-segmented-control',
+    'kawai-select',
     'kawai-slider',
     'kawai-spinner',
     'kawai-switch',

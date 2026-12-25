@@ -37,6 +37,7 @@ export class App {
     { path: 'progress-bar', label: 'Progress bar' },
     { path: 'range-slider', label: 'Range slider' },
     { path: 'segmented-control', label: 'Segmented control' },
+    { path: 'select', label: 'Select' },
     { path: 'slider', label: 'Slider' },
     { path: 'spinner', label: 'Spinner' },
     { path: 'switch', label: 'Switch' },

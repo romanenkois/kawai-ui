@@ -60,6 +60,11 @@ export const routes: Routes = [
       import('./pages/segmented-control-page').then((m) => m.SegmentedControlPage),
   },
   {
+    path: 'select',
+    title: 'Select',
+    loadComponent: () => import('./pages/select-page').then((m) => m.SelectPage),
+  },
+  {
     path: 'slider',
     title: 'Slider',
     loadComponent: () => import('./pages/slider-page').then((m) => m.SliderPage),

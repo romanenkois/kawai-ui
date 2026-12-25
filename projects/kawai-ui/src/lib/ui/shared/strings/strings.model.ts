@@ -4,6 +4,7 @@ import type { KawaiButtonStrings } from '../../components/button/button.model';
 import type { KawaiNumberStepperStrings } from '../../components/number-stepper/number-stepper.model';
 import type { KawaiProgressBarStrings } from '../../components/progress-bar/progress-bar.model';
 import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
+import type { KawaiSelectStrings } from '../../components/select/select.model';
 import type { KawaiSwitchStrings } from '../../components/switch/switch.model';
 import type { KawaiTextFieldStrings } from '../../components/text-field/text-field.model';
 
@@ -23,6 +24,7 @@ export interface KawaiStrings {
   numberStepper: KawaiNumberStepperStrings;
   progressBar: KawaiProgressBarStrings;
   rangeSlider: KawaiRangeSliderStrings;
+  select: KawaiSelectStrings;
   switch: KawaiSwitchStrings;
   textField: KawaiTextFieldStrings;
 }

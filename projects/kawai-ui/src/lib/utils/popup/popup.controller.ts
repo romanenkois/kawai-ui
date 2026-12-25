@@ -126,7 +126,10 @@ export class PopupController implements StackedPopup {
   private readonly _stopClicks: Signal<boolean>;
   private readonly _box: Signal<ElementRef<HTMLElement>>;
   private readonly _content: Signal<ElementRef<HTMLElement>>;
+  private readonly _scroller: Signal<ElementRef<HTMLElement> | undefined>;
   private readonly _layers: () => readonly HTMLElement[];
+  private readonly _initialFocus: (() => HTMLElement | null) | undefined;
+  private readonly _givesAnchorWidth: boolean;
 
   private readonly _state = signal<PopupState>('closed');
   readonly state: Signal<PopupState> = this._state.asReadonly();
@@ -216,6 +219,12 @@ export class PopupController implements StackedPopup {
    * the id of what screen readers know as the box. `content` is
    * the part of the box that scrolls; `layers` are the ones that fade, whose animations the close
    * waits for. `styles` changes whenever the box's size may.
+   *
+   * For a list: `scroller` is the part that scrolls when only some of the content does (a search
+   * box above it stays put); it may have a `max-block-size` of its own. `initialFocus` is what gets
+   * the focus on opening, unless something inside has `autofocus` or the popup was open from the
+   * start. `givesAnchorWidth` writes the anchor's width on the box, as
+   * `--_kawai-popup-anchor-width`.
    */
   constructor(params: {
     component: object;
@@ -231,6 +240,9 @@ export class PopupController implements StackedPopup {
     box: Signal<ElementRef<HTMLElement>>;
     content: Signal<ElementRef<HTMLElement>>;
     layers: () => readonly HTMLElement[];
+    scroller?: Signal<ElementRef<HTMLElement> | undefined>;
+    initialFocus?: () => HTMLElement | null;
+    givesAnchorWidth?: boolean;
   }) {
     this.boxId = params.boxId;
     this._name = params.name;
@@ -243,6 +255,9 @@ export class PopupController implements StackedPopup {
     this._box = params.box;
     this._content = params.content;
     this._layers = params.layers;
+    this._scroller = params.scroller ?? params.content;
+    this._initialFocus = params.initialFocus;
+    this._givesAnchorWidth = params.givesAnchorWidth ?? false;
     popups.set(params.component, this);
 
     // Opening waits for a render, so what is made on opening is there to be measured.
@@ -584,8 +599,9 @@ export class PopupController implements StackedPopup {
     this._opener = trigger ? null : focusedElement(box);
     this._shownAt = anchor;
 
-    box.classList.toggle('instant', this._openFromStart);
+    const fromStart = this._openFromStart;
     this._openFromStart = false;
+    box.classList.toggle('instant', fromStart);
     box.classList.remove('closing');
     box.removeAttribute('inert');
 
@@ -593,7 +609,7 @@ export class PopupController implements StackedPopup {
     this._display();
     this._attach();
     this._syncTriggers();
-    this._focusInside();
+    this._focusInside({ fromStart: fromStart });
     this._watchCloseRequests();
     this._warnAboutPlace();
   }
@@ -954,6 +970,12 @@ export class PopupController implements StackedPopup {
       return;
     }
 
+    if (this._givesAnchorWidth) {
+      this._box().nativeElement.style.setProperty(
+        '--_kawai-popup-anchor-width',
+        `${rect.right - rect.left}px`,
+      );
+    }
     if (contained) {
       this._limitWidth();
     }
@@ -986,12 +1008,19 @@ export class PopupController implements StackedPopup {
 
   private _decide(anchorRect: PopupRect): PopupPlacement {
     const box = this._box().nativeElement;
-    const content = this._content().nativeElement;
-    const style = this._document.defaultView?.getComputedStyle(box);
+    const view = this._document.defaultView;
+    const style = view?.getComputedStyle(box);
     const { width, height } = box.getBoundingClientRect();
     // Its natural height, also while it is capped and scrolls. The two are rounded separately, so
     // they can differ by one on a box that doesn't.
-    const hiddenHeight = content.scrollHeight - content.clientHeight;
+    const scroller = (this._scroller() ?? this._content()).nativeElement;
+    // A list may have a height of its own to stop at: what it hides past that isn't missing room.
+    const ownLimit = parseFloat(view?.getComputedStyle(scroller).maxHeight ?? '');
+    const naturalHeight = Math.min(
+      scroller.scrollHeight,
+      Number.isNaN(ownLimit) ? Infinity : ownLimit,
+    );
+    const hiddenHeight = naturalHeight - scroller.clientHeight;
 
     return placePopup({
       anchor: anchorRect,
@@ -1108,9 +1137,14 @@ export class PopupController implements StackedPopup {
     return Math.abs(rect.left - last.left) > MOVED_PX || Math.abs(rect.top - last.top) > MOVED_PX;
   }
 
-  /** Focus stays where it is on opening, unless something inside has `autofocus`. */
-  private _focusInside(): void {
-    const target = autofocusTarget(this._content().nativeElement);
+  /**
+   * Focus stays where it is on opening, unless something inside has `autofocus` or the component
+   * says where it goes. A popup open from the start never takes it from the page by itself.
+   */
+  private _focusInside(params: { fromStart: boolean }): void {
+    const target =
+      autofocusTarget(this._content().nativeElement) ??
+      (params.fromStart ? null : (this._initialFocus?.() ?? null));
     if (target && target !== focusedElement(target)) {
       target.focus({ preventScroll: true });
     }

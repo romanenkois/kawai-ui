@@ -492,6 +492,7 @@ const SURFACES = [
   'components/progress-bar',
   'components/range-slider',
   'components/segmented-control',
+  'components/select',
   'components/slider',
   'components/switch',
   'components/text-field',
