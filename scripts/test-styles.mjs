@@ -71,6 +71,8 @@ const settlePopups = async (page) => {
 };
 /** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
 const DROPDOWN_GAP = 6;
+/** Of the window every story is measured in: Playwright's default. */
+const WINDOW_HEIGHT = 720;
 /** Whether two measured elements overlap: only then does it matter which is on top (`overlap`). */
 const overlapping = (a, b) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
@@ -251,6 +253,7 @@ const FULL_WIDTH_SIZES = [
   'number-stepper',
   'range-slider',
   'segmented-control',
+  'select',
   'slider',
   'switch',
   'text-field',
@@ -259,6 +262,7 @@ const FULL_WIDTH_SIZES = [
 /** The controls with a label beside them: story, title, host and the control the label sits by. */
 const LABELLED_CONTROLS = [
   ['text-field', 'Text field', 'kawai-text-field', '.field'],
+  ['select', 'Select', 'kawai-select', '.field'],
   ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
   ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
   ['switch', 'Switch', 'kawai-switch', '.control'],
@@ -2002,6 +2006,173 @@ const CHECKS = [
       (frame.isolation === 'isolate' && frame.position === 'relative') ||
       `frame ${frame.position} ${frame.isolation}`,
   },
+  ...['sm', 'md', 'lg'].map((size) => ({
+    story: 'components-select--sizes',
+    name: `Select: at ${size} its box is as big as a text field's, with the choice level with the text`,
+    elements: {
+      select: `#size-${size} .frame`,
+      field: `#field-${size} .frame`,
+      choice: `#size-${size} .trigger .text`,
+      text: `#field-${size} .native`,
+    },
+    verify: ({ select, field, choice, text }) =>
+      (near(select.width, field.width) &&
+        near(select.height, field.height) &&
+        near(choice.left, text.left) &&
+        near(
+          (choice.top + choice.bottom) / 2 - select.top,
+          (text.top + text.bottom) / 2 - field.top,
+        )) ||
+      `select ${select.width}×${select.height}, choice at ${choice.left}; text field ` +
+        `${field.width}×${field.height}, text at ${text.left}`,
+  })),
+  {
+    story: 'components-select--open',
+    name: 'Select: the list is as wide as the field, below it, and shows eight options and a half',
+    elements: {
+      field: '.frame',
+      popup: '.popup',
+      list: 'kawai-select-list',
+      option: '[role="option"]',
+    },
+    verify: ({ field, popup, list, option }) =>
+      (near(popup.width, field.width) &&
+        near(popup.left, field.left) &&
+        popup.top > field.bottom &&
+        list.scrollHeight > list.clientHeight &&
+        near(list.height, 8.5 * option.height + 4)) ||
+      `field ${field.left}–${field.right} ends at ${field.bottom}; popup ${popup.left}–` +
+        `${popup.right} from ${popup.top}; list ${list.height}px, option ${option.height}px`,
+  },
+  {
+    story: 'components-select--open',
+    name: 'Select: an option starts where the choice does',
+    elements: { choice: '.trigger .text', option: '[role="option"] .text' },
+    verify: ({ choice, option }) =>
+      near(choice.left, option.left) || `choice at ${choice.left}, option at ${option.left}`,
+  },
+  {
+    story: 'components-select--open',
+    dir: 'rtl',
+    name: 'Select: right to left, the check is on the left and the arrow left of the choice',
+    elements: {
+      option: '[role="option"][aria-selected="true"]',
+      check: '[aria-selected="true"] .check',
+      choice: '.trigger .text',
+      arrow: '.arrow',
+    },
+    verify: ({ option, check, choice, arrow }) =>
+      (check.right < (option.left + option.right) / 2 && arrow.right <= choice.left + 0.5) ||
+      `option ${option.left}–${option.right}, check ends at ${check.right}; ` +
+        `arrow ends at ${arrow.right}, choice starts at ${choice.left}`,
+  },
+  {
+    story: 'components-select--open',
+    name: 'Select: End scrolls the last option into view, inside the list',
+    elements: { list: 'kawai-select-list', last: '[role="option"]:last-child' },
+    act: (page) => page.keyboard.press('End'),
+    verify: ({ list, last }) =>
+      (last.bottom <= list.bottom + 0.5 && last.top >= list.top) ||
+      `last ${last.top}–${last.bottom}, list ${list.top}–${list.bottom}`,
+  },
+  {
+    story: 'components-select--long-options',
+    name: 'Select: the list grows with its options to its limit (400px), then cuts them off',
+    elements: { field: '.frame', content: '.content', text: '[role="option"] .text' },
+    verify: ({ field, content, text }) =>
+      (content.width > field.width &&
+        near(content.width, 400) &&
+        text.scrollWidth > text.clientWidth) ||
+      `field ${field.width}px, list ${content.width}px, text ${text.scrollWidth}px in ` +
+        `${text.clientWidth}px`,
+  },
+  {
+    story: 'components-select--wrapping-options',
+    name: 'Select: `optionOverflow="wrap"` puts a long option on more lines',
+    elements: { text: '[role="option"] .text' },
+    verify: ({ text }) =>
+      (wrappedLines(text) > 1 && text.scrollWidth <= text.clientWidth) ||
+      `${wrappedLines(text)} lines, ${text.scrollWidth}px in ${text.clientWidth}px`,
+  },
+  {
+    story: 'components-select--templates',
+    name: 'Select: the header is above the list and the footer below, neither over it',
+    elements: { header: '.header', list: 'kawai-select-list', footer: '.footer' },
+    verify: ({ header, list, footer }) =>
+      (header.bottom <= list.top + 0.5 && footer.top >= list.bottom - 0.5) ||
+      `header ends at ${header.bottom}, list ${list.top}–${list.bottom}, footer from ${footer.top}`,
+  },
+  {
+    story: 'components-select--tall-list',
+    name: 'Select: taller than the window, it ends at the edge, and only the options scroll',
+    elements: {
+      field: '.frame',
+      popup: '.popup',
+      header: '.header',
+      list: 'kawai-select-list',
+      chosen: '[role="option"][aria-selected="true"]',
+      footer: '.footer',
+    },
+    verify: ({ field, popup, header, list, chosen, footer }) =>
+      (popup.top > field.bottom &&
+        popup.bottom <= WINDOW_HEIGHT - DROPDOWN_GAP + 0.5 &&
+        header.top >= popup.top &&
+        header.bottom <= list.top + 0.5 &&
+        footer.top >= list.bottom - 0.5 &&
+        footer.bottom <= popup.bottom + 0.5 &&
+        list.scrollHeight > list.clientHeight &&
+        chosen.top >= list.top - 0.5 &&
+        chosen.bottom <= list.bottom + 0.5) ||
+      `popup ${popup.top}–${popup.bottom} of ${WINDOW_HEIGHT}px; header ends at ${header.bottom}, ` +
+        `list ${list.top}–${list.bottom}, footer ends at ${footer.bottom}; chosen ${chosen.top}`,
+  },
+  {
+    story: 'components-select--header-controls',
+    name: 'Select: focus on a select in its header rings that one only',
+    act: async (page) => {
+      await page.focus('#inner-select .trigger');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+    },
+    elements: {
+      outer: '#outer-select > .field > .frame > .top > .corner',
+      inner: '#inner-select > .field > .frame > .top > .corner',
+    },
+    verify: ({ outer, inner }) =>
+      (outer.beforeContent === 'none' && inner.beforeContent !== 'none') ||
+      `ring of the outer ${outer.beforeContent}, of the inner ${inner.beforeContent}`,
+  },
+  {
+    story: 'components-select--option-marks',
+    name: 'Looks: the active option hovers its checkbox, the others do not',
+    elements: {
+      active: '#mark-checkbox .option.active .looks',
+      other: '#mark-checkbox .option:not(.active) .looks',
+    },
+    verify: ({ active, other }) =>
+      (active.beforeOpacity === 1 && other.beforeOpacity === 0) ||
+      `active ${active.beforeOpacity}, other ${other.beforeOpacity}`,
+  },
+  {
+    story: 'components-select--glass',
+    name: 'Looks: a glass select blurs its list in a layer under the options, never around them',
+    elements: {
+      surface: '#glass-select .surface',
+      content: '#glass-select .content',
+      frame: '#glass-select .frame',
+    },
+    verify: ({ surface, content, frame }) =>
+      (surface.backdropFilter !== 'none' &&
+        content.backdropFilter === 'none' &&
+        frame.isolation === 'isolate') ||
+      `surface ${surface.backdropFilter}, content ${content.backdropFilter}, frame ${frame.isolation}`,
+  },
+  {
+    story: 'components-select--default',
+    name: 'Looks: a select whose field draws none makes no stacking context for it',
+    elements: { frame: '.frame' },
+    verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
+  },
   {
     story: 'components-dropdown--glass',
     name: 'Looks: a glass dropdown blurs in a layer under its content, never around it',
@@ -2194,6 +2365,7 @@ function measure(elements) {
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
+          beforeContent: getComputedStyle(element, '::before').content,
           position: style.position,
           visibility: style.visibility,
           isolation: style.isolation,

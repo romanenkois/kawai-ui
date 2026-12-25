@@ -1,0 +1,153 @@
+@if (labelOptions().position !== 'border') {
+  <label
+    class="label"
+    [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
+    [for]="triggerId"
+    [kawaiLabel]="labelOptions()"
+  ></label>
+}
+
+<kawai-field-box
+  class="field"
+  component="select"
+  [styling]="styling"
+  [label]="labelOptions()"
+  [controlId]="triggerId"
+  [hint]="hint()"
+  [hintId]="hintId"
+  [hintInBorder]="hintInBorder()"
+  [errorText]="errorText()"
+  [errorId]="errorId"
+  [errorInBorder]="errorInBorder()"
+  [borderSpace]="hintInBorder() || errorInBorder()"
+  [prefix]="prefix()?.template ?? null"
+  [suffix]="suffix()?.template ?? null"
+  [context]="affixContext()"
+  [clearName]="hasClearButton() ? clearName() : null"
+  [canClear]="canClear()"
+  [after]="indicatorTemplate"
+  (pressed)="press()"
+  (cleared)="clear()"
+>
+  <!-- `aria-expanded` is written by the popup, which can't wait for a render when it closes. -->
+  <button
+    #trigger
+    type="button"
+    role="combobox"
+    class="trigger"
+    aria-expanded="false"
+    [id]="triggerId"
+    [attr.aria-haspopup]="isDialog() ? 'dialog' : 'listbox'"
+    [attr.aria-controls]="controls()"
+    [attr.aria-required]="required() || null"
+    [attr.aria-invalid]="invalidShown() || null"
+    [attr.aria-disabled]="disabled() || null"
+    [attr.aria-readonly]="readonly() || null"
+    [attr.aria-describedby]="describedBy()"
+    (mousedown)="$event.preventDefault()"
+    (click)="press()"
+    (keydown)="triggerKeyed($event)"
+    (keyup)="triggerReleased($event)"
+  >
+    @if (valueContext(); as context) {
+      @if (valueTemplate(); as custom) {
+        <span class="custom" aria-hidden="true">
+          <ng-container [ngTemplateOutlet]="custom.template" [ngTemplateOutletContext]="context" />
+        </span>
+        <span class="unseen">{{ valueText() }}</span>
+      } @else {
+        <span
+          class="text"
+          [kawaiTooltip]="{ text: valueText(), onlyWhenTruncated: true, position: 'top' }"
+          >{{ valueText() }}</span
+        >
+      }
+    } @else {
+      <span class="text placeholder">{{ placeholderText() }}</span>
+    }
+  </button>
+</kawai-field-box>
+
+<ng-template #indicatorTemplate>
+  <span class="indicator" aria-hidden="true">
+    @if (indicator(); as custom) {
+      <ng-container
+        [ngTemplateOutlet]="custom.template"
+        [ngTemplateOutletContext]="{ $implicit: isOpen(), open: isOpen() }"
+      />
+    } @else {
+      <svg class="arrow" [class.turned]="isOpen()" viewBox="0 0 16 16" focusable="false">
+        <path d="M4 6l4 4 4-4" />
+      </svg>
+    }
+  </span>
+</ng-template>
+
+<div #popupBox class="popup" [attr.popover]="renderValue() === 'top-layer' ? 'manual' : null">
+  <div #surface class="surface" aria-hidden="true">
+    <span class="looks"></span>
+  </div>
+  <!-- Takes the focus while there is nothing in it to focus, and when its empty parts are pressed. -->
+  <div
+    #content
+    class="content"
+    tabindex="-1"
+    [class.whole]="contentTemplate()"
+    [id]="popup.boxId"
+    [attr.role]="isDialog() ? 'dialog' : null"
+    [attr.aria-label]="isDialog() ? labelOptions().text : null"
+    (keydown)="contentKeyed($event)"
+  >
+    @if (popup.rendered()) {
+      @if (contentTemplate(); as custom) {
+        <ng-container
+          [ngTemplateOutlet]="custom.template"
+          [ngTemplateOutletContext]="contentContext()"
+        />
+      } @else {
+        @if (header(); as custom) {
+          <div class="header">
+            <ng-container
+              [ngTemplateOutlet]="custom.template"
+              [ngTemplateOutletContext]="sectionContext()"
+            />
+          </div>
+        }
+        <kawai-select-list
+          [rows]="shownRows()"
+          [selected]="selectedIndex()"
+          [listId]="listId"
+          [label]="labelOptions().text"
+          [mark]="optionMarkValue()"
+          [overflow]="optionOverflowValue()"
+          [readonly]="blocked()"
+          [loading]="loading()"
+          [loadingText]="stringsValue().loading"
+          [emptyText]="stringsValue().empty"
+          [hasMore]="hasMore()"
+          [still]="styling.motion() === 'none'"
+          [shown]="isOpen()"
+          [template]="optionTemplate()?.template ?? null"
+          [emptyTemplate]="empty()?.template ?? null"
+          [typeahead]="typeahead"
+          (picked)="pick($event)"
+          (nearEnd)="loadMore.emit()"
+        />
+        @if (footer(); as custom) {
+          <div class="footer">
+            <ng-container
+              [ngTemplateOutlet]="custom.template"
+              [ngTemplateOutletContext]="sectionContext()"
+            />
+          </div>
+        }
+      }
+    }
+  </div>
+</div>
+
+@if (readonly()) {
+  <span class="unseen" [id]="readonlyId">{{ stringsValue().readonly }}</span>
+}
+<!-- Present from the start, so a message is announced once it fills. -->
+<span class="unseen" role="status">{{ announcement() }}</span>

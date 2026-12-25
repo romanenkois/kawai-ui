@@ -1,0 +1,169 @@
+@use '../field/field';
+@use '../checkbox/box';
+@use '../styling/looks';
+@use 'select';
+
+/*
+ * The part of the popup that scrolls. It stops at its own height (`max-block-size`), or earlier when
+ * the popup has less room. Its private properties come from its component (`_select.scss`).
+ */
+:host {
+  position: relative;
+  display: block;
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-block-size: 0;
+  max-block-size: var(--_kawai-select-list-max-size);
+  padding: var(--_kawai-select-list-padding);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+/* The scrollbar counts in the list's natural width, or it would take its room from the texts. */
+:host(.long) {
+  overflow-y: scroll;
+}
+
+.option {
+  --_kawai-checkbox-mark-color: var(--_kawai-select-box-mark-color);
+  --_kawai-checkbox-box-border-style: solid;
+
+  @include select.box-state('idle');
+
+  display: flex;
+  gap: var(--_kawai-select-option-gap);
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--_kawai-select-option-min-size);
+  padding: var(--_kawai-select-option-padding);
+  border-radius: var(--_kawai-select-option-radius);
+  outline: none;
+  background: var(--_kawai-select-option-background);
+  color: var(--_kawai-select-option-color);
+  cursor: pointer;
+}
+
+.option.active {
+  background: var(--_kawai-select-option-background-hover);
+}
+
+.option.selected {
+  @include select.box-state('checked');
+
+  background: var(--_kawai-select-option-background-checked);
+  color: var(--_kawai-select-option-color-checked);
+}
+
+.option.selected.active {
+  background: var(--_kawai-select-option-background-checked-hover);
+}
+
+:host(.readonly) .option {
+  cursor: default;
+}
+
+/* Exempt from contrast minimums (WCAG 1.4.3). */
+.option.disabled {
+  --_kawai-checkbox-mark-color: var(--_kawai-select-box-mark-color-disabled);
+
+  @include select.box-state('disabled');
+
+  color: var(--_kawai-select-option-color-disabled);
+  cursor: default;
+}
+
+/* Inside the option: the list cuts off what reaches out of it. */
+.option:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-select-focus-ring-color);
+  outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
+}
+
+.text,
+.custom {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host(.wraps) .text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.box {
+  @include box.box(var(--_kawai-select-motion-duration), var(--kawai-sys-motion-easing-standard));
+}
+
+/* The active option's box hovers with it. Disabled and read-only show no hover. */
+:host(:not(.readonly)) .option.active:not(.disabled) > .box {
+  @include box.hovered;
+}
+
+:host(:not(.readonly)) .option.active:not(.disabled) > .box > .looks::before {
+  opacity: 1;
+}
+
+/* `motion: 'none'`: the colors change at once. */
+:host(.still) .box {
+  transition: none;
+}
+
+:host(.still) .box > .looks {
+  @include looks.still;
+}
+
+.mark {
+  @include box.mark;
+}
+
+.check {
+  display: grid;
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  color: var(--_kawai-select-check-color);
+}
+
+.option.disabled .check {
+  color: var(--_kawai-select-check-color-disabled);
+}
+
+.check > svg {
+  inline-size: 1em;
+  block-size: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--_kawai-select-option-min-size);
+  padding: var(--_kawai-select-option-padding);
+  color: var(--_kawai-select-status-color);
+}
+
+.unseen {
+  @include field.unseen;
+}
+
+/* Forced colors replace every background: the active option gets the system's selection. */
+@media (forced-colors: active) {
+  .option.active {
+    outline: var(--kawai-sys-focus-ring-width) solid Highlight;
+    outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
+  }
+
+  .option.disabled {
+    color: GrayText;
+  }
+}

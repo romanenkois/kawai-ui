@@ -9,8 +9,8 @@ export type KawaiLabelAlign = 'start' | 'center' | 'end';
  * - `start`: beside it in the same line, on the left in left-to-right text.
  * - `end`: after it in the same line, as the checkbox has it. Every other control treats it as
  *   `top`.
- * - `border`: in the top border of the text field's box. Every other control has no such box and
- *   treats it as `top`, so it can be set for the whole app.
+ * - `border`: in the top border of the text field's and the select's box. Every other control has
+ *   no such box and treats it as `top`, so it can be set for the whole app.
  * - `hidden`: not shown and no space kept for it; screen readers still get it.
  */
 export type KawaiLabelPosition = 'top' | 'start' | 'end' | 'border' | 'hidden';

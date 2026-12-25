@@ -149,8 +149,8 @@ describe('resolveLabelChain', () => {
 
 /**
  * Every control with a label beside it, under an app level that hides labels: each binds the
- * hidden class on its own label element, and lays `border` out as `top` (only the text field
- * draws a border label; its own spec covers it).
+ * hidden class on its own label element, and lays `border` out as `top` (only the text field and
+ * the select draw a border label; their own specs cover it).
  */
 @Component({
   template: `

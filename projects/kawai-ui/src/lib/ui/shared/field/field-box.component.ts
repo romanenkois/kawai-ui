@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
+  ElementRef,
   TemplateRef,
   afterNextRender,
   booleanAttribute,
@@ -8,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 
 import type { KawaiStyling } from '../../../utils/styling';
@@ -92,6 +94,13 @@ export class FieldBoxComponent {
 
   // #endregion Inputs
 
+  // #region Queries
+
+  /** The box with its border: what a popup of the field opens next to. */
+  readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
+
+  // #endregion Queries
+
   // #region Internal state
 
   /**
@@ -151,7 +160,7 @@ export class FieldBoxComponent {
   /**
    * A press on the box outside the control. On one of the field's own buttons it doesn't take
    * focus from the control; the app's interactive parts are left alone; anywhere else it is the
-   * control's.
+   * control's, unless it only opens the browser's menu (another button, Ctrl on macOS).
    */
   protected press(params: { event: MouseEvent; box: HTMLElement }): void {
     const { event, box } = params;
@@ -168,7 +177,9 @@ export class FieldBoxComponent {
     }
 
     event.preventDefault();
-    this.pressed.emit();
+    if (event.button === 0 && !event.ctrlKey) {
+      this.pressed.emit();
+    }
   }
 
   // #endregion Template methods

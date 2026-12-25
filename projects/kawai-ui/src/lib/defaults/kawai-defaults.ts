@@ -49,6 +49,10 @@ import type {
   KawaiSegmentedControlSize,
 } from '../ui/components/segmented-control/segmented-control.model';
 import type {
+  KawaiSelectDefaultsConfig,
+  KawaiSelectSize,
+} from '../ui/components/select/select.model';
+import type {
   KawaiSliderDefaultsConfig,
   KawaiSliderSize,
 } from '../ui/components/slider/slider.model';
@@ -89,6 +93,7 @@ export type KawaiSharedSize =
   | KawaiProgressBarSize
   | KawaiRangeSliderSize
   | KawaiSegmentedControlSize
+  | KawaiSelectSize
   | KawaiSliderSize
   | KawaiSpinnerSize
   | KawaiSwitchSize
@@ -123,6 +128,7 @@ export interface KawaiDefaultsConfig {
   progressBar?: KawaiProgressBarDefaultsConfig;
   rangeSlider?: KawaiRangeSliderDefaultsConfig;
   segmentedControl?: KawaiSegmentedControlDefaultsConfig;
+  select?: KawaiSelectDefaultsConfig;
   /**
    * The size of every component below this level (`sm`, `md` or `lg` built in): a dense section
    * sets `size: 'sm'` once. A component's own key (`button.size`) beats this one, whichever level

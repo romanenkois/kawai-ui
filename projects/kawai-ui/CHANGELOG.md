@@ -80,6 +80,63 @@ changes are marked **Breaking**, each with what to change in your app.
   checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
   whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
   too.
+- **Select**: `kawai-select`, a field that opens a list to choose one option from: a country, a
+  category, a preset. It looks like the text field and lines up with it. For a few short options that
+  fit side by side, use the segmented control. It has no search yet.
+  - `options` are your own objects, or plain strings or numbers. `optionLabel` says which key is the
+    text and `optionValue` which is the value, by name (the compiler checks it, and types `value` by
+    it) or with a function; without `optionValue` the value is the whole option. `optionDisabled`
+    says which can't be chosen; the keyboard still reaches them.
+  - `optionId` tells apart options with the same value, so only the one clicked is marked. Without
+    it, `compare` says when two values are the same: `content` (default, objects field by field),
+    `reference` or your own function.
+  - A chosen value stays when its option isn't in the list. Its text comes from `knownOptions`, else
+    from the option as last seen; for one never seen, `unknownValue` shows the `value` itself
+    (default) or the `placeholder`.
+  - A form control like the text field: bind `[(value)]`, `null` for nothing chosen, or use it with
+    Signal Forms (`[formField]`), reactive forms or `ngModel`. It takes `disabled`, `readonly`,
+    `required`, `invalid`, `touched` and `errors`, emits `touch`, and `focus()` focuses it.
+    `aria-describedby` is an input that reaches the field.
+  - `label` (also in the top border, `position: 'border'`), `hint`, `error`, `hintPosition` and
+    `errorPosition` work as on the text field. `clearButton` adds a button that empties the field;
+    `true` leaves it out of a `required` one, `always` doesn't.
+  - Down, Up, Enter, Space and letters open the list, at the chosen option. There the arrows, Home,
+    End, Page Up, Page Down and typing move, Enter and Space choose, Escape and Tab close it without
+    choosing. From code: `show()`, `hide()` or `[(open)]`; a one-way `[open]` decides, as on the
+    dropdown.
+  - For options from a server: `loading` while they are on their way, and `hasMore` while there are
+    more; `loadMore` fires near the end of the list. If loading ends without new options, it fires
+    again only when the user goes on down the list or opens it again.
+  - `disabled` and `readonly` keep it focusable, with the list closed. `readonlyOpen` lets a read-only
+    one open for looking only, with the `chosen` option or `all`.
+  - `optionMark`: a `check` after the chosen option (default), a `checkbox` before every option, or
+    `none`. `optionOverflow`: option texts wider than the list are cut off with a tooltip
+    (`truncate`, default) or `wrap`.
+  - Slots, each an `ng-template`: `kawaiSelectOption` and `kawaiSelectValue` draw an option and the
+    choice, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and `kawaiSelectSuffix` sit in the
+    field, `kawaiSelectHeader` and `kawaiSelectFooter` above and below the list, and
+    `kawaiSelectEmpty` in an empty one. Hand the options over once more
+    (`[kawaiSelectOption]="tracks"`) and the compiler checks the template. `kawaiSelectContent`
+    replaces the whole popup; its keyboard and what screen readers hear are then yours.
+  - `position`, `render` and `stopClicks` work as on the dropdown.
+  - `variant`: `primary-hollow` (default) or `glass`, for the field and its list. `size`: `sm`, `md`
+    (default) or `lg`, 24, 32 and 40px tall, the options too. `motion`: the list fades and the arrow
+    turns; with `expressive` the list also grows from the field.
+  - `strings`: `placeholder` (`Choose…`), `clear` (`Clear {label}`), `loading` (`Loading`), `empty`
+    (`Nothing to choose from`) and `readonly` (`Read only`), also as `select` in the shared `strings`
+    key.
+  - `label`, `hintPosition`, `errorPosition`, `compare`, `unknownValue`, `optionMark`,
+    `optionOverflow`, `readonlyOpen`, `clearButton`, `position`, `render`, `stopClicks`, `variant`,
+    `size`, `motion` and `strings` also through `provideKawaiDefaults({ select: { … } })`.
+  - Styled by the `--kawai-comp-select-*` tokens, e.g. `-list-max-size` (default: eight and a half
+    options) and `-list-width` (`0px` makes the list exactly as wide as the field). Exported types:
+    `KawaiSelectOptionKey`, `KawaiSelectOptionValue`, `KawaiSelectCompare`,
+    `KawaiSelectUnknownValue`, `KawaiSelectOptionMark`, `KawaiSelectOptionOverflow`,
+    `KawaiSelectReadonlyOpen`, `KawaiSelectClearButton`, `KawaiSelectMessagePosition`,
+    `KawaiSelectError`, `KawaiSelectStrings`, `KawaiSelectSlotOption`, a `KawaiSelect…Directive` per
+    slot and a `KawaiSelect…Context` for those that get one, `KawaiSelectDefaults`,
+    `KawaiSelectDefaultsConfig` and the variant and size types every component has, with
+    `KAWAI_SELECT_DEFAULTS`.
 
 ### Changed
 
@@ -94,6 +151,8 @@ changes are marked **Breaking**, each with what to change in your app.
   now fires inside Angular's zone, so what your handler starts there (a timer, a request) updates
   the page.
 - **Number stepper**: the + button's outer corners are rounded again, like the − button's.
+- **Text field**: a right click on the box beside the text (on a prefix icon, say), or Ctrl and a
+  click there, no longer moves focus into the field.
 
 ## [0.4.0] - 2026-12-13
 
