@@ -105,6 +105,12 @@ const LABEL_PLACEHOLDER = '{label}';
 /** Dev mode looks for options that count as the same one only among the first of a long list. */
 const CHECKED_FOR_TWINS = 200;
 
+/** Stands for a number in `strings.count` and `strings.limit`. */
+const COUNT_PLACEHOLDER = '{count}';
+
+/** The most texts in the tooltip of a counted choice, which would else cover the page. */
+const MAX_IN_TOOLTIP = 10;
+
 /** Between the chosen texts in the field. */
 const SEPARATOR = ', ';
 
@@ -149,8 +155,9 @@ let nextId = 0;
  * ```
  *
  * The value is an array in the order the options were chosen, and an empty one while none is. Each
- * change emits a new array; yours is never changed. The list stays open while choosing, and the
- * field shows the chosen texts with commas between them, on one line.
+ * change emits a new array; yours is never changed. The list stays open while choosing. The field
+ * shows the chosen texts with commas between them, on one line, and with more than `maxShown` how
+ * many there are, with the texts in a tooltip. `maxLength` limits how many can be chosen.
  *
  * Two options with the same value are told apart by `optionId`. A chosen value is never dropped
  * because its option isn't in the list: an option seen before keeps its text, `knownOptions` gives
@@ -285,6 +292,19 @@ export class KawaiMultiSelectComponent<
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** There are more options to load: `loadMore` fires near the end of the list. */
   readonly hasMore = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * The most that can be chosen; no limit when left out. At the limit the other options are disabled
+   * until one is taken back; values set from outside are never cut. Say the limit in the `hint` too.
+   * Signal Forms sets it from the schema's `maxLength()`, so don't bind it next to `[formField]`;
+   * other apps bind `[maxLength]`. It can't block a form: that takes the form's own rule.
+   */
+  readonly maxLength = input<number | undefined>();
+  /**
+   * The most chosen texts the field shows (default 3). With more it says how many are chosen
+   * (`strings.count`), and a tooltip has the first ten texts. `null` always shows the texts, cut off
+   * where the field ends.
+   */
+  readonly maxShown = input<number | null>();
   /** Shown while nothing is chosen, in place of `strings.placeholder`. */
   readonly placeholder = input<string>();
   /** Short help: "Where the planet's water ends up". */
@@ -375,7 +395,9 @@ export class KawaiMultiSelectComponent<
   /**
    * The text the multi-select writes itself, for translation ({@link KawaiMultiSelectStrings}): `placeholder`
    * (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading` (`Loading`),
-   * `empty` (`Nothing to choose from`) and `readonly`, heard with a read-only field (`Read only`).
+   * `empty` (`Nothing to choose from`), `count`, the field with more than `maxShown` chosen
+   * (`{count} chosen`), `limit`, heard at `maxLength` (`No more than {count}`), and `readonly`, heard
+   * with a read-only field (`Read only`).
    * `{label}` is the label text.
    */
   readonly strings = input<KawaiDeepPartial<KawaiMultiSelectStrings>>();
@@ -541,6 +563,12 @@ export class KawaiMultiSelectComponent<
       fallback: KAWAI_MULTI_SELECT_DEFAULTS.optionOverflow,
     }),
   );
+  private readonly _maxShownValue = computed<number | null>(() =>
+    resolveValueChain<number | null>({
+      levels: [...this._defaults().map((level) => level?.maxShown), this.maxShown()],
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.maxShown,
+    }),
+  );
   private readonly _readonlyOpenValue = computed<KawaiSelectReadonlyOpen>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.readonlyOpen), this.readonlyOpen()],
@@ -677,8 +705,8 @@ export class KawaiMultiSelectComponent<
     const places = this.selectedPlaces();
     return this.shownRows().findIndex((_row, index) => places.has(index));
   });
-  /** The chosen texts, or what stands for one no option is known for. Empty for nothing. */
-  protected readonly valueText = computed<string>(() =>
+  /** The chosen texts, or what stands for one no option is known for. */
+  private readonly _texts = computed<readonly string[]>(() =>
     this._chosen()
       .map(({ value, row }) => {
         if (row) {
@@ -686,9 +714,25 @@ export class KawaiMultiSelectComponent<
         }
         return this._unknownValueMode() === 'value' ? plainText(value) : '';
       })
-      .filter(Boolean)
-      .join(SEPARATOR),
+      .filter(Boolean),
   );
+  protected readonly allTexts = computed<string>(() => this._texts().join(SEPARATOR));
+  /** More are chosen than the field shows: it counts them. */
+  protected readonly counted = computed<boolean>(
+    () => this._texts().length > (this._maxShownValue() ?? Infinity),
+  );
+  /** What the field shows: the texts, or how many there are. Empty for nothing. */
+  protected readonly valueText = computed<string>(() =>
+    this.counted()
+      ? this.stringsValue().count.replaceAll(COUNT_PLACEHOLDER, String(this._texts().length))
+      : this.allTexts(),
+  );
+  protected readonly tooltipText = computed<string>(() => {
+    const texts = this._texts();
+    return this.counted() && texts.length > MAX_IN_TOOLTIP
+      ? [...texts.slice(0, MAX_IN_TOOLTIP), '…'].join(SEPARATOR)
+      : this.allTexts();
+  });
   /** `null` while the placeholder shows. */
   protected readonly valueContext = computed<KawaiMultiSelectValueContext<T> | null>(() => {
     const chosen = this._chosen();
@@ -733,6 +777,21 @@ export class KawaiMultiSelectComponent<
   protected readonly canClear = computed<boolean>(
     () => !this.blocked() && this._chosen().length > 0,
   );
+  /** `maxLength` are chosen: no more can be. */
+  protected readonly full = computed<boolean>(
+    () => !this.blocked() && this._chosen().length >= (this.maxLength() ?? Infinity),
+  );
+  /** The options as the list takes them: at the limit, only the chosen ones can be pressed. */
+  protected readonly listRows = computed<readonly SelectRow<T>[]>(() => {
+    const rows = this.shownRows();
+    if (!this.full()) {
+      return rows;
+    }
+    const places = this.selectedPlaces();
+    return rows.map((row, index) =>
+      row.disabled || places.has(index) ? row : { ...row, disabled: true },
+    );
+  });
   /** Invalid, as seen and heard: once `touched`. */
   protected readonly invalidShown = computed<boolean>(
     () => this.touched() && (this.invalid() || !!this.error()),
@@ -806,7 +865,12 @@ export class KawaiMultiSelectComponent<
     if (this.loading()) {
       return this.stringsValue().loading;
     }
-    return this.shownRows().length === 0 ? this.stringsValue().empty : '';
+    if (this.shownRows().length === 0) {
+      return this.stringsValue().empty;
+    }
+    return this.full()
+      ? this.stringsValue().limit.replaceAll(COUNT_PLACEHOLDER, String(this.maxLength()))
+      : '';
   });
 
   // #endregion Derived state
@@ -1044,12 +1108,15 @@ export class KawaiMultiSelectComponent<
     this.popup.hide();
   };
 
-  /** Chooses an option, after the others, or takes it back. The list stays open. */
+  /** Chooses an option, after the others and up to the limit, or takes it back. The list stays open. */
   private _toggleRow(row: SelectRow<T>): void {
     const chosen = this._chosen();
     const others = chosen.filter((each) => !this._isRowOf({ chosen: each, row: row }));
-    const next =
-      others.length < chosen.length ? others : [...chosen, { value: row.value, row: row }];
+    const isTakenBack = others.length < chosen.length;
+    if (!isTakenBack && this.full()) {
+      return;
+    }
+    const next = isTakenBack ? others : [...chosen, { value: row.value, row: row }];
 
     // Which options they are, also when another one has the same value.
     this._chosen.set(next);

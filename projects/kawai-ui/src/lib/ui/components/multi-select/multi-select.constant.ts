@@ -226,6 +226,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
   unknownValue: 'value',
   optionMark: 'checkbox',
   optionOverflow: 'truncate',
+  maxShown: 3,
   readonlyOpen: 'never',
   clearButton: false,
   position: {

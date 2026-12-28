@@ -11,7 +11,7 @@ import { KawaiMultiSelectValueContext } from './multi-select.model';
  * <ng-template [kawaiMultiSelectValue]="tracks" let-chosen>{{ chosen.length }} tracks</ng-template>
  * ```
  *
- * Screen readers skip it and hear the chosen options' texts. Nothing in it can be pressed: it is
+ * Screen readers skip it and hear the texts of all chosen options. Nothing in it can be pressed: it is
  * inside the field's button. The `kawaiSelectValue` of the select has no effect here.
  */
 @Directive({ selector: 'ng-template[kawaiMultiSelectValue]' })

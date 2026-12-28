@@ -36,6 +36,10 @@ export interface KawaiMultiSelectStrings {
   loading: string;
   /** The list has no options: in it, and heard. */
   empty: string;
+  /** The field with more chosen than `maxShown`; `{count}` is how many. */
+  count: string;
+  /** Heard in the list once `maxLength` are chosen; `{count}` is that limit. */
+  limit: string;
   /** Heard with the field while read-only: screen readers mostly don't say it by themselves. */
   readonly: string;
 }
@@ -47,7 +51,7 @@ export interface KawaiMultiSelectValueContext<T> {
   options: readonly T[];
   /** Every chosen value. */
   values: readonly unknown[];
-  /** What the field shows without a template: the options' texts, with commas between them. */
+  /** What the field shows without a template: the options' texts, or how many (`maxShown`). */
   text: string;
 }
 
@@ -248,6 +252,8 @@ export interface KawaiMultiSelectDefaults {
   optionMark: KawaiSelectOptionMark;
   /** What option texts wider than the list do. */
   optionOverflow: KawaiSelectOptionOverflow;
+  /** The most chosen texts the field shows before it counts them; `null` never counts. */
+  maxShown: number | null;
   /** Whether a read-only multi-select opens its list. */
   readonlyOpen: KawaiSelectReadonlyOpen;
   /** Whether there is a clear button. */
@@ -288,6 +294,8 @@ export interface KawaiMultiSelectDefaultsConfig {
   unknownValue?: KawaiSelectUnknownValue;
   optionMark?: KawaiSelectOptionMark;
   optionOverflow?: KawaiSelectOptionOverflow;
+  /** `null` always shows the texts. */
+  maxShown?: number | null;
   readonlyOpen?: KawaiSelectReadonlyOpen;
   clearButton?: KawaiMultiSelectClearButton;
   position?: KawaiPopupSide | KawaiDeepPartial<KawaiPopupPositionOptions>;

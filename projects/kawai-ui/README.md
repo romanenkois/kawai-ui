@@ -62,7 +62,7 @@ its default), and with Signal Forms the stepper's `min`, `max` and `readonly` an
 and switch's `readonly` come from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to
 `[formField]`. On the checkbox and the switch, `required` means "must be on" only with Signal Forms' `required()`;
 reactive forms check that with `Validators.requiredTrue`, which doesn't set it. The multi-select's value is an array, and Signal Forms' `required()` takes an empty one for a value:
-add `minLength(path, 1)` to ask for at least one. Link your error
+add `minLength(path, 1)` to ask for at least one. `maxLength(path, 3)` there, or `[maxLength]` without Signal Forms, also stops the list at three. Link your error
 text with `[aria-describedby]` on any of them.
 
 The text field, the select and the multi-select show their own hint and error. The error text is the `message` of a Signal Forms rule

@@ -1,7 +1,15 @@
 import { Component, Type, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { FormField, disabled, form, minLength, readonly, required } from '@angular/forms/signals';
+import {
+  FormField,
+  disabled,
+  form,
+  maxLength,
+  minLength,
+  readonly,
+  required,
+} from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
@@ -167,6 +175,8 @@ afterEach(() => {
       [readonly]="readonly()"
       [readonlyOpen]="readonlyOpen()"
       [required]="required()"
+      [maxLength]="maxLength()"
+      [maxShown]="maxShown()"
       [clearButton]="clearButton()"
       [error]="error()"
       [(value)]="value"
@@ -186,6 +196,8 @@ class TracksComponent {
   readonly readonly = signal<boolean>(false);
   readonly readonlyOpen = signal<KawaiSelectReadonlyOpen | undefined>(undefined);
   readonly required = signal<boolean>(false);
+  readonly maxLength = signal<number | undefined>(undefined);
+  readonly maxShown = signal<number | null | undefined>(undefined);
   readonly clearButton = signal<boolean | 'always'>(false);
   readonly error = signal<string | undefined>(undefined);
   readonly value = signal<readonly number[]>([]);
@@ -347,6 +359,84 @@ describe('KawaiMultiSelectComponent', () => {
     app.clearButton.set('always');
     await settle();
     expect(all('.clear')).toHaveLength(1);
+  });
+
+  it('stops at maxLength: the others are disabled until one is taken back', async () => {
+    const app = await render(TracksComponent);
+    const unavailable = (): number[] =>
+      all('[role="option"]').flatMap((each, index) =>
+        each.getAttribute('aria-disabled') === 'true' ? [index] : [],
+      );
+    app.maxLength.set(2);
+    await settle();
+    await open();
+    expect(unavailable()).toEqual([2]); // the locked one
+    await choose(0);
+    expect(status()).toBe('');
+    await choose(1);
+    expect(unavailable()).toEqual([2, 3]);
+    expect(status()).toBe('No more than 2');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    await choose(3);
+    expect(app.value()).toEqual([1, 2]);
+    await key('End');
+    expect(focused()).toBe('Breaker'); // still reached
+    await key('Enter');
+    expect(app.value()).toEqual([1, 2]);
+
+    await choose(0);
+    expect(unavailable()).toEqual([2]);
+    expect(status()).toBe('');
+    await choose(3);
+    expect(app.value()).toEqual([2, 4]);
+  });
+
+  it('never cuts more values than maxLength set from outside, and takes them back', async () => {
+    const app = await render(TracksComponent);
+    app.maxLength.set(1);
+    app.value.set([1, 2, 4]);
+    await settle();
+    expect(shown()).toBe('Aurora, Breeze, Breaker');
+    expect(app.changes).toEqual([]);
+    await open();
+    await choose(0);
+    await choose(0);
+    expect(app.value()).toEqual([2, 4]);
+  });
+
+  it('counts the chosen ones past maxShown, with their texts in a tooltip', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ tooltip: { showDelay: 0 } })],
+    });
+    const app = await render(TracksComponent);
+    app.options.set(
+      Array.from({ length: 12 }, (_, index) => ({ id: index + 1, name: `T${index + 1}` })),
+    );
+    app.value.set([3, 1, 2]);
+    await settle();
+    expect(shown()).toBe('T3, T1, T2');
+    app.value.set([3, 1, 2, 4]);
+    await settle();
+    expect(shown()).toBe('4 chosen');
+
+    const tooltip = (): string | undefined =>
+      document.querySelector('.kawai-tooltip')?.textContent.trim();
+    element('.trigger .text').dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+    expect(tooltip()).toBe('T3, T1, T2, T4');
+    app.value.set(app.options().map(({ id }) => id));
+    await settle();
+    expect(shown()).toBe('12 chosen');
+    expect(tooltip()).toBe('T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, …');
+
+    app.maxShown.set(null);
+    await settle();
+    expect(shown()).toContain('T11, T12');
+    app.maxShown.set(0);
+    app.value.set([1]);
+    await settle();
+    expect(shown()).toBe('1 chosen');
   });
 
   it('opens a read-only one only to look, as readonlyOpen says', async () => {
@@ -716,7 +806,7 @@ describe('KawaiMultiSelectComponent in forms', () => {
     expect(app.biomes).toEqual(['Ocean', 'Desert']);
   });
 
-  it('works with Signal Forms, where minLength asks for at least one', async () => {
+  it('works with Signal Forms, where minLength asks for one and maxLength stops', async () => {
     @Component({
       template: `<kawai-multi-select
           label="Tracks"
@@ -735,6 +825,7 @@ describe('KawaiMultiSelectComponent in forms', () => {
       readonly game = form(this.model, (path) => {
         required(path.tracks);
         minLength(path.tracks, 1, { message: 'Choose a track' });
+        maxLength(path.tracks, 2);
         readonly(path.tracks, { when: () => this.fixed() });
         disabled(path.tracks, { when: () => this.locked() });
       });
@@ -752,6 +843,8 @@ describe('KawaiMultiSelectComponent in forms', () => {
     await open();
     await choose(0);
     await choose(3);
+    expect(app.model().tracks).toEqual([1, 4]);
+    await choose(1); // the schema's maxLength() reached the list
     expect(app.model().tracks).toEqual([1, 4]);
     expect(all('.error')).toHaveLength(0);
 

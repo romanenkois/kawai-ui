@@ -53,11 +53,11 @@
         <span class="custom" aria-hidden="true">
           <ng-container [ngTemplateOutlet]="custom.template" [ngTemplateOutletContext]="context" />
         </span>
-        <span class="unseen">{{ valueText() }}</span>
+        <span class="unseen">{{ allTexts() }}</span>
       } @else {
         <span
           class="text"
-          [kawaiTooltip]="{ text: valueText(), onlyWhenTruncated: true, position: 'top' }"
+          [kawaiTooltip]="{ text: tooltipText(), onlyWhenTruncated: !counted(), position: 'top' }"
           >{{ valueText() }}</span
         >
       }
@@ -114,7 +114,7 @@
         }
         <kawai-select-list
           component="multi-select"
-          [rows]="shownRows()"
+          [rows]="listRows()"
           [multiple]="true"
           [selected]="selectedPlaces()"
           [listId]="listId"

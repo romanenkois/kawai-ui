@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { FormField, form, minLength, required } from '@angular/forms/signals';
+import { FormField, form, maxLength, minLength, required } from '@angular/forms/signals';
 import {
   KawaiButtonComponent,
   KawaiMultiSelectComponent,
@@ -36,8 +36,8 @@ const DELAY_MS = 400;
 
 /**
  * planetka's map layers with "all" and "none" in the footer and tags in the field, a search on a
- * pretended server whose chosen tracks stay while the list changes, a form, and a long list. Last,
- * the `glass` variant on a busy backdrop.
+ * pretended server whose chosen tracks stay while the list changes, a form that takes one or two,
+ * and a long list. Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-multi-select-page',
@@ -106,7 +106,12 @@ const DELAY_MS = 400;
       <h2>In a form</h2>
       <form novalidate (submit)="save($event)">
         <kawai-text-field label="Planet" [formField]="planet.name" />
-        <kawai-multi-select label="Biomes" [options]="biomes" [formField]="planet.biomes" />
+        <kawai-multi-select
+          label="Biomes"
+          hint="One or two"
+          [options]="biomes"
+          [formField]="planet.biomes"
+        />
         <kawai-button type="submit">Save</kawai-button>
       </form>
       <p class="note" aria-live="polite">Valid: {{ planet().valid() }}</p>
@@ -170,6 +175,7 @@ export class MultiSelectPage {
   protected readonly planet = form(this.planetModel, (path) => {
     required(path.biomes);
     minLength(path.biomes, 1, { message: 'Choose at least one biome' });
+    maxLength(path.biomes, 2);
   });
 
   protected readonly sectors = Array.from({ length: 1000 }, (_, index) => `Sector ${index + 1}`);

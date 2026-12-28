@@ -49,6 +49,8 @@ interface Args extends LabelArgs {
   optionMark: KawaiSelectOptionMark;
   optionOverflow: KawaiSelectOptionOverflow;
   clearButton: KawaiMultiSelectClearButton;
+  maxLength: number | undefined;
+  maxShown: number | null;
   loading: boolean;
   required: boolean;
   readonly: boolean;
@@ -145,6 +147,8 @@ const meta: Meta<Args> = {
     optionMark: 'checkbox',
     optionOverflow: 'truncate',
     clearButton: false,
+    maxLength: undefined,
+    maxShown: 3,
     loading: false,
     required: false,
     readonly: false,
@@ -167,6 +171,8 @@ const meta: Meta<Args> = {
     optionMark: { control: 'inline-radio', options: ['check', 'checkbox', 'none'] },
     optionOverflow: { control: 'inline-radio', options: ['truncate', 'wrap'] },
     clearButton: { control: 'inline-radio', options: [false, true, 'always'] },
+    maxLength: { control: 'number' },
+    maxShown: { control: 'number' },
     readonlyOpen: { control: 'inline-radio', options: ['never', 'chosen', 'all'] },
     positionSide: {
       description: '`position.side`, or `position` as a shorthand.',
@@ -193,6 +199,8 @@ const meta: Meta<Args> = {
         [optionMark]="optionMark"
         [optionOverflow]="optionOverflow"
         [clearButton]="clearButton"
+        [maxLength]="maxLength"
+        [maxShown]="maxShown"
         [loading]="loading"
         [required]="required"
         [readonly]="readonly"
@@ -223,9 +231,19 @@ export const Placeholder: Story = {
   args: { value: [], placeholder: 'Pick where it lands' },
 };
 
-/** More than fits: cut off on one line, with all of them in a tooltip. */
+/** More than `maxShown` (3 by default): how many there are, with the texts in a tooltip. */
+export const Counted: Story = { args: { value: BIOMES.slice(0, 5) } };
+
+/** `maxLength`: at the limit the other options are disabled until one is taken back. */
+export const Limit: Story = {
+  args: { value: ['Ocean', 'Tundra', 'Steppe'], maxLength: 3, hint: 'Up to three' },
+  decorators: [room],
+  play: openList(),
+};
+
+/** `maxShown: null` always shows the texts: cut off on one line, with all of them in a tooltip. */
 export const ManyChosen: Story = {
-  args: { value: BIOMES },
+  args: { value: BIOMES, maxShown: null },
   decorators: [
     componentWrapperDecorator((story) => `<div style="inline-size: 16rem">${story}</div>`),
   ],
