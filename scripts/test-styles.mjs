@@ -2227,6 +2227,22 @@ const CHECKS = [
         `${box.right}, chosen text at ${label.left}, other text at ${other.left}`,
   },
   {
+    story: 'components-dropdown--stay-open',
+    name: 'Dropdown: a scroll leaves it attached by the browser, not to a script a frame behind',
+    act: async (page) => {
+      await openDropdown(page, '#stay-open button');
+      for (const top of [20, 40, 60]) {
+        await page.evaluate((to) => (document.querySelector('#stay-scroller').scrollTop = to), top);
+        await settlePopups(page);
+      }
+    },
+    elements: { button: '#stay-open button', box: '#stay-dropdown .box' },
+    verify: ({ button, box }) =>
+      (box.positionAnchor.startsWith('--kawai-popup-') &&
+        near(box.top, button.bottom + DROPDOWN_GAP)) ||
+      `anchored to ${box.positionAnchor}; box at ${box.top}px, button ends at ${button.bottom}px`,
+  },
+  {
     story: 'components-dropdown--glass',
     name: 'Looks: a glass dropdown blurs in a layer under its content, never around it',
     elements: {
@@ -2420,6 +2436,7 @@ function measure(elements) {
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           beforeContent: getComputedStyle(element, '::before').content,
           position: style.position,
+          positionAnchor: style.positionAnchor,
           visibility: style.visibility,
           isolation: style.isolation,
           firstChildClass: element.firstElementChild?.className ?? null,

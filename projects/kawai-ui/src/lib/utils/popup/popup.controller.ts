@@ -175,8 +175,12 @@ export class PopupController implements StackedPopup {
   private _top = 0;
   /** Takes the anchor's name off again, while the browser keeps the box attached. */
   private _unnameAnchor: (() => void) | null = null;
-  /** The browser couldn't place this opening at its anchor, so a script does. */
-  private _cssAnchorFailed = false;
+  /**
+   * Whether the browser placed this opening at its anchor: `false` leaves it to a script. Asked once,
+   * on the first placement: in the frame of a scroll, a box that follows it still measures as if it
+   * hadn't moved.
+   */
+  private _cssAnchorLanded: boolean | null = null;
   private readonly _anchorName = `--kawai-popup-${nextAnchorName++}`;
 
   /** The box's height cap in pixels, or `null` while it fits whole. */
@@ -848,7 +852,7 @@ export class PopupController implements StackedPopup {
     const box = this._box().nativeElement;
 
     this._detach();
-    this._cssAnchorFailed = false;
+    this._cssAnchorLanded = null;
     this._moveBox({ left: 0, top: 0 });
     this._anchor = resolveAnchor({
       anchor: this._anchorToUse(),
@@ -1074,8 +1078,8 @@ export class PopupController implements StackedPopup {
 
   /**
    * Puts the box at a point of the viewport. Where the browser can, as an offset from its anchor, so
-   * it then follows any scroll by itself; else, or if the box didn't land there (an anchor laid out
-   * after it), in pixels.
+   * it then follows any scroll by itself; else, or if the box didn't land there at first (an anchor
+   * laid out after it), in pixels.
    */
   private _putAt(params: { x: number; y: number; anchorRect: PopupRect }): void {
     const { x, y, anchorRect } = params;
@@ -1085,12 +1089,11 @@ export class PopupController implements StackedPopup {
       box.style.setProperty('left', `calc(anchor(left) + ${x - anchorRect.left}px)`);
       box.style.setProperty('top', `calc(anchor(top) + ${y - anchorRect.top}px)`);
 
-      const landed = box.getBoundingClientRect();
-      if (Math.abs(landed.left - x) <= LANDED_PX && Math.abs(landed.top - y) <= LANDED_PX) {
+      this._cssAnchorLanded ??= isAt({ element: box, x: x, y: y });
+      if (this._cssAnchorLanded) {
         this._applyVisibility();
         return;
       }
-      this._cssAnchorFailed = true;
       this._unnameAnchor?.();
       this._unnameAnchor = null;
       box.style.removeProperty('position-anchor');
@@ -1108,7 +1111,7 @@ export class PopupController implements StackedPopup {
     const element = this._anchor?.element;
     if (
       !element ||
-      this._cssAnchorFailed ||
+      this._cssAnchorLanded === false ||
       this._render() === 'contained' ||
       !supportsCssAnchors()
     ) {
@@ -1264,6 +1267,13 @@ function isTooltip(path: readonly EventTarget[]): boolean {
   return path.some(
     (target) => target instanceof Element && target.classList.contains(TOOLTIP_CLASS),
   );
+}
+
+/** Whether an element's top left corner is at a point of the viewport. */
+function isAt(params: { element: Element; x: number; y: number }): boolean {
+  const { element, x, y } = params;
+  const { left, top } = element.getBoundingClientRect();
+  return Math.abs(left - x) <= LANDED_PX && Math.abs(top - y) <= LANDED_PX;
 }
 
 function createCloseWatcher(view: Window): CloseWatcherLike | null {
