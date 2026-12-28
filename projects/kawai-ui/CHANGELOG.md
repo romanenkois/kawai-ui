@@ -80,6 +80,39 @@ changes are marked **Breaking**, each with what to change in your app.
   checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
   whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
   too.
+- **Multi-select**: `kawai-multi-select`, a field that opens a list to choose any number of options
+  from: tags, biomes, map layers. To choose one, use the select, which it looks and works like: what
+  isn't named here is the same. It has no search and no "select all" of its own yet.
+  - `value` is an array in the order the options were chosen, empty for none, and every change emits
+    a new one. Its type follows `optionValue`, as on the select. The list stays open while choosing;
+    Enter, Space or a click chooses an option or takes it back.
+  - `maxLength` limits how many can be chosen: at the limit the other options are disabled until one
+    is taken back. Values you set beyond it are kept. It only stops the user; a form needs its own
+    rule.
+  - The field shows the chosen texts with commas between them. With more than `maxShown` chosen
+    (default 3) it says how many instead, with the first ten texts in a tooltip; `null` always shows
+    the texts.
+  - A form control: bind `[(value)]`, or use it with Signal Forms (`[formField]`), reactive forms or
+    `ngModel`. Signal Forms sets `maxLength` from the schema's `maxLength()`. Its `required()` takes
+    an empty array for a value, so add `minLength(path, 1)` to ask for at least one.
+  - A chosen value stays, with its text, while a search or another page replaces `options`. One no
+    option is known for shows as itself, or with `unknownValue="placeholder"` is left out of the
+    texts.
+  - `optionDisabled`: those options can be neither chosen nor taken back in the list. The clear button
+    (`clearButton`) empties everything, those included.
+  - `optionMark` is `checkbox` by default.
+  - `<ng-template [kawaiMultiSelectValue]="options" let-chosen>` (`KawaiMultiSelectValueDirective`)
+    draws the choice, as tags, say; nothing in it can be pressed. It also gets `values` and `text`.
+    The other slots are the select's (`kawaiSelectOption`, `kawaiSelectHeader`, …); in
+    `kawaiSelectContent`, `toggle` leaves the popup open.
+  - `strings`: the select's texts, `count` (`{count} chosen`) for the field and `limit`
+    (`No more than {count}`), heard at `maxLength`; also as `multiSelect` in the shared `strings` key.
+  - What the select takes through `provideKawaiDefaults()`, and `maxShown`, under a key of its own:
+    `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it.
+  - Styled by the `--kawai-comp-multi-select-*` tokens, the same ones as the select's. Exported types:
+    `KawaiMultiSelectClearButton`, `KawaiMultiSelectStrings`, `KawaiMultiSelectValueContext`,
+    `KawaiMultiSelectDefaults`, `KawaiMultiSelectDefaultsConfig` and the variant and size types every
+    component has, with `KAWAI_MULTI_SELECT_DEFAULTS`.
 - **Select**: `kawai-select`, a field that opens a list to choose one option from: a country, a
   category, a preset. It looks like the text field and lines up with it. For a few short options that
   fit side by side, use the segmented control. It has no search yet.
