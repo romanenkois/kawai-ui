@@ -250,6 +250,7 @@ const FULL_WIDTH_SIZES = [
   'breadcrumbs',
   'checkbox',
   'info-panel',
+  'multi-select',
   'number-stepper',
   'range-slider',
   'segmented-control',
@@ -263,6 +264,7 @@ const FULL_WIDTH_SIZES = [
 const LABELLED_CONTROLS = [
   ['text-field', 'Text field', 'kawai-text-field', '.field'],
   ['select', 'Select', 'kawai-select', '.field'],
+  ['multi-select', 'Multi-select', 'kawai-multi-select', '.field'],
   ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
   ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
   ['switch', 'Switch', 'kawai-switch', '.control'],
@@ -2172,6 +2174,57 @@ const CHECKS = [
     name: 'Looks: a select whose field draws none makes no stacking context for it',
     elements: { frame: '.frame' },
     verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
+  },
+  ...['sm', 'md', 'lg'].map((size) => ({
+    story: 'components-multi-select--sizes',
+    name: `Multi-select: at ${size} its box is as big as a select's, with the choice in the same place`,
+    elements: {
+      multi: `#size-${size} .frame`,
+      select: `#select-${size} .frame`,
+      choice: `#size-${size} .trigger .text`,
+      text: `#select-${size} .trigger .text`,
+    },
+    verify: ({ multi, select, choice, text }) =>
+      (near(multi.width, select.width) &&
+        near(multi.height, select.height) &&
+        near(choice.left, text.left) &&
+        near(choice.top - multi.top, text.top - select.top)) ||
+      `multi-select ${multi.width}×${multi.height}, choice at ${choice.left}; select ` +
+        `${select.width}×${select.height}, choice at ${text.left}`,
+  })),
+  {
+    story: 'components-multi-select--many-chosen',
+    name: 'Multi-select: many choices stay on one line, cut off at the arrow',
+    elements: { text: '.trigger .text', arrow: '.arrow' },
+    verify: ({ text, arrow }) =>
+      (wrappedLines(text) === 1 &&
+        text.scrollWidth > text.clientWidth &&
+        text.right <= arrow.left + 0.5) ||
+      `${wrappedLines(text)} lines, ${text.scrollWidth}px in ${text.clientWidth}px, ends at ` +
+        `${text.right}, arrow from ${arrow.left}`,
+  },
+  {
+    story: 'components-multi-select--open',
+    name: 'Multi-select: choosing fills the box, keeps the list open and moves nothing',
+    elements: {
+      popup: '.popup',
+      field: '.frame',
+      box: '[role="option"][aria-selected="true"] .box',
+      label: '[role="option"][aria-selected="true"] .text',
+      other: '[role="option"][aria-selected="false"] .text',
+    },
+    act: async (page) => {
+      await page.keyboard.press('End');
+      await page.keyboard.press('Space');
+      await page.keyboard.press('Home');
+    },
+    verify: ({ popup, field, box, label, other }) =>
+      (popup.height > 0 &&
+        near(popup.width, field.width) &&
+        box.right <= label.left &&
+        near(label.left, other.left)) ||
+      `popup ${popup.width}×${popup.height} on a field of ${field.width}px; box ends at ` +
+        `${box.right}, chosen text at ${label.left}, other text at ${other.left}`,
   },
   {
     story: 'components-dropdown--glass',

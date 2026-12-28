@@ -4,6 +4,7 @@ export * from './button';
 export * from './checkbox';
 export * from './dropdown';
 export * from './info-panel';
+export * from './multi-select';
 export * from './number-stepper';
 export * from './progress-bar';
 export * from './range-slider';

@@ -1,0 +1,828 @@
+import { Component, Type, signal, viewChild } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormField, disabled, form, minLength, readonly, required } from '@angular/forms/signals';
+
+import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { expectNoAxeViolations } from '../../../testing/axe';
+import {
+  KawaiSelectContentDirective,
+  KawaiSelectHeaderDirective,
+  KawaiSelectOptionDirective,
+} from '../../shared/select/select-templates.directive';
+import {
+  KawaiSelectCompare,
+  KawaiSelectReadonlyOpen,
+  KawaiSelectUnknownValue,
+} from '../../shared/select/select.model';
+import { rowOf } from '../../shared/select/select.util';
+import { KawaiMultiSelectValueDirective } from './multi-select-templates.directive';
+import { KawaiMultiSelectComponent } from './multi-select.component';
+import { RowLookup, ValueLookup } from './multi-select.util';
+
+// #region Helpers
+
+interface Track {
+  id: number;
+  name: string;
+  album?: string;
+  locked?: boolean;
+}
+
+const TRACKS: readonly Track[] = [
+  { id: 1, name: 'Aurora' },
+  { id: 2, name: 'Breeze' },
+  { id: 3, name: 'Comet', locked: true },
+  { id: 4, name: 'Breaker' },
+];
+
+/**
+ * jsdom has no popovers: its own stylesheet hides every `[popover]`, and nothing in a hidden element
+ * takes focus. This shows the box while the component does.
+ */
+const popoverStyles = document.createElement('style');
+popoverStyles.textContent =
+  '.popup.shown { display: flex !important; } .box.shown { display: flex !important; }';
+
+/** What dev mode warned about. */
+let warnings: string[] = [];
+let fixture: ComponentFixture<unknown>;
+
+async function render<T>(component: Type<T>): Promise<T> {
+  const created = TestBed.createComponent(component);
+  fixture = created;
+  await settle();
+  return created.componentInstance;
+}
+
+/** Lets renders, the timeout after an outside click and the next frame pass. */
+async function settle(): Promise<void> {
+  await fixture.whenStable();
+  await new Promise<void>((resolve) => setTimeout(resolve, 20));
+  await fixture.whenStable();
+}
+
+function all(selector: string): HTMLElement[] {
+  return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector));
+}
+function element(selector: string): HTMLElement {
+  const [found] = all(selector);
+  if (!(found instanceof HTMLElement)) {
+    throw new Error(`${selector} is not rendered`);
+  }
+  return found;
+}
+function trigger(): HTMLElement {
+  return element('.trigger');
+}
+function shown(): string {
+  return trigger().textContent.trim();
+}
+function isOpen(): boolean {
+  const { classList } = element('.popup');
+  return classList.contains('shown') && !classList.contains('closing');
+}
+function options(): string[] {
+  return all('[role="option"]').map((each) => each.textContent.trim());
+}
+/** The options marked as chosen, by place. */
+function chosen(): number[] {
+  return all('[role="option"]').flatMap((each, index) =>
+    each.getAttribute('aria-selected') === 'true' ? [index] : [],
+  );
+}
+/** The text of the option that has the focus. */
+function focused(): string | undefined {
+  return document.activeElement?.getAttribute('role') === 'option'
+    ? document.activeElement.textContent.trim()
+    : undefined;
+}
+function status(): string {
+  return element('kawai-multi-select > [role="status"]').textContent;
+}
+
+/** A key on what has the focus. A button's own click on Enter and Space comes with it. */
+async function key(name: string, init: KeyboardEventInit = {}): Promise<KeyboardEvent> {
+  const target = document.activeElement ?? document.body;
+  const event = new KeyboardEvent('keydown', {
+    key: name,
+    bubbles: true,
+    cancelable: true,
+    composed: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  const released = document.activeElement ?? document.body;
+  const keyup = new KeyboardEvent('keyup', { key: name, bubbles: true, cancelable: true });
+  released.dispatchEvent(keyup);
+  if (
+    target === released &&
+    target instanceof HTMLButtonElement &&
+    !event.defaultPrevented &&
+    !keyup.defaultPrevented &&
+    (name === 'Enter' || name === ' ')
+  ) {
+    target.click();
+  }
+  await settle();
+  return event;
+}
+async function open(): Promise<void> {
+  trigger().click();
+  await settle();
+}
+async function choose(index: number): Promise<void> {
+  all('[role="option"]')[index].click();
+  await settle();
+}
+
+beforeEach(() => {
+  document.head.append(popoverStyles);
+  warnings = [];
+  vi.spyOn(console, 'warn').mockImplementation((message: unknown) => {
+    warnings.push(String(message));
+  });
+});
+
+afterEach(() => {
+  popoverStyles.remove();
+  vi.restoreAllMocks();
+});
+
+// #endregion Helpers
+
+@Component({
+  template: `
+    <button id="before">Before</button>
+    <kawai-multi-select
+      label="Tracks"
+      optionValue="id"
+      optionLabel="name"
+      optionDisabled="locked"
+      [options]="options()"
+      [knownOptions]="known()"
+      [unknownValue]="unknown()"
+      [loading]="loading()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+      [readonlyOpen]="readonlyOpen()"
+      [required]="required()"
+      [clearButton]="clearButton()"
+      [error]="error()"
+      [(value)]="value"
+      (valueChange)="changes.push($event)"
+      (touch)="touches = touches + 1"
+    />
+    <button id="after">After</button>
+  `,
+  imports: [KawaiMultiSelectComponent],
+})
+class TracksComponent {
+  readonly options = signal<readonly Track[]>(TRACKS);
+  readonly known = signal<readonly Track[]>([]);
+  readonly unknown = signal<KawaiSelectUnknownValue | undefined>(undefined);
+  readonly loading = signal<boolean>(false);
+  readonly disabled = signal<boolean>(false);
+  readonly readonly = signal<boolean>(false);
+  readonly readonlyOpen = signal<KawaiSelectReadonlyOpen | undefined>(undefined);
+  readonly required = signal<boolean>(false);
+  readonly clearButton = signal<boolean | 'always'>(false);
+  readonly error = signal<string | undefined>(undefined);
+  readonly value = signal<readonly number[]>([]);
+  readonly changes: (readonly number[])[] = [];
+  readonly select =
+    viewChild.required<KawaiMultiSelectComponent<Track, 'id'>>(KawaiMultiSelectComponent);
+  touches = 0;
+}
+
+describe('KawaiMultiSelectComponent', () => {
+  it('is a combobox named by its label, closed, with a placeholder', async () => {
+    await render(TracksComponent);
+
+    expect(trigger().getAttribute('role')).toBe('combobox');
+    expect(element('label').getAttribute('for')).toBe(trigger().id);
+    expect(trigger().getAttribute('aria-expanded')).toBe('false');
+    expect(trigger().getAttribute('aria-haspopup')).toBe('listbox');
+    expect(shown()).toBe('Choose…');
+    expect(all('[role="option"]')).toHaveLength(0); // made on opening
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+
+  it('chooses and takes back with clicks, staying open, in the order chosen', async () => {
+    const app = await render(TracksComponent);
+    await open();
+    expect(element('[role="listbox"]').getAttribute('aria-multiselectable')).toBe('true');
+    expect(all('[role="option"] .box')).toHaveLength(4); // checkboxes by default
+
+    await choose(3);
+    await choose(0);
+    expect(isOpen()).toBe(true);
+    expect(focused()).toBe('Aurora');
+    expect(chosen()).toEqual([0, 3]);
+    expect(shown()).toBe('Breaker, Aurora');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    await choose(3);
+    expect(chosen()).toEqual([0]);
+    expect(shown()).toBe('Aurora');
+    await choose(0);
+    expect(shown()).toBe('Choose…');
+    expect(app.value()).toEqual([]);
+    expect(app.changes).toEqual([[4], [4, 1], [1], []]);
+    expect(app.touches).toBe(0);
+  });
+
+  it("never changes the app's own array", async () => {
+    const app = await render(TracksComponent);
+    const own = Object.freeze([2]);
+    app.value.set(own);
+    await settle();
+    expect(app.changes).toEqual([]); // not for a value set from outside
+    await open();
+    await choose(0);
+    expect(own).toEqual([2]);
+    expect(app.value()).toEqual([2, 1]);
+  });
+
+  it('chooses with Enter and Space, and a held key chooses nothing', async () => {
+    const app = await render(TracksComponent);
+    await open();
+    await key('Enter', { repeat: true });
+    expect(app.value()).toEqual([]);
+    await key('Enter');
+    await key('ArrowDown');
+    await key(' ');
+    expect(app.value()).toEqual([1, 2]);
+    expect(isOpen()).toBe(true);
+    await key('Enter');
+    expect(app.value()).toEqual([1]);
+
+    await key('Escape');
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+    expect(app.value()).toEqual([1]);
+    await key(' ');
+    expect(isOpen()).toBe(true);
+  });
+
+  it('opens at the first chosen option in the list, not the first one chosen', async () => {
+    const app = await render(TracksComponent);
+    app.value.set([4, 2]);
+    await settle();
+    await open();
+    expect(focused()).toBe('Breeze');
+    await key('Escape');
+
+    app.value.set([]);
+    await settle();
+    await key('ArrowDown');
+    expect(focused()).toBe('Aurora');
+    await key('Escape');
+    await key('End');
+    expect(focused()).toBe('Breaker');
+  });
+
+  it('reaches a disabled option, and neither chooses it nor takes it back', async () => {
+    const app = await render(TracksComponent);
+    await open();
+    await choose(2);
+    expect(app.changes).toEqual([]);
+    app.value.set([3, 1]);
+    await settle();
+    expect(chosen()).toEqual([0, 2]);
+    await choose(2);
+    await key('End');
+    await key('ArrowUp');
+    expect(focused()).toBe('Comet');
+    await key('Enter');
+    expect(app.changes).toEqual([]);
+  });
+
+  it('closes on Tab and on a press on the field, and is touched once focus leaves it', async () => {
+    const app = await render(TracksComponent);
+    await open();
+    await choose(1);
+    trigger().click();
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(app.touches).toBe(0);
+
+    await open();
+    element('#after').focus(); // where Tab goes
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(app.touches).toBe(1);
+    expect(app.value()).toEqual([2]);
+  });
+
+  it('opens and closes from code', async () => {
+    const app = await render(TracksComponent);
+    app.select().focus();
+    app.select().show();
+    await settle();
+    expect(focused()).toBe('Aurora');
+    app.select().hide();
+    await settle();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('clears everything, a disabled option too, unless required without `always`', async () => {
+    const app = await render(TracksComponent);
+    app.clearButton.set(true);
+    await settle();
+    expect(element('.clear').classList).toContain('hidden'); // keeps its space
+    app.value.set([3, 1]);
+    await settle();
+    expect(element('.clear').getAttribute('aria-label')).toBe('Clear Tracks');
+    element('.clear').click();
+    await settle();
+    expect(app.changes).toEqual([[]]);
+    expect(document.activeElement).toBe(trigger());
+
+    app.required.set(true);
+    await settle();
+    expect(all('.clear')).toHaveLength(0);
+    expect(trigger().getAttribute('aria-required')).toBe('true');
+    app.clearButton.set('always');
+    await settle();
+    expect(all('.clear')).toHaveLength(1);
+  });
+
+  it('opens a read-only one only to look, as readonlyOpen says', async () => {
+    const app = await render(TracksComponent);
+    app.value.set([4, 2]);
+    app.readonly.set(true);
+    app.clearButton.set(true);
+    await settle();
+    expect(element('.clear').classList).toContain('hidden');
+    await open();
+    expect(isOpen()).toBe(false);
+
+    app.readonlyOpen.set('chosen');
+    await settle();
+    await open();
+    expect(options()).toEqual(['Breaker', 'Breeze']);
+    expect(chosen()).toEqual([0, 1]);
+    await key('Escape');
+
+    app.readonlyOpen.set('all');
+    await settle();
+    await open();
+    expect(options()).toHaveLength(4);
+    await choose(0);
+    await key('Enter');
+    expect(app.value()).toEqual([4, 2]);
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+
+  it('stays closed but focusable while disabled', async () => {
+    const app = await render(TracksComponent);
+    app.disabled.set(true);
+    await settle();
+    await open();
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+    expect(trigger().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('announces an error that appears while focus is in it', async () => {
+    const app = await render(TracksComponent);
+    trigger().focus();
+    app.error.set('Choose fewer');
+    await settle();
+    expect(status()).toBe('Choose fewer');
+    expect(trigger().getAttribute('aria-invalid')).toBe('true');
+  });
+});
+
+describe('KawaiMultiSelectComponent options and values', () => {
+  it('keeps values whose options come later, left, or never come', async () => {
+    const app = await render(TracksComponent);
+    app.options.set([]);
+    app.loading.set(true);
+    app.value.set([2, 4]);
+    await settle();
+    expect(shown()).toBe('2, 4'); // the values themselves, until their options are there
+    expect(warnings).toEqual([]);
+
+    app.options.set(TRACKS);
+    app.loading.set(false);
+    await settle();
+    expect(shown()).toBe('Breeze, Breaker');
+
+    // Another page of a search on a server: what was chosen stays, and more can be.
+    app.options.set([{ id: 9, name: 'Zenith' }]);
+    await settle();
+    expect(shown()).toBe('Breeze, Breaker');
+    await open();
+    expect(chosen()).toEqual([]);
+    await choose(0);
+    expect(app.value()).toEqual([2, 4, 9]);
+    expect(shown()).toBe('Breeze, Breaker, Zenith');
+
+    app.value.set([2, 99]);
+    await settle();
+    expect(shown()).toBe('Breeze, 99');
+    expect(warnings.some((warning) => warning.includes('knownOptions'))).toBe(true);
+    app.unknown.set('placeholder');
+    await settle();
+    expect(shown()).toBe('Breeze');
+    app.value.set([99]);
+    await settle();
+    expect(shown()).toBe('Choose…');
+    app.known.set([{ id: 99, name: 'Saved' }]);
+    await settle();
+    expect(shown()).toBe('Saved');
+    expect(options()).toEqual(['Zenith']); // known ones never show in the list
+  });
+
+  it('takes plain options, and whole options as values without optionValue', async () => {
+    @Component({
+      template: `
+        <kawai-multi-select label="Biomes" [options]="biomes" [(value)]="chosen" />
+        <kawai-multi-select
+          label="Tracks"
+          optionLabel="name"
+          [options]="tracks"
+          [compare]="compare()"
+          [(value)]="saved"
+        />
+      `,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class PlainComponent {
+      readonly biomes: readonly string[] = ['Ocean', 'Desert'];
+      readonly chosen = signal<string[]>(['Desert']);
+      readonly tracks = TRACKS;
+      readonly compare = signal<KawaiSelectCompare>('content');
+      readonly saved = signal<Track[]>([{ id: 2, name: 'Breeze' }]); // the same data, made anew
+    }
+    const app = await render(PlainComponent);
+    expect(all('.trigger').map((each) => each.textContent.trim())).toEqual(['Desert', 'Breeze']);
+
+    all('.trigger')[1].click();
+    await settle();
+    expect(chosen()).toEqual([1]);
+    app.compare.set('reference');
+    await settle();
+    expect(chosen()).toEqual([]);
+    app.compare.set((first, second) => (first as Track).id === (second as Track).id);
+    await settle();
+    expect(chosen()).toEqual([1]);
+    await choose(1);
+    await choose(0);
+    expect(app.saved()).toEqual([TRACKS[0]]);
+    expect(app.saved()[0]).toBe(TRACKS[0]);
+  });
+
+  it('tells options with the same value apart by optionId', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Tracks"
+        optionValue="name"
+        optionLabel="album"
+        optionId="id"
+        [options]="tracks()"
+        [(value)]="names"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class TwinsComponent {
+      readonly tracks = signal<readonly Track[]>([
+        { id: 1, name: 'Intro', album: 'First' },
+        { id: 2, name: 'Intro', album: 'Second' },
+        { id: 3, name: 'Intro', album: 'Third' },
+      ]);
+      readonly names = signal<string[]>(['Intro', 'Intro']);
+    }
+    const app = await render(TwinsComponent);
+    await open();
+    expect(chosen()).toEqual([0, 1]); // set from outside: the first ones with it
+
+    await choose(0);
+    expect(chosen()).toEqual([1]);
+    await choose(2);
+    expect(chosen()).toEqual([1, 2]);
+    expect(shown()).toBe('Second, Third');
+    expect(app.names()).toEqual(['Intro', 'Intro']);
+
+    // Loaded again in another order: still the ones clicked.
+    app.tracks.update((tracks) => [...tracks].reverse());
+    await settle();
+    expect(chosen()).toEqual([0, 1]);
+    expect(shown()).toBe('Second, Third');
+    expect(warnings).toEqual([]);
+  });
+
+  it('finds whole options by their id when their other fields changed', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Tracks"
+        optionLabel="name"
+        optionId="id"
+        [options]="tracks"
+        [(value)]="saved"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class RenamedComponent {
+      readonly tracks = TRACKS;
+      readonly saved = signal<Track[]>([
+        { id: 2, name: 'Old name' },
+        { id: 8, name: 'Gone' },
+      ]);
+    }
+    const app = await render(RenamedComponent);
+    expect(shown()).toBe('Breeze, Gone');
+    await open();
+    expect(chosen()).toEqual([1]);
+    await choose(1);
+    expect(app.saved().map(({ id }) => id)).toEqual([8]);
+  });
+
+  it('warns about options it cannot tell apart', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Twins"
+        optionValue="name"
+        optionLabel="name"
+        [options]="twins"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class TwinsWarnedComponent {
+      readonly twins: readonly Track[] = [
+        { id: 1, name: 'Intro' },
+        { id: 2, name: 'Intro' },
+      ];
+    }
+    await render(TwinsWarnedComponent);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('kawai-multi-select "Twins"');
+    expect(warnings[0]).toContain('optionId');
+  });
+});
+
+describe('KawaiMultiSelectComponent slots', () => {
+  it('draws the choice, with the texts still heard', async () => {
+    @Component({
+      template: `
+        <kawai-multi-select
+          label="Tracks"
+          optionValue="id"
+          optionLabel="name"
+          [options]="tracks"
+          [(value)]="ids"
+        >
+          <ng-template [kawaiMultiSelectValue]="tracks" let-picked let-values="values">
+            @for (track of picked; track track.id) {
+              <i class="tag">{{ track.name }}</i>
+            }
+            <b class="count">{{ values.length }}</b>
+          </ng-template>
+          <ng-template [kawaiSelectOption]="tracks" let-track let-selected="selected"
+            >{{ track.name }}{{ selected ? '!' : '' }}</ng-template
+          >
+          <ng-template [kawaiSelectHeader]="tracks" let-listed
+            >{{ listed.length }} tracks</ng-template
+          >
+        </kawai-multi-select>
+      `,
+      imports: [
+        KawaiMultiSelectComponent,
+        KawaiMultiSelectValueDirective,
+        KawaiSelectHeaderDirective,
+        KawaiSelectOptionDirective,
+      ],
+    })
+    class SlotsComponent {
+      readonly tracks = TRACKS;
+      readonly ids = signal<number[]>([]);
+    }
+    await render(SlotsComponent);
+    expect(shown()).toBe('Choose…');
+    await open();
+    await choose(1);
+    await choose(0);
+    expect(options()).toEqual(['Aurora!', 'Breeze!', 'Comet', 'Breaker']);
+    expect(all('.tag').map((each) => each.textContent)).toEqual(['Breeze', 'Aurora']);
+    expect(element('.count').textContent).toBe('2');
+    expect(element('.tag').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(element('.trigger .unseen').textContent).toBe('Breeze, Aurora');
+    expect(element('.header').textContent.trim()).toBe('4 tracks');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+
+  it('hands the whole popup over, staying open on toggle', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Tracks"
+        optionLabel="name"
+        [options]="tracks"
+        [(value)]="chosen"
+      >
+        <ng-template
+          [kawaiSelectContent]="tracks"
+          let-all
+          let-isSelected="isSelected"
+          let-toggle="toggle"
+          let-close="close"
+        >
+          @for (each of all; track each.id) {
+            <button class="tile" [attr.aria-pressed]="isSelected(each)" (click)="toggle(each)">
+              {{ each.name }}
+            </button>
+          }
+          <button id="close" (click)="close()">Close</button>
+        </ng-template>
+      </kawai-multi-select>`,
+      imports: [KawaiMultiSelectComponent, KawaiSelectContentDirective],
+    })
+    class ContentComponent {
+      readonly tracks = TRACKS;
+      readonly chosen = signal<Track[]>([TRACKS[0]]);
+    }
+    const app = await render(ContentComponent);
+    await open();
+    all('.tile')[1].click();
+    all('.tile')[0].click();
+    await settle();
+    expect(app.chosen()).toEqual([TRACKS[1]]);
+    expect(all('.tile').map((each) => each.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+      'false',
+    ]);
+    expect(isOpen()).toBe(true);
+    element('#close').click();
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+});
+
+describe('KawaiMultiSelectComponent in forms', () => {
+  it('works with a reactive FormControl, whose reset() writes null', async () => {
+    @Component({
+      template: `<kawai-multi-select
+          label="Biomes"
+          error="Choose one"
+          [options]="['Ocean', 'Desert']"
+          [formControl]="biomes"
+        /><button id="after">After</button>`,
+      imports: [KawaiMultiSelectComponent, ReactiveFormsModule],
+    })
+    class ReactiveComponent {
+      readonly biomes = new FormControl<string[] | null>([], {
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        validators: Validators.required,
+      });
+    }
+    const app = await render(ReactiveComponent);
+    expect(trigger().getAttribute('aria-required')).toBe('true');
+    trigger().focus();
+    element('#after').focus();
+    await settle();
+    expect(trigger().getAttribute('aria-invalid')).toBe('true');
+
+    await open();
+    await choose(1);
+    expect(app.biomes.value).toEqual(['Desert']);
+    expect(app.biomes.valid).toBe(true);
+    app.biomes.reset();
+    await settle();
+    expect(shown()).toBe('Choose…');
+    await choose(0);
+    expect(app.biomes.value).toEqual(['Ocean']);
+  });
+
+  it('works with ngModel', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Biomes"
+        [options]="['Ocean', 'Desert']"
+        [(ngModel)]="biomes"
+      />`,
+      imports: [FormsModule, KawaiMultiSelectComponent],
+    })
+    class NgModelComponent {
+      biomes: string[] = ['Ocean'];
+    }
+    const app = await render(NgModelComponent);
+    expect(shown()).toBe('Ocean');
+    await open();
+    await choose(1);
+    expect(app.biomes).toEqual(['Ocean', 'Desert']);
+  });
+
+  it('works with Signal Forms, where minLength asks for at least one', async () => {
+    @Component({
+      template: `<kawai-multi-select
+          label="Tracks"
+          optionValue="id"
+          optionLabel="name"
+          [options]="tracks"
+          [formField]="game.tracks"
+        /><button id="after">After</button>`,
+      imports: [FormField, KawaiMultiSelectComponent],
+    })
+    class SignalFormComponent {
+      readonly tracks = TRACKS;
+      readonly fixed = signal<boolean>(false);
+      readonly locked = signal<boolean>(false);
+      readonly model = signal<{ tracks: number[] }>({ tracks: [] });
+      readonly game = form(this.model, (path) => {
+        required(path.tracks);
+        minLength(path.tracks, 1, { message: 'Choose a track' });
+        readonly(path.tracks, { when: () => this.fixed() });
+        disabled(path.tracks, { when: () => this.locked() });
+      });
+    }
+    const app = await render(SignalFormComponent);
+    expect(trigger().getAttribute('aria-required')).toBe('true');
+    trigger().focus();
+    element('#after').focus();
+    await settle();
+    expect(app.game.tracks().touched()).toBe(true);
+    expect(element('.error').textContent.trim()).toBe('Choose a track');
+
+    app.game.tracks().focusBoundControl();
+    expect(document.activeElement).toBe(trigger());
+    await open();
+    await choose(0);
+    await choose(3);
+    expect(app.model().tracks).toEqual([1, 4]);
+    expect(all('.error')).toHaveLength(0);
+
+    app.fixed.set(true);
+    await settle();
+    expect(trigger().getAttribute('aria-readonly')).toBe('true');
+    app.locked.set(true);
+    await settle();
+    expect(trigger().getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('KawaiMultiSelectComponent defaults', () => {
+  it("takes its own key, not the select's", async () => {
+    @Component({
+      template: `<kawai-multi-select label="Biomes" [options]="['Ocean']" [value]="['Ocean']" />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class DefaultsComponent {}
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({
+          select: { optionMark: 'none', strings: { clear: 'Select' } },
+          multiSelect: { optionMark: 'check', clearButton: true },
+          strings: { multiSelect: { clear: 'Leeren: {label}' } },
+        }),
+      ],
+    });
+    await render(DefaultsComponent);
+    expect(element('.clear').getAttribute('aria-label')).toBe('Leeren: Biomes');
+    await open();
+    expect(all('[role="option"] .check')).toHaveLength(1);
+    expect(all('[role="option"] .box')).toHaveLength(0);
+  });
+});
+
+describe('multi-select helpers', () => {
+  it('finds plain values and objects as the comparison says', () => {
+    const entries = [1, '1', null, { a: 1 }, NaN];
+    const lookup = (compare: KawaiSelectCompare): ValueLookup<unknown> =>
+      new ValueLookup<unknown>({ entries: entries, keyOf: (entry) => entry, compare: compare });
+
+    expect(lookup('content').find('1')).toBe('1');
+    expect(lookup('content').find(NaN)).toBe(NaN);
+    expect(lookup('content').find({ a: 1 })).toBe(entries[3]);
+    expect(lookup('reference').find({ a: 1 })).toBeNull();
+    expect(lookup('content').find(2)).toBeNull();
+    expect(lookup('content').find(1, () => false)).toBeNull();
+
+    const compared: unknown[] = [];
+    const own = lookup((first, second) => {
+      compared.push(first, second);
+      return String(first) === String(second);
+    });
+    expect(own.find('1')).toBe(1);
+    expect(own.find('x')).toBeNull();
+    expect(own.find(undefined)).toBeNull();
+    expect(compared).not.toContain(null);
+  });
+
+  it('finds a row by its id first, and leaves out the ones taken', () => {
+    const rows = [1, 2].map((id) =>
+      rowOf({
+        option: { id: id, name: 'Intro' },
+        keys: { value: 'name', label: 'name', id: 'id', disabled: undefined },
+      }),
+    );
+    const lookup = new RowLookup({ rows: rows, compare: 'content' });
+    expect(lookup.find({ value: 'Intro', id: 2 })).toBe(rows[1]);
+    expect(lookup.find({ value: 'Intro', id: 3 })).toBeNull();
+    expect(lookup.find({ value: 'Intro', id: undefined })).toBe(rows[0]);
+    expect(lookup.find({ value: 'Intro', id: undefined, taken: new Set([1]) })).toBe(rows[1]);
+  });
+});

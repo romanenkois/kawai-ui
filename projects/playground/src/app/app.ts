@@ -33,6 +33,7 @@ export class App {
     { path: 'dropdown', label: 'Dropdown' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
+    { path: 'multi-select', label: 'Multi-select' },
     { path: 'number-stepper', label: 'Number stepper' },
     { path: 'progress-bar', label: 'Progress bar' },
     { path: 'range-slider', label: 'Range slider' },

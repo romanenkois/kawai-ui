@@ -65,9 +65,13 @@ export class SelectListComponent {
 
   // #region Inputs
 
+  /** The component's kebab-case name (`select`), for warnings. */
+  readonly component = input.required<string>();
   readonly rows = input.required<readonly SelectRow<unknown>[]>();
-  /** The place of the chosen option; `-1` for none. */
-  readonly selected = input.required<number>();
+  /** The places of the chosen options. */
+  readonly selected = input.required<ReadonlySet<number>>();
+  /** Whether more than one may be chosen: screen readers hear it with the list. */
+  readonly multiple = input<boolean>(false);
   readonly listId = input.required<string>();
   /** The list's accessible name. */
   readonly label = input.required<string>();
@@ -181,8 +185,8 @@ export class SelectListComponent {
         }
         warned = true;
         console.warn(
-          'kawai-select: there is a control in the option template. Screen readers skip it, and a ' +
-            'click on it chooses the option. Put it in the header or footer instead.',
+          `kawai-${this.component()}: there is a control in the option template. Screen readers skip ` +
+            'it, and a click on it chooses the option. Put it in the header or footer instead.',
         );
       });
     }

@@ -9,6 +9,7 @@ import { KawaiButtonComponent } from '../ui/components/button/button.component';
 import { KawaiCheckboxComponent } from '../ui/components/checkbox/checkbox.component';
 import { KawaiDropdownComponent } from '../ui/components/dropdown/dropdown.component';
 import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
+import { KawaiMultiSelectComponent } from '../ui/components/multi-select/multi-select.component';
 import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
 import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
 import { KawaiRangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
@@ -246,6 +247,7 @@ describe('styleProperties', () => {
     <kawai-checkbox label="Terms" [value]="false" />
     <kawai-dropdown>Card</kawai-dropdown>
     <kawai-info-panel [items]="[{ type: 'title', text: 'Tile' }]" />
+    <kawai-multi-select label="Biomes" [options]="['Ocean']" />
     <kawai-number-stepper label="Count" [value]="1" />
     <kawai-progress-bar label="Upload" [value]="40" />
     <kawai-range-slider label="Range" [value]="{ start: 10, end: 20 }" />
@@ -264,6 +266,7 @@ describe('styleProperties', () => {
     KawaiCheckboxComponent,
     KawaiDropdownComponent,
     KawaiInfoPanelComponent,
+    KawaiMultiSelectComponent,
     KawaiNumberStepperComponent,
     KawaiProgressBarComponent,
     KawaiRangeSliderComponent,
@@ -287,6 +290,7 @@ describe('every component', () => {
     'kawai-checkbox',
     'kawai-dropdown',
     'kawai-info-panel',
+    'kawai-multi-select',
     'kawai-number-stepper',
     'kawai-progress-bar',
     'kawai-range-slider',

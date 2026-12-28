@@ -639,6 +639,11 @@ export class KawaiSelectComponent<
     const row = this._find({ rows: this.shownRows(), value: chosen.value, id: chosen.row?.id });
     return row ? this.shownRows().indexOf(row) : -1;
   });
+  /** The same for the list, which takes any number of them. */
+  protected readonly selectedPlaces = computed<ReadonlySet<number>>(() => {
+    const index = this.selectedIndex();
+    return new Set<number>(index === -1 ? [] : [index]);
+  });
   /** The chosen option's text, or what stands for one no option is known for. Empty for nothing. */
   protected readonly valueText = computed<string>(() => {
     const chosen = this._chosen();

@@ -114,8 +114,9 @@
           </div>
         }
         <kawai-select-list
+          component="select"
           [rows]="shownRows()"
-          [selected]="selectedIndex()"
+          [selected]="selectedPlaces()"
           [listId]="listId"
           [label]="labelOptions().text"
           [mark]="optionMarkValue()"

@@ -1,5 +1,6 @@
 import type { KawaiBreadcrumbsStrings } from '../../components/breadcrumbs/breadcrumbs.model';
 import type { KawaiButtonStrings } from '../../components/button/button.model';
+import type { KawaiMultiSelectStrings } from '../../components/multi-select/multi-select.model';
 import type { KawaiNumberStepperStrings } from '../../components/number-stepper/number-stepper.model';
 import type { KawaiProgressBarStrings } from '../../components/progress-bar/progress-bar.model';
 import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
@@ -21,6 +22,14 @@ export const BREADCRUMBS_STRINGS_EN: Readonly<KawaiBreadcrumbsStrings> = {
 
 export const BUTTON_STRINGS_EN: Readonly<KawaiButtonStrings> = {
   status: { loading: 'Loading', success: 'Done', error: 'Failed' },
+};
+
+export const MULTI_SELECT_STRINGS_EN: Readonly<KawaiMultiSelectStrings> = {
+  placeholder: 'Choose…',
+  clear: 'Clear {label}',
+  loading: 'Loading',
+  empty: 'Nothing to choose from',
+  readonly: 'Read only',
 };
 
 export const NUMBER_STEPPER_STRINGS_EN: Readonly<KawaiNumberStepperStrings> = {
@@ -71,6 +80,7 @@ export const TEXT_FIELD_STRINGS_EN: Readonly<KawaiTextFieldStrings> = {
 export const KAWAI_STRINGS_EN: Readonly<KawaiStrings> = {
   breadcrumbs: BREADCRUMBS_STRINGS_EN,
   button: BUTTON_STRINGS_EN,
+  multiSelect: MULTI_SELECT_STRINGS_EN,
   numberStepper: NUMBER_STEPPER_STRINGS_EN,
   progressBar: PROGRESS_BAR_STRINGS_EN,
   rangeSlider: RANGE_SLIDER_STRINGS_EN,
