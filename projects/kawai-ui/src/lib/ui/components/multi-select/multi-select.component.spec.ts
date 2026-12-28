@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormField, disabled, form, minLength, readonly, required } from '@angular/forms/signals';
 
-import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
 import {
   KawaiSelectContentDirective,
@@ -785,6 +785,69 @@ describe('KawaiMultiSelectComponent defaults', () => {
     await open();
     expect(all('[role="option"] .check')).toHaveLength(1);
     expect(all('[role="option"] .box')).toHaveLength(0);
+  });
+});
+
+describe('KawaiMultiSelectComponent defaults chain', () => {
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+
+  @Component({
+    template: `
+      <kawai-multi-select id="plain" label="Plain" [options]="['a']" [value]="['a']" />
+      <kawai-multi-select
+        id="own"
+        optionMark="none"
+        clearButton="false"
+        [label]="{ text: 'Own', position: 'start' }"
+        [options]="['a']"
+        [strings]="{ placeholder: 'Own…' }"
+      />
+    `,
+    imports: [KawaiMultiSelectComponent],
+    providers: [
+      provideKawaiDefaults({ label: { truncate: true }, multiSelect: { optionMark: 'check' } }),
+    ],
+  })
+  class ChainComponent {}
+
+  beforeEach(async () => {
+    appDefaults.set({
+      label: { position: 'border' },
+      multiSelect: {
+        optionMark: 'none',
+        clearButton: true,
+        label: { truncate: false },
+        strings: { placeholder: 'App…', clear: 'Leeren: {label}' },
+      },
+    });
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    await render(ChainComponent);
+  });
+
+  it('merges app and local levels, and lets the instance win', async () => {
+    expect(all('#plain .edge > .label')).toHaveLength(1); // the shared `label` key
+    // Its own `label` key, although the shared one is set nearer.
+    expect(element('#own > .label').classList).not.toContain('kawai-label-truncate');
+    expect(element('#plain .clear').getAttribute('aria-label')).toBe('Leeren: Plain');
+    element('#plain .trigger').click();
+    await settle();
+    expect(all('#plain [role="option"] .check')).toHaveLength(1); // the local level
+    element('#plain .trigger').click();
+    await settle();
+
+    expect(element('#own').classList).toContain('label-start');
+    expect(all('#own .clear')).toHaveLength(0);
+    expect(element('#own .trigger').textContent.trim()).toBe('Own…');
+    element('#own .trigger').click();
+    await settle();
+    expect(all('#own [role="option"] :is(.box, .check)')).toHaveLength(0);
+  });
+
+  it('follows a signal default live', async () => {
+    appDefaults.set({});
+    await settle();
+    expect(all('#plain .clear')).toHaveLength(0);
+    expect(all('#plain > .label')).toHaveLength(1);
   });
 });
 
