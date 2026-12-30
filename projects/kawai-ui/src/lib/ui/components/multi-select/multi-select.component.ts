@@ -37,6 +37,7 @@ import {
   checkboxStyleFrom,
 } from '../../shared/checkbox/checkbox-host';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
+import { FieldCounter, isCounterShown } from '../../shared/field/field.util';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupPositionOptions,
@@ -45,6 +46,7 @@ import {
 } from '../../shared/popup/popup.model';
 import { SelectFieldController } from '../../shared/select/select-field.controller';
 import { SelectFitDirective } from '../../shared/select/select-fit.directive';
+import { SelectLimitTooltipDirective } from '../../shared/select/select-limit-tooltip.directive';
 import { SelectListComponent } from '../../shared/select/select-list.component';
 import { RowLookup, ValueLookup } from '../../shared/select/select-lookup';
 import { SELECT_POPUP } from '../../shared/select/select-popup';
@@ -81,6 +83,7 @@ import { KAWAI_MULTI_SELECT_DEFAULTS } from './multi-select.constant';
 import {
   KawaiMultiSelectClearButton,
   KawaiMultiSelectClearScope,
+  KawaiMultiSelectCounter,
   KawaiMultiSelectDefaultsConfig,
   KawaiMultiSelectMaxLengthBehavior,
   KawaiMultiSelectSelectAll,
@@ -94,8 +97,9 @@ import {
   KawaiMultiSelectVariantValues,
 } from './multi-select.model';
 
-/** Stands for a number in `strings.selected` and `strings.limit`. */
+/** Stand for how many are chosen, and for `maxLength`, in `strings`. */
 const COUNT_PLACEHOLDER = '{count}';
+const MAX_PLACEHOLDER = '{max}';
 
 /** One of the chosen: its value, and its option as last seen; `null` for one never seen. */
 interface Chosen<T> {
@@ -181,6 +185,7 @@ let nextId = 0;
     KawaiTooltipDirective,
     NgTemplateOutlet,
     SelectFitDirective,
+    SelectLimitTooltipDirective,
     SelectListComponent,
   ],
   providers: [
@@ -208,6 +213,7 @@ let nextId = 0;
     '[class.readonly]': 'readonly()',
     '[class.opens]': 'field.opens()',
     '[class.invalid]': 'field.invalidShown()',
+    '[class.border-text]': 'field.hasBorderText() || mayCount()',
     '[class.side-top]': "field.popup.side() === 'top'",
     '[class.side-right]': "field.popup.side() === 'right'",
     '[class.side-bottom]': "field.popup.side() === 'bottom'",
@@ -305,8 +311,8 @@ export class KawaiMultiSelectComponent<
   /**
    * The most that can be chosen; no limit when left out. At the limit the other options are disabled
    * until one is taken back, unless `maxLengthBehavior` says otherwise; values set from outside are
-   * never cut. Say the limit in the `hint` too. Signal Forms sets it from the schema's
-   * `maxLength()`, so don't bind it next to `[formField]`; other apps bind `[maxLength]`. It can't
+   * never cut. A `counter` in the border says how many are chosen, and a tooltip on the others why
+   * they can't be (`limitTooltip`). Signal Forms sets it from the schema's `maxLength()`, so don't bind it next to `[formField]`; other apps bind `[maxLength]`. It can't
    * block a form: that takes the form's own rule.
    */
   readonly maxLength = input<number | undefined>();
@@ -315,6 +321,20 @@ export class KawaiMultiSelectComponent<
    * form's rule then says the value is invalid.
    */
   readonly maxLengthBehavior = input<KawaiMultiSelectMaxLengthBehavior>();
+  /**
+   * With a `maxLength`, when the counter (`2/3`) appears: once this many are chosen
+   * (`[counter]="2"`), or this share of the limit (`counter="75%"`), and always over the limit. `0`
+   * (default) shows it from the start, `null` never.
+   */
+  readonly counter = input<KawaiMultiSelectCounter | null>();
+  /**
+   * A tooltip that says why an option can't be chosen at `maxLength` (`strings.limit`), when the mouse
+   * or the keyboard is on it, or when it is pressed. Default `true`. Screen readers hear it with each
+   * of those options either way.
+   */
+  readonly limitTooltip = input<boolean | undefined, unknown>(undefined, {
+    transform: optionalBooleanAttribute,
+  });
   /**
    * A checkbox over the list that chooses every option, or takes them back: a dash in it says that
    * only some are chosen. Ctrl+A (or ⌘A) in the list presses it. Disabled options are left alone,
@@ -430,9 +450,11 @@ export class KawaiMultiSelectComponent<
    * The text the multi-select writes itself, for translation ({@link KawaiMultiSelectStrings}): `placeholder`
    * (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading` (`Loading`),
    * `empty` (`Nothing to choose from`), `selected`, the field once the texts don't fit
-   * (`{count} selected`), `separator` between the texts (`, `), `limit`, heard at `maxLength` (`No
-   * more than {count}`), `selectAll`, the checkbox over the list (`Select all`), and `readonly`, heard
-   * with a read-only field (`Read only`). `{label}` is the label text.
+   * (`{count} selected`), `separator` between the texts (`, `), `counter`, heard for the counter
+   * (`{count} of {max} selected`), `limit`, why no more can be chosen (`You have already selected
+   * {count} of {max}`), `selectAll`, the checkbox over the list (`Select all`), `selectAllLimit`, why
+   * it is off (`No more than {max}`), and `readonly`, heard with a read-only field (`Read only`).
+   * `{label}` is the label text.
    */
   readonly strings = input<KawaiDeepPartial<KawaiMultiSelectStrings>>();
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
@@ -449,9 +471,9 @@ export class KawaiMultiSelectComponent<
   readonly size = input<KawaiMultiSelectSize>();
   /**
    * How much the multi-select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
-   * `expressive`, where the list also grows from the field, and the checkboxes fade when `multiple`
-   * changes. Beats `multiSelect.motion` and the shared
-   * `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
+   * `expressive`, where the list also grows from the field, a disabled option shakes when it is
+   * pressed, and the checkboxes fade when `multiple` changes. Beats `multiSelect.motion` and the
+   * shared `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
   /**
@@ -554,6 +576,20 @@ export class KawaiMultiSelectComponent<
       own: (config) => config.maxLengthBehavior,
       input: this.maxLengthBehavior(),
       fallback: KAWAI_MULTI_SELECT_DEFAULTS.maxLengthBehavior,
+    }),
+  );
+  private readonly _counterValue = computed<KawaiMultiSelectCounter | null>(() =>
+    this.field.resolve<KawaiMultiSelectCounter | null>({
+      own: (config) => config.counter,
+      input: this.counter(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.counter,
+    }),
+  );
+  protected readonly limitTooltipValue = computed<boolean>(() =>
+    this.field.resolve({
+      own: (config) => config.limitTooltip,
+      input: this.limitTooltip(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.limitTooltip,
     }),
   );
   private readonly _selectAllValue = computed<boolean | KawaiMultiSelectSelectAll>(() =>
@@ -683,10 +719,40 @@ export class KawaiMultiSelectComponent<
   protected readonly full = computed<boolean>(
     () => !this.field.blocked() && this.multiple() && this._room() === 0,
   );
-  /** Heard at the limit: with the list, and with a "select all" it turns off. */
-  protected readonly limitText = computed<string>(() =>
-    this.stringsValue().limit.replaceAll(COUNT_PLACEHOLDER, String(this.maxLength())),
+  /** The options that could be chosen but for the limit. */
+  protected readonly limitedPlaces = computed<ReadonlySet<number>>(() => {
+    if (!this.full()) {
+      return new Set<number>();
+    }
+    const places = this.selectedPlaces();
+    const limited = this.field
+      .shownRows()
+      .flatMap((row, index) => (row.disabled || places.has(index) ? [] : [index]));
+    return new Set<number>(limited);
+  });
+  /** Why those can't be chosen. */
+  protected readonly limitText = computed<string>(() => this._counted(this.stringsValue().limit));
+
+  /** Whether the counter shows, now or with more chosen: its space is there from the start. */
+  protected readonly mayCount = computed<boolean>(
+    () => this.multiple() && this.maxLength() !== undefined && this._counterValue() !== null,
   );
+  protected readonly shownCounter = computed<FieldCounter | null>(() => {
+    const count = this._chosen().length;
+    const max = this.maxLength();
+    if (
+      !this.multiple() ||
+      !isCounterShown({ count: count, max: max, start: this._counterValue() })
+    ) {
+      return null;
+    }
+    return {
+      count: count,
+      max: max ?? 0,
+      id: `${this.field.triggerId}-counter`,
+      text: this._counted(this.stringsValue().counter),
+    };
+  });
 
   /** The options "select all" acts on: not disabled, and one of those that count as the same one. */
   private readonly _choosableRows = computed<readonly SelectRow<T>[]>(() => {
@@ -733,8 +799,11 @@ export class KawaiMultiSelectComponent<
     () => this._selectAllOverflowValue() === 'disable' && this._missingRows().length > this._room(),
   );
   /** The text that says why "select all" is off; `null` when the limit isn't why. */
-  protected readonly limitId = computed<string | null>(() =>
-    this._isAllOverLimit() ? `${this.field.listId}-limit` : null,
+  protected readonly allLimitId = computed<string | null>(() =>
+    this._isAllOverLimit() ? `${this.field.listId}-all-limit` : null,
+  );
+  protected readonly allLimitText = computed<string>(() =>
+    this._counted(this.stringsValue().selectAllLimit),
   );
   /** Every option that can be chosen is. */
   private readonly _isAllTaken = computed<boolean>(
@@ -777,11 +846,8 @@ export class KawaiMultiSelectComponent<
         hasUnknown: computed<boolean>(() => this._chosen().some(({ row }) => row === null)),
       },
       isDialog: this.isDialog,
-      listStatus: computed<string>(() =>
-        this.full()
-          ? this.stringsValue().limit.replaceAll(COUNT_PLACEHOLDER, String(this.maxLength()))
-          : '',
-      ),
+      listStatus: computed<string>(() => (this.full() ? this.limitText() : '')),
+      describedAlsoBy: computed<string | null>(() => this.shownCounter()?.id ?? null),
     });
 
   /** The chosen texts, or what stands for one no option is known for. */
@@ -859,13 +925,10 @@ export class KawaiMultiSelectComponent<
   /** The options as the list takes them: at the limit, only the chosen ones can be pressed. */
   protected readonly listRows = computed<readonly SelectRow<T>[]>(() => {
     const rows = this.field.shownRows();
-    if (!this.full()) {
-      return rows;
-    }
-    const places = this.selectedPlaces();
-    return rows.map((row, index) =>
-      row.disabled || places.has(index) ? row : { ...row, disabled: true },
-    );
+    const limited = this.limitedPlaces();
+    return limited.size === 0
+      ? rows
+      : rows.map((row, index) => (limited.has(index) ? { ...row, disabled: true } : row));
   });
 
   // #endregion Derived state
@@ -1050,6 +1113,13 @@ export class KawaiMultiSelectComponent<
 
     const hasId = id !== undefined && id !== null;
     return (hasId && byId.find(id) !== null) || byValue.find(value) !== null;
+  }
+
+  /** A text with how many are chosen, and may be. */
+  private _counted(text: string): string {
+    return text
+      .replaceAll(COUNT_PLACEHOLDER, String(this._chosen().length))
+      .replaceAll(MAX_PLACEHOLDER, String(this.maxLength()));
   }
 
   /** Chooses an option, up to the limit, or takes it back. The list stays open. */

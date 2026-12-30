@@ -17,7 +17,7 @@
     --kawai-comp-#{$component}-list-border-width,
     var(--kawai-sys-border-width)
   );
-  $list-gap: var(--kawai-comp-#{$component}-list-gap, var(--kawai-sys-space-sm));
+  $list-gap: var(--kawai-comp-#{$component}-list-gap, var(--_kawai-select-list-gap));
 
   /*
    * The select's own button, in `<kawai-field-box>`. Step by step, since what an app puts in the slots
@@ -73,6 +73,7 @@
     --_kawai-#{$component}-indicator-color: var(--_kawai-#{$component}-variant-indicator-color);
     --_kawai-select-motion-duration: #{$duration};
 
+    --_kawai-select-list-gap: var(--kawai-sys-space-sm);
     --_kawai-select-option-min-size: var(
       --kawai-comp-#{$component}-option-min-size,
       var(--_kawai-#{$component}-size-option-min-size)
@@ -124,6 +125,14 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--kawai-comp-#{$component}-gap, var(--kawai-sys-space-xs));
     font-family: var(--kawai-sys-font-family);
+  }
+
+  /* The list opens past the texts in the bottom border, half of which hang out of the field. */
+  :host(.border-text) {
+    --_kawai-select-list-gap: calc(
+      var(--_kawai-field-border-text-size) * var(--kawai-sys-line-height-tight) / 2 +
+        var(--kawai-sys-space-2xs)
+    );
   }
 
   /* `label.position: 'start'`: the label in its own column, level with the choice. */

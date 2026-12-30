@@ -156,6 +156,7 @@ let nextId = 0;
     '[class.readonly]': 'readonly()',
     '[class.opens]': 'field.opens()',
     '[class.invalid]': 'field.invalidShown()',
+    '[class.border-text]': 'field.hasBorderText()',
     '[class.side-top]': "field.popup.side() === 'top'",
     '[class.side-right]': "field.popup.side() === 'right'",
     '[class.side-bottom]': "field.popup.side() === 'bottom'",
@@ -341,8 +342,9 @@ export class KawaiSelectComponent<
   readonly size = input<KawaiSelectSize>();
   /**
    * How much the select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
-   * `expressive`, where the list also grows from the field. Beats `select.motion` and the shared
-   * `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
+   * `expressive`, where the list also grows from the field, and a disabled option shakes when it is
+   * pressed. Beats `select.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
   /**

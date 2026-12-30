@@ -104,6 +104,8 @@
     --kawai-sys-size-control-sm: 1.5rem;
     --kawai-sys-size-control-md: 2rem;
     --kawai-sys-size-control-lg: 2.5rem;
+    /* What can't be used now: how much of it still shows. */
+    --kawai-sys-opacity-disabled: 45%;
 
     /* sys: motion. Components switch transitions off under prefers-reduced-motion. */
     --kawai-sys-motion-duration-sm: 120ms;

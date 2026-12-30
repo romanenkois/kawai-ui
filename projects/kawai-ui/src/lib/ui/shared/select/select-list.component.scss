@@ -30,8 +30,8 @@
 
   @include select.box-state('idle');
 
+  position: relative;
   display: flex;
-  gap: var(--_kawai-select-option-gap);
   align-items: center;
   box-sizing: border-box;
   min-block-size: var(--_kawai-select-option-min-size);
@@ -41,6 +41,15 @@
   background: var(--_kawai-select-option-background);
   color: var(--_kawai-select-option-color);
   cursor: pointer;
+}
+
+/* What the option shows, on its background and in its focus ring. */
+.row {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--_kawai-select-option-gap);
+  align-items: center;
+  min-inline-size: 0;
 }
 
 .option.active {
@@ -72,6 +81,17 @@
   cursor: default;
 }
 
+/* Whatever it holds, the app's own template too. The highlight and the focus ring stay as they are. */
+.option.disabled > .row {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+/* Over an option at a limit: what its tooltip opens for, wherever the mouse is on it. */
+.why {
+  position: absolute;
+  inset: 0;
+}
+
 /* Inside the option: the list cuts off what reaches out of it. */
 .option:focus-visible {
   outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-select-focus-ring-color);
@@ -100,11 +120,11 @@
 }
 
 /* The active option's box hovers with it. Disabled and read-only show no hover. */
-:host(:not(.readonly)) .option.active:not(.disabled) > .box {
+:host(:not(.readonly)) .option.active:not(.disabled) > .row > .box {
   @include box.hovered;
 }
 
-:host(:not(.readonly)) .option.active:not(.disabled) > .box > .looks::before {
+:host(:not(.readonly)) .option.active:not(.disabled) > .row > .box > .looks::before {
   opacity: 1;
 }
 
@@ -139,10 +159,37 @@
       var(--_kawai-select-motion-duration);
 }
 
+/* `motion: 'expressive'`: options fade as they are turned off and on, and a press on one says no. */
+:host(.expressive) .row {
+  transition: opacity var(--_kawai-select-motion-duration) var(--kawai-sys-motion-easing-standard);
+}
+
+:host(.expressive) .row.shaken {
+  animation: shake calc(3 * var(--_kawai-select-motion-duration))
+    var(--kawai-sys-motion-easing-standard);
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    translate: calc(-1 * var(--kawai-sys-space-xs));
+  }
+
+  40%,
+  80% {
+    translate: var(--kawai-sys-space-xs);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host(.slides) .box,
-  :host(.slides) .box.gone {
+  :host(.slides) .box.gone,
+  :host(.expressive) .row {
     transition: none;
+  }
+
+  :host(.expressive) .row.shaken {
+    animation: none;
   }
 }
 
@@ -194,5 +241,10 @@
 
   .option.disabled {
     color: GrayText;
+  }
+
+  /* The system's gray says it. */
+  .option.disabled > .row {
+    opacity: 1;
   }
 }

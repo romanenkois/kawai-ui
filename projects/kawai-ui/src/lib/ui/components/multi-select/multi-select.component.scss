@@ -3,6 +3,20 @@
 /* The field and the popup are the select's. */
 @include select-field.control('multi-select');
 
+:host {
+  --_kawai-field-counter-font-size: var(
+    --kawai-comp-multi-select-counter-font-size,
+    var(--_kawai-multi-select-size-counter-font-size)
+  );
+  --_kawai-field-counter-color: var(--_kawai-multi-select-variant-counter-color);
+  --_kawai-field-counter-color-over: var(--_kawai-multi-select-variant-counter-color-error);
+  --_kawai-field-border-text-size: max(
+    var(--_kawai-field-hint-font-size),
+    var(--_kawai-field-error-font-size),
+    var(--_kawai-field-counter-font-size)
+  );
+}
+
 /* The texts or their count, over the unseen line that says whether the texts fit. */
 .choice {
   display: grid;
@@ -68,4 +82,15 @@
   margin: var(--_kawai-select-list-padding);
   margin-block-end: 0;
   padding: var(--_kawai-select-option-padding);
+}
+
+/* As a disabled option. Its focus ring is its own, so it stays whole while it has the focus. */
+.select-all.off:not(:has(:focus-visible)) {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+@media (forced-colors: active) {
+  .select-all.off:not(:has(:focus-visible)) {
+    opacity: 1;
+  }
 }

@@ -19,7 +19,8 @@
   [errorText]="field.errorText()"
   [errorId]="field.errorId"
   [errorInBorder]="field.errorInBorder()"
-  [borderSpace]="field.hintInBorder() || field.errorInBorder()"
+  [borderSpace]="field.hintInBorder() || field.errorInBorder() || mayCount()"
+  [counter]="shownCounter()"
   [prefix]="prefix()?.template ?? null"
   [suffix]="suffix()?.template ?? null"
   [context]="affixContext()"
@@ -115,16 +116,18 @@
         @if (hasSelectAll()) {
           <kawai-checkbox
             class="select-all"
+            [class.off]="!canToggleAll()"
             [label]="{ text: stringsValue().selectAll, position: 'end', truncate: true }"
             [value]="allBox()"
             [indeterminate]="allChosen() === 'mixed'"
             [disabled]="!canToggleAll()"
             [motion]="styling.motion()"
-            [aria-describedby]="limitId() ?? undefined"
+            [aria-describedby]="allLimitId() ?? undefined"
+            [kawaiSelectLimitTooltip]="allLimitId() && limitTooltipValue() ? allLimitText() : null"
             (valueChange)="pressAll($event)"
           />
-          @if (limitId(); as id) {
-            <span class="unseen" [id]="id">{{ limitText() }}</span>
+          @if (allLimitId(); as id) {
+            <span class="unseen" [id]="id">{{ allLimitText() }}</span>
           }
         }
         @if (header(); as custom) {
@@ -150,11 +153,15 @@
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
           [still]="styling.motion() === 'none'"
+          [expressive]="styling.motion() === 'expressive'"
           [slides]="styling.motion() === 'expressive'"
           [shown]="field.isOpen()"
           [template]="optionTemplate()?.template ?? null"
           [emptyTemplate]="empty()?.template ?? null"
           [typeahead]="field.typeahead"
+          [limited]="limitedPlaces()"
+          [limitText]="limitText()"
+          [limitTooltip]="limitTooltipValue()"
           (picked)="pick($event)"
           (nearEnd)="loadMore.emit()"
         />

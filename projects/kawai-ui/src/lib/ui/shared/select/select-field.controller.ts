@@ -183,6 +183,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
   private readonly _strings: Signal<SelectFieldStrings>;
   private readonly _isDialog: Signal<boolean>;
   private readonly _listStatus: Signal<string> | undefined;
+  private readonly _describedAlsoBy: Signal<string | null> | undefined;
 
   readonly triggerId: string;
   readonly listId: string;
@@ -363,6 +364,12 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     }
     return this._inputs.errors().find(({ message }) => message)?.message ?? '';
   });
+  /** Whether a text is in the bottom border now: the list opens past it. */
+  readonly hasBorderText = computed<boolean>(
+    () =>
+      (this.hintInBorder() && !!this._inputs.hint()) ||
+      (this.errorInBorder() && !!this.errorText()),
+  );
   readonly describedBy = computed<string | null>(
     () =>
       [
@@ -370,6 +377,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
         this._inputs.hint() && this.hintId,
         this._inputs.ariaDescribedby(),
         this._inputs.readonly() && this.readonlyId,
+        this._describedAlsoBy?.(),
       ]
         .filter(Boolean)
         .join(' ') || null,
@@ -426,6 +434,8 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     isDialog: Signal<boolean>;
     /** Heard while the list is open and has options: a limit reached, say. */
     listStatus?: Signal<string>;
+    /** The id of a text of the component's own that says more about the field. */
+    describedAlsoBy?: Signal<string | null>;
   }) {
     this._name = params.name;
     this._own = params.own;
@@ -436,6 +446,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     this._strings = params.strings;
     this._isDialog = params.isDialog;
     this._listStatus = params.listStatus;
+    this._describedAlsoBy = params.describedAlsoBy;
 
     const idBase = `${params.name}-${params.id}`;
     this.triggerId = `${idBase}-trigger`;

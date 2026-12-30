@@ -49,7 +49,8 @@ const settleAnimations = (page) =>
 
 /**
  * Opens a dropdown story's dropdown by its trigger, unless it is open, and waits until it is in
- * place: a scroll or resize places it again on the next frame.
+ * place: a scroll or resize places it again on the next frame. `settlePopups` also waits for what a
+ * key press changed, which renders a moment after it.
  */
 const openDropdown = async (page, trigger) => {
   await page.evaluate((selector) => {
@@ -2242,7 +2243,7 @@ const CHECKS = [
     act: async (page) => {
       await page.keyboard.press('End');
       await page.keyboard.press('Space');
-      await settleAnimations(page);
+      await settlePopups(page); // the choice renders after the key press
     },
     verify: ({ popup, field, last, box, label, idleBox, idleLabel }) =>
       (popup.height > 0 &&
@@ -2293,6 +2294,48 @@ const CHECKS = [
     verify: ({ row, box, other }) =>
       (box.borderColor !== row.background && box.borderColor === other.borderColor) ||
       `border ${box.borderColor} on ${row.background}, an enabled option's ${other.borderColor}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: at the limit the other options fade, but not their highlight or focus ring',
+    elements: {
+      option: '[role="option"].active[aria-disabled]',
+      row: '[role="option"].active[aria-disabled] > .row',
+      chosen: '[role="option"][aria-selected="true"] > .row',
+    },
+    act: async (page) => {
+      await page.keyboard.press('End');
+      await settlePopups(page);
+    },
+    verify: ({ option, row, chosen }) =>
+      (near(row.opacity, 0.45) && option.opacity === 1 && chosen.opacity === 1) ||
+      `content at ${row.opacity}, its option ${option.opacity}, a chosen one's ${chosen.opacity}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: the open list leaves the counter in the border in view',
+    elements: { counter: '.counter', popup: '.popup' },
+    verify: ({ counter, popup }) =>
+      (popup.height > 0 && counter.text === '3/3' && counter.bottom <= popup.top) ||
+      `"${counter.text}" ends at ${counter.bottom}, the list starts at ${popup.top}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: a press on an option at the limit says why, beside the other options',
+    elements: {
+      tooltip: 'body > .kawai-tooltip:popover-open',
+      option: '[role="option"].active',
+    },
+    act: async (page) => {
+      await page.locator('[role="option"][aria-disabled]').first().click({ force: true });
+      await settlePopups(page);
+    },
+    verify: ({ tooltip, option }) =>
+      (tooltip?.text === 'You have already selected 3 of 3' &&
+        tooltip.top >= option.top &&
+        tooltip.bottom <= option.bottom) ||
+      `"${tooltip?.text}" at ${tooltip?.top}-${tooltip?.bottom}, the option at ` +
+        `${option.top}-${option.bottom}`,
   },
   {
     story: 'components-multi-select--one-choice',

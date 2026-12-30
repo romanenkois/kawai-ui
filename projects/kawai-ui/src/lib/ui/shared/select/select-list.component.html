@@ -20,51 +20,74 @@
         [attr.tabindex]="$index === active() ? 0 : -1"
         [attr.aria-selected]="selected().has($index)"
         [attr.aria-disabled]="row.disabled || null"
+        [attr.aria-describedby]="limited().has($index) ? limitId() : null"
       >
-        @if (mark() === 'checkbox' || slides()) {
-          <span class="box" aria-hidden="true" [class.gone]="mark() !== 'checkbox'">
-            <span class="looks"></span>
-            @if (selected().has($index)) {
-              <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>
-            }
-          </span>
-        }
-        @if (template(); as custom) {
-          @if (unnamed().has($index)) {
-            <span class="unseen">{{ row.label }}</span>
+        <div
+          class="row"
+          [class.shaken]="$index === shaken()"
+          (animationend)="shakeEnded({ event: $event, index: $index })"
+          (animationcancel)="shakeEnded({ event: $event, index: $index })"
+        >
+          @if (mark() === 'checkbox' || slides()) {
+            <span class="box" aria-hidden="true" [class.gone]="mark() !== 'checkbox'">
+              <span class="looks"></span>
+              @if (selected().has($index)) {
+                <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>
+              }
+            </span>
           }
-          <div #drawn class="custom">
-            <ng-container
-              [ngTemplateOutlet]="custom"
-              [ngTemplateOutletContext]="{
-                $implicit: row.option,
-                option: row.option,
-                selected: selected().has($index),
-                active: $index === active(),
-                disabled: row.disabled,
-              }"
-            />
-          </div>
-        } @else if ($index === active() && !wraps()) {
-          <span
-            class="text"
-            [kawaiSelectOptionText]="row.label"
-            [kawaiSelectOptionTextOwner]="element"
-          ></span>
-        } @else {
-          <span class="text">{{ row.label }}</span>
-        }
-        @if (mark() === 'check') {
-          <!-- Keeps its space, so choosing moves nothing. -->
-          <span class="check" aria-hidden="true">
-            @if (selected().has($index)) {
-              <ng-container [ngTemplateOutlet]="check" />
+          @if (template(); as custom) {
+            @if (unnamed().has($index)) {
+              <span class="unseen">{{ row.label }}</span>
             }
-          </span>
+            <div #drawn class="custom">
+              <ng-container
+                [ngTemplateOutlet]="custom"
+                [ngTemplateOutletContext]="{
+                  $implicit: row.option,
+                  option: row.option,
+                  selected: selected().has($index),
+                  active: $index === active(),
+                  disabled: row.disabled,
+                }"
+              />
+            </div>
+          } @else if ($index === active() && !wraps() && hint()?.index !== $index) {
+            <span
+              class="text"
+              [kawaiSelectOptionText]="row.label"
+              [kawaiSelectOptionTextOwner]="element"
+            ></span>
+          } @else {
+            <span class="text">{{ row.label }}</span>
+          }
+          @if (mark() === 'check') {
+            <!-- Keeps its space, so choosing moves nothing. -->
+            <span class="check" aria-hidden="true">
+              @if (selected().has($index)) {
+                <ng-container [ngTemplateOutlet]="check" />
+              }
+            </span>
+          }
+        </div>
+        @if (hint(); as shown) {
+          @if (shown.index === $index) {
+            <span
+              class="why"
+              aria-hidden="true"
+              [kawaiSelectLimitTooltip]="shown.text"
+              [kawaiSelectLimitTooltipOwner]="element"
+              [kawaiSelectLimitTooltipPresses]="shown.presses"
+            ></span>
+          }
         }
       </div>
     }
   </div>
+}
+
+@if (limited().size > 0) {
+  <span class="unseen" [id]="limitId()">{{ limitText() }}</span>
 }
 
 @if (loading()) {

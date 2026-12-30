@@ -1102,6 +1102,9 @@ describe('KawaiSelectComponent popup options', () => {
     await settle();
     expect(element('kawai-select').classList).toContain('kawai-motion-none');
     expect(element('kawai-select-list').classList).toContain('still');
+    app.motion.set('expressive');
+    await settle();
+    expect(element('kawai-select-list').classList).toContain('expressive');
   });
 
   it('shows the whole text of a cut-off option while the keyboard is on it', async () => {
@@ -1271,7 +1274,9 @@ describe('KawaiSelectComponent slots', () => {
     }
     const app = await render(ClassesComponent);
     await open();
-    expect(all('[role="option"] > .unseen').map((each) => each.textContent)).toEqual(['Desert']);
+    expect(all('[role="option"] > .row > .unseen').map((each) => each.textContent)).toEqual([
+      'Desert',
+    ]);
     all('[role="option"] b')[1].click();
     await settle();
     expect(app.biome()).toBe('Desert');

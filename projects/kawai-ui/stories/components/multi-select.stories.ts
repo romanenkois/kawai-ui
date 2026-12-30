@@ -16,6 +16,7 @@ import {
   type KawaiMultiSelectClearButton,
   type KawaiMultiSelectClearScope,
   KawaiMultiSelectComponent,
+  type KawaiMultiSelectCounter,
   type KawaiMultiSelectMaxLengthBehavior,
   type KawaiMultiSelectSelectAll,
   type KawaiMultiSelectSelectAllOverflow,
@@ -63,6 +64,8 @@ interface Args extends LabelArgs {
   valueOrder: KawaiMultiSelectValueOrder;
   maxLength: number | undefined;
   maxLengthBehavior: KawaiMultiSelectMaxLengthBehavior;
+  counter: KawaiMultiSelectCounter | null;
+  limitTooltip: boolean;
   selectAll: boolean | KawaiMultiSelectSelectAll;
   selectAllOverflow: KawaiMultiSelectSelectAllOverflow;
   loading: boolean;
@@ -176,6 +179,8 @@ const meta: Meta<Args> = {
     valueOrder: 'chosen',
     maxLength: undefined,
     maxLengthBehavior: 'stop',
+    counter: 0,
+    limitTooltip: true,
     selectAll: false,
     selectAllOverflow: 'fill',
     loading: false,
@@ -206,6 +211,13 @@ const meta: Meta<Args> = {
     valueOrder: { control: 'inline-radio', options: ['chosen', 'options'] },
     maxLength: { control: 'number' },
     maxLengthBehavior: { control: 'inline-radio', options: ['stop', 'allow'] },
+    counter: {
+      description:
+        '`counter`: shows once this many are chosen, or a share of the limit (`75%`). `0`: always; `null`: never.',
+      control: 'select',
+      options: [0, 2, '75%', null],
+    },
+    limitTooltip: { control: 'boolean' },
     selectAll: { control: 'inline-radio', options: [false, true, 'shown', 'all', 'both'] },
     selectAllOverflow: { control: 'inline-radio', options: ['fill', 'disable'] },
     readonlyOpen: { control: 'inline-radio', options: ['never', 'chosen', 'all'] },
@@ -240,6 +252,8 @@ const meta: Meta<Args> = {
         [valueOrder]="valueOrder"
         [maxLength]="maxLength"
         [maxLengthBehavior]="maxLengthBehavior"
+        [counter]="counter"
+        [limitTooltip]="limitTooltip"
         [selectAll]="selectAll"
         [selectAllOverflow]="selectAllOverflow"
         [loading]="loading"
@@ -272,11 +286,36 @@ export const Placeholder: Story = {
   args: { value: [], placeholder: 'Pick where it lands' },
 };
 
-/** `maxLength`: at the limit the other options are disabled until one is taken back. */
+/**
+ * `maxLength`: a counter in the border, and at the limit the other options fade until one is taken
+ * back. Point at one of them, or press it, and a tooltip says why (`limitTooltip`).
+ */
 export const Limit: Story = {
-  args: { value: ['Ocean', 'Tundra', 'Steppe'], maxLength: 3, hint: 'Up to three' },
+  tags: ['modes', 'screenshot'],
+  args: { value: ['Ocean', 'Tundra', 'Steppe'], maxLength: 3 },
   decorators: [room],
   play: openList(),
+};
+
+/** `motion="expressive"`: the options fade out at the limit, and one that is pressed shakes: no. */
+export const LimitMotion: Story = {
+  args: { value: ['Ocean', 'Tundra'], maxLength: 3, motion: 'expressive' },
+  decorators: [room],
+  play: openList(),
+};
+
+/**
+ * `maxLengthBehavior="allow"`: more can be chosen, the counter says how many are over, and the form's
+ * own rule says that it is invalid. `counter="75%"` shows it only near the limit.
+ */
+export const OverLimit: Story = {
+  args: {
+    value: ['Ocean', 'Tundra', 'Steppe', 'Taiga'],
+    maxLength: 3,
+    maxLengthBehavior: 'allow',
+    counter: '75%',
+    hint: 'Three fit on the map',
+  },
 };
 
 /**
@@ -298,7 +337,7 @@ export const SelectAll: Story = {
 
 /**
  * `selectAllOverflow="disable"`: with less room in `maxLength` than options, "select all" is off, and
- * screen readers hear why. `fill` (default) chooses the first ones up to the limit instead.
+ * its tooltip says why. `fill` (default) chooses the first ones up to the limit instead.
  */
 export const SelectAllLimit: Story = {
   args: {
@@ -306,7 +345,6 @@ export const SelectAllLimit: Story = {
     selectAll: true,
     selectAllOverflow: 'disable',
     maxLength: 3,
-    hint: 'Up to three',
   },
   decorators: [room],
   play: openList(),

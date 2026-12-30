@@ -13,6 +13,7 @@ import {
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { RowLookup, ValueLookup } from '../../shared/select/select-lookup';
 import {
   KawaiSelectContentDirective,
@@ -30,6 +31,7 @@ import { KawaiMultiSelectValueDirective } from './multi-select-templates.directi
 import { KawaiMultiSelectComponent } from './multi-select.component';
 import {
   KawaiMultiSelectClearScope,
+  KawaiMultiSelectCounter,
   KawaiMultiSelectMaxLengthBehavior,
   KawaiMultiSelectSelectAll,
   KawaiMultiSelectSelectAllOverflow,
@@ -390,7 +392,7 @@ describe('KawaiMultiSelectComponent', () => {
     expect(status()).toBe('');
     await choose(1);
     expect(unavailable()).toEqual([2, 3]);
-    expect(status()).toBe('No more than 2');
+    expect(status()).toBe('You have already selected 2 of 2');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
 
     await choose(3);
@@ -511,13 +513,241 @@ describe('KawaiMultiSelectComponent', () => {
     await open();
     await choose(0);
     await choose(1);
-    expect(status()).toBe('No more than 2');
+    expect(status()).toBe('You have already selected 2 of 2');
     app.error.set('Breeze and Aurora clash');
     await settle();
     expect(status()).toBe('Breeze and Aurora clash');
     app.error.set(undefined);
     await settle();
-    expect(status()).toBe('No more than 2');
+    expect(status()).toBe('You have already selected 2 of 2');
+  });
+});
+
+describe('KawaiMultiSelectComponent at maxLength', () => {
+  @Component({
+    template: `
+      <kawai-multi-select
+        label="Tracks"
+        optionValue="id"
+        optionLabel="name"
+        optionDisabled="locked"
+        [options]="tracks"
+        [multiple]="multiple()"
+        [maxLength]="maxLength()"
+        [maxLengthBehavior]="behavior()"
+        [counter]="counter()"
+        [limitTooltip]="limitTooltip()"
+        [motion]="motion()"
+        [(value)]="value"
+      />
+    `,
+    imports: [KawaiMultiSelectComponent],
+  })
+  class LimitComponent {
+    readonly tracks = TRACKS;
+    readonly multiple = signal<boolean>(true);
+    readonly maxLength = signal<number | undefined>(2);
+    readonly behavior = signal<KawaiMultiSelectMaxLengthBehavior | undefined>(undefined);
+    readonly counter = signal<KawaiMultiSelectCounter | null | undefined>(undefined);
+    readonly limitTooltip = signal<boolean | undefined>(undefined);
+    readonly motion = signal<KawaiMotion | undefined>(undefined);
+    readonly value = signal<readonly number[]>([1, 2]);
+  }
+
+  const WHY = 'You have already selected 2 of 2';
+
+  const counted = (): string | null => all('.counter')[0]?.textContent.trim() ?? null;
+  const tooltip = (): string | null =>
+    document.querySelector('.kawai-tooltip')?.textContent.trim() ?? null;
+  const shaken = (): number[] =>
+    all('[role="option"]').flatMap((each, index) => (each.querySelector('.shaken') ? [index] : []));
+  /** What an option's description says; `null` without one. */
+  const reason = (index: number): string | null => {
+    const id = all('[role="option"]')[index].getAttribute('aria-describedby');
+    return id === null ? null : (document.getElementById(id)?.textContent ?? 'missing');
+  };
+  const pointAt = async (index: number): Promise<void> => {
+    const option = all('[role="option"]')[index];
+    // jsdom has no PointerEvent.
+    const event = new MouseEvent('pointermove', { bubbles: true, clientY: index + 1 });
+    Object.defineProperty(event, 'pointerType', { value: 'mouse' });
+    option.dispatchEvent(event);
+    await settle();
+  };
+
+  it('counts in the border from the start, and screen readers hear it with the field', async () => {
+    const app = await render(LimitComponent);
+    app.value.set([]);
+    await settle();
+    expect(counted()).toBe('0/2');
+    expect(element('.counter').getAttribute('aria-hidden')).toBe('true');
+    const id = trigger().getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(id)?.textContent).toBe('0 of 2 selected');
+
+    await open();
+    await choose(3);
+    expect(counted()).toBe('1/2');
+    expect(document.getElementById(id)?.textContent).toBe('1 of 2 selected');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.multiple.set(false);
+    await settle();
+    expect(counted()).toBeNull();
+    app.multiple.set(true);
+    app.maxLength.set(undefined);
+    await settle();
+    expect(counted()).toBeNull();
+    expect(trigger().hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('counts from a number or a share of the limit on, never with null, always over it', async () => {
+    const app = await render(LimitComponent);
+    app.maxLength.set(4);
+    app.counter.set('75%');
+    await settle();
+    expect(counted()).toBeNull(); // 2 of 4
+    app.value.set([1, 2, 3]);
+    await settle();
+    expect(counted()).toBe('3/4');
+    app.counter.set(4);
+    await settle();
+    expect(counted()).toBeNull();
+    app.maxLength.set(2);
+    await settle();
+    expect(counted()).toBe('3/2');
+    expect(element('.counter').classList).toContain('over');
+    app.counter.set(null);
+    await settle();
+    expect(counted()).toBeNull();
+  });
+
+  it('says why with each option at the limit, not with one the app disabled', async () => {
+    const app = await render(LimitComponent);
+    await open();
+    expect([0, 1, 2, 3].map(reason)).toEqual([null, null, null, WHY]);
+    app.limitTooltip.set(false);
+    await settle();
+    expect(reason(3)).toBe(WHY); // screen readers need no tooltip
+    app.behavior.set('allow');
+    await settle();
+    expect(reason(3)).toBeNull();
+  });
+
+  it('answers a press, a key and the mouse on an option at the limit with a tooltip', async () => {
+    const app = await render(LimitComponent);
+    await open();
+    await choose(3);
+    expect(app.value()).toEqual([1, 2]);
+    expect(tooltip()).toBe(WHY);
+    // Its own text is there for the eyes only: the option has the description.
+    expect(all('[role="option"]')[3].getAttribute('aria-describedby')).not.toContain('tooltip');
+
+    await choose(1); // takes one back, so there is room again
+    expect(tooltip()).toBeNull();
+    await choose(1);
+    expect(app.value()).toEqual([1, 2]);
+    expect(tooltip()).toBeNull(); // not until it is asked again
+
+    await key('End');
+    await key('Enter');
+    expect(tooltip()).toBe(WHY);
+    await key('Home');
+    expect(tooltip()).toBeNull();
+
+    await pointAt(3);
+    all('.why')[0].dispatchEvent(new MouseEvent('mouseenter'));
+    await new Promise<void>((resolve) => setTimeout(resolve, 600)); // `showDelay`
+    expect(tooltip()).toBe(WHY);
+    await pointAt(0);
+    expect(tooltip()).toBeNull();
+
+    await choose(2); // disabled by the app: no reason to give
+    expect(tooltip()).toBeNull();
+    await choose(3);
+    expect(tooltip()).toBe(WHY);
+    await key('Escape');
+    expect(tooltip()).toBeNull();
+  });
+
+  it('has the whole text of a cut off option in that tooltip, and none with it turned off', async () => {
+    const app = await render(LimitComponent);
+    await open();
+    const text = all('[role="option"] .text')[3];
+    Object.defineProperty(text, 'scrollWidth', { value: 300 });
+    Object.defineProperty(text, 'clientWidth', { value: 100 });
+    await choose(3);
+    expect(tooltip()).toBe(`Breaker. ${WHY}`);
+
+    app.limitTooltip.set(false);
+    await settle();
+    expect(tooltip()).toBeNull();
+    await choose(3);
+    expect(tooltip()).toBeNull();
+  });
+
+  it('shakes an option that is pressed in vain, with expressive motion only', async () => {
+    // jsdom has no Web Animations API: here every element runs the shake, until it is `over`.
+    let running = [{ animationName: 'shake' }];
+    Object.defineProperty(Element.prototype, 'getAnimations', {
+      configurable: true,
+      value: (): unknown[] => running,
+    });
+    try {
+      const app = await render(LimitComponent);
+      await open();
+      await choose(3);
+      expect(shaken()).toEqual([]);
+
+      app.motion.set('expressive');
+      await settle();
+      await choose(3);
+      expect(shaken()).toEqual([3]);
+      await choose(2); // one the app disabled does too
+      expect(shaken()).toEqual([2]);
+      const row = element('.shaken');
+      element('.shaken .text').dispatchEvent(new Event('animationend', { bubbles: true }));
+      await settle();
+      expect(shaken()).toEqual([2]); // an animation of the app's, in its own template
+      row.dispatchEvent(new Event('animationend', { bubbles: true }));
+      await settle();
+      expect(shaken()).toEqual([]);
+      await choose(0);
+      expect(shaken()).toEqual([]);
+
+      running = []; // reduced motion: nothing runs, so nothing would end it
+      await choose(2);
+      expect(shaken()).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    }
+  });
+
+  it('takes the counter, the tooltip and the texts from the defaults', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({
+          multiSelect: {
+            counter: null,
+            limitTooltip: false,
+            strings: { counter: '{count} von {max}', limit: 'Schon {count} von {max}' },
+          },
+        }),
+      ],
+    });
+    const app = await render(LimitComponent);
+    expect(counted()).toBeNull();
+    await open();
+    expect(reason(3)).toBe('Schon 2 von 2');
+    await choose(3);
+    expect(tooltip()).toBeNull();
+
+    app.counter.set(0);
+    app.limitTooltip.set(true);
+    await settle();
+    expect(counted()).toBe('2/2');
+    expect(element('.counter + .unseen').textContent).toBe('2 von 2');
+    await choose(3);
+    expect(tooltip()).toBe('Schon 2 von 2');
   });
 });
 

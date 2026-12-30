@@ -127,6 +127,7 @@
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
           [still]="styling.motion() === 'none'"
+          [expressive]="styling.motion() === 'expressive'"
           [shown]="field.isOpen()"
           [template]="optionTemplate()?.template ?? null"
           [emptyTemplate]="empty()?.template ?? null"

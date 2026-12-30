@@ -164,6 +164,8 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-size-control-sm',
   '--kawai-sys-size-control-md',
   '--kawai-sys-size-control-lg',
+  /** How much of something that can't be used now still shows: a select's disabled options. */
+  '--kawai-sys-opacity-disabled',
   '--kawai-sys-motion-duration-sm',
   '--kawai-sys-motion-duration-md',
   '--kawai-sys-motion-duration-lg',
@@ -248,6 +250,7 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-multi-select-font-size',
   '--kawai-comp-multi-select-hint-font-size',
   '--kawai-comp-multi-select-error-font-size',
+  '--kawai-comp-multi-select-counter-font-size',
   '--kawai-comp-multi-select-motion-duration',
   '--kawai-comp-multi-select-motion-easing',
   /** The list is never narrower than the field: `0px` makes it exactly as wide. */

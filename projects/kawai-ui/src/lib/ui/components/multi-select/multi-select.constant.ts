@@ -46,6 +46,10 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
       },
       hint: { color: 'var(--kawai-sys-color-text-muted)' },
       errorText: { color: 'var(--kawai-sys-color-danger)' },
+      counter: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        error: { color: 'var(--kawai-sys-color-danger)' },
+      },
       list: {
         color: 'var(--kawai-sys-color-text)',
         background: 'var(--kawai-sys-color-surface-raised)',
@@ -131,6 +135,10 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
       },
       hint: { color: 'var(--kawai-sys-color-text-muted)' },
       errorText: { color: 'var(--kawai-sys-color-danger)' },
+      counter: {
+        color: 'var(--kawai-sys-color-text-muted)',
+        error: { color: 'var(--kawai-sys-color-danger)' },
+      },
       list: {
         color: 'var(--kawai-sys-color-text)',
         background: 'var(--kawai-sys-color-glass)',
@@ -184,6 +192,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
       labelFontSize: 'var(--kawai-sys-font-size-sm)',
       hintFontSize: 'var(--kawai-sys-font-size-sm)',
       errorFontSize: 'var(--kawai-sys-font-size-sm)',
+      counterFontSize: 'var(--kawai-sys-font-size-sm)',
       optionMinSize: 'var(--kawai-sys-size-control-sm)',
       optionPaddingX: 'var(--kawai-sys-space-xs)',
       optionPaddingY: 'var(--kawai-sys-space-2xs)',
@@ -198,6 +207,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
       labelFontSize: 'var(--kawai-sys-font-size-sm)',
       hintFontSize: 'var(--kawai-sys-font-size-sm)',
       errorFontSize: 'var(--kawai-sys-font-size-sm)',
+      counterFontSize: 'var(--kawai-sys-font-size-sm)',
       optionMinSize: 'var(--kawai-sys-size-control-md)',
       optionPaddingX: 'var(--kawai-sys-space-md)',
       optionPaddingY: 'var(--kawai-sys-space-xs)',
@@ -212,6 +222,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
       labelFontSize: 'var(--kawai-sys-font-size-md)',
       hintFontSize: 'var(--kawai-sys-font-size-md)',
       errorFontSize: 'var(--kawai-sys-font-size-md)',
+      counterFontSize: 'var(--kawai-sys-font-size-md)',
       optionMinSize: 'var(--kawai-sys-size-control-lg)',
       optionPaddingX: 'var(--kawai-sys-space-lg)',
       optionPaddingY: 'var(--kawai-sys-space-sm)',
@@ -232,6 +243,8 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
   clearScope: 'enabled',
   valueOrder: 'chosen',
   maxLengthBehavior: 'stop',
+  counter: 0,
+  limitTooltip: true,
   selectAll: false,
   selectAllOverflow: 'fill',
   position: {

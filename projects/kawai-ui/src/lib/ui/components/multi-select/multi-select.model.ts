@@ -43,6 +43,9 @@ export type KawaiMultiSelectValueOrder = 'chosen' | 'options';
 /** At `maxLength`: choose no more, or go over it, which only a form's own rule says is invalid. */
 export type KawaiMultiSelectMaxLengthBehavior = 'stop' | 'allow';
 
+/** When the counter appears: with this many chosen, or this share of `maxLength`. */
+export type KawaiMultiSelectCounter = number | `${number}%`;
+
 /**
  * What "select all" acts on while a search leaves options out of the list: the ones `shown`, or
  * `all`, or `both`, a checkbox for each. The multi-select has no search of its own yet, so for now
@@ -65,10 +68,20 @@ export interface KawaiMultiSelectStrings extends KawaiSelectStrings {
   selected: string;
   /** Between the chosen texts, in the field, its tooltip and what screen readers hear. */
   separator: string;
-  /** Heard in the list once `maxLength` are chosen; `{count}` is that limit. */
+  /** What screen readers hear for the counter; `{count}` are chosen, `{max}` is `maxLength`. */
+  counter: string;
+  /**
+   * Why no more options can be chosen, once `maxLength` are: in the tooltip of the others, and heard
+   * with them. `{count}` are chosen, `{max}` is `maxLength`.
+   */
   limit: string;
   /** The checkbox over the list (`selectAll`). */
   selectAll: string;
+  /**
+   * Why that checkbox is off with `selectAllOverflow="disable"`: there are more options than
+   * `maxLength`, which is `{max}`.
+   */
+  selectAllLimit: string;
 }
 
 /** What `kawaiMultiSelectValue` gets. */
@@ -158,6 +171,13 @@ export interface KawaiMultiSelectVariantValues extends KawaiVariantLooks {
   };
   errorText: {
     color: string;
+  };
+  /** How many are chosen, in the border; `error` is over `maxLength`. */
+  counter: {
+    color: string;
+    error: {
+      color: string;
+    };
   };
   /** The popup's box. */
   list: KawaiVariantLooks & {
@@ -252,6 +272,8 @@ export interface KawaiMultiSelectSizeOptions {
   hintFontSize: string;
   /** The error message's font size. */
   errorFontSize: string;
+  /** The counter's font size. */
+  counterFontSize: string;
   /** An option's smallest height. */
   optionMinSize: string;
   /** The padding at an option's start and end. */
@@ -292,6 +314,10 @@ export interface KawaiMultiSelectDefaults {
   valueOrder: KawaiMultiSelectValueOrder;
   /** What happens at `maxLength`. */
   maxLengthBehavior: KawaiMultiSelectMaxLengthBehavior;
+  /** When the counter appears, with a `maxLength`: `0` always, `null` never. */
+  counter: KawaiMultiSelectCounter | null;
+  /** Whether a tooltip says why an option can't be chosen at `maxLength`. */
+  limitTooltip: boolean;
   /** Whether there is a "select all" over the list, and what it acts on. */
   selectAll: boolean | KawaiMultiSelectSelectAll;
   /** What it does where `maxLength` leaves no room for all. */
@@ -337,6 +363,8 @@ export interface KawaiMultiSelectDefaultsConfig {
   clearScope?: KawaiMultiSelectClearScope;
   valueOrder?: KawaiMultiSelectValueOrder;
   maxLengthBehavior?: KawaiMultiSelectMaxLengthBehavior;
+  counter?: KawaiMultiSelectCounter | null;
+  limitTooltip?: boolean;
   selectAll?: boolean | KawaiMultiSelectSelectAll;
   selectAllOverflow?: KawaiMultiSelectSelectAllOverflow;
   position?: KawaiPopupSide | KawaiDeepPartial<KawaiPopupPositionOptions>;
