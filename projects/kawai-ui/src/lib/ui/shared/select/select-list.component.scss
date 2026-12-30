@@ -181,6 +181,22 @@
   }
 }
 
+/* `motion: 'expressive'`: from the options' color to its own and back, readable all the way. */
+:host(.expressive) .breathing {
+  animation: breathe calc(15 * var(--_kawai-select-motion-duration)) ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    color: var(--_kawai-select-option-color);
+  }
+
+  50% {
+    color: var(--_kawai-select-status-color);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :host(.slides) .box,
   :host(.slides) .box.gone,
@@ -188,7 +204,8 @@
     transition: none;
   }
 
-  :host(.expressive) .row.shaken {
+  :host(.expressive) .row.shaken,
+  :host(.expressive) .breathing {
     animation: none;
   }
 }
@@ -221,11 +238,22 @@
 
 .status {
   display: flex;
+  gap: var(--_kawai-select-option-gap);
   align-items: center;
   box-sizing: border-box;
   min-block-size: var(--_kawai-select-option-min-size);
   padding: var(--_kawai-select-option-padding);
   color: var(--_kawai-select-status-color);
+}
+
+.busy {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.busy.in-column {
+  inline-size: var(--_kawai-checkbox-box-size);
 }
 
 .unseen {

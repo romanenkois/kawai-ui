@@ -41,6 +41,7 @@ import {
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
   KawaiSelectIndicatorDirective,
+  KawaiSelectLoadingDirective,
   KawaiSelectOptionDirective,
   KawaiSelectPrefixDirective,
   KawaiSelectSuffixDirective,
@@ -122,8 +123,9 @@ let nextId = 0;
  * Slots, each an `ng-template`: `kawaiSelectOption` and `kawaiSelectValue` draw an option and the
  * choice, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and `kawaiSelectSuffix` sit in the
  * field, `kawaiSelectHeader` and `kawaiSelectFooter` around the list, `kawaiSelectEmpty` in an empty
- * one, and `kawaiSelectContent` replaces the whole popup. Configuration left out comes from
- * `provideKawaiDefaults()` levels, then `KAWAI_SELECT_DEFAULTS`.
+ * one, `kawaiSelectLoading` while more options are on their way, and `kawaiSelectContent` replaces the
+ * whole popup. Configuration left out comes from `provideKawaiDefaults()` levels, then
+ * `KAWAI_SELECT_DEFAULTS`.
  */
 @Component({
   selector: 'kawai-select',
@@ -224,7 +226,10 @@ export class KawaiSelectComponent<
    * it the value is an option, and shows as one.
    */
   readonly unknownValue = input<KawaiSelectUnknownValue>();
-  /** Options are on their way: the list says so, below the ones already there. */
+  /**
+   * Options are on their way: the list says so, with a spinner, below the ones already there. Set it
+   * while your app waits for them; the list never loads anything itself.
+   */
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** There are more options to load: `loadMore` fires near the end of the list. */
   readonly hasMore = input<boolean, unknown>(false, { transform: booleanAttribute });
@@ -342,8 +347,8 @@ export class KawaiSelectComponent<
   readonly size = input<KawaiSelectSize>();
   /**
    * How much the select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
-   * `expressive`, where the list also grows from the field, and a disabled option shakes when it is
-   * pressed. Beats `select.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * `expressive`, where the list also grows from the field, a disabled option shakes when it is
+   * pressed, and "Loading" breathes. Beats `select.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
    * {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
@@ -380,6 +385,9 @@ export class KawaiSelectComponent<
     KawaiSelectFooterDirective,
   );
   protected readonly empty = contentChild<KawaiSelectEmptyDirective>(KawaiSelectEmptyDirective);
+  protected readonly loadingSlot = contentChild<KawaiSelectLoadingDirective>(
+    KawaiSelectLoadingDirective,
+  );
   protected readonly contentTemplate = contentChild<KawaiSelectContentDirective<T>>(
     KawaiSelectContentDirective,
   );

@@ -19,8 +19,10 @@ import {
 } from '@angular/core';
 
 import { hasTabStop } from '../../../utils/popup/popup-dom';
+import { KawaiSpinnerComponent } from '../../components/spinner/spinner.component';
 import { isClipped } from '../../directives/tooltip/tooltip.controller';
 import { joinMessages } from '../field/field.util';
+import type { KawaiMotion } from '../motion/motion.model';
 import { SelectLimitTooltipDirective } from './select-limit-tooltip.directive';
 import { SelectOptionTextDirective } from './select-option-text.directive';
 import type { KawaiSelectOptionMark, KawaiSelectOptionOverflow } from './select.model';
@@ -70,14 +72,19 @@ interface Hint {
   selector: 'kawai-select-list',
   styleUrl: './select-list.component.scss',
   templateUrl: './select-list.component.html',
-  imports: [NgTemplateOutlet, SelectLimitTooltipDirective, SelectOptionTextDirective],
+  imports: [
+    KawaiSpinnerComponent,
+    NgTemplateOutlet,
+    SelectLimitTooltipDirective,
+    SelectOptionTextDirective,
+  ],
   host: {
     '[class.long]': `rows().length > ${LONG_FROM}`,
     '[class.wraps]': 'wraps()',
     '[class.readonly]': 'readonly()',
-    '[class.still]': 'still()',
+    '[class.still]': "motion() === 'none'",
     '[class.slides]': 'slides()',
-    '[class.expressive]': 'expressive()',
+    '[class.expressive]': "motion() === 'expressive'",
     '(click)': 'clicked($event)',
     '(keydown)': 'keyed($event)',
     '(pointermove)': 'pointed($event)',
@@ -108,10 +115,8 @@ export class SelectListComponent {
   readonly loadingText = input.required<string>();
   readonly emptyText = input.required<string>();
   readonly hasMore = input.required<boolean>();
-  /** `motion: 'none'`: the options' checkboxes change at once. */
-  readonly still = input.required<boolean>();
-  /** `motion: 'expressive'`: an option that can't be chosen shakes when it is pressed. */
-  readonly expressive = input.required<boolean>();
+  /** How much its component moves. */
+  readonly motion = input.required<KawaiMotion>();
   /** `motion: 'expressive'`, where `mark` may change: the checkboxes fade, and the content slides. */
   readonly slides = input<boolean>(false);
   /** Whether the popup is open and placed, so the list can be measured. */
@@ -124,6 +129,7 @@ export class SelectListComponent {
   readonly limitTooltip = input<boolean>(false);
   readonly template = input<TemplateRef<unknown> | null>(null);
   readonly emptyTemplate = input<TemplateRef<unknown> | null>(null);
+  readonly loadingTemplate = input<TemplateRef<unknown> | null>(null);
   /** Shared with the closed field, where a word may have started. */
   readonly typeahead = input.required<SelectTypeahead>();
 
@@ -471,7 +477,7 @@ export class SelectListComponent {
 
   /** Side to side: no. A press while it still shakes changes nothing. */
   private _shake(index: number): void {
-    if (!this.expressive()) {
+    if (this.motion() !== 'expressive') {
       return;
     }
     this.shaken.set(index);

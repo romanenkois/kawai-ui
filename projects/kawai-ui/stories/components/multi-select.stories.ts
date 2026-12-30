@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type Meta,
@@ -30,6 +31,7 @@ import {
   KawaiSelectContentDirective,
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
+  KawaiSelectLoadingDirective,
   type KawaiSelectMessagePosition,
   KawaiSelectOptionDirective,
   type KawaiSelectOptionMark,
@@ -153,6 +155,7 @@ const meta: Meta<Args> = {
         KawaiSelectContentDirective,
         KawaiSelectFooterDirective,
         KawaiSelectHeaderDirective,
+        KawaiSelectLoadingDirective,
         KawaiSelectOptionDirective,
         KawaiSwitchComponent,
         KawaiTextFieldComponent,
@@ -490,19 +493,54 @@ export const WrappingOptions: Story = {
   args: { ...LongOptions.args, optionOverflow: 'wrap' },
 };
 
-/** No options, and options on their way. */
+/** No options: `strings.empty`, or your own `kawaiSelectEmpty`. */
 export const Empty: Story = {
   args: { options: [], value: [], selectAll: true },
   decorators: [room],
   play: openList(),
 };
+
+/**
+ * `loading`: options are on their way from your server, below the ones already there. This story
+ * stays like that; in `LoadMore` they arrive.
+ */
 export const Loading: Story = {
   args: { options: BIOMES.slice(0, 3), loading: true },
   decorators: [room],
   play: openList(),
 };
 
-/** `hasMore` and `loadMore`: the next page comes near the end, and what is chosen stays. */
+/** `motion="expressive"`: the text breathes too. */
+export const LoadingMotion: Story = {
+  ...Loading,
+  args: { ...Loading.args, motion: 'expressive' },
+};
+
+/** `kawaiSelectLoading`: your own content while options load, here rows that hold their place. */
+export const LoadingTemplate: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: BIOMES.slice(0, 3) },
+    template: `
+      <kawai-multi-select label="Biomes" [options]="options" [value]="['Desert']" loading>
+        <ng-template kawaiSelectLoading>
+          <div style="display: grid; gap: 1rem; padding-block: 0.5rem">
+            <span style="inline-size: 40%; block-size: 0.75rem; border-radius: 0.25rem;
+              background: var(--kawai-sys-color-surface-active)"></span>
+            <span style="inline-size: 60%; block-size: 0.75rem; border-radius: 0.25rem;
+              background: var(--kawai-sys-color-surface-active)"></span>
+          </div>
+        </ng-template>
+      </kawai-multi-select>
+    `,
+  }),
+  play: openList(),
+};
+
+/**
+ * `hasMore` and `loadMore`: near the end of the list your app fetches the next page, with `loading`
+ * on until it is there. Scroll down to see it; here a page takes a second. What is chosen stays.
+ */
 export const LoadMore: Story = {
   decorators: [room],
   render: () => {
@@ -511,18 +549,26 @@ export const LoadMore: Story = {
         id: from + index,
         title: `Track ${from + index}`,
       }));
+    // Signals: without zone.js, a timer that changes plain props draws nothing.
+    const tracks = signal<readonly { id: number; title: string }[]>(page(1));
+    const loading = signal<boolean>(false);
     return {
       props: {
-        tracks: page(1),
+        tracks: tracks,
         known: [{ id: 77, title: 'Track 77' }],
         chosen: [77],
-        load: function (this: { tracks: { id: number; title: string }[] }): void {
-          this.tracks = [...this.tracks, ...page(this.tracks.length + 1)];
+        loading: loading,
+        load: (): void => {
+          loading.set(true);
+          setTimeout(() => {
+            tracks.update((all) => [...all, ...page(all.length + 1)]);
+            loading.set(false);
+          }, 1000);
         },
       },
       template: `
-        <kawai-multi-select label="Tracks" [options]="tracks" [knownOptions]="known" optionValue="id"
-          optionLabel="title" [hasMore]="tracks.length < 100" [value]="chosen"
+        <kawai-multi-select label="Tracks" [options]="tracks()" [knownOptions]="known" optionValue="id"
+          optionLabel="title" [hasMore]="tracks().length < 100" [loading]="loading()" [value]="chosen"
           (valueChange)="chosen = $event" (loadMore)="load()" />
       `,
     };

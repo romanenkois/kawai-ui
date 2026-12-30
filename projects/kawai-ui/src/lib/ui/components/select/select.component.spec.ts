@@ -13,6 +13,7 @@ import {
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
   KawaiSelectIndicatorDirective,
+  KawaiSelectLoadingDirective,
   KawaiSelectOptionDirective,
   KawaiSelectPrefixDirective,
   KawaiSelectSuffixDirective,
@@ -1294,6 +1295,37 @@ describe('KawaiSelectComponent slots', () => {
     await open();
     expect(element('.none').textContent).toBe('No tracks yet');
     expect(status()).toBe('Nothing to choose from');
+  });
+
+  it('shows its own loading state, in place of the spinner and its text', async () => {
+    @Component({
+      template: `<kawai-select label="Track" [options]="['Aurora']" loading [motion]="motion()">
+        @if (own()) {
+          <ng-template kawaiSelectLoading><b class="rows">Two more</b></ng-template>
+        }
+      </kawai-select>`,
+      imports: [KawaiSelectComponent, KawaiSelectLoadingDirective],
+    })
+    class LoadingComponent {
+      readonly own = signal<boolean>(false);
+      readonly motion = signal<KawaiMotion>('none');
+    }
+    const app = await render(LoadingComponent);
+    await open();
+    expect(element('.status').textContent.trim()).toBe('Loading');
+    // Its own words say it: the spinner is only seen, and moves as the select does.
+    expect(element('.status kawai-spinner').hasAttribute('aria-label')).toBe(false);
+    expect(element('.status kawai-spinner').classList).toContain('kawai-motion-none');
+    app.motion.set('expressive');
+    await settle();
+    expect(element('.status kawai-spinner').classList).toContain('kawai-motion-expressive');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.own.set(true);
+    await settle();
+    expect(element('.status').textContent.trim()).toBe('Two more');
+    expect(all('.status kawai-spinner')).toHaveLength(0);
+    expect(status()).toBe('Loading');
   });
 
   it('hands the whole popup over, with toggle, isSelected and close', async () => {

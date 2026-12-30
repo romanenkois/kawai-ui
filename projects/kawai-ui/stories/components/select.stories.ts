@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type Meta,
@@ -334,7 +335,7 @@ export const EmptyAndLoading: Story = {
 
 /**
  * Options from a server: `loadMore` near the end while `hasMore`, with `loading` below the ones
- * there. The saved value isn't in the first page, so `knownOptions` gives its text.
+ * there until the next page is. Scroll down to see it; here a page takes a second. The saved value isn't in the first page, so `knownOptions` gives its text.
  */
 export const LoadMore: Story = {
   decorators: [room],
@@ -344,19 +345,26 @@ export const LoadMore: Story = {
         id: from + index,
         title: `Track ${from + index}`,
       }));
+    // Signals: without zone.js, a timer that changes plain props draws nothing.
+    const tracks = signal<readonly { id: number; title: string }[]>(page(1));
+    const loading = signal<boolean>(false);
     return {
       props: {
-        tracks: page(1),
+        tracks: tracks,
         known: [{ id: 77, title: 'Track 77' }],
-        loading: false,
+        loading: loading,
         value: 77,
-        load: function (this: { tracks: { id: number; title: string }[]; loading: boolean }): void {
-          this.tracks = [...this.tracks, ...page(this.tracks.length + 1)];
+        load: (): void => {
+          loading.set(true);
+          setTimeout(() => {
+            tracks.update((all) => [...all, ...page(all.length + 1)]);
+            loading.set(false);
+          }, 1000);
         },
       },
       template: `
-        <kawai-select label="Track" [options]="tracks" [knownOptions]="known" optionValue="id"
-          optionLabel="title" [hasMore]="tracks.length < 100" [loading]="loading"
+        <kawai-select label="Track" [options]="tracks()" [knownOptions]="known" optionValue="id"
+          optionLabel="title" [hasMore]="tracks().length < 100" [loading]="loading()"
           [value]="value" (valueChange)="value = $event" (loadMore)="load()" />
       `,
     };

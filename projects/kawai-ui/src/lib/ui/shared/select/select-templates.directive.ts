@@ -211,6 +211,15 @@ export class KawaiSelectEmptyDirective {
 }
 
 /**
+ * Shown while `loading`, instead of the spinner and `strings.loading`: placeholder rows, say. It
+ * comes after the options already there. Screen readers still hear that text.
+ */
+@Directive({ selector: 'ng-template[kawaiSelectLoading]', providers: [IN_SELECT_POPUP] })
+export class KawaiSelectLoadingDirective {
+  readonly template = inject<TemplateRef<unknown>>(TemplateRef);
+}
+
+/**
  * The whole content of the popup, for when options in a list won't do: a grid of color tiles. A
  * last resort: its keyboard and what screen readers hear are yours to write. The library keeps the
  * popup, its focus going in and back, and `toggle`, `isSelected` and `close`.

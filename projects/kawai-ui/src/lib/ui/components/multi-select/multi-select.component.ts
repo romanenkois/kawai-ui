@@ -56,6 +56,7 @@ import {
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
   KawaiSelectIndicatorDirective,
+  KawaiSelectLoadingDirective,
   KawaiSelectOptionDirective,
   KawaiSelectPrefixDirective,
   KawaiSelectSuffixDirective,
@@ -170,7 +171,8 @@ let nextId = 0;
  * Slots, each an `ng-template`: `kawaiMultiSelectValue` draws the choice, and the select's own do the
  * rest: `kawaiSelectOption` an option, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and
  * `kawaiSelectSuffix` sit in the field, `kawaiSelectHeader` and `kawaiSelectFooter` around the list,
- * `kawaiSelectEmpty` in an empty one, and `kawaiSelectContent` replaces the whole popup.
+ * `kawaiSelectEmpty` in an empty one, `kawaiSelectLoading` while more options are on their way, and
+ * `kawaiSelectContent` replaces the whole popup.
  * Configuration left out comes from `provideKawaiDefaults()` levels, then
  * `KAWAI_MULTI_SELECT_DEFAULTS`.
  */
@@ -288,7 +290,10 @@ export class KawaiMultiSelectComponent<
    * without it a value is an option, and shows as one.
    */
   readonly unknownValue = input<KawaiSelectUnknownValue>();
-  /** Options are on their way: the list says so, below the ones already there. */
+  /**
+   * Options are on their way: the list says so, with a spinner, below the ones already there. Set it
+   * while your app waits for them; the list never loads anything itself.
+   */
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** There are more options to load: `loadMore` fires near the end of the list. */
   readonly hasMore = input<boolean, unknown>(false, { transform: booleanAttribute });
@@ -472,7 +477,7 @@ export class KawaiMultiSelectComponent<
   /**
    * How much the multi-select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
    * `expressive`, where the list also grows from the field, a disabled option shakes when it is
-   * pressed, and the checkboxes fade when `multiple` changes. Beats `multiSelect.motion` and the
+   * pressed, "Loading" breathes, and the checkboxes fade when `multiple` changes. Beats `multiSelect.motion` and the
    * shared `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
@@ -513,6 +518,9 @@ export class KawaiMultiSelectComponent<
     KawaiSelectFooterDirective,
   );
   protected readonly empty = contentChild<KawaiSelectEmptyDirective>(KawaiSelectEmptyDirective);
+  protected readonly loadingSlot = contentChild<KawaiSelectLoadingDirective>(
+    KawaiSelectLoadingDirective,
+  );
   protected readonly contentTemplate = contentChild<KawaiSelectContentDirective<T>>(
     KawaiSelectContentDirective,
   );

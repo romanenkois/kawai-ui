@@ -2338,6 +2338,33 @@ const CHECKS = [
         `${option.top}-${option.bottom}`,
   },
   {
+    story: 'components-multi-select--loading',
+    name: 'Multi-select: "Loading" starts where the options\' texts do, its spinner under their boxes',
+    elements: {
+      box: '[role="option"] .box',
+      text: '[role="option"] .text',
+      spinner: '.status kawai-spinner',
+      loading: '.status .breathing',
+    },
+    verify: ({ box, text, spinner, loading }) =>
+      (near(loading.left, text.left) &&
+        spinner.left >= box.left &&
+        spinner.right <= box.right &&
+        loading.animationName === 'none') ||
+      `text at ${loading.left}, an option's at ${text.left}; spinner ${spinner.left}-` +
+        `${spinner.right}, a box ${box.left}-${box.right}; animation ${loading.animationName}`,
+  },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-multi-select--loading-motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Multi-select: "Loading" stands still under reduced motion'
+      : 'Multi-select: "Loading" breathes with expressive motion',
+    elements: { loading: '.status .breathing' },
+    verify: ({ loading }) =>
+      (loading.animationName === 'none') === reducedMotion || `animation ${loading.animationName}`,
+  })),
+  {
     story: 'components-multi-select--one-choice',
     name: 'Multi-select: with one choice the texts take the place of the checkboxes, and give it back',
     elements: {
