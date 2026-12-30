@@ -76,9 +76,10 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
           background: 'var(--kawai-sys-color-primary)',
           hover: { background: 'var(--kawai-sys-color-primary-hover)' },
         },
+        // The fill is an active row's background: only the border shows the box there.
         disabled: {
           background: 'var(--kawai-sys-color-surface-hover)',
-          borderColor: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-border)',
         },
       },
       mark: {

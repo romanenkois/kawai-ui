@@ -2283,6 +2283,18 @@ const CHECKS = [
         list.top,
   })),
   {
+    story: 'components-multi-select--select-all',
+    name: "Multi-select: a disabled option's box still shows on the active row",
+    elements: {
+      row: '[role="option"].active',
+      box: '[role="option"].active[aria-disabled] .box',
+      other: '[role="option"]:not([aria-disabled]) .box',
+    },
+    verify: ({ row, box, other }) =>
+      (box.borderColor !== row.background && box.borderColor === other.borderColor) ||
+      `border ${box.borderColor} on ${row.background}, an enabled option's ${other.borderColor}`,
+  },
+  {
     story: 'components-multi-select--one-choice',
     name: 'Multi-select: with one choice the texts take the place of the checkboxes, and give it back',
     elements: {
