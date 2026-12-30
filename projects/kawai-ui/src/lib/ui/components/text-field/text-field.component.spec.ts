@@ -5,6 +5,7 @@ import { FormField, form, maxLength, required } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { joinMessages } from '../../shared/field/field.util';
 import {
   KawaiTextFieldPrefixDirective,
   KawaiTextFieldSuffixDirective,
@@ -17,7 +18,7 @@ import {
   KawaiTextFieldOverflowMode,
   KawaiTextFieldType,
 } from './text-field.model';
-import { joinMessages, pastedOnOneLine, submitImplicitly } from './text-field.util';
+import { pastedOnOneLine, submitImplicitly } from './text-field.util';
 
 type NativeField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -409,7 +410,7 @@ describe('KawaiTextFieldComponent hint, error and counter', () => {
     const stop = native(query({ root: root, selector: '#stop' }));
     expect(allow.getAttribute('aria-invalid')).toBe('true');
     expect(allow.hasAttribute('maxlength')).toBe(false);
-    expect(query({ root: root, selector: '#allow .counter' }).classList).toContain('too-long');
+    expect(query({ root: root, selector: '#allow .counter' }).classList).toContain('over');
     expect(stop.hasAttribute('aria-invalid')).toBe(false);
     expect(stop.getAttribute('maxlength')).toBe('2');
   });
@@ -1041,8 +1042,9 @@ describe('KawaiTextFieldComponent looks', () => {
   });
 
   it('blurs behind the texts in the border with a blurred frame', () => {
-    expect(host('glass').classList).toContain('frosted');
-    expect(host('plain').classList).not.toContain('frosted');
+    const box = (id: string): Element | null => host(id).querySelector('kawai-field-box');
+    expect(box('glass')?.classList).toContain('frosted');
+    expect(box('plain')?.classList).not.toContain('frosted');
   });
 });
 

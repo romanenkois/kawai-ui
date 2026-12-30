@@ -24,7 +24,7 @@
   [errorId]="errorId"
   [errorInBorder]="errorInBorder()"
   [borderSpace]="borderSpace()"
-  [borderEnd]="counterShown() ? counterTemplate : null"
+  [counter]="shownCounter()"
   [prefix]="prefix()?.template ?? null"
   [suffix]="suffix()?.template ?? null"
   [context]="context()"
@@ -89,13 +89,6 @@
     }
   </div>
 </kawai-field-box>
-
-<ng-template #counterTemplate>
-  <span class="counter" [class.too-long]="tooLong()" aria-hidden="true"
-    >{{ length() }}/{{ maxLength() }}</span
-  >
-  <span class="unseen" [id]="counterId">{{ counterDescription() }}</span>
-</ng-template>
 
 <ng-template #passwordTemplate>
   <button

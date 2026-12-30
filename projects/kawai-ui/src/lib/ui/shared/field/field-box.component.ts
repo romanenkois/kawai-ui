@@ -17,7 +17,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { FieldGapsDirective } from './field-gaps.directive';
 import { FieldMessageDirective } from './field-message.directive';
-import { setsLook } from './field.util';
+import { FieldCounter, setsLook } from './field.util';
 
 /** Parts of the box that take a press themselves; a press on anything else is the control's. */
 const INTERACTIVE =
@@ -74,8 +74,8 @@ export class FieldBoxComponent {
    * texts themselves, so nothing moves when an error appears.
    */
   readonly borderSpace = input.required<boolean>();
-  /** At the end of the bottom border: the text field's counter. */
-  readonly borderEnd = input<TemplateRef<unknown> | null>(null);
+  /** At the end of the bottom border: how much of a limit is used. */
+  readonly counter = input<FieldCounter | null>(null);
 
   readonly prefix = input<TemplateRef<unknown> | null>(null);
   readonly suffix = input<TemplateRef<unknown> | null>(null);

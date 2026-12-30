@@ -32,7 +32,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
-import { setsLook } from '../../shared/field/field.util';
+import { FieldCounter, isCounterShown, joinMessages } from '../../shared/field/field.util';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
@@ -58,8 +58,6 @@ import {
   KawaiTextFieldVariantValues,
 } from './text-field.model';
 import {
-  counterThreshold,
-  joinMessages,
   pastedOnOneLine,
   submitImplicitly,
   textOrEmpty,
@@ -144,7 +142,6 @@ let nextId = 0;
     '[class.readonly]': 'readonly()',
     '[class.invalid]': 'invalidShown()',
     '[class.grow]': 'multiline()',
-    '[class.frosted]': 'frosted()',
     '[style.--_kawai-text-field-min-lines]': 'multiline() ? overflowOptions().minLines : null',
     '[style.--_kawai-text-field-max-lines]': 'multiline() ? overflowOptions().maxLines : null',
     '(focusin)': 'enter()',
@@ -335,7 +332,7 @@ export class KawaiTextFieldComponent {
   /** Whether the user is typing: from a key press until the pause after it. */
   private readonly _typing = signal<boolean>(false);
   /** {@link _counterText} in the field's description: it stands still while the user types. */
-  protected readonly counterDescription = linkedSignal<{ typing: boolean; text: string }, string>({
+  private readonly _counterDescription = linkedSignal<{ typing: boolean; text: string }, string>({
     source: () => ({ typing: this._typing(), text: this._counterText() }),
     computation: ({ typing, text }, previous) => (typing && previous ? previous.value : text),
   });
@@ -343,7 +340,7 @@ export class KawaiTextFieldComponent {
   protected readonly inputId = `${this._idBase}-input`;
   protected readonly hintId = `${this._idBase}-hint`;
   protected readonly errorId = `${this._idBase}-error`;
-  protected readonly counterId = `${this._idBase}-counter`;
+  private readonly _counterId = `${this._idBase}-counter`;
 
   // Announcements, only while focus is in the field.
   /** The text of the live region. */
@@ -369,14 +366,6 @@ export class KawaiTextFieldComponent {
     motion: this.motion,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
-  /** Whether the variant blurs behind the box in some state: the counter in the border then too. */
-  protected readonly frosted = computed<boolean>(() =>
-    setsLook({
-      style: this.styling.style(),
-      component: 'text-field',
-      look: 'backdrop-filter',
-    }),
-  );
   /** `provideKawaiDefaults()` levels above this field, app level first. */
   private readonly _defaults = computed<readonly (KawaiTextFieldDefaultsConfig | undefined)[]>(() =>
     this._defaultLevels().map((level) => level.textField),
@@ -497,33 +486,35 @@ export class KawaiTextFieldComponent {
     readonly: this.readonly(),
   }));
 
-  protected readonly length = computed<number>(() => this._text().length);
-  protected readonly tooLong = computed<boolean>(
-    () => this.length() > (this.maxLength() ?? Infinity),
+  private readonly _length = computed<number>(() => this._text().length);
+  private readonly _tooLong = computed<boolean>(
+    () => this._length() > (this.maxLength() ?? Infinity),
   );
-  protected readonly counterShown = computed<boolean>(() => {
-    const maxLength = this.maxLength();
-    const counter = this._counterValue();
-    if (maxLength === undefined || counter === null) {
-      return false;
-    }
-    return (
-      this.tooLong() ||
-      this.length() >= counterThreshold({ counter: counter, maxLength: maxLength })
-    );
-  });
+  private readonly _counterShown = computed<boolean>(() =>
+    isCounterShown({ count: this._length(), max: this.maxLength(), start: this._counterValue() }),
+  );
+  protected readonly shownCounter = computed<FieldCounter | null>(() =>
+    this._counterShown()
+      ? {
+          count: this._length(),
+          max: this.maxLength() ?? 0,
+          id: this._counterId,
+          text: this._counterDescription(),
+        }
+      : null,
+  );
   /** What screen readers hear for the counter; empty while it isn't shown. */
   private readonly _counterText = computed<string>(() => {
-    if (!this.counterShown()) {
+    if (!this._counterShown()) {
       return '';
     }
     const { left, over } = this._stringsValue().counter;
-    const count = (this.maxLength() ?? 0) - this.length();
+    const count = (this.maxLength() ?? 0) - this._length();
     return (count < 0 ? over : left).replaceAll(COUNT_PLACEHOLDER, `${Math.abs(count)}`);
   });
   /** Invalid, as seen and heard: once `touched`. */
   protected readonly invalidShown = computed<boolean>(
-    () => this.touched() && (this.invalid() || !!this.error() || this.tooLong()),
+    () => this.touched() && (this.invalid() || !!this.error() || this._tooLong()),
   );
   /** The error shown now; empty for none. */
   protected readonly errorText = computed<string>(() => {
@@ -552,7 +543,7 @@ export class KawaiTextFieldComponent {
         this.errorText() && this.errorId,
         this.hint() && this.hintId,
         this.ariaDescribedby(),
-        this.counterShown() && this.counterId,
+        this._counterShown() && this._counterId,
       ]
         .filter(Boolean)
         .join(' ') || null,
@@ -662,7 +653,7 @@ export class KawaiTextFieldComponent {
         if (!this.invalidShown() || this.errorText() || this.ariaDescribedby()) {
           return;
         }
-        if (this.tooLong() && this.counterShown()) {
+        if (this._tooLong() && this._counterShown()) {
           return;
         }
         console.warn(

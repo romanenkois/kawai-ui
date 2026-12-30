@@ -44,6 +44,9 @@ $counter-font-size: var(
     --kawai-comp-text-field-error-font-size,
     var(--_kawai-text-field-size-error-font-size)
   );
+  --_kawai-field-counter-font-size: #{$counter-font-size};
+  --_kawai-field-counter-color: var(--_kawai-text-field-variant-counter-color);
+  --_kawai-field-counter-color-over: var(--_kawai-text-field-variant-counter-color-error);
   --_kawai-field-border-text-size: max(
     var(--_kawai-field-hint-font-size),
     var(--_kawai-field-error-font-size),
@@ -98,23 +101,6 @@ $counter-font-size: var(
 .label {
   min-inline-size: 0;
   color: var(--_kawai-field-label-color);
-}
-
-.counter {
-  @include field.border-text(bottom);
-
-  flex: none;
-  color: var(--_kawai-text-field-variant-counter-color);
-  font-size: $counter-font-size;
-  font-variant-numeric: tabular-nums;
-}
-
-.counter.too-long {
-  color: var(--_kawai-text-field-variant-counter-color-error);
-}
-
-:host(.frosted) .counter {
-  @include field.frosted-text;
 }
 
 /* The native element, over the copy that gives a growing one its height. */
