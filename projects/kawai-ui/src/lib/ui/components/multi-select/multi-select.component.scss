@@ -2,3 +2,33 @@
 
 /* The field and the popup are the select's. */
 @include select-field.control('multi-select');
+
+/* The texts or their count, over the unseen line that says whether the texts fit. */
+.choice {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+}
+
+.choice > .text,
+.choice > .ruler {
+  grid-area: 1 / 1;
+}
+
+/* As wide as the field's room for them. It keeps the field as wide as the texts would make it. */
+.ruler {
+  overflow: hidden;
+  block-size: 0;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+.ruler > .line {
+  display: block;
+  inline-size: max-content;
+}
+
+.ruler > .line::before {
+  content: attr(data-text);
+}

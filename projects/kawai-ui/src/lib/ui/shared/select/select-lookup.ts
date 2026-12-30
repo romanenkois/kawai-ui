@@ -1,15 +1,25 @@
+import { isPlainObject } from '../../../utils/options';
 import type { KawaiSelectCompare } from './select.model';
-import { SelectRow, isSameValue } from './select.util';
+import { SelectRow, isSameValue, plainText } from './select.util';
+
+/** An entry that isn't found by its value alone. */
+interface Keyed<E> {
+  entry: E;
+  key: unknown;
+}
+
+/** The one bucket of everything an app's own `compare` tells apart. */
+const ALL = Symbol('all');
 
 /**
  * Finds entries by a value of theirs, as `compare` tells values apart. Plain values are found at
- * once: with a thousand options chosen, trying each of them on each option would be felt. Objects,
- * and everything with an app's own `compare`, are tried one by one.
+ * once, and objects among the few that look alike: with a thousand options, comparing each with each
+ * would be felt. Only an app's own `compare` tries them one by one.
  */
 export class ValueLookup<E> {
   private readonly _compare: KawaiSelectCompare;
   private readonly _plain = new Map<unknown, E[]>();
-  private readonly _others: { entry: E; key: unknown }[] = [];
+  private readonly _others = new Map<unknown, Keyed<E>[]>();
 
   constructor(params: {
     entries: readonly E[];
@@ -21,16 +31,11 @@ export class ValueLookup<E> {
     this._compare = compare;
     for (const entry of entries) {
       const key = keyOf(entry) ?? null;
-      if (!this._isPlain(key)) {
-        this._others.push({ entry: entry, key: key });
+      if (this._isPlain(key)) {
+        add({ map: this._plain, key: key, item: entry });
         continue;
       }
-      const same = this._plain.get(key);
-      if (same) {
-        same.push(entry);
-      } else {
-        this._plain.set(key, [entry]);
-      }
+      add({ map: this._others, key: this._bucketOf(key), item: { entry: entry, key: key } });
     }
   }
 
@@ -40,11 +45,13 @@ export class ValueLookup<E> {
     if (this._isPlain(key)) {
       return this._plain.get(key)?.find(accepts) ?? null;
     }
-    const found = this._others.find(
-      (other) =>
-        accepts(other.entry) &&
-        isSameValue({ first: other.key, second: key, compare: this._compare }),
-    );
+    const found = this._others
+      .get(this._bucketOf(key))
+      ?.find(
+        (other) =>
+          accepts(other.entry) &&
+          isSameValue({ first: other.key, second: key, compare: this._compare }),
+      );
     return found?.entry ?? null;
   }
 
@@ -54,6 +61,14 @@ export class ValueLookup<E> {
       key === null ||
       (typeof this._compare !== 'function' && typeof key !== 'object' && typeof key !== 'function')
     );
+  }
+
+  /** What values that may be the same one share. */
+  private _bucketOf(key: unknown): unknown {
+    if (typeof this._compare === 'function') {
+      return ALL;
+    }
+    return this._compare === 'content' ? outlineOf(key) : key;
   }
 }
 
@@ -86,4 +101,35 @@ export class RowLookup<T> {
     }
     return this._byValue.find(value, (row) => row.id === undefined || !taken?.has(row.id));
   }
+}
+
+function add<V>(params: { map: Map<unknown, V[]>; key: unknown; item: V }): void {
+  const { map, key, item } = params;
+
+  const items = map.get(key);
+  if (items) {
+    items.push(item);
+  } else {
+    map.set(key, [item]);
+  }
+}
+
+/**
+ * An object's plain fields as one text: the same for any two with the same content, and seldom for
+ * others. What `isSameValue()` compares by reference is its own outline.
+ */
+function outlineOf(value: unknown): unknown {
+  if (value instanceof Date) {
+    return value.getTime();
+  }
+  if (Array.isArray(value)) {
+    return value.length;
+  }
+  if (!isPlainObject(value)) {
+    return value;
+  }
+  return Object.keys(value)
+    .sort()
+    .map((name) => `${name}:${plainText(value[name])}`)
+    .join('\n');
 }

@@ -18,6 +18,7 @@ import {
   KawaiSelectContentDirective,
   KawaiSelectHeaderDirective,
   KawaiSelectOptionDirective,
+  KawaiSelectValueDirective,
 } from '../../shared/select/select-templates.directive';
 import {
   KawaiSelectCompare,
@@ -176,7 +177,6 @@ afterEach(() => {
       [readonlyOpen]="readonlyOpen()"
       [required]="required()"
       [maxLength]="maxLength()"
-      [maxShown]="maxShown()"
       [clearButton]="clearButton()"
       [error]="error()"
       [(value)]="value"
@@ -197,7 +197,6 @@ class TracksComponent {
   readonly readonlyOpen = signal<KawaiSelectReadonlyOpen | undefined>(undefined);
   readonly required = signal<boolean>(false);
   readonly maxLength = signal<number | undefined>(undefined);
-  readonly maxShown = signal<number | null | undefined>(undefined);
   readonly clearButton = signal<boolean | 'always'>(false);
   readonly error = signal<string | undefined>(undefined);
   readonly value = signal<readonly number[]>([]);
@@ -405,38 +404,42 @@ describe('KawaiMultiSelectComponent', () => {
     expect(app.value()).toEqual([2, 4]);
   });
 
-  it('counts the chosen ones past maxShown, with their texts in a tooltip', async () => {
+  it('shows the texts, and how many are chosen once they do not fit', async () => {
     TestBed.configureTestingModule({
       providers: [provideKawaiDefaults({ tooltip: { showDelay: 0 } })],
+    });
+    // jsdom has no layout: a letter is 10px wide, the field's room 100px.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const letters = this.dataset['text']?.length;
+      return new DOMRect(0, 0, letters === undefined ? 100 : letters * 10, 0);
     });
     const app = await render(TracksComponent);
     app.options.set(
       Array.from({ length: 12 }, (_, index) => ({ id: index + 1, name: `T${index + 1}` })),
     );
+    app.value.set([3, 1]);
+    await settle();
+    expect(shown()).toBe('T3, T1');
     app.value.set([3, 1, 2]);
     await settle();
-    expect(shown()).toBe('T3, T1, T2');
-    app.value.set([3, 1, 2, 4]);
-    await settle();
-    expect(shown()).toBe('4 chosen');
-
-    const tooltip = (): string | undefined =>
-      document.querySelector('.kawai-tooltip')?.textContent.trim();
-    element('.trigger .text').dispatchEvent(new MouseEvent('mouseenter'));
-    await settle();
-    expect(tooltip()).toBe('T3, T1, T2, T4');
+    expect(shown()).toBe('T3, T1, T2'); // exactly as wide as its room
     app.value.set(app.options().map(({ id }) => id));
     await settle();
-    expect(shown()).toBe('12 chosen');
-    expect(tooltip()).toBe('T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, …');
+    expect(shown()).toBe('12 selected');
 
-    app.maxShown.set(null);
+    element('.trigger .text').dispatchEvent(new MouseEvent('mouseenter'));
     await settle();
-    expect(shown()).toContain('T11, T12');
-    app.maxShown.set(0);
+    expect(document.querySelector('.kawai-tooltip')?.textContent.trim()).toBe(
+      'T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12',
+    );
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.options.set([{ id: 1, name: 'A single long name' }]);
     app.value.set([1]);
     await settle();
-    expect(shown()).toBe('1 chosen');
+    expect(shown()).toBe('A single long name'); // cut off, with a tooltip
   });
 
   it('opens a read-only one only to look, as readonlyOpen says', async () => {
@@ -484,6 +487,22 @@ describe('KawaiMultiSelectComponent', () => {
     expect(status()).toBe('Choose fewer');
     expect(trigger().getAttribute('aria-invalid')).toBe('true');
   });
+
+  it('announces an error that appears while the list is open, before the limit', async () => {
+    const app = await render(TracksComponent);
+    app.maxLength.set(2);
+    await settle();
+    await open();
+    await choose(0);
+    await choose(1);
+    expect(status()).toBe('No more than 2');
+    app.error.set('Breeze and Aurora clash');
+    await settle();
+    expect(status()).toBe('Breeze and Aurora clash');
+    app.error.set(undefined);
+    await settle();
+    expect(status()).toBe('No more than 2');
+  });
 });
 
 describe('KawaiMultiSelectComponent options and values', () => {
@@ -514,7 +533,12 @@ describe('KawaiMultiSelectComponent options and values', () => {
     app.value.set([2, 99]);
     await settle();
     expect(shown()).toBe('Breeze, 99');
-    expect(warnings.some((warning) => warning.includes('knownOptions'))).toBe(true);
+    const unknown = (): number =>
+      warnings.filter((warning) => warning.includes('knownOptions')).length;
+    expect(unknown()).toBe(1);
+    await choose(0);
+    expect(unknown()).toBe(1); // not again with each choice
+    app.value.set([2, 99]);
     app.unknown.set('placeholder');
     await settle();
     expect(shown()).toBe('Breeze');
@@ -525,6 +549,40 @@ describe('KawaiMultiSelectComponent options and values', () => {
     await settle();
     expect(shown()).toBe('Saved');
     expect(options()).toEqual(['Zenith']); // known ones never show in the list
+  });
+
+  it('says how many are chosen when none of them has a text, unless unknownValue hides it', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Tracks"
+        optionLabel="name"
+        clearButton
+        [options]="[]"
+        [optionValue]="valueOf"
+        [value]="[{ id: 1 }, { id: 2 }]"
+        [unknownValue]="unknown()"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class ObjectsComponent {
+      readonly unknown = signal<KawaiSelectUnknownValue>('value');
+      readonly valueOf = (track: Track): { id: number } => ({ id: track.id });
+    }
+    const app = await render(ObjectsComponent);
+    expect(shown()).toBe('2 selected');
+    app.unknown.set('placeholder');
+    await settle();
+    expect(shown()).toBe('Choose…');
+  });
+
+  it('puts `strings.separator` between the texts', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ strings: { multiSelect: { separator: ' · ' } } })],
+    });
+    const app = await render(TracksComponent);
+    app.value.set([1, 2]);
+    await settle();
+    expect(shown()).toBe('Aurora · Breeze');
   });
 
   it('takes plain options, and whole options as values without optionValue', async () => {
@@ -873,8 +931,14 @@ describe('KawaiMultiSelectComponent slots', () => {
       readonly tracks = TRACKS;
       readonly ids = signal<number[]>([]);
     }
-    await render(SlotsComponent);
+    const app = await render(SlotsComponent);
     expect(shown()).toBe('Choose…');
+    app.ids.set([98, 99]); // no option known for them (yet): nothing for the template to draw
+    await settle();
+    expect(shown()).toBe('98, 99');
+    expect(all('.count')).toHaveLength(0);
+    app.ids.set([]);
+    await settle();
     await open();
     await choose(1);
     await choose(0);
@@ -885,6 +949,21 @@ describe('KawaiMultiSelectComponent slots', () => {
     expect(element('.trigger .unseen').textContent).toBe('Breeze, Aurora');
     expect(element('.header').textContent.trim()).toBe('4 tracks');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+
+  it("warns about the select's slot for the choice", async () => {
+    @Component({
+      template: `
+        <kawai-multi-select label="Biomes" [options]="['Ocean']" [value]="['Ocean']">
+          <ng-template kawaiSelectValue>Drawn</ng-template>
+        </kawai-multi-select>
+      `,
+      imports: [KawaiMultiSelectComponent, KawaiSelectValueDirective],
+    })
+    class WrongSlotComponent {}
+    await render(WrongSlotComponent);
+    expect(shown()).toBe('Ocean');
+    expect(warnings).toEqual([expect.stringContaining('kawaiMultiSelectValue')]);
   });
 
   it('hands the whole popup over, staying open on toggle', async () => {
@@ -1128,6 +1207,32 @@ describe('KawaiMultiSelectComponent defaults chain', () => {
 });
 
 describe('multi-select helpers', () => {
+  it('compares an object in full only with the few that look like it', () => {
+    let reads = 0;
+    const track = (id: number): object => ({
+      id: id,
+      name: `Track ${id}`,
+      album: {
+        get title(): string {
+          reads++;
+          return 'Dawn';
+        },
+      },
+    });
+    const entries = Array.from({ length: 1000 }, (_, index) => track(index));
+    const lookup = new ValueLookup<object>({
+      entries: entries,
+      keyOf: (entry): object => entry,
+      compare: 'content',
+    });
+
+    expect(lookup.find(track(998))).toBe(entries[998]);
+    expect(reads).toBe(2);
+    expect(lookup.find({ name: 'Track 5', album: { title: 'Dawn' }, id: 5 })).toBe(entries[5]);
+    expect(lookup.find({ id: 5, name: 'Track 5', album: { title: 'Dusk' } })).toBeNull();
+    expect(lookup.find(track(1000))).toBeNull();
+  });
+
   it('finds plain values and objects as the comparison says', () => {
     const entries = [1, '1', null, { a: 1 }, NaN];
     const lookup = (compare: KawaiSelectCompare): ValueLookup<unknown> =>

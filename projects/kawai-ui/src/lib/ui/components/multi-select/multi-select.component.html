@@ -50,17 +50,24 @@
     (keyup)="field.triggerReleased($event)"
   >
     @if (valueContext(); as context) {
-      @if (valueTemplate(); as custom) {
+      @if (drawnValue(); as custom) {
         <span class="custom" aria-hidden="true">
-          <ng-container [ngTemplateOutlet]="custom.template" [ngTemplateOutletContext]="context" />
+          <ng-container [ngTemplateOutlet]="custom" [ngTemplateOutletContext]="context" />
         </span>
         <span class="unseen">{{ allTexts() }}</span>
       } @else {
-        <span
-          class="text"
-          [kawaiTooltip]="{ text: tooltipText(), onlyWhenTruncated: !counted(), position: 'top' }"
-          >{{ valueText() }}</span
-        >
+        <span class="choice">
+          <span
+            class="text"
+            [kawaiTooltip]="{ text: allTexts(), onlyWhenTruncated: !counted(), position: 'top' }"
+            >{{ valueText() }}</span
+          >
+          <!-- The texts as wide as they are, unseen: whether they fit. Drawn by the stylesheet, so
+               they are in the page only once. -->
+          <span class="ruler" aria-hidden="true" [kawaiSelectFit]="allTexts()">
+            <span class="line" [attr.data-text]="allTexts()"></span>
+          </span>
+        </span>
       }
     } @else {
       <span class="text placeholder">{{ field.placeholder() }}</span>

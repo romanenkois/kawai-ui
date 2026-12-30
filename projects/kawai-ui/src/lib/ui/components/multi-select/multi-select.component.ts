@@ -5,11 +5,14 @@ import {
   OnChanges,
   Signal,
   SimpleChanges,
+  TemplateRef,
   booleanAttribute,
   computed,
   contentChild,
+  effect,
   inject,
   input,
+  isDevMode,
   linkedSignal,
   model,
   output,
@@ -33,6 +36,7 @@ import {
   KawaiPopupSide,
 } from '../../shared/popup/popup.model';
 import { SelectFieldController } from '../../shared/select/select-field.controller';
+import { SelectFitDirective } from '../../shared/select/select-fit.directive';
 import { SelectListComponent } from '../../shared/select/select-list.component';
 import { RowLookup, ValueLookup } from '../../shared/select/select-lookup';
 import { SELECT_POPUP } from '../../shared/select/select-popup';
@@ -45,6 +49,7 @@ import {
   KawaiSelectOptionDirective,
   KawaiSelectPrefixDirective,
   KawaiSelectSuffixDirective,
+  KawaiSelectValueDirective,
 } from '../../shared/select/select-templates.directive';
 import {
   KawaiSelectAffixContext,
@@ -75,19 +80,20 @@ import {
   KawaiMultiSelectVariantValues,
 } from './multi-select.model';
 
-/** Stands for a number in `strings.count` and `strings.limit`. */
+/** Stands for a number in `strings.selected` and `strings.limit`. */
 const COUNT_PLACEHOLDER = '{count}';
-
-/** The most texts in the tooltip of a counted choice, which would else cover the page. */
-const MAX_IN_TOOLTIP = 10;
-
-/** Between the chosen texts in the field. */
-const SEPARATOR = ', ';
 
 /** One of the chosen: its value, and its option as last seen; `null` for one never seen. */
 interface Chosen<T> {
   value: unknown;
   row: SelectRow<T> | null;
+}
+
+/** What tells one of the chosen from the others. */
+interface ChosenKey {
+  value: unknown;
+  /** `null` without one. */
+  id: unknown;
 }
 
 let nextId = 0;
@@ -115,8 +121,8 @@ let nextId = 0;
  *
  * The value is an array in the order the options were chosen, and an empty one while none is. Each
  * change emits a new array; yours is never changed. The list stays open while choosing. The field
- * shows the chosen texts with commas between them, on one line, and with more than `maxShown` how
- * many there are, with the texts in a tooltip. `maxLength` limits how many can be chosen.
+ * shows the chosen texts with commas between them, on one line, and once they don't fit how many
+ * there are, with the texts in a tooltip. `maxLength` limits how many can be chosen.
  *
  * Two options with the same value are told apart by `optionId`. A chosen value is never dropped
  * because its option isn't in the list: an option seen before keeps its text, `knownOptions` gives
@@ -151,6 +157,7 @@ let nextId = 0;
     KawaiLabelDirective,
     KawaiTooltipDirective,
     NgTemplateOutlet,
+    SelectFitDirective,
     SelectListComponent,
   ],
   providers: [
@@ -238,9 +245,10 @@ export class KawaiMultiSelectComponent<
    */
   readonly compare = input<KawaiSelectCompare>();
   /**
-   * What shows for a chosen value no option is known for: the `value` itself (default; an object
-   * can't), or nothing beside the texts of the others, and the `placeholder` with no others. Only
-   * matters with `optionValue`: without it a value is an option, and shows as one.
+   * What shows for a chosen value no option is known for: the `value` itself (default), or nothing
+   * beside the texts of the others, and the `placeholder` with no others. An object can't show as
+   * itself: with only such ones the field says how many are chosen. Only matters with `optionValue`:
+   * without it a value is an option, and shows as one.
    */
   readonly unknownValue = input<KawaiSelectUnknownValue>();
   /** Options are on their way: the list says so, below the ones already there. */
@@ -254,12 +262,6 @@ export class KawaiMultiSelectComponent<
    * other apps bind `[maxLength]`. It can't block a form: that takes the form's own rule.
    */
   readonly maxLength = input<number | undefined>();
-  /**
-   * The most chosen texts the field shows (default 3). With more it says how many are chosen
-   * (`strings.count`), and a tooltip has the first ten texts. `null` always shows the texts, cut off
-   * where the field ends.
-   */
-  readonly maxShown = input<number | null>();
   /** Shown while nothing is chosen, in place of `strings.placeholder`. */
   readonly placeholder = input<string>();
   /** Short help: "Where the planet's water ends up". */
@@ -350,10 +352,10 @@ export class KawaiMultiSelectComponent<
   /**
    * The text the multi-select writes itself, for translation ({@link KawaiMultiSelectStrings}): `placeholder`
    * (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading` (`Loading`),
-   * `empty` (`Nothing to choose from`), `count`, the field with more than `maxShown` chosen
-   * (`{count} chosen`), `limit`, heard at `maxLength` (`No more than {count}`), and `readonly`, heard
-   * with a read-only field (`Read only`).
-   * `{label}` is the label text.
+   * `empty` (`Nothing to choose from`), `selected`, the field once the texts don't fit
+   * (`{count} selected`), `separator` between the texts (`, `), `limit`, heard at `maxLength` (`No
+   * more than {count}`), and `readonly`, heard with a read-only field (`Read only`). `{label}` is the
+   * label text.
    */
   readonly strings = input<KawaiDeepPartial<KawaiMultiSelectStrings>>();
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
@@ -396,6 +398,9 @@ export class KawaiMultiSelectComponent<
   protected readonly valueTemplate = contentChild<KawaiMultiSelectValueDirective<T>>(
     KawaiMultiSelectValueDirective,
   );
+  /** The select's slot, which has no effect here: only for a warning. */
+  private readonly _singleValueTemplate =
+    contentChild<KawaiSelectValueDirective<T>>(KawaiSelectValueDirective);
   protected readonly indicator = contentChild<KawaiSelectIndicatorDirective>(
     KawaiSelectIndicatorDirective,
   );
@@ -422,6 +427,8 @@ export class KawaiMultiSelectComponent<
     { read: ElementRef },
   );
 
+  private readonly _textsFit = viewChild<SelectFitDirective>(SelectFitDirective);
+
   // #endregion Queries
 
   // #region Derived state
@@ -443,13 +450,6 @@ export class KawaiMultiSelectComponent<
       own: (config) => config.optionMark,
       input: this.optionMark(),
       fallback: KAWAI_MULTI_SELECT_DEFAULTS.optionMark,
-    }),
-  );
-  private readonly _maxShownValue = computed<number | null>(() =>
-    this.field.resolve<number | null>({
-      own: (config) => config.maxShown,
-      input: this.maxShown(),
-      fallback: KAWAI_MULTI_SELECT_DEFAULTS.maxShown,
     }),
   );
   protected readonly stringsValue = computed<KawaiMultiSelectStrings>(() =>
@@ -510,19 +510,51 @@ export class KawaiMultiSelectComponent<
   private readonly _chosenRows = computed<readonly SelectRow<T>[]>(() =>
     this._chosen().flatMap(({ row }) => (row ? [row] : [])),
   );
+  /** The options in the list, to find a chosen one's place by. Not made anew on each choice. */
+  private readonly _shown = computed<{
+    lookup: RowLookup<T>;
+    places: ReadonlyMap<SelectRow<T>, number>;
+  }>(() => {
+    const rows = this.field.shownRows();
+    return {
+      lookup: new RowLookup<T>({ rows: rows, compare: this.field.compare() }),
+      places: new Map<SelectRow<T>, number>(rows.map((row, index) => [row, index])),
+    };
+  });
   /** The places of the chosen options in the list. */
   protected readonly selectedPlaces = computed<ReadonlySet<number>>(() => {
-    const rows = this.field.shownRows();
-    const places = new Map<SelectRow<T>, number>(rows.map((row, index) => [row, index]));
-    const shown = new RowLookup<T>({ rows: rows, compare: this.field.compare() });
+    const { lookup, places } = this._shown();
 
     return new Set<number>(
       this._chosen().flatMap(({ value, row }) => {
-        const found = shown.find({ value: value, id: row?.id ?? this.field.idOfValue(value) });
+        const found = lookup.find({ value: value, id: row?.id ?? this.field.idOfValue(value) });
         const place = found ? places.get(found) : undefined;
         return place === undefined ? [] : [place];
       }),
     );
+  });
+  /** What is chosen, to find an option in: by its id where that is known, else by its value. */
+  private readonly _chosenLookups = computed<{
+    byId: ValueLookup<ChosenKey>;
+    byValue: ValueLookup<ChosenKey>;
+  }>(() => {
+    const keys = this._chosen().map(({ value, row }) => ({
+      value: value,
+      id: row?.id ?? this.field.idOfValue(value) ?? null,
+    }));
+
+    return {
+      byId: new ValueLookup<ChosenKey>({
+        entries: keys.filter(({ id }) => id !== null),
+        keyOf: ({ id }): unknown => id,
+        compare: 'content',
+      }),
+      byValue: new ValueLookup<ChosenKey>({
+        entries: keys.filter(({ id }) => id === null),
+        keyOf: ({ value }): unknown => value,
+        compare: this.field.compare(),
+      }),
+    };
   });
   /** Where the list opens: the first chosen option in it; `-1` for none. */
   private readonly _firstPlace = computed<number>(() => {
@@ -582,23 +614,26 @@ export class KawaiMultiSelectComponent<
       })
       .filter(Boolean),
   );
-  protected readonly allTexts = computed<string>(() => this._texts().join(SEPARATOR));
-  /** More are chosen than the field shows: it counts them. */
-  protected readonly counted = computed<boolean>(
-    () => this._texts().length > (this._maxShownValue() ?? Infinity),
+  protected readonly allTexts = computed<string>(() =>
+    this._texts().join(this.stringsValue().separator),
   );
-  /** What the field shows: the texts, or how many there are. Empty for nothing. */
+  /**
+   * The field says how many are chosen: their texts don't fit, or none of them has one. A single
+   * text that doesn't fit is cut off instead, since "1 selected" would say less.
+   */
+  protected readonly counted = computed<boolean>(() => {
+    const count = this._chosen().length;
+    if (this._texts().length === 0) {
+      return count > 0 && this.field.unknownValue() === 'value';
+    }
+    return count > 1 && this._textsFit()?.fits() === false;
+  });
+  /** What the field shows: the texts, or how many are chosen. Empty for the placeholder. */
   protected readonly valueText = computed<string>(() =>
     this.counted()
-      ? this.stringsValue().count.replaceAll(COUNT_PLACEHOLDER, String(this._texts().length))
+      ? this.stringsValue().selected.replaceAll(COUNT_PLACEHOLDER, String(this._chosen().length))
       : this.allTexts(),
   );
-  protected readonly tooltipText = computed<string>(() => {
-    const texts = this._texts();
-    return this.counted() && texts.length > MAX_IN_TOOLTIP
-      ? [...texts.slice(0, MAX_IN_TOOLTIP), '…'].join(SEPARATOR)
-      : this.allTexts();
-  });
   /** `null` while the placeholder shows. */
   protected readonly valueContext = computed<KawaiMultiSelectValueContext<T> | null>(() => {
     const options = this._chosenRows().map(({ option }) => option);
@@ -609,9 +644,13 @@ export class KawaiMultiSelectComponent<
       $implicit: options,
       options: options,
       values: this._chosen().map(({ value }) => value),
-      text: this.valueText(),
+      text: this.allTexts(),
     };
   });
+  /** `kawaiMultiSelectValue`, once there is an option for it to draw. */
+  protected readonly drawnValue = computed<TemplateRef<unknown> | null>(() =>
+    this._chosenRows().length > 0 ? (this.valueTemplate()?.template ?? null) : null,
+  );
   protected readonly affixContext = computed<KawaiSelectAffixContext>(() => ({
     $implicit: this._values(),
     value: this._values(),
@@ -647,6 +686,19 @@ export class KawaiMultiSelectComponent<
   // #endregion Derived state
 
   // #region Lifecycle
+
+  constructor() {
+    if (isDevMode()) {
+      effect(() => {
+        if (this._singleValueTemplate()) {
+          console.warn(
+            'kawai-multi-select: `kawaiSelectValue` draws the choice of a `kawai-select`, and has no ' +
+              'effect here. Use `kawaiMultiSelectValue`, which gets a list of options.',
+          );
+        }
+      });
+    }
+  }
 
   /** Keeps the value last bound from outside: from then on it decides (see `open`). */
   ngOnChanges(changes: SimpleChanges): void {
@@ -697,8 +749,10 @@ export class KawaiMultiSelectComponent<
   // #region Private methods
 
   private readonly _isSelected = (option: T): boolean => {
-    const row = this.field.rowOf(option);
-    return this._chosen().some((chosen) => this._isRowOf({ chosen: chosen, row: row }));
+    const { byId, byValue } = this._chosenLookups();
+    const { id, value } = this.field.rowOf(option);
+    const hasId = id !== undefined && id !== null;
+    return (hasId && byId.find(id) !== null) || byValue.find(value) !== null;
   };
 
   private readonly _toggle = (option: T): void => {
@@ -715,7 +769,11 @@ export class KawaiMultiSelectComponent<
   /** Chooses an option, after the others and up to the limit, or takes it back. The list stays open. */
   private _toggleRow(row: SelectRow<T>): void {
     const chosen = this._chosen();
-    const others = chosen.filter((each) => !this._isRowOf({ chosen: each, row: row }));
+    const lookup = new RowLookup<T>({ rows: [row], compare: this.field.compare() });
+    const others = chosen.filter(({ value, row: known }) => {
+      const id = known?.id ?? this.field.idOfValue(value);
+      return lookup.find({ value: value, id: id }) === null;
+    });
     const isTakenBack = others.length < chosen.length;
     if (!isTakenBack && this.full()) {
       return;
@@ -748,14 +806,6 @@ export class KawaiMultiSelectComponent<
     const own = this.field.rowOfValue(value);
     // A new object for the same option is newer than what is remembered.
     return last?.value === value ? (remembered ?? own) : (own ?? remembered);
-  }
-
-  private _isRowOf(params: { chosen: Chosen<T>; row: SelectRow<T> }): boolean {
-    const { chosen, row } = params;
-
-    const id = chosen.row?.id ?? this.field.idOfValue(chosen.value);
-    const lookup = new RowLookup<T>({ rows: [row], compare: this.field.compare() });
-    return lookup.find({ value: chosen.value, id: id }) !== null;
   }
 
   /** The chosen ones by what tells their values apart. */

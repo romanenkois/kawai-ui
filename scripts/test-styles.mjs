@@ -2194,14 +2194,38 @@ const CHECKS = [
   })),
   {
     story: 'components-multi-select--many-chosen',
-    name: 'Multi-select: many choices stay on one line, cut off at the arrow',
-    elements: { text: '.trigger .text', arrow: '.arrow' },
-    verify: ({ text, arrow }) =>
-      (wrappedLines(text) === 1 &&
-        text.scrollWidth > text.clientWidth &&
-        text.right <= arrow.left + 0.5) ||
-      `${wrappedLines(text)} lines, ${text.scrollWidth}px in ${text.clientWidth}px, ends at ` +
-        `${text.right}, arrow from ${arrow.left}`,
+    name: 'Multi-select: texts that fit show, more are counted, and a single long one is cut off',
+    elements: {
+      few: '#few .text',
+      several: '#several .text',
+      one: '#one .text',
+      arrow: '#one .arrow',
+    },
+    verify: ({ few, several, one, arrow }) =>
+      (few.text === 'Ocean, Taiga' &&
+        several.text === '5 selected' &&
+        several.scrollWidth <= several.clientWidth &&
+        one.text === 'Everywhere the rain falls in spring and the snow melts late' &&
+        one.scrollWidth > one.clientWidth &&
+        wrappedLines(one) === 1 &&
+        one.right <= arrow.left + 0.5) ||
+      `"${few.text}", "${several.text}", "${one.text}" ${one.scrollWidth}px in ` +
+        `${one.clientWidth}px, ends at ${one.right}, arrow from ${arrow.left}`,
+  },
+  {
+    story: 'components-multi-select--many-chosen',
+    name: 'Multi-select: counted texts show again once the field is wide enough',
+    elements: { several: '#several .text' },
+    act: async (page) => {
+      await page.evaluate(() => {
+        document.querySelector('#several').parentElement.style.inlineSize = '40rem';
+      });
+      await settlePopups(page);
+    },
+    verify: ({ several }) =>
+      (several.text === 'Ocean, Desert, Tundra, Rainforest, Savanna' &&
+        several.scrollWidth <= several.clientWidth) ||
+      `"${several.text}", ${several.scrollWidth}px in ${several.clientWidth}px`,
   },
   {
     story: 'components-multi-select--open',
@@ -2209,22 +2233,27 @@ const CHECKS = [
     elements: {
       popup: '.popup',
       field: '.frame',
-      box: '[role="option"][aria-selected="true"] .box',
-      label: '[role="option"][aria-selected="true"] .text',
-      other: '[role="option"][aria-selected="false"] .text',
+      last: '[role="option"]:last-child',
+      box: '[role="option"]:last-child .box',
+      label: '[role="option"]:last-child .text',
+      idleBox: '[role="option"][aria-selected="false"] .box',
+      idleLabel: '[role="option"][aria-selected="false"] .text',
     },
     act: async (page) => {
       await page.keyboard.press('End');
       await page.keyboard.press('Space');
-      await page.keyboard.press('Home');
+      await settleAnimations(page);
     },
-    verify: ({ popup, field, box, label, other }) =>
+    verify: ({ popup, field, last, box, label, idleBox, idleLabel }) =>
       (popup.height > 0 &&
         near(popup.width, field.width) &&
+        last.text === 'Wetland' &&
+        box.background !== idleBox.background &&
         box.right <= label.left &&
-        near(label.left, other.left)) ||
-      `popup ${popup.width}×${popup.height} on a field of ${field.width}px; box ends at ` +
-        `${box.right}, chosen text at ${label.left}, other text at ${other.left}`,
+        near(label.left, idleLabel.left)) ||
+      `popup ${popup.width}×${popup.height} on a field of ${field.width}px; box of ` +
+        `"${last.text}" ${box.background}, of one not chosen ${idleBox.background}; its text at ` +
+        `${label.left}, the other's at ${idleLabel.left}`,
   },
   {
     story: 'components-dropdown--stay-open',
@@ -2421,6 +2450,7 @@ function measure(elements) {
           lineHeight: parseFloat(style.lineHeight),
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
+          text: element.textContent.trim(),
           scrollWidth: element.scrollWidth,
           clientHeight: element.clientHeight,
           scrollHeight: element.scrollHeight,

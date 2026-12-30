@@ -383,10 +383,14 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     }
     return this._isDialog() || this.shownRows().length === 0 ? this.popup.boxId : this.listId;
   });
-  /** What the live region says: a new error, else how the open list is doing. */
+  /**
+   * What the live region says: a new error, also while the list is open (a multi-select's stays open
+   * while its value changes), else how the open list is doing.
+   */
   readonly announcement = computed<string>(() => {
-    if (!this.isOpen()) {
-      return this._newError();
+    const newError = this._newError();
+    if (newError || !this.isOpen()) {
+      return newError;
     }
     if (this._parts.contentTemplate()) {
       return '';

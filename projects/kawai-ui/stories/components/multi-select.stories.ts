@@ -50,7 +50,6 @@ interface Args extends LabelArgs {
   optionOverflow: KawaiSelectOptionOverflow;
   clearButton: KawaiMultiSelectClearButton;
   maxLength: number | undefined;
-  maxShown: number | null;
   loading: boolean;
   required: boolean;
   readonly: boolean;
@@ -148,7 +147,6 @@ const meta: Meta<Args> = {
     optionOverflow: 'truncate',
     clearButton: false,
     maxLength: undefined,
-    maxShown: 3,
     loading: false,
     required: false,
     readonly: false,
@@ -172,7 +170,6 @@ const meta: Meta<Args> = {
     optionOverflow: { control: 'inline-radio', options: ['truncate', 'wrap'] },
     clearButton: { control: 'inline-radio', options: [false, true, 'always'] },
     maxLength: { control: 'number' },
-    maxShown: { control: 'number' },
     readonlyOpen: { control: 'inline-radio', options: ['never', 'chosen', 'all'] },
     positionSide: {
       description: '`position.side`, or `position` as a shorthand.',
@@ -200,7 +197,6 @@ const meta: Meta<Args> = {
         [optionOverflow]="optionOverflow"
         [clearButton]="clearButton"
         [maxLength]="maxLength"
-        [maxShown]="maxShown"
         [loading]="loading"
         [required]="required"
         [readonly]="readonly"
@@ -231,9 +227,6 @@ export const Placeholder: Story = {
   args: { value: [], placeholder: 'Pick where it lands' },
 };
 
-/** More than `maxShown` (3 by default): how many there are, with the texts in a tooltip. */
-export const Counted: Story = { args: { value: BIOMES.slice(0, 5) } };
-
 /** `maxLength`: at the limit the other options are disabled until one is taken back. */
 export const Limit: Story = {
   args: { value: ['Ocean', 'Tundra', 'Steppe'], maxLength: 3, hint: 'Up to three' },
@@ -241,12 +234,26 @@ export const Limit: Story = {
   play: openList(),
 };
 
-/** `maxShown: null` always shows the texts: cut off on one line, with all of them in a tooltip. */
+/**
+ * The field shows the texts while they fit, and once they don't how many are chosen, with all of them
+ * in a tooltip. It follows its width. A single text that is too long is cut off instead.
+ */
 export const ManyChosen: Story = {
-  args: { value: BIOMES, maxShown: null },
-  decorators: [
-    componentWrapperDecorator((story) => `<div style="inline-size: 16rem">${story}</div>`),
-  ],
+  render: () => ({
+    props: {
+      options: [...BIOMES, 'Everywhere the rain falls in spring and the snow melts late'],
+      few: ['Ocean', 'Taiga'],
+      several: BIOMES.slice(0, 5),
+      one: ['Everywhere the rain falls in spring and the snow melts late'],
+    },
+    template: `
+      <div style="display: grid; gap: 1rem; inline-size: 16rem">
+        <kawai-multi-select id="few" label="They fit" [options]="options" [value]="few" />
+        <kawai-multi-select id="several" label="They don't" [options]="options" [value]="several" />
+        <kawai-multi-select id="one" label="One too long" [options]="options" [value]="one" />
+      </div>
+    `,
+  }),
 };
 
 /** The hint and the error, in the border and below, as on the select. */

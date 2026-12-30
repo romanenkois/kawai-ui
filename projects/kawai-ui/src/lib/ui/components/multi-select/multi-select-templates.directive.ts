@@ -4,12 +4,17 @@ import type { KawaiSelectSlotOption } from '../../shared/select/select-templates
 import { KawaiMultiSelectValueContext } from './multi-select.model';
 
 /**
- * The choice in the closed field, drawn by you: tags, or "3 biomes". Hand it the options once more,
+ * The choice in the closed field, drawn by you: tags, or "3 tracks". Hand it the options once more,
  * and the compiler checks the template:
  *
  * ```html
- * <ng-template [kawaiMultiSelectValue]="tracks" let-chosen>{{ chosen.length }} tracks</ng-template>
+ * <ng-template [kawaiMultiSelectValue]="tracks" let-chosen let-values="values">
+ *   {{ values.length }} tracks, {{ chosen[0].name }} first
+ * </ng-template>
  * ```
+ *
+ * It gets only the options that are known: while saved ones aren't loaded, `values` is longer. With
+ * none known the field shows its own text instead (see `unknownValue`).
  *
  * Screen readers skip it and hear the texts of all chosen options. Nothing in it can be pressed: it is
  * inside the field's button. The `kawaiSelectValue` of the select has no effect here.
