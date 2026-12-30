@@ -98,6 +98,10 @@ changes are marked **Breaking**, each with what to change in your app.
     set beyond it are kept. It only stops the user; a form needs its own rule. Where it leaves no
     room for all, `selectAllOverflow` says what "select all" does: `fill` chooses the first ones up to
     the limit (default), `disable` turns it off.
+  - With a `maxLength`, a counter (`2/3`) sits in the bottom border, as on the text field: always
+    (default), from a number or a share of the limit on (`counter="75%"`), or never (`null`). On an
+    option that can't be chosen at the limit, a tooltip says why; `limitTooltip` (default `true`)
+    turns it off, and screen readers hear it either way.
   - `[multiple]="false"`: at most one, for a field that is sometimes for one, sometimes for several.
     The value stays an array, choosing another option takes the old one's place, and a check at the
     end replaces the checkboxes. If several are chosen when it turns `false`, the value is cut to its
@@ -120,15 +124,18 @@ changes are marked **Breaking**, each with what to change in your app.
     The other slots are the select's (`kawaiSelectOption`, `kawaiSelectHeader`, …); in
     `kawaiSelectContent`, `toggle` leaves the popup open.
   - `strings`: the select's texts, `selected` (`{count} selected`) and `separator` (`, `) for the
-    field, `limit` (`No more than {count}`), heard at `maxLength`, and `selectAll` (`Select all`);
-    also as `multiSelect` in the shared `strings` key.
+    field, `counter` (`{count} of {max} selected`), heard for the counter, `limit` (`You have already
+selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all`), and
+    `selectAllLimit` (`No more than {max}`), why that is off; also as `multiSelect` in the shared
+    `strings` key.
   - What the select takes through `provideKawaiDefaults()`, and `clearScope`, `valueOrder`,
-    `maxLengthBehavior`, `selectAll` and `selectAllOverflow`, under a key of its own:
+    `maxLengthBehavior`, `counter`, `limitTooltip`, `selectAll` and `selectAllOverflow`, under a key
+    of its own:
     `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it. `multiple` and
     `deselectable` are set on the instance only.
   - Styled by the `--kawai-comp-multi-select-*` tokens, the same ones as the select's. Exported types:
     `KawaiMultiSelectClearButton`, `KawaiMultiSelectClearScope`, `KawaiMultiSelectValueOrder`,
-    `KawaiMultiSelectMaxLengthBehavior`, `KawaiMultiSelectSelectAll`,
+    `KawaiMultiSelectMaxLengthBehavior`, `KawaiMultiSelectCounter`, `KawaiMultiSelectSelectAll`,
     `KawaiMultiSelectSelectAllOverflow`, `KawaiMultiSelectStrings`, `KawaiMultiSelectValueContext`,
     `KawaiMultiSelectDefaults`, `KawaiMultiSelectDefaultsConfig` and the variant and size types every
     component has, with `KAWAI_MULTI_SELECT_DEFAULTS`.
@@ -138,7 +145,8 @@ changes are marked **Breaking**, each with what to change in your app.
   - `options` are your own objects, or plain strings or numbers. `optionLabel` says which key is the
     text and `optionValue` which is the value, by name (the compiler checks it, and types `value` by
     it) or with a function; without `optionValue` the value is the whole option. `optionDisabled`
-    says which can't be chosen; the keyboard still reaches them.
+    says which can't be chosen; the keyboard still reaches them. What they hold fades to the new
+    token `--kawai-sys-opacity-disabled` (45%).
   - `optionId` tells apart options with the same value, so only the one clicked is marked. Without
     it, `compare` says when two values are the same: `content` (default, objects field by field),
     `reference` or your own function.
@@ -175,7 +183,8 @@ changes are marked **Breaking**, each with what to change in your app.
   - `position`, `render` and `stopClicks` work as on the dropdown.
   - `variant`: `primary-hollow` (default) or `glass`, for the field and its list. `size`: `sm`, `md`
     (default) or `lg`, 24, 32 and 40px tall, the options too. `motion`: the list fades and the arrow
-    turns; with `expressive` the list also grows from the field.
+    turns; with `expressive` the list also grows from the field, and a disabled option shakes when it
+    is pressed.
   - `strings`: `placeholder` (`Choose…`), `clear` (`Clear {label}`), `loading` (`Loading`), `empty`
     (`Nothing to choose from`) and `readonly` (`Read only`), also as `select` in the shared `strings`
     key.
