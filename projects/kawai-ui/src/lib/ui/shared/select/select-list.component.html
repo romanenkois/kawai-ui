@@ -21,8 +21,8 @@
         [attr.aria-selected]="selected().has($index)"
         [attr.aria-disabled]="row.disabled || null"
       >
-        @if (mark() === 'checkbox') {
-          <span class="box" aria-hidden="true">
+        @if (mark() === 'checkbox' || slides()) {
+          <span class="box" aria-hidden="true" [class.gone]="mark() !== 'checkbox'">
             <span class="looks"></span>
             @if (selected().has($index)) {
               <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>

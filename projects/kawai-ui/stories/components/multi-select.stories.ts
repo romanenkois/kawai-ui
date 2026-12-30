@@ -10,11 +10,18 @@ import { fn, waitFor } from 'storybook/test';
 
 import {
   KawaiButtonComponent,
+  KawaiDropdownComponent,
+  KawaiDropdownTriggerDirective,
   type KawaiMotion,
   type KawaiMultiSelectClearButton,
+  type KawaiMultiSelectClearScope,
   KawaiMultiSelectComponent,
+  type KawaiMultiSelectMaxLengthBehavior,
+  type KawaiMultiSelectSelectAll,
+  type KawaiMultiSelectSelectAllOverflow,
   type KawaiMultiSelectSize,
   KawaiMultiSelectValueDirective,
+  type KawaiMultiSelectValueOrder,
   type KawaiMultiSelectVariant,
   type KawaiPopupRender,
   type KawaiPopupSide,
@@ -27,6 +34,7 @@ import {
   type KawaiSelectOptionMark,
   type KawaiSelectOptionOverflow,
   type KawaiSelectReadonlyOpen,
+  KawaiSwitchComponent,
   KawaiTextFieldComponent,
   provideKawaiDefaults,
 } from '../../src/public-api';
@@ -49,7 +57,14 @@ interface Args extends LabelArgs {
   optionMark: KawaiSelectOptionMark;
   optionOverflow: KawaiSelectOptionOverflow;
   clearButton: KawaiMultiSelectClearButton;
+  clearScope: KawaiMultiSelectClearScope;
+  multiple: boolean;
+  deselectable: boolean;
+  valueOrder: KawaiMultiSelectValueOrder;
   maxLength: number | undefined;
+  maxLengthBehavior: KawaiMultiSelectMaxLengthBehavior;
+  selectAll: boolean | KawaiMultiSelectSelectAll;
+  selectAllOverflow: KawaiMultiSelectSelectAllOverflow;
   loading: boolean;
   required: boolean;
   readonly: boolean;
@@ -82,6 +97,12 @@ const LAYERS = [
   { id: 'climate', name: 'Climate', detail: 'Rain and heat' },
   { id: 'rivers', name: 'Rivers', detail: 'From spring to sea' },
   { id: 'borders', name: 'Borders', detail: 'Who holds what' },
+];
+
+const LONG_OPTIONS = [
+  'Autosave',
+  'A long expedition through the northern mountains, before the river was found',
+  'The harbour town',
 ];
 
 /** Room for the list to open in. */
@@ -122,12 +143,15 @@ const meta: Meta<Args> = {
     moduleMetadata({
       imports: [
         KawaiButtonComponent,
+        KawaiDropdownComponent,
+        KawaiDropdownTriggerDirective,
         KawaiMultiSelectValueDirective,
         KawaiSelectComponent,
         KawaiSelectContentDirective,
         KawaiSelectFooterDirective,
         KawaiSelectHeaderDirective,
         KawaiSelectOptionDirective,
+        KawaiSwitchComponent,
         KawaiTextFieldComponent,
         ReactiveFormsModule,
       ],
@@ -146,7 +170,14 @@ const meta: Meta<Args> = {
     optionMark: 'checkbox',
     optionOverflow: 'truncate',
     clearButton: false,
+    clearScope: 'enabled',
+    multiple: true,
+    deselectable: false,
+    valueOrder: 'chosen',
     maxLength: undefined,
+    maxLengthBehavior: 'stop',
+    selectAll: false,
+    selectAllOverflow: 'fill',
     loading: false,
     required: false,
     readonly: false,
@@ -169,7 +200,14 @@ const meta: Meta<Args> = {
     optionMark: { control: 'inline-radio', options: ['check', 'checkbox', 'none'] },
     optionOverflow: { control: 'inline-radio', options: ['truncate', 'wrap'] },
     clearButton: { control: 'inline-radio', options: [false, true, 'always'] },
+    clearScope: { control: 'inline-radio', options: ['enabled', 'all'] },
+    multiple: { control: 'boolean' },
+    deselectable: { control: 'boolean' },
+    valueOrder: { control: 'inline-radio', options: ['chosen', 'options'] },
     maxLength: { control: 'number' },
+    maxLengthBehavior: { control: 'inline-radio', options: ['stop', 'allow'] },
+    selectAll: { control: 'inline-radio', options: [false, true, 'shown', 'all', 'both'] },
+    selectAllOverflow: { control: 'inline-radio', options: ['fill', 'disable'] },
     readonlyOpen: { control: 'inline-radio', options: ['never', 'chosen', 'all'] },
     positionSide: {
       description: '`position.side`, or `position` as a shorthand.',
@@ -196,7 +234,14 @@ const meta: Meta<Args> = {
         [optionMark]="optionMark"
         [optionOverflow]="optionOverflow"
         [clearButton]="clearButton"
+        [clearScope]="clearScope"
+        [multiple]="multiple"
+        [deselectable]="deselectable"
+        [valueOrder]="valueOrder"
         [maxLength]="maxLength"
+        [maxLengthBehavior]="maxLengthBehavior"
+        [selectAll]="selectAll"
+        [selectAllOverflow]="selectAllOverflow"
         [loading]="loading"
         [required]="required"
         [readonly]="readonly"
@@ -232,6 +277,83 @@ export const Limit: Story = {
   args: { value: ['Ocean', 'Tundra', 'Steppe'], maxLength: 3, hint: 'Up to three' },
   decorators: [room],
   play: openList(),
+};
+
+/**
+ * `selectAll`: a checkbox over the list for all of it, with a dash while only some are chosen. Ctrl+A
+ * in the list presses it too. Disabled options are left alone.
+ */
+export const SelectAll: Story = {
+  tags: ['modes', 'screenshot'],
+  decorators: [room],
+  render: () => ({
+    props: { layers: LAYERS, chosen: ['terrain', 'rivers'] },
+    template: `
+      <kawai-multi-select label="Layers" selectAll [options]="layers" optionValue="id" optionLabel="name"
+        optionDisabled="fixed" [value]="chosen" (valueChange)="chosen = $event" />
+    `,
+  }),
+  play: openList(),
+};
+
+/**
+ * `selectAllOverflow="disable"`: with less room in `maxLength` than options, "select all" is off, and
+ * screen readers hear why. `fill` (default) chooses the first ones up to the limit instead.
+ */
+export const SelectAllLimit: Story = {
+  args: {
+    value: ['Ocean'],
+    selectAll: true,
+    selectAllOverflow: 'disable',
+    maxLength: 3,
+    hint: 'Up to three',
+  },
+  decorators: [room],
+  play: openList(),
+};
+
+/**
+ * Buttons of your own, in the popup or anywhere: `chooseAll()`, `chooseNone()` and `toggleAll()`,
+ * with `allChosen` and `canToggleAll` for how they look.
+ */
+export const OwnSelectAll: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: BIOMES.slice(0, 5), chosen: ['Ocean', 'Tundra'] },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-multi-select #biomes label="Biomes" [options]="options" [value]="chosen"
+          (valueChange)="chosen = $event">
+          <ng-template kawaiSelectFooter>
+            <span style="display: flex; gap: 0.25rem">
+              <kawai-button variant="tertiary" size="sm" (click)="biomes.chooseAll()">All</kawai-button>
+              <kawai-button variant="tertiary" size="sm" (click)="biomes.chooseNone()">None</kawai-button>
+            </span>
+          </ng-template>
+        </kawai-multi-select>
+        <kawai-button style="justify-self: start" (click)="biomes.toggleAll()">{{ biomes.allChosen() === true ? 'Clear' : 'Choose all' }}</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/**
+ * `[multiple]="false"`: at most one, still in an array. The list stays open, and a check at the end
+ * takes the place of the checkboxes, which fade first with `motion="expressive"`.
+ */
+export const OneChoice: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: BIOMES.slice(0, 5), chosen: ['Tundra'], several: false },
+    template: `
+      <div style="display: grid; gap: 1rem">
+        <kawai-switch id="several" label="Several" [value]="several" (valueChange)="several = $event" />
+        <kawai-multi-select id="one-choice" label="Biomes" motion="expressive" [options]="options"
+          [multiple]="several" [value]="chosen" (valueChange)="chosen = $event" />
+      </div>
+    `,
+  }),
+  play: openList('one-choice'),
 };
 
 /**
@@ -314,6 +436,76 @@ export const OptionMarks: Story = {
   play: openList('mark-check'),
 };
 
+/** The list grows with its options to its limit, then cuts them off. */
+export const LongOptions: Story = {
+  args: { labelText: 'Saves', options: LONG_OPTIONS, value: ['Autosave'], selectAll: true },
+  decorators: [
+    componentWrapperDecorator((story) => `<div style="inline-size: 12rem">${story}</div>`),
+    room,
+  ],
+  play: openList(),
+};
+
+/** `optionOverflow="wrap"`: long options take more lines. */
+export const WrappingOptions: Story = {
+  ...LongOptions,
+  args: { ...LongOptions.args, optionOverflow: 'wrap' },
+};
+
+/** No options, and options on their way. */
+export const Empty: Story = {
+  args: { options: [], value: [], selectAll: true },
+  decorators: [room],
+  play: openList(),
+};
+export const Loading: Story = {
+  args: { options: BIOMES.slice(0, 3), loading: true },
+  decorators: [room],
+  play: openList(),
+};
+
+/** `hasMore` and `loadMore`: the next page comes near the end, and what is chosen stays. */
+export const LoadMore: Story = {
+  decorators: [room],
+  render: () => {
+    const page = (from: number): { id: number; title: string }[] =>
+      Array.from({ length: 20 }, (_, index) => ({
+        id: from + index,
+        title: `Track ${from + index}`,
+      }));
+    return {
+      props: {
+        tracks: page(1),
+        known: [{ id: 77, title: 'Track 77' }],
+        chosen: [77],
+        load: function (this: { tracks: { id: number; title: string }[] }): void {
+          this.tracks = [...this.tracks, ...page(this.tracks.length + 1)];
+        },
+      },
+      template: `
+        <kawai-multi-select label="Tracks" [options]="tracks" [knownOptions]="known" optionValue="id"
+          optionLabel="title" [hasMore]="tracks.length < 100" [value]="chosen"
+          (valueChange)="chosen = $event" (loadMore)="load()" />
+      `,
+    };
+  },
+};
+
+/** In a dropdown: its list is nested, so choosing in it keeps the dropdown open. */
+export const InDropdown: Story = {
+  decorators: [room],
+  render: () => ({
+    props: { options: BIOMES, chosen: ['Tundra'] },
+    template: `
+      <kawai-button [kawaiDropdownTrigger]="filter">Filter</kawai-button>
+      <kawai-dropdown #filter>
+        <kawai-multi-select label="Biomes" [options]="options" [value]="chosen"
+          (valueChange)="chosen = $event" />
+      </kawai-dropdown>
+    `,
+  }),
+};
+
 /**
  * The choice drawn by you (`kawaiMultiSelectValue`), here as tags: nothing in it can be pressed. The
  * other slots are the select's; "All" and "None" in the footer are the app's own buttons.
@@ -324,12 +516,10 @@ export const Templates: Story = {
   render: () => ({
     props: {
       layers: LAYERS,
-      all: LAYERS.map(({ id }) => id),
-      fixed: ['terrain'],
       chosen: ['terrain', 'rivers'],
     },
     template: `
-      <kawai-multi-select label="Layers" [options]="layers" optionValue="id" optionLabel="name"
+      <kawai-multi-select #select label="Layers" [options]="layers" optionValue="id" optionLabel="name"
         optionDisabled="fixed" [value]="chosen" (valueChange)="chosen = $event">
         <ng-template [kawaiMultiSelectValue]="layers" let-picked>
           <span style="display: flex; gap: 0.25rem; overflow: hidden">
@@ -342,8 +532,8 @@ export const Templates: Story = {
         <ng-template [kawaiSelectHeader]="layers" let-shown>{{ chosen.length }} of {{ shown.length }} shown</ng-template>
         <ng-template kawaiSelectFooter>
           <span style="display: flex; gap: 0.25rem">
-            <kawai-button variant="tertiary" size="sm" (click)="chosen = all">All</kawai-button>
-            <kawai-button variant="tertiary" size="sm" (click)="chosen = fixed">None</kawai-button>
+            <kawai-button variant="tertiary" size="sm" (click)="select.chooseAll()">All</kawai-button>
+            <kawai-button variant="tertiary" size="sm" (click)="select.chooseNone()">None</kawai-button>
           </span>
         </ng-template>
       </kawai-multi-select>
@@ -446,7 +636,7 @@ export const Glass: Story = {
       <div style="display: grid; gap: 1.5rem; justify-self: stretch; min-block-size: 20rem; align-content: start">
         <kawai-multi-select id="glass-readonly" variant="glass" [label]="{ text: 'Maps', position: 'border' }"
           [options]="harbour" [value]="harbour" readonly />
-        <kawai-multi-select id="glass-multi-select" variant="glass"
+        <kawai-multi-select id="glass-multi-select" variant="glass" selectAll
           [label]="{ text: 'Biomes', position: 'border' }" [options]="options" [value]="chosen" />
       </div>
     `,
@@ -471,7 +661,7 @@ export const LabelAtStart: Story = {
 /** Only screen readers get the label. */
 export const HiddenLabel: Story = { args: { labelPosition: 'hidden' } };
 
-/** `motion="expressive"`: the list also grows from the field. */
+/** `motion="expressive"`: the list also grows from the field. See `OneChoice` for the checkboxes. */
 export const Motion: Story = { args: { motion: 'expressive' } };
 
 /** `provideKawaiDefaults({ multiSelect: { … } })` sets it all once, texts included. */

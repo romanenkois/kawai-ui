@@ -30,6 +30,11 @@ import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import {
+  CheckboxHostStyle,
+  HOST_CHECKBOX_STYLE,
+  withHostStyle,
+} from '../../shared/checkbox/checkbox-host';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
 import { KAWAI_CHECKBOX_DEFAULTS } from './checkbox.constant';
@@ -95,7 +100,7 @@ let nextId = 0;
     },
   ],
   host: {
-    '[style]': 'styling.style()',
+    '[style]': 'style()',
     '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.label-end]': "labelOptions().position === 'end'",
@@ -113,6 +118,8 @@ export class KawaiCheckboxComponent {
   private readonly _injector = inject(Injector);
 
   private readonly _defaultLevels = injectKawaiDefaults();
+  /** The colors of the component whose template this checkbox is in, if that gives any. */
+  private readonly _hostStyle = inject(HOST_CHECKBOX_STYLE, { optional: true });
 
   // #region Inputs
 
@@ -256,6 +263,11 @@ export class KawaiCheckboxComponent {
     size: this.size,
     motion: this.motion,
     defaults: KAWAI_CHECKBOX_DEFAULTS,
+  });
+  protected readonly style = computed<CheckboxHostStyle>(() => {
+    const own = this.styling.style();
+    const host = this._hostStyle?.();
+    return host ? withHostStyle({ own: own, host: host }) : own;
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
     resolveLabelChain({

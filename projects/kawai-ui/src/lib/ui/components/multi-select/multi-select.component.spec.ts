@@ -28,6 +28,13 @@ import {
 import { rowOf } from '../../shared/select/select.util';
 import { KawaiMultiSelectValueDirective } from './multi-select-templates.directive';
 import { KawaiMultiSelectComponent } from './multi-select.component';
+import {
+  KawaiMultiSelectClearScope,
+  KawaiMultiSelectMaxLengthBehavior,
+  KawaiMultiSelectSelectAll,
+  KawaiMultiSelectSelectAllOverflow,
+  KawaiMultiSelectValueOrder,
+} from './multi-select.model';
 
 // #region Helpers
 
@@ -178,6 +185,7 @@ afterEach(() => {
       [required]="required()"
       [maxLength]="maxLength()"
       [clearButton]="clearButton()"
+      [clearScope]="clearScope()"
       [error]="error()"
       [(value)]="value"
       (valueChange)="changes.push($event)"
@@ -198,6 +206,7 @@ class TracksComponent {
   readonly required = signal<boolean>(false);
   readonly maxLength = signal<number | undefined>(undefined);
   readonly clearButton = signal<boolean | 'always'>(false);
+  readonly clearScope = signal<KawaiMultiSelectClearScope | undefined>(undefined);
   readonly error = signal<string | undefined>(undefined);
   readonly value = signal<readonly number[]>([]);
   readonly changes: (readonly number[])[] = [];
@@ -338,7 +347,7 @@ describe('KawaiMultiSelectComponent', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
-  it('clears everything, a disabled option too, unless required without `always`', async () => {
+  it('clears, but for disabled options unless clearScope says so, nor when required', async () => {
     const app = await render(TracksComponent);
     app.clearButton.set(true);
     await settle();
@@ -348,8 +357,15 @@ describe('KawaiMultiSelectComponent', () => {
     expect(element('.clear').getAttribute('aria-label')).toBe('Clear Tracks');
     element('.clear').click();
     await settle();
-    expect(app.changes).toEqual([[]]);
+    expect(app.changes).toEqual([[3]]); // Comet is locked
+    expect(element('.clear').classList).toContain('hidden'); // nothing left it takes back
     expect(document.activeElement).toBe(trigger());
+    app.clearScope.set('all');
+    await settle();
+    element('.clear').click();
+    await settle();
+    expect(app.value()).toEqual([]);
+    app.value.set([3]);
 
     app.required.set(true);
     await settle();
@@ -502,6 +518,266 @@ describe('KawaiMultiSelectComponent', () => {
     app.error.set(undefined);
     await settle();
     expect(status()).toBe('No more than 2');
+  });
+});
+
+describe('KawaiMultiSelectComponent select all', () => {
+  @Component({
+    template: `
+      <kawai-multi-select
+        #select
+        label="Tracks"
+        optionValue="id"
+        optionLabel="name"
+        optionDisabled="locked"
+        [options]="options()"
+        [selectAll]="selectAll()"
+        [selectAllOverflow]="overflow()"
+        [maxLength]="maxLength()"
+        [maxLengthBehavior]="behavior()"
+        [valueOrder]="order()"
+        [multiple]="multiple()"
+        [readonly]="readonly()"
+        readonlyOpen="all"
+        [(value)]="value"
+        (valueChange)="changes.push($event)"
+      />
+      <button id="own" [disabled]="!select.canToggleAll()" (click)="select.toggleAll()">All</button>
+    `,
+    imports: [KawaiMultiSelectComponent],
+  })
+  class AllComponent {
+    readonly options = signal<readonly Track[]>(TRACKS);
+    readonly selectAll = signal<boolean | KawaiMultiSelectSelectAll>(true);
+    readonly overflow = signal<KawaiMultiSelectSelectAllOverflow | undefined>(undefined);
+    readonly maxLength = signal<number | undefined>(undefined);
+    readonly behavior = signal<KawaiMultiSelectMaxLengthBehavior | undefined>(undefined);
+    readonly order = signal<KawaiMultiSelectValueOrder | undefined>(undefined);
+    readonly multiple = signal<boolean>(true);
+    readonly readonly = signal<boolean>(false);
+    readonly value = signal<readonly number[]>([]);
+    readonly changes: (readonly number[])[] = [];
+    readonly select =
+      viewChild.required<KawaiMultiSelectComponent<Track, 'id'>>(KawaiMultiSelectComponent);
+  }
+
+  function box(): HTMLInputElement {
+    const input = element('.select-all input');
+    if (!(input instanceof HTMLInputElement)) {
+      throw new Error('"Select all" is not a checkbox');
+    }
+    return input;
+  }
+  /** What the checkbox shows. */
+  function boxState(): string {
+    if (box().indeterminate) {
+      return 'mixed';
+    }
+    return box().checked ? 'on' : 'off';
+  }
+  async function press(): Promise<void> {
+    box().click();
+    await settle();
+  }
+
+  it('chooses all and takes them back, leaving disabled options and hidden choices alone', async () => {
+    const app = await render(AllComponent);
+    app.value.set([99, 4]); // 99: chosen, but not in the list
+    await settle();
+    await open();
+    expect(element('.content').getAttribute('role')).toBe('dialog');
+    expect(element('.select-all label').textContent.trim()).toBe('Select all');
+    expect(boxState()).toBe('mixed');
+    expect(focused()).toBe('Breaker'); // the list still gets the focus
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    await press();
+    expect(app.value()).toEqual([99, 4, 1, 2]);
+    expect(app.changes).toHaveLength(1);
+    expect(boxState()).toBe('mixed'); // Comet is locked
+    await press();
+    expect(app.value()).toEqual([99]);
+    expect(boxState()).toBe('off');
+
+    app.options.set(TRACKS.filter(({ locked }) => !locked));
+    await settle();
+    await press();
+    expect(boxState()).toBe('on');
+    await choose(0);
+    expect(boxState()).toBe('mixed');
+    expect(isOpen()).toBe(true);
+  });
+
+  it('is pressed by Ctrl+A on the options, but not without it', async () => {
+    const app = await render(AllComponent);
+    await open();
+    const event = await key('a', { ctrlKey: true });
+    expect(event.defaultPrevented).toBe(true);
+    expect(app.value()).toEqual([1, 2, 4]);
+    await key('a', { metaKey: true });
+    expect(app.value()).toEqual([]);
+
+    app.selectAll.set(false);
+    await settle();
+    expect(all('.select-all')).toHaveLength(0);
+    expect((await key('a', { ctrlKey: true })).defaultPrevented).toBe(false);
+    expect(app.value()).toEqual([]);
+  });
+
+  it('fills up to maxLength, is off with `disable`, and goes over it with `allow`', async () => {
+    const app = await render(AllComponent);
+    app.maxLength.set(2);
+    await settle();
+    await open();
+    await press();
+    expect(app.value()).toEqual([1, 2]);
+    expect(boxState()).toBe('mixed');
+    await press(); // no room for more: takes them back
+    expect(app.value()).toEqual([]);
+    expect(boxState()).toBe('off');
+
+    app.overflow.set('disable');
+    await settle();
+    expect(box().getAttribute('aria-disabled')).toBe('true');
+    const reason = document.getElementById(box().getAttribute('aria-describedby') ?? '');
+    expect(reason?.textContent).toBe('No more than 2');
+    await press();
+    app.select().chooseAll();
+    await settle();
+    expect(app.value()).toEqual([]);
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.behavior.set('allow');
+    await settle();
+    expect(box().getAttribute('aria-disabled')).toBeNull();
+    await press();
+    expect(app.value()).toEqual([1, 2, 4]);
+    expect(status()).toBe('');
+  });
+
+  it("works from the app's own buttons, closed or open", async () => {
+    const app = await render(AllComponent);
+    app.selectAll.set(false);
+    await settle();
+    element('#own').click();
+    await settle();
+    expect(app.value()).toEqual([1, 2, 4]);
+    expect(app.select().allChosen()).toBe('mixed');
+    element('#own').click();
+    await settle();
+    expect(app.value()).toEqual([]);
+    expect(app.select().allChosen()).toBe(false);
+
+    app.select().chooseNone(); // nothing to take back: nothing is emitted
+    expect(app.changes).toHaveLength(2);
+    app.readonly.set(true);
+    app.value.set([1]);
+    await settle();
+    app.select().chooseAll();
+    app.select().chooseNone();
+    expect(app.value()).toEqual([1]);
+    expect(element('#own').matches(':disabled')).toBe(true);
+  });
+
+  it('is not there while read-only, with one choice, or over content of your own', async () => {
+    const app = await render(AllComponent);
+    app.readonly.set(true);
+    await settle();
+    await open();
+    expect(options()).toHaveLength(4);
+    expect(all('.select-all')).toHaveLength(0);
+    app.readonly.set(false);
+    app.multiple.set(false);
+    await settle();
+    expect(all('.select-all')).toHaveLength(0);
+    expect(element('.content').getAttribute('role')).toBeNull();
+  });
+
+  it('counts options that count as the same one once', async () => {
+    const app = await render(AllComponent);
+    app.options.set([TRACKS[0], TRACKS[0], TRACKS[1]]);
+    await settle();
+    app.select().chooseAll();
+    await settle();
+    expect(app.value()).toEqual([1, 2]);
+    expect(app.select().allChosen()).toBe(true);
+  });
+
+  it("puts choices where the list has them with valueOrder 'options'", async () => {
+    const app = await render(AllComponent);
+    app.order.set('options');
+    app.value.set([99, 4, 1]);
+    await settle();
+    expect(app.value()).toEqual([99, 4, 1]); // from outside: as it was
+    await open();
+    await choose(1);
+    expect(app.value()).toEqual([1, 2, 4, 99]);
+    await choose(0);
+    app.select().chooseAll();
+    expect(app.value()).toEqual([1, 2, 4, 99]);
+  });
+});
+
+describe('KawaiMultiSelectComponent with one choice', () => {
+  @Component({
+    template: `
+      <kawai-multi-select
+        label="Tracks"
+        optionValue="id"
+        optionLabel="name"
+        [options]="tracks"
+        [multiple]="multiple()"
+        [deselectable]="deselectable()"
+        [(value)]="value"
+        (valueChange)="changes.push($event)"
+      />
+    `,
+    imports: [KawaiMultiSelectComponent],
+  })
+  class OneComponent {
+    readonly tracks = TRACKS;
+    readonly multiple = signal<boolean>(false);
+    readonly deselectable = signal<boolean>(false);
+    readonly value = signal<readonly number[]>([]);
+    readonly changes: (readonly number[])[] = [];
+  }
+
+  it('replaces the choice and stays open, with a check in place of the checkboxes', async () => {
+    const app = await render(OneComponent);
+    await open();
+    expect(element('[role="listbox"]').getAttribute('aria-multiselectable')).toBeNull();
+    expect(all('[role="option"] .box')).toHaveLength(0);
+    await choose(1);
+    await choose(0);
+    expect(app.value()).toEqual([1]);
+    expect(isOpen()).toBe(true);
+    expect(chosen()).toEqual([0]);
+    expect(all('.check svg')).toHaveLength(1);
+
+    await choose(0);
+    expect(app.changes).toEqual([[2], [1]]); // the chosen one again: nothing
+    app.deselectable.set(true);
+    await settle();
+    await choose(0);
+    expect(app.value()).toEqual([]);
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+
+  it('cuts the value to its first when several are chosen, and says so', async () => {
+    const app = await render(OneComponent);
+    app.multiple.set(true);
+    app.value.set([4, 1, 2]);
+    await settle();
+    expect(app.changes).toEqual([]);
+    app.multiple.set(false);
+    await settle();
+    expect(app.value()).toEqual([4]);
+    expect(app.changes).toEqual([[4]]);
+    expect(shown()).toBe('Breaker');
+
+    app.value.set([1, 2]);
+    await settle();
+    expect(app.value()).toEqual([1]);
   });
 });
 

@@ -32,6 +32,7 @@ export const MULTI_SELECT_STRINGS_EN: Readonly<KawaiMultiSelectStrings> = {
   selected: '{count} selected',
   separator: ', ',
   limit: 'No more than {count}',
+  selectAll: 'Select all',
   readonly: 'Read only',
 };
 

@@ -28,6 +28,35 @@ import type { KawaiSelectStrings } from '../select/select.model';
 export type KawaiMultiSelectClearButton = boolean | 'always';
 
 /**
+ * What the clear button takes back: every choice whose option isn't disabled (`enabled`), or `all`
+ * of them.
+ */
+export type KawaiMultiSelectClearScope = 'enabled' | 'all';
+
+/**
+ * Where a new choice goes in the value: at its end, in the order `chosen`, or where the list has it
+ * (`options`), after which come the choices with no option loaded. A value set from outside is
+ * reordered only by the next choice.
+ */
+export type KawaiMultiSelectValueOrder = 'chosen' | 'options';
+
+/** At `maxLength`: choose no more, or go over it, which only a form's own rule says is invalid. */
+export type KawaiMultiSelectMaxLengthBehavior = 'stop' | 'allow';
+
+/**
+ * What "select all" acts on while a search leaves options out of the list: the ones `shown`, or
+ * `all`, or `both`, a checkbox for each. The multi-select has no search of its own yet, so for now
+ * all three are one checkbox for the options there are.
+ */
+export type KawaiMultiSelectSelectAll = 'shown' | 'all' | 'both';
+
+/**
+ * "Select all" where `maxLength` leaves no room for all: `fill` chooses the first ones up to the
+ * limit, `disable` turns the checkbox off.
+ */
+export type KawaiMultiSelectSelectAllOverflow = 'fill' | 'disable';
+
+/**
  * The text the multi-select writes itself, for translation: the select's, and what several choices
  * add. `{label}` is the label text.
  */
@@ -38,6 +67,8 @@ export interface KawaiMultiSelectStrings extends KawaiSelectStrings {
   separator: string;
   /** Heard in the list once `maxLength` are chosen; `{count}` is that limit. */
   limit: string;
+  /** The checkbox over the list (`selectAll`). */
+  selectAll: string;
 }
 
 /** What `kawaiMultiSelectValue` gets. */
@@ -255,6 +286,16 @@ export interface KawaiMultiSelectDefaults {
   readonlyOpen: KawaiSelectReadonlyOpen;
   /** Whether there is a clear button. */
   clearButton: KawaiMultiSelectClearButton;
+  /** What the clear button takes back. */
+  clearScope: KawaiMultiSelectClearScope;
+  /** Where a new choice goes in the value. */
+  valueOrder: KawaiMultiSelectValueOrder;
+  /** What happens at `maxLength`. */
+  maxLengthBehavior: KawaiMultiSelectMaxLengthBehavior;
+  /** Whether there is a "select all" over the list, and what it acts on. */
+  selectAll: boolean | KawaiMultiSelectSelectAll;
+  /** What it does where `maxLength` leaves no room for all. */
+  selectAllOverflow: KawaiMultiSelectSelectAllOverflow;
   position: KawaiPopupPositionOptions;
   render: KawaiPopupRender;
   stopClicks: boolean;
@@ -262,9 +303,9 @@ export interface KawaiMultiSelectDefaults {
 }
 
 /**
- * The `multiSelect` part of `provideKawaiDefaults()`. Same values as the inputs, minus state and content
- * (`label.text`, `placeholder`, `options` and what reads them). Anything left out comes from the
- * level above.
+ * The `multiSelect` part of `provideKawaiDefaults()`. Same values as the inputs, minus state, content
+ * (`label.text`, `placeholder`, `options` and what reads them) and the instance-only `multiple` and
+ * `deselectable`. Anything left out comes from the level above.
  */
 export interface KawaiMultiSelectDefaultsConfig {
   /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
@@ -293,6 +334,11 @@ export interface KawaiMultiSelectDefaultsConfig {
   optionOverflow?: KawaiSelectOptionOverflow;
   readonlyOpen?: KawaiSelectReadonlyOpen;
   clearButton?: KawaiMultiSelectClearButton;
+  clearScope?: KawaiMultiSelectClearScope;
+  valueOrder?: KawaiMultiSelectValueOrder;
+  maxLengthBehavior?: KawaiMultiSelectMaxLengthBehavior;
+  selectAll?: boolean | KawaiMultiSelectSelectAll;
+  selectAllOverflow?: KawaiMultiSelectSelectAllOverflow;
   position?: KawaiPopupSide | KawaiDeepPartial<KawaiPopupPositionOptions>;
   render?: KawaiPopupRender;
   stopClicks?: boolean;

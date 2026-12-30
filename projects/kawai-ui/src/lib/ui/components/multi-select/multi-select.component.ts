@@ -2,10 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Injector,
   OnChanges,
   Signal,
   SimpleChanges,
   TemplateRef,
+  afterNextRender,
   booleanAttribute,
   computed,
   contentChild,
@@ -16,6 +18,7 @@ import {
   linkedSignal,
   model,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -28,6 +31,11 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import {
+  CheckboxHostStyle,
+  HOST_CHECKBOX_STYLE,
+  checkboxStyleFrom,
+} from '../../shared/checkbox/checkbox-host';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
@@ -67,15 +75,21 @@ import {
 } from '../../shared/select/select.model';
 import { SelectRow, plainText } from '../../shared/select/select.util';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
+import { KawaiCheckboxComponent } from '../checkbox/checkbox.component';
 import { KawaiMultiSelectValueDirective } from './multi-select-templates.directive';
 import { KAWAI_MULTI_SELECT_DEFAULTS } from './multi-select.constant';
 import {
   KawaiMultiSelectClearButton,
+  KawaiMultiSelectClearScope,
   KawaiMultiSelectDefaultsConfig,
+  KawaiMultiSelectMaxLengthBehavior,
+  KawaiMultiSelectSelectAll,
+  KawaiMultiSelectSelectAllOverflow,
   KawaiMultiSelectSize,
   KawaiMultiSelectSizeOptions,
   KawaiMultiSelectStrings,
   KawaiMultiSelectValueContext,
+  KawaiMultiSelectValueOrder,
   KawaiMultiSelectVariant,
   KawaiMultiSelectVariantValues,
 } from './multi-select.model';
@@ -95,6 +109,12 @@ interface ChosenKey {
   /** `null` without one. */
   id: unknown;
 }
+
+/**
+ * The colors each multi-select gives its "select all", for the provider below: a member of the class
+ * would be public API.
+ */
+const selectAllStyles = new WeakMap<object, Signal<CheckboxHostStyle>>();
 
 let nextId = 0;
 
@@ -122,7 +142,8 @@ let nextId = 0;
  * The value is an array in the order the options were chosen, and an empty one while none is. Each
  * change emits a new array; yours is never changed. The list stays open while choosing. The field
  * shows the chosen texts with commas between them, on one line, and once they don't fit how many
- * there are, with the texts in a tooltip. `maxLength` limits how many can be chosen.
+ * there are, with the texts in a tooltip. `maxLength` limits how many can be chosen, `selectAll` puts
+ * a checkbox for all of them over the list, and `[multiple]="false"` turns it to at most one.
  *
  * Two options with the same value are told apart by `optionId`. A chosen value is never dropped
  * because its option isn't in the list: an option seen before keeps its text, `knownOptions` gives
@@ -139,7 +160,8 @@ let nextId = 0;
  * like.
  *
  * Down, Up, Enter, Space and letters open the list; there, the arrows, Home, End, Page Up, Page Down
- * and typing move, Enter and Space choose an option or take it back, and Escape and Tab close it.
+ * and typing move, Enter and Space choose an option or take it back, Ctrl+A all of them (with
+ * `selectAll`), and Escape and Tab close it.
  *
  * Slots, each an `ng-template`: `kawaiMultiSelectValue` draws the choice, and the select's own do the
  * rest: `kawaiSelectOption` an option, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and
@@ -154,6 +176,7 @@ let nextId = 0;
   templateUrl: './multi-select.component.html',
   imports: [
     FieldBoxComponent,
+    KawaiCheckboxComponent,
     KawaiLabelDirective,
     KawaiTooltipDirective,
     NgTemplateOutlet,
@@ -170,6 +193,11 @@ let nextId = 0;
     {
       provide: HOST_MOTION,
       useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiMultiSelectComponent).motion,
+    },
+    {
+      provide: HOST_CHECKBOX_STYLE,
+      useFactory: (): Signal<CheckboxHostStyle> | undefined =>
+        selectAllStyles.get(inject(KawaiMultiSelectComponent)),
     },
   ],
   host: {
@@ -194,6 +222,8 @@ export class KawaiMultiSelectComponent<
   T,
   K extends KawaiSelectOptionKey<T, unknown> = never,
 > implements OnChanges {
+  private readonly _injector = inject(Injector);
+
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
@@ -220,7 +250,8 @@ export class KawaiMultiSelectComponent<
   readonly optionId = input<KawaiSelectOptionKey<T, unknown>>();
   /**
    * Which options can't be chosen or taken back: a key's name or a function. They can still be
-   * reached. The clear button takes back a chosen one too.
+   * reached. "Select all" leaves them alone, and the clear button does unless `clearScope` says
+   * `all`.
    */
   readonly optionDisabled = input<KawaiSelectOptionKey<T, boolean>>();
   /**
@@ -229,8 +260,8 @@ export class KawaiMultiSelectComponent<
    */
   readonly knownOptions = input<readonly T[]>([]);
   /**
-   * The chosen values, in the order they were chosen; empty for none. Two-way: `[(value)]`. Choosing,
-   * taking back and clearing emit `valueChange` with a new array; a value set from outside (a binding
+   * The chosen values, in the order they were chosen (or see `valueOrder`); empty for none. Two-way:
+   * `[(value)]`. Choosing, taking back and clearing emit `valueChange` with a new array; a value set from outside (a binding
    * or a form) doesn't. A one-way `[value]` with no handler doesn't hold what is shown.
    */
   readonly value = model<readonly KawaiSelectOptionValue<T, K>[]>([]);
@@ -256,12 +287,53 @@ export class KawaiMultiSelectComponent<
   /** There are more options to load: `loadMore` fires near the end of the list. */
   readonly hasMore = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
+   * `false`: at most one can be chosen, for a field that is sometimes for one, sometimes for
+   * several. The value stays an array. Choosing another takes the old one's place, `maxLength` and
+   * "select all" mean nothing, and the options have a check at the end instead of checkboxes. The
+   * list stays open: call `hide()` on `valueChange` to close it. If several are chosen when it turns
+   * `false`, the value is cut to its first at once, and `valueChange` emits that. Default `true`. Set
+   * on the instance only. For a field that is always for one, use the select.
+   */
+  readonly multiple = input<boolean, unknown>(true, { transform: booleanAttribute });
+  /**
+   * Only with `[multiple]="false"`: choosing the chosen option again takes it back. Default `false`:
+   * it does nothing. With several an option is always taken back like that. Set on the instance only.
+   */
+  readonly deselectable = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /** Where a new choice goes: the end of the value (`chosen`, default), or where the list has it. */
+  readonly valueOrder = input<KawaiMultiSelectValueOrder>();
+  /**
    * The most that can be chosen; no limit when left out. At the limit the other options are disabled
-   * until one is taken back; values set from outside are never cut. Say the limit in the `hint` too.
-   * Signal Forms sets it from the schema's `maxLength()`, so don't bind it next to `[formField]`;
-   * other apps bind `[maxLength]`. It can't block a form: that takes the form's own rule.
+   * until one is taken back, unless `maxLengthBehavior` says otherwise; values set from outside are
+   * never cut. Say the limit in the `hint` too. Signal Forms sets it from the schema's
+   * `maxLength()`, so don't bind it next to `[formField]`; other apps bind `[maxLength]`. It can't
+   * block a form: that takes the form's own rule.
    */
   readonly maxLength = input<number | undefined>();
+  /**
+   * At `maxLength`: `stop` (default) disables the other options, `allow` lets more be chosen, and a
+   * form's rule then says the value is invalid.
+   */
+  readonly maxLengthBehavior = input<KawaiMultiSelectMaxLengthBehavior>();
+  /**
+   * A checkbox over the list that chooses every option, or takes them back: a dash in it says that
+   * only some are chosen. Ctrl+A (or ⌘A) in the list presses it. Disabled options are left alone,
+   * and so are choices that aren't in the list. `true` is `shown`; default `false`. See
+   * {@link KawaiMultiSelectSelectAll}. For buttons of your own: `chooseAll()`, `chooseNone()`,
+   * `toggleAll()`, `allChosen` and `canToggleAll`.
+   */
+  readonly selectAll = input<boolean | KawaiMultiSelectSelectAll | undefined, unknown>(undefined, {
+    transform: (value: unknown): boolean | KawaiMultiSelectSelectAll | undefined =>
+      value === 'shown' || value === 'all' || value === 'both'
+        ? value
+        : optionalBooleanAttribute(value),
+  });
+  /**
+   * "Select all" with more options than `maxLength` has room for: `fill` (default) chooses the first
+   * ones up to the limit, and pressed again takes them back; `disable` turns the checkbox off. With
+   * `maxLengthBehavior="allow"` it always chooses all.
+   */
+  readonly selectAllOverflow = input<KawaiMultiSelectSelectAllOverflow>();
   /** Shown while nothing is chosen, in place of `strings.placeholder`. */
   readonly placeholder = input<string>();
   /** Short help: "Where the planet's water ends up". */
@@ -316,7 +388,7 @@ export class KawaiMultiSelectComponent<
   readonly readonlyOpen = input<KawaiSelectReadonlyOpen>();
   /**
    * How the chosen options are marked in the list: `checkbox` (default) at the start, `check` at the
-   * end, or `none`.
+   * end (the default with `[multiple]="false"`), or `none`.
    */
   readonly optionMark = input<KawaiSelectOptionMark>();
   /**
@@ -332,6 +404,11 @@ export class KawaiMultiSelectComponent<
     transform: (value: unknown): KawaiMultiSelectClearButton | undefined =>
       value === 'always' ? value : optionalBooleanAttribute(value),
   });
+  /**
+   * What the clear button takes back: every choice whose option isn't disabled (`enabled`, default),
+   * or `all`. A saved choice whose option was disabled later can then only be taken back with `all`.
+   */
+  readonly clearScope = input<KawaiMultiSelectClearScope>();
   /**
    * The preferred side of the list (`top`, `right`, `bottom` or `left`), or
    * {@link KawaiPopupPositionOptions}. Default: below, lined up with the field's start edge.
@@ -354,8 +431,8 @@ export class KawaiMultiSelectComponent<
    * (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading` (`Loading`),
    * `empty` (`Nothing to choose from`), `selected`, the field once the texts don't fit
    * (`{count} selected`), `separator` between the texts (`, `), `limit`, heard at `maxLength` (`No
-   * more than {count}`), and `readonly`, heard with a read-only field (`Read only`). `{label}` is the
-   * label text.
+   * more than {count}`), `selectAll`, the checkbox over the list (`Select all`), and `readonly`, heard
+   * with a read-only field (`Read only`). `{label}` is the label text.
    */
   readonly strings = input<KawaiDeepPartial<KawaiMultiSelectStrings>>();
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
@@ -372,7 +449,8 @@ export class KawaiMultiSelectComponent<
   readonly size = input<KawaiMultiSelectSize>();
   /**
    * How much the multi-select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
-   * `expressive`, where the list also grows from the field. Beats `multiSelect.motion` and the shared
+   * `expressive`, where the list also grows from the field, and the checkboxes fade when `multiple`
+   * changes. Beats `multiSelect.motion` and the shared
    * `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
@@ -428,6 +506,10 @@ export class KawaiMultiSelectComponent<
   );
 
   private readonly _textsFit = viewChild<SelectFitDirective>(SelectFitDirective);
+  private readonly _allRef = viewChild<KawaiCheckboxComponent, ElementRef<HTMLElement>>(
+    KawaiCheckboxComponent,
+    { read: ElementRef },
+  );
 
   // #endregion Queries
 
@@ -449,7 +531,43 @@ export class KawaiMultiSelectComponent<
     this.field.resolve({
       own: (config) => config.optionMark,
       input: this.optionMark(),
-      fallback: KAWAI_MULTI_SELECT_DEFAULTS.optionMark,
+      // Checkboxes promise several.
+      fallback: this.multiple() ? KAWAI_MULTI_SELECT_DEFAULTS.optionMark : 'check',
+    }),
+  );
+  private readonly _clearScopeValue = computed<KawaiMultiSelectClearScope>(() =>
+    this.field.resolve({
+      own: (config) => config.clearScope,
+      input: this.clearScope(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.clearScope,
+    }),
+  );
+  private readonly _valueOrderValue = computed<KawaiMultiSelectValueOrder>(() =>
+    this.field.resolve({
+      own: (config) => config.valueOrder,
+      input: this.valueOrder(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.valueOrder,
+    }),
+  );
+  private readonly _maxLengthBehaviorValue = computed<KawaiMultiSelectMaxLengthBehavior>(() =>
+    this.field.resolve({
+      own: (config) => config.maxLengthBehavior,
+      input: this.maxLengthBehavior(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.maxLengthBehavior,
+    }),
+  );
+  private readonly _selectAllValue = computed<boolean | KawaiMultiSelectSelectAll>(() =>
+    this.field.resolve<boolean | KawaiMultiSelectSelectAll>({
+      own: (config) => config.selectAll,
+      input: this.selectAll(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.selectAll,
+    }),
+  );
+  private readonly _selectAllOverflowValue = computed<KawaiMultiSelectSelectAllOverflow>(() =>
+    this.field.resolve({
+      own: (config) => config.selectAllOverflow,
+      input: this.selectAllOverflow(),
+      fallback: KAWAI_MULTI_SELECT_DEFAULTS.selectAllOverflow,
     }),
   );
   protected readonly stringsValue = computed<KawaiMultiSelectStrings>(() =>
@@ -523,15 +641,8 @@ export class KawaiMultiSelectComponent<
   });
   /** The places of the chosen options in the list. */
   protected readonly selectedPlaces = computed<ReadonlySet<number>>(() => {
-    const { lookup, places } = this._shown();
-
-    return new Set<number>(
-      this._chosen().flatMap(({ value, row }) => {
-        const found = lookup.find({ value: value, id: row?.id ?? this.field.idOfValue(value) });
-        const place = found ? places.get(found) : undefined;
-        return place === undefined ? [] : [place];
-      }),
-    );
+    const places = this._chosen().map((chosen) => this._placeOf(chosen));
+    return new Set<number>(places.filter((place) => place !== null));
   });
   /** What is chosen, to find an option in: by its id where that is known, else by its value. */
   private readonly _chosenLookups = computed<{
@@ -561,13 +672,83 @@ export class KawaiMultiSelectComponent<
     const places = this.selectedPlaces();
     return this.field.shownRows().findIndex((_row, index) => places.has(index));
   });
-  /** `maxLength` are chosen: no more can be. */
+  /** How many more may be chosen. */
+  private readonly _room = computed<number>(() => {
+    const limit = this.maxLength();
+    return limit === undefined || this._maxLengthBehaviorValue() === 'allow'
+      ? Infinity
+      : Math.max(limit - this._chosen().length, 0);
+  });
+  /** The limit is reached: no more can be chosen. */
   protected readonly full = computed<boolean>(
-    () => !this.field.blocked() && this._chosen().length >= (this.maxLength() ?? Infinity),
+    () => !this.field.blocked() && this.multiple() && this._room() === 0,
   );
+  /** Heard at the limit: with the list, and with a "select all" it turns off. */
+  protected readonly limitText = computed<string>(() =>
+    this.stringsValue().limit.replaceAll(COUNT_PLACEHOLDER, String(this.maxLength())),
+  );
+
+  /** The options "select all" acts on: not disabled, and one of those that count as the same one. */
+  private readonly _choosableRows = computed<readonly SelectRow<T>[]>(() => {
+    const { lookup } = this._shown();
+    return this.field
+      .shownRows()
+      .filter((row) => !row.disabled && lookup.find({ value: row.value, id: row.id }) === row);
+  });
+  private readonly _missingRows = computed<readonly SelectRow<T>[]>(() =>
+    this._choosableRows().filter((row) => !this._isChosen(row)),
+  );
+  /**
+   * Whether every option in the list is chosen, a disabled one too; `mixed` for only some of them.
+   * For a "select all" of your own.
+   */
+  readonly allChosen = computed<boolean | 'mixed'>(() => {
+    const count = this.selectedPlaces().size;
+    if (count === 0) {
+      return false;
+    }
+    return this.field.shownRows().every((row) => this._isChosen(row)) || 'mixed';
+  });
+  /**
+   * Whether `toggleAll()` would change anything: not while disabled or read-only, without options
+   * that can be chosen, or where `selectAllOverflow` is `disable` and not all of them fit.
+   */
+  readonly canToggleAll = computed<boolean>(() => {
+    if (this.field.blocked() || !this.multiple() || this._isAllOverLimit()) {
+      return false;
+    }
+    const missing = this._missingRows().length;
+    return (missing > 0 && this._room() > 0) || missing < this._choosableRows().length;
+  });
+  /** "Select all" is there: over the library's own list, while it can change something. */
+  protected readonly hasSelectAll = computed<boolean>(
+    () =>
+      this._selectAllValue() !== false &&
+      this.multiple() &&
+      !this.field.blocked() &&
+      !this.contentTemplate(),
+  );
+  /** Too many for `maxLength`, with `selectAllOverflow: 'disable'`. */
+  private readonly _isAllOverLimit = computed<boolean>(
+    () => this._selectAllOverflowValue() === 'disable' && this._missingRows().length > this._room(),
+  );
+  /** The text that says why "select all" is off; `null` when the limit isn't why. */
+  protected readonly limitId = computed<string | null>(() =>
+    this._isAllOverLimit() ? `${this.field.listId}-limit` : null,
+  );
+  /** Every option that can be chosen is. */
+  private readonly _isAllTaken = computed<boolean>(
+    () => this._choosableRows().length > 0 && this._missingRows().length === 0,
+  );
+  /**
+   * What "select all" shows under its dash. The checkbox turns itself over when pressed, so this
+   * follows it, and then says again what is so.
+   */
+  protected readonly allBox = linkedSignal<boolean>(() => this._isAllTaken());
+
   /** A `listbox` may hold only options, so with anything else in it the popup is a dialog. */
   protected readonly isDialog = computed<boolean>(
-    () => !!this.contentTemplate() || !!this.header() || !!this.footer(),
+    () => !!this.contentTemplate() || !!this.header() || !!this.footer() || this.hasSelectAll(),
   );
 
   /** The field, its popup, keyboard and focus: what both selects share. */
@@ -668,8 +849,12 @@ export class KawaiMultiSelectComponent<
     toggle: this._toggle,
     close: this._close,
   }));
+  /** What stays when the clear button is pressed. */
+  private readonly _keptByClear = computed<readonly Chosen<T>[]>(() =>
+    this._clearScopeValue() === 'all' ? [] : this._chosen().filter(({ row }) => row?.disabled),
+  );
   protected readonly canClear = computed<boolean>(
-    () => !this.field.blocked() && this._chosen().length > 0,
+    () => !this.field.blocked() && this._chosen().length > this._keptByClear().length,
   );
   /** The options as the list takes them: at the limit, only the chosen ones can be pressed. */
   protected readonly listRows = computed<readonly SelectRow<T>[]>(() => {
@@ -688,6 +873,22 @@ export class KawaiMultiSelectComponent<
   // #region Lifecycle
 
   constructor() {
+    // The value always fits the mode, also one set from outside.
+    effect(() => {
+      if (!this.multiple() && this._values().length > 1) {
+        untracked(() => {
+          this._setChosen(this._chosen().slice(0, 1));
+        });
+      }
+    });
+
+    selectAllStyles.set(
+      this,
+      computed<CheckboxHostStyle>(() =>
+        checkboxStyleFrom({ component: 'multi-select', style: this.styling.style() }),
+      ),
+    );
+
     if (isDevMode()) {
       effect(() => {
         if (this._singleValueTemplate()) {
@@ -726,12 +927,94 @@ export class KawaiMultiSelectComponent<
     this.field.focus(options);
   }
 
+  /**
+   * Chooses every option in the list that isn't disabled, after what is chosen (or see
+   * `valueOrder`): for a button of your own, in the popup or anywhere. Emits `valueChange` once. At
+   * `maxLength` it does as `selectAllOverflow` says. Nothing while disabled or read-only, or with
+   * `[multiple]="false"`.
+   */
+  chooseAll(): void {
+    if (!this.canToggleAll()) {
+      return;
+    }
+    const added = this._missingRows()
+      .slice(0, this._room())
+      .map((row) => ({ value: row.value, row: row }));
+    if (added.length > 0) {
+      this._setChosen(this._inOrder([...this._chosen(), ...added]));
+    }
+  }
+
+  /**
+   * Takes back every choice in the list whose option isn't disabled. Choices that aren't in the list
+   * stay: set `value` to drop those too. Nothing while disabled or read-only.
+   */
+  chooseNone(): void {
+    if (this.field.blocked()) {
+      return;
+    }
+    const chosen = this._chosen();
+    const rows = this.field.shownRows();
+    const kept = chosen.filter((each) => {
+      const place = this._placeOf(each);
+      return place === null || rows[place].disabled;
+    });
+    if (kept.length < chosen.length) {
+      this._setChosen(kept);
+    }
+  }
+
+  /**
+   * What pressing "select all" does: chooses all, or takes them back once there is nothing to add,
+   * all being chosen or `maxLength` reached.
+   */
+  toggleAll(): void {
+    if (!this.canToggleAll()) {
+      return;
+    }
+    if (this._missingRows().length > 0 && this._room() > 0) {
+      this.chooseAll();
+    } else {
+      this.chooseNone();
+    }
+  }
+
   // #endregion Public methods
 
   // #region Template methods
 
   protected pick(index: number): void {
     this._toggleRow(this.field.shownRows()[index]);
+  }
+
+  /** The "select all" checkbox was pressed, and shows `box` by itself now. */
+  protected pressAll(box: boolean): void {
+    this.toggleAll();
+    this.allBox.set(box);
+    afterNextRender(
+      () => {
+        this.allBox.set(this._isAllTaken());
+      },
+      { injector: this._injector },
+    );
+  }
+
+  /** Ctrl+A (⌘A) on the options presses "select all"; in a text field of the app's it is the text's. */
+  protected popupKeyed(event: KeyboardEvent): void {
+    const isCtrlA =
+      event.key.toLowerCase() === 'a' &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey;
+    if (!isCtrlA || !this.hasSelectAll() || !this._isOnList(event)) {
+      this.field.contentKeyed(event);
+      return;
+    }
+
+    event.preventDefault();
+    if (!event.repeat) {
+      this.toggleAll();
+    }
   }
 
   protected clear(): void {
@@ -741,19 +1024,14 @@ export class KawaiMultiSelectComponent<
     // First, as the button disappears with the choice.
     this.hide();
     this.focus({ preventScroll: true });
-    this.value.set([]);
+    this._setChosen(this._keptByClear());
   }
 
   // #endregion Template methods
 
   // #region Private methods
 
-  private readonly _isSelected = (option: T): boolean => {
-    const { byId, byValue } = this._chosenLookups();
-    const { id, value } = this.field.rowOf(option);
-    const hasId = id !== undefined && id !== null;
-    return (hasId && byId.find(id) !== null) || byValue.find(value) !== null;
-  };
+  private readonly _isSelected = (option: T): boolean => this._isChosen(this.field.rowOf(option));
 
   private readonly _toggle = (option: T): void => {
     const row = this.field.rowOf(option);
@@ -766,23 +1044,77 @@ export class KawaiMultiSelectComponent<
     this.hide();
   };
 
-  /** Chooses an option, after the others and up to the limit, or takes it back. The list stays open. */
+  private _isChosen(row: SelectRow<T>): boolean {
+    const { byId, byValue } = this._chosenLookups();
+    const { id, value } = row;
+
+    const hasId = id !== undefined && id !== null;
+    return (hasId && byId.find(id) !== null) || byValue.find(value) !== null;
+  }
+
+  /** Chooses an option, up to the limit, or takes it back. The list stays open. */
   private _toggleRow(row: SelectRow<T>): void {
-    const chosen = this._chosen();
+    if (this._isChosen(row)) {
+      if (this.multiple() || this.deselectable()) {
+        this._takeBack(row);
+      }
+      return;
+    }
+
+    const added = { value: row.value, row: row };
+    if (!this.multiple()) {
+      this._setChosen([added]);
+      return;
+    }
+    if (!this.full()) {
+      this._setChosen(this._inOrder([...this._chosen(), added]));
+    }
+  }
+
+  private _takeBack(row: SelectRow<T>): void {
     const lookup = new RowLookup<T>({ rows: [row], compare: this.field.compare() });
-    const others = chosen.filter(({ value, row: known }) => {
+    const others = this._chosen().filter(({ value, row: known }) => {
       const id = known?.id ?? this.field.idOfValue(value);
       return lookup.find({ value: value, id: id }) === null;
     });
-    const isTakenBack = others.length < chosen.length;
-    if (!isTakenBack && this.full()) {
-      return;
-    }
-    const next = isTakenBack ? others : [...chosen, { value: row.value, row: row }];
+    this._setChosen(others);
+  }
 
-    // Which options they are, also when another one has the same value.
-    this._chosen.set(next);
-    this.value.set(next.map(({ value }) => value as KawaiSelectOptionValue<T, K>));
+  /** Which options they are, also when another one has the same value; then the value. */
+  private _setChosen(chosen: readonly Chosen<T>[]): void {
+    this._chosen.set(chosen);
+    this.value.set(chosen.map(({ value }) => value as KawaiSelectOptionValue<T, K>));
+  }
+
+  /** `valueOrder`, for a value the user just added to. */
+  private _inOrder(chosen: readonly Chosen<T>[]): readonly Chosen<T>[] {
+    if (this._valueOrderValue() === 'chosen') {
+      return chosen;
+    }
+    const last = this.field.shownRows().length;
+    return chosen
+      .map((each) => ({ each: each, place: this._placeOf(each) ?? last }))
+      .sort((first, second) => first.place - second.place)
+      .map(({ each }) => each);
+  }
+
+  /** The place of a chosen option in the list; `null` for one that isn't in it. */
+  private _placeOf(chosen: Chosen<T>): number | null {
+    const { lookup, places } = this._shown();
+    const { value, row } = chosen;
+
+    const found = lookup.find({ value: value, id: row?.id ?? this.field.idOfValue(value) });
+    return found ? (places.get(found) ?? null) : null;
+  }
+
+  /** A key on an option, on the popup itself, or on "select all". */
+  private _isOnList(event: KeyboardEvent): boolean {
+    const target = event.target instanceof Element ? event.target : null;
+    return (
+      target === event.currentTarget ||
+      !!this._listRef()?.nativeElement.contains(target) ||
+      !!this._allRef()?.nativeElement.contains(target)
+    );
   }
 
   /** The option of a chosen value; `last` is what it was before, if it was there. */

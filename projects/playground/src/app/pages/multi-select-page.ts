@@ -6,6 +6,7 @@ import {
   KawaiMultiSelectValueDirective,
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
+  KawaiSwitchComponent,
   KawaiTextFieldComponent,
 } from 'kawai-ui';
 
@@ -37,7 +38,8 @@ const DELAY_MS = 400;
 /**
  * planetka's map layers with "all" and "none" in the footer and tags in the field, a search on a
  * pretended server whose chosen tracks stay while the list changes, a form that takes one or two,
- * and a long list. Last, the `glass` variant on a busy backdrop.
+ * a long list with "select all" and a button outside that does the same, and a field that turns from
+ * several to one. Last, the `glass` variant on a busy backdrop.
  */
 @Component({
   selector: 'app-multi-select-page',
@@ -48,6 +50,7 @@ const DELAY_MS = 400;
     KawaiMultiSelectValueDirective,
     KawaiSelectFooterDirective,
     KawaiSelectHeaderDirective,
+    KawaiSwitchComponent,
     KawaiTextFieldComponent,
   ],
   template: `
@@ -64,6 +67,7 @@ const DELAY_MS = 400;
 
       <h2>Map layers</h2>
       <kawai-multi-select
+        #map
         label="Layers"
         optionValue="id"
         optionLabel="name"
@@ -80,8 +84,10 @@ const DELAY_MS = 400;
         </ng-template>
         <ng-template kawaiSelectFooter>
           <span class="actions">
-            <kawai-button variant="tertiary" size="sm" (click)="showAll()">All</kawai-button>
-            <kawai-button variant="tertiary" size="sm" (click)="showFixed()">None</kawai-button>
+            <kawai-button variant="tertiary" size="sm" (click)="map.chooseAll()">All</kawai-button>
+            <kawai-button variant="tertiary" size="sm" (click)="map.chooseNone()"
+              >None</kawai-button
+            >
           </span>
         </ng-template>
       </kawai-multi-select>
@@ -117,8 +123,32 @@ const DELAY_MS = 400;
       <p class="note" aria-live="polite">Valid: {{ planet().valid() }}</p>
 
       <h2>A long list</h2>
-      <kawai-multi-select label="Sectors" clearButton [options]="sectors" [(value)]="sector" />
+      <kawai-multi-select
+        #long
+        label="Sectors"
+        selectAll
+        valueOrder="options"
+        clearButton
+        [options]="sectors"
+        [(value)]="sector"
+      />
       <p class="note">{{ sectorText() }}</p>
+      <kawai-button (click)="long.toggleAll()">
+        {{ long.allChosen() === true ? 'Leave all sectors' : 'Take all sectors' }}
+      </kawai-button>
+
+      <h2>One or several</h2>
+      <kawai-switch label="Several targets" [(value)]="several" />
+      <kawai-multi-select
+        label="Targets"
+        motion="expressive"
+        selectAll
+        deselectable
+        [options]="biomes"
+        [multiple]="several()"
+        [(value)]="targets"
+      />
+      <p class="note">Value: {{ targets().join(', ') || 'none' }}</p>
 
       <h2>Glass</h2>
       <div class="glass">
@@ -182,13 +212,8 @@ export class MultiSelectPage {
   protected readonly sector = signal<readonly string[]>([]);
   protected readonly sectorText = computed<string>(() => `${this.sector().length} chosen`);
 
-  protected showAll(): void {
-    this.shown.set(LAYERS.map(({ id }) => id));
-  }
-
-  protected showFixed(): void {
-    this.shown.set(LAYERS.filter(({ fixed }) => fixed).map(({ id }) => id));
-  }
+  protected readonly several = signal<boolean>(true);
+  protected readonly targets = signal<readonly string[]>(['Ocean', 'Tundra']);
 
   protected opened(open: boolean): void {
     if (open && this.found().length === 0) {

@@ -103,7 +103,7 @@
     [id]="field.popup.boxId"
     [attr.role]="isDialog() ? 'dialog' : null"
     [attr.aria-label]="isDialog() ? field.labelOptions().text : null"
-    (keydown)="field.contentKeyed($event)"
+    (keydown)="popupKeyed($event)"
   >
     @if (field.popup.rendered()) {
       @if (contentTemplate(); as custom) {
@@ -112,6 +112,21 @@
           [ngTemplateOutletContext]="contentContext()"
         />
       } @else {
+        @if (hasSelectAll()) {
+          <kawai-checkbox
+            class="select-all"
+            [label]="{ text: stringsValue().selectAll, position: 'end', truncate: true }"
+            [value]="allBox()"
+            [indeterminate]="allChosen() === 'mixed'"
+            [disabled]="!canToggleAll()"
+            [motion]="styling.motion()"
+            [aria-describedby]="limitId() ?? undefined"
+            (valueChange)="pressAll($event)"
+          />
+          @if (limitId(); as id) {
+            <span class="unseen" [id]="id">{{ limitText() }}</span>
+          }
+        }
         @if (header(); as custom) {
           <div class="header">
             <ng-container
@@ -123,7 +138,7 @@
         <kawai-select-list
           component="multi-select"
           [rows]="listRows()"
-          [multiple]="true"
+          [multiple]="multiple()"
           [selected]="selectedPlaces()"
           [listId]="field.listId"
           [label]="field.labelOptions().text"
@@ -135,6 +150,7 @@
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
           [still]="styling.motion() === 'none'"
+          [slides]="styling.motion() === 'expressive'"
           [shown]="field.isOpen()"
           [template]="optionTemplate()?.template ?? null"
           [emptyTemplate]="empty()?.template ?? null"

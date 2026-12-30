@@ -228,6 +228,11 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
   optionOverflow: 'truncate',
   readonlyOpen: 'never',
   clearButton: false,
+  clearScope: 'enabled',
+  valueOrder: 'chosen',
+  maxLengthBehavior: 'stop',
+  selectAll: false,
+  selectAllOverflow: 'fill',
   position: {
     side: 'bottom',
     align: 'start',

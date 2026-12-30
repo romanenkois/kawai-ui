@@ -32,3 +32,40 @@
 .ruler > .line::before {
   content: attr(data-text);
 }
+
+/*
+ * "Select all" stands over the options like one of them: its box over theirs, as big, and its label
+ * where their texts start. Its colors come from this variant too (`HOST_CHECKBOX_STYLE`).
+ */
+.select-all {
+  --kawai-comp-checkbox-box-size: var(
+    --kawai-comp-multi-select-box-size,
+    var(--_kawai-multi-select-size-box-size)
+  );
+  --kawai-comp-checkbox-box-radius: var(
+    --kawai-comp-multi-select-box-radius,
+    var(--kawai-sys-radius-sm)
+  );
+  --kawai-comp-checkbox-box-border-width: var(
+    --kawai-comp-multi-select-box-border-width,
+    var(--kawai-sys-border-width)
+  );
+  /* An option's height without its padding. */
+  --kawai-comp-checkbox-min-size: calc(
+    var(--_kawai-select-option-min-size) - 2 *
+      var(
+        --kawai-comp-multi-select-option-padding-y,
+        var(--_kawai-multi-select-size-option-padding-y)
+      )
+  );
+  --kawai-comp-checkbox-label-font-size: var(--_kawai-field-font-size);
+  --kawai-comp-checkbox-gap: var(--_kawai-select-option-gap);
+
+  flex: none;
+  align-content: center;
+  box-sizing: border-box;
+  min-block-size: var(--_kawai-select-option-min-size);
+  margin: var(--_kawai-select-list-padding);
+  margin-block-end: 0;
+  padding: var(--_kawai-select-option-padding);
+}

@@ -53,6 +53,7 @@ interface AskedSource {
     '[class.wraps]': 'wraps()',
     '[class.readonly]': 'readonly()',
     '[class.still]': 'still()',
+    '[class.slides]': 'slides()',
     '(click)': 'clicked($event)',
     '(keydown)': 'keyed($event)',
     '(pointermove)': 'pointed($event)',
@@ -84,6 +85,8 @@ export class SelectListComponent {
   readonly hasMore = input.required<boolean>();
   /** `motion: 'none'`: the options' checkboxes change at once. */
   readonly still = input.required<boolean>();
+  /** `motion: 'expressive'`, where `mark` may change: the checkboxes fade, and the content slides. */
+  readonly slides = input<boolean>(false);
   /** Whether the popup is open and placed, so the list can be measured. */
   readonly shown = input.required<boolean>();
   readonly template = input<TemplateRef<unknown> | null>(null);

@@ -2255,6 +2255,46 @@ const CHECKS = [
         `"${last.text}" ${box.background}, of one not chosen ${idleBox.background}; its text at ` +
         `${label.left}, the other's at ${idleLabel.left}`,
   },
+  ...[
+    { story: 'components-multi-select--select-all', id: '' },
+    { story: 'components-multi-select--glass', id: '#glass-multi-select ' },
+  ].map(({ story, id }) => ({
+    story: story,
+    name: `Multi-select: "select all" stands over the options like one of them (${story.split('--')[1]})`,
+    elements: {
+      all: `${id}.select-all`,
+      allBox: `${id}.select-all .box`,
+      allText: `${id}.select-all .label`,
+      list: `${id}kawai-select-list`,
+      option: `${id}[role="option"][aria-selected="true"]:not([aria-disabled])`,
+      box: `${id}[role="option"][aria-selected="true"]:not([aria-disabled]) .box`,
+      text: `${id}[role="option"][aria-selected="true"]:not([aria-disabled]) .text`,
+    },
+    verify: ({ all, allBox, allText, list, option, box, text }) =>
+      (near(allBox.left, box.left) &&
+        near(allBox.width, box.width) &&
+        near(allText.left, text.left) &&
+        near(all.height, option.height) &&
+        all.bottom <= list.top + 0.5 &&
+        allBox.background === box.background) ||
+      `box ${allBox.left}, ${allBox.width}px, ${allBox.background}, an option's ${box.left}, ` +
+        `${box.width}px, ${box.background}; text at ${allText.left}, an option's at ${text.left}; ` +
+        `${all.height}px tall, an option ${option.height}px; ends at ${all.bottom}, list from ` +
+        list.top,
+  })),
+  {
+    story: 'components-multi-select--one-choice',
+    name: 'Multi-select: with one choice the texts take the place of the checkboxes, and give it back',
+    elements: {
+      option: '#one-choice [role="option"]',
+      box: '#one-choice [role="option"] .box',
+      text: '#one-choice [role="option"] .text',
+      choice: '#one-choice .trigger .text',
+    },
+    verify: ({ box, text, choice }) =>
+      (box.opacity === 0 && near(text.left, choice.left)) ||
+      `box at opacity ${box.opacity}, option text at ${text.left}, choice at ${choice.left}`,
+  },
   {
     story: 'components-dropdown--stay-open',
     name: 'Dropdown: a scroll leaves it attached by the browser, not to a script a frame behind',
@@ -2463,6 +2503,7 @@ function measure(elements) {
           backdropFilter: style.backdropFilter,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          opacity: Number(style.opacity),
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           beforeContent: getComputedStyle(element, '::before').content,
           position: style.position,
