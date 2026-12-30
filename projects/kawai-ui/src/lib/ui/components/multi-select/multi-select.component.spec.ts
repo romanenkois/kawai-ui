@@ -13,6 +13,7 @@ import {
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { RowLookup, ValueLookup } from '../../shared/select/select-lookup';
 import {
   KawaiSelectContentDirective,
   KawaiSelectHeaderDirective,
@@ -26,7 +27,6 @@ import {
 import { rowOf } from '../../shared/select/select.util';
 import { KawaiMultiSelectValueDirective } from './multi-select-templates.directive';
 import { KawaiMultiSelectComponent } from './multi-select.component';
-import { RowLookup, ValueLookup } from './multi-select.util';
 
 // #region Helpers
 
@@ -651,6 +651,189 @@ describe('KawaiMultiSelectComponent options and values', () => {
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('kawai-multi-select "Twins"');
     expect(warnings[0]).toContain('optionId');
+  });
+});
+
+/** What the select's specs check in depth, on the same code: that it is wired up here too. */
+describe('KawaiMultiSelectComponent field, shared with the select', () => {
+  @Component({
+    template: `
+      <kawai-multi-select
+        label="Tracks"
+        optionValue="id"
+        optionLabel="name"
+        [options]="options()"
+        [loading]="loading()"
+        [hasMore]="hasMore()"
+        [(value)]="value"
+        (loadMore)="pages = pages + 1"
+      />
+    `,
+    imports: [KawaiMultiSelectComponent],
+  })
+  class ServerComponent {
+    readonly options = signal<readonly Track[]>(TRACKS);
+    readonly loading = signal<boolean>(false);
+    readonly hasMore = signal<boolean>(false);
+    readonly value = signal<readonly number[]>([]);
+    pages = 0;
+  }
+
+  it('says it is loading or empty, and moves focus to the options once they come', async () => {
+    const app = await render(ServerComponent);
+    app.options.set([]);
+    app.loading.set(true);
+    await settle();
+    await open();
+    expect(status()).toBe('Loading');
+    expect(document.activeElement).toBe(element('.content'));
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.loading.set(false);
+    await settle();
+    expect(status()).toBe('Nothing to choose from');
+    app.options.set(TRACKS);
+    await settle();
+    expect(status()).toBe('');
+    expect(focused()).toBe('Aurora');
+  });
+
+  it('asks for more once per page, and keeps the choice and the place when they come', async () => {
+    const app = await render(ServerComponent);
+    app.value.set([2]);
+    app.hasMore.set(true);
+    await settle();
+    expect(app.pages).toBe(0);
+    await open();
+    expect(app.pages).toBe(1); // jsdom has no layout: the end is always near
+
+    app.loading.set(true);
+    await settle();
+    app.options.set([...TRACKS, { id: 5, name: 'Dune' }]);
+    app.loading.set(false);
+    await settle();
+    expect(app.pages).toBe(2);
+    expect(chosen()).toEqual([1]);
+    expect(focused()).toBe('Breeze');
+  });
+
+  it('lets a bound open decide', async () => {
+    @Component({
+      template: `<kawai-multi-select label="Biomes" [options]="['Ocean']" [open]="open()" />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class BoundComponent {
+      readonly open = signal<boolean>(true);
+    }
+    const app = await render(BoundComponent);
+    expect(isOpen()).toBe(true);
+    await key('Escape');
+    expect(isOpen()).toBe(true);
+    app.open.set(false);
+    await settle();
+    expect(isOpen()).toBe(false);
+  });
+
+  it('turns a two-way bound open off while disabled', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Biomes"
+        [options]="['Ocean']"
+        [disabled]="disabled()"
+        [(open)]="open"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class TwoWayComponent {
+      readonly open = signal<boolean>(true);
+      readonly disabled = signal<boolean>(true);
+    }
+    const app = await render(TwoWayComponent);
+    expect(app.open()).toBe(false);
+    expect(isOpen()).toBe(false);
+  });
+
+  it('moves on the closed field and back into the list by keyboard', async () => {
+    await render(ServerComponent);
+    trigger().focus();
+    await key('b');
+    expect(isOpen()).toBe(true);
+    expect(focused()).toBe('Breeze');
+
+    trigger().focus();
+    await key('ArrowDown');
+    expect(focused()).toBe('Breeze');
+    await key('ArrowUp', { altKey: true });
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('focuses the field, without opening, on a click on its label', async () => {
+    await render(ServerComponent);
+    element('label').click();
+    await settle();
+    expect(document.activeElement).toBe(trigger());
+    expect(isOpen()).toBe(false);
+  });
+
+  it('keeps the choice under a filter in the header', async () => {
+    @Component({
+      template: `
+        <kawai-multi-select label="Biomes" [options]="shown()" [(value)]="biomes">
+          <ng-template kawaiSelectHeader><input id="filter" /></ng-template>
+        </kawai-multi-select>
+      `,
+      imports: [KawaiMultiSelectComponent, KawaiSelectHeaderDirective],
+    })
+    class FilterComponent {
+      readonly shown = signal<readonly string[]>(['Ocean', 'Desert', 'Tundra']);
+      readonly biomes = signal<readonly string[]>(['Ocean', 'Tundra']);
+    }
+    const app = await render(FilterComponent);
+    await open();
+    element('#filter').focus();
+    app.shown.set(['Desert', 'Tundra']);
+    await settle();
+    expect(document.activeElement).toBe(element('#filter'));
+    expect(chosen()).toEqual([1]);
+
+    await choose(0);
+    expect(app.biomes()).toEqual(['Ocean', 'Tundra', 'Desert']);
+    expect(shown()).toBe('Ocean, Tundra, Desert');
+  });
+
+  it('stays closed when Space chose and the app closed it: its release opens nothing', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        #select
+        label="Biomes"
+        [options]="['Ocean', 'Desert']"
+        [(value)]="biomes"
+        (valueChange)="select.hide()"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class ClosingComponent {
+      readonly biomes = signal<readonly string[]>([]);
+    }
+    const app = await render(ClosingComponent);
+    await open();
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    expect(app.biomes()).toEqual(['Ocean']);
+    expect(document.activeElement).toBe(trigger());
+
+    const release = (): KeyboardEvent => {
+      const event = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true });
+      trigger().dispatchEvent(event);
+      return event;
+    };
+    // Some browsers press a button on the release alone.
+    expect(release().defaultPrevented).toBe(true);
+    expect(release().defaultPrevented).toBe(false);
+    await settle();
+    expect(isOpen()).toBe(false);
   });
 });
 

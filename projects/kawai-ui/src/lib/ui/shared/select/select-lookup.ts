@@ -1,5 +1,5 @@
-import type { KawaiSelectCompare } from '../../shared/select/select.model';
-import { SelectRow, isSameValue } from '../../shared/select/select.util';
+import type { KawaiSelectCompare } from './select.model';
+import { SelectRow, isSameValue } from './select.util';
 
 /**
  * Finds entries by a value of theirs, as `compare` tells values apart. Plain values are found at

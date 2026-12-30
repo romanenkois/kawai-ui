@@ -1,9 +1,9 @@
-@if (labelOptions().position !== 'border') {
+@if (field.labelOptions().position !== 'border') {
   <label
     class="label"
-    [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
-    [for]="triggerId"
-    [kawaiLabel]="labelOptions()"
+    [class.kawai-label-hidden]="field.labelOptions().position === 'hidden'"
+    [for]="field.triggerId"
+    [kawaiLabel]="field.labelOptions()"
   ></label>
 }
 
@@ -11,22 +11,22 @@
   class="field"
   component="select"
   [styling]="styling"
-  [label]="labelOptions()"
-  [controlId]="triggerId"
+  [label]="field.labelOptions()"
+  [controlId]="field.triggerId"
   [hint]="hint()"
-  [hintId]="hintId"
-  [hintInBorder]="hintInBorder()"
-  [errorText]="errorText()"
-  [errorId]="errorId"
-  [errorInBorder]="errorInBorder()"
-  [borderSpace]="hintInBorder() || errorInBorder()"
+  [hintId]="field.hintId"
+  [hintInBorder]="field.hintInBorder()"
+  [errorText]="field.errorText()"
+  [errorId]="field.errorId"
+  [errorInBorder]="field.errorInBorder()"
+  [borderSpace]="field.hintInBorder() || field.errorInBorder()"
   [prefix]="prefix()?.template ?? null"
   [suffix]="suffix()?.template ?? null"
   [context]="affixContext()"
-  [clearName]="hasClearButton() ? clearName() : null"
+  [clearName]="field.clearName()"
   [canClear]="canClear()"
   [after]="indicatorTemplate"
-  (pressed)="press()"
+  (pressed)="field.press()"
   (cleared)="clear()"
 >
   <!-- `aria-expanded` is written by the popup, which can't wait for a render when it closes. -->
@@ -36,18 +36,18 @@
     role="combobox"
     class="trigger"
     aria-expanded="false"
-    [id]="triggerId"
+    [id]="field.triggerId"
     [attr.aria-haspopup]="isDialog() ? 'dialog' : 'listbox'"
-    [attr.aria-controls]="controls()"
+    [attr.aria-controls]="field.controls()"
     [attr.aria-required]="required() || null"
-    [attr.aria-invalid]="invalidShown() || null"
+    [attr.aria-invalid]="field.invalidShown() || null"
     [attr.aria-disabled]="disabled() || null"
     [attr.aria-readonly]="readonly() || null"
-    [attr.aria-describedby]="describedBy()"
+    [attr.aria-describedby]="field.describedBy()"
     (mousedown)="$event.preventDefault()"
-    (click)="press()"
-    (keydown)="triggerKeyed($event)"
-    (keyup)="triggerReleased($event)"
+    (click)="field.press()"
+    (keydown)="field.triggerKeyed($event)"
+    (keyup)="field.triggerReleased($event)"
   >
     @if (valueContext(); as context) {
       @if (valueTemplate(); as custom) {
@@ -63,7 +63,7 @@
         >
       }
     } @else {
-      <span class="text placeholder">{{ placeholderText() }}</span>
+      <span class="text placeholder">{{ field.placeholder() }}</span>
     }
   </button>
 </kawai-field-box>
@@ -73,17 +73,17 @@
     @if (indicator(); as custom) {
       <ng-container
         [ngTemplateOutlet]="custom.template"
-        [ngTemplateOutletContext]="{ $implicit: isOpen(), open: isOpen() }"
+        [ngTemplateOutletContext]="{ $implicit: field.isOpen(), open: field.isOpen() }"
       />
     } @else {
-      <svg class="arrow" [class.turned]="isOpen()" viewBox="0 0 16 16" focusable="false">
+      <svg class="arrow" [class.turned]="field.isOpen()" viewBox="0 0 16 16" focusable="false">
         <path d="M4 6l4 4 4-4" />
       </svg>
     }
   </span>
 </ng-template>
 
-<div #popupBox class="popup" [attr.popover]="renderValue() === 'top-layer' ? 'manual' : null">
+<div #popupBox class="popup" [attr.popover]="field.render() === 'top-layer' ? 'manual' : null">
   <div #surface class="surface" aria-hidden="true">
     <span class="looks"></span>
   </div>
@@ -93,12 +93,12 @@
     class="content"
     tabindex="-1"
     [class.whole]="contentTemplate()"
-    [id]="popup.boxId"
+    [id]="field.popup.boxId"
     [attr.role]="isDialog() ? 'dialog' : null"
-    [attr.aria-label]="isDialog() ? labelOptions().text : null"
-    (keydown)="contentKeyed($event)"
+    [attr.aria-label]="isDialog() ? field.labelOptions().text : null"
+    (keydown)="field.contentKeyed($event)"
   >
-    @if (popup.rendered()) {
+    @if (field.popup.rendered()) {
       @if (contentTemplate(); as custom) {
         <ng-container
           [ngTemplateOutlet]="custom.template"
@@ -115,22 +115,22 @@
         }
         <kawai-select-list
           component="select"
-          [rows]="shownRows()"
+          [rows]="field.shownRows()"
           [selected]="selectedPlaces()"
-          [listId]="listId"
-          [label]="labelOptions().text"
+          [listId]="field.listId"
+          [label]="field.labelOptions().text"
           [mark]="optionMarkValue()"
-          [overflow]="optionOverflowValue()"
-          [readonly]="blocked()"
+          [overflow]="field.optionOverflow()"
+          [readonly]="field.blocked()"
           [loading]="loading()"
           [loadingText]="stringsValue().loading"
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
           [still]="styling.motion() === 'none'"
-          [shown]="isOpen()"
+          [shown]="field.isOpen()"
           [template]="optionTemplate()?.template ?? null"
           [emptyTemplate]="empty()?.template ?? null"
-          [typeahead]="typeahead"
+          [typeahead]="field.typeahead"
           (picked)="pick($event)"
           (nearEnd)="loadMore.emit()"
         />
@@ -148,7 +148,7 @@
 </div>
 
 @if (readonly()) {
-  <span class="unseen" [id]="readonlyId">{{ stringsValue().readonly }}</span>
+  <span class="unseen" [id]="field.readonlyId">{{ stringsValue().readonly }}</span>
 }
 <!-- Present from the start, so a message is announced once it fills. -->
-<span class="unseen" role="status">{{ announcement() }}</span>
+<span class="unseen" role="status">{{ field.announcement() }}</span>
