@@ -82,16 +82,28 @@ changes are marked **Breaking**, each with what to change in your app.
   too.
 - **Multi-select**: `kawai-multi-select`, a field that opens a list to choose any number of options
   from: tags, biomes, map layers. To choose one, use the select, which it looks and works like: what
-  isn't named here is the same. It has no search and no "select all" of its own yet.
+  isn't named here is the same. It has no search yet.
   - `value` is an array in the order the options were chosen, empty for none, and every change emits
-    a new one. Its type follows `optionValue`, as on the select. The list stays open while choosing;
+    a new one. Its type follows `optionValue`, as on the select. With `valueOrder="options"` a new
+    choice goes where the list has it instead (default `chosen`). The list stays open while choosing;
     Enter, Space or a click chooses an option or takes it back.
+  - `selectAll` (default `false`) puts a checkbox over the list that chooses every option or takes
+    them back, with a dash while only some are chosen; Ctrl+A (⌘A) in the list presses it. Disabled
+    options and choices that aren't in the list stay as they are. It also takes `shown`, `all` and
+    `both`, which do the same until the list has a search.
+  - For buttons of your own, in the popup or anywhere: `chooseAll()`, `chooseNone()` and
+    `toggleAll()`, with the signals `allChosen` (`true`, `false` or `mixed`) and `canToggleAll`.
   - `maxLength` limits how many can be chosen: at the limit the other options are disabled until one
-    is taken back. Values you set beyond it are kept. It only stops the user; a form needs its own
-    rule.
-  - The field shows the chosen texts with commas between them. With more than `maxShown` chosen
-    (default 3) it says how many instead, with the first ten texts in a tooltip; `null` always shows
-    the texts.
+    is taken back, or with `maxLengthBehavior="allow"` (default `stop`) more can be chosen. Values you
+    set beyond it are kept. It only stops the user; a form needs its own rule. Where it leaves no
+    room for all, `selectAllOverflow` says what "select all" does: `fill` chooses the first ones up to
+    the limit (default), `disable` turns it off.
+  - `[multiple]="false"`: at most one, for a field that is sometimes for one, sometimes for several.
+    The value stays an array, choosing another option takes the old one's place, and a check at the
+    end replaces the checkboxes. If several are chosen when it turns `false`, the value is cut to its
+    first and `valueChange` emits that. `deselectable` lets the chosen one be taken back.
+  - The field shows the chosen texts with commas between them, and once they don't fit, how many are
+    chosen, with the texts in a tooltip. A single text that doesn't fit is cut off.
   - A form control: bind `[(value)]`, or use it with Signal Forms (`[formField]`), reactive forms or
     `ngModel`. Signal Forms sets `maxLength` from the schema's `maxLength()`. Its `required()` takes
     an empty array for a value, so add `minLength(path, 1)` to ask for at least one.
@@ -99,18 +111,25 @@ changes are marked **Breaking**, each with what to change in your app.
     option is known for shows as itself, or with `unknownValue="placeholder"` is left out of the
     texts.
   - `optionDisabled`: those options can be neither chosen nor taken back in the list. The clear button
-    (`clearButton`) empties everything, those included.
-  - `optionMark` is `checkbox` by default.
+    (`clearButton`) leaves chosen ones too, unless `clearScope` is `all` (default `enabled`).
+  - `optionMark` is `checkbox` by default, `check` with `[multiple]="false"`.
+  - `motion="expressive"` also fades the checkboxes out and in when `multiple` changes while the list
+    is open.
   - `<ng-template [kawaiMultiSelectValue]="options" let-chosen>` (`KawaiMultiSelectValueDirective`)
     draws the choice, as tags, say; nothing in it can be pressed. It also gets `values` and `text`.
     The other slots are the select's (`kawaiSelectOption`, `kawaiSelectHeader`, …); in
     `kawaiSelectContent`, `toggle` leaves the popup open.
-  - `strings`: the select's texts, `count` (`{count} chosen`) for the field and `limit`
-    (`No more than {count}`), heard at `maxLength`; also as `multiSelect` in the shared `strings` key.
-  - What the select takes through `provideKawaiDefaults()`, and `maxShown`, under a key of its own:
-    `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it.
+  - `strings`: the select's texts, `selected` (`{count} selected`) and `separator` (`, `) for the
+    field, `limit` (`No more than {count}`), heard at `maxLength`, and `selectAll` (`Select all`);
+    also as `multiSelect` in the shared `strings` key.
+  - What the select takes through `provideKawaiDefaults()`, and `clearScope`, `valueOrder`,
+    `maxLengthBehavior`, `selectAll` and `selectAllOverflow`, under a key of its own:
+    `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it. `multiple` and
+    `deselectable` are set on the instance only.
   - Styled by the `--kawai-comp-multi-select-*` tokens, the same ones as the select's. Exported types:
-    `KawaiMultiSelectClearButton`, `KawaiMultiSelectStrings`, `KawaiMultiSelectValueContext`,
+    `KawaiMultiSelectClearButton`, `KawaiMultiSelectClearScope`, `KawaiMultiSelectValueOrder`,
+    `KawaiMultiSelectMaxLengthBehavior`, `KawaiMultiSelectSelectAll`,
+    `KawaiMultiSelectSelectAllOverflow`, `KawaiMultiSelectStrings`, `KawaiMultiSelectValueContext`,
     `KawaiMultiSelectDefaults`, `KawaiMultiSelectDefaultsConfig` and the variant and size types every
     component has, with `KAWAI_MULTI_SELECT_DEFAULTS`.
 - **Select**: `kawai-select`, a field that opens a list to choose one option from: a country, a
@@ -133,6 +152,8 @@ changes are marked **Breaking**, each with what to change in your app.
   - `label` (also in the top border, `position: 'border'`), `hint`, `error`, `hintPosition` and
     `errorPosition` work as on the text field. `clearButton` adds a button that empties the field;
     `true` leaves it out of a `required` one, `always` doesn't.
+  - `deselectable` (default `false`): choosing the chosen option again takes it back, and `value` is
+    `null`. Without it that only closes the list. Set on the instance only.
   - Down, Up, Enter, Space and letters open the list, at the chosen option. There the arrows, Home,
     End, Page Up, Page Down and typing move, Enter and Space choose, Escape and Tab close it without
     choosing. From code: `show()`, `hide()` or `[(open)]`; a one-way `[open]` decides, as on the
@@ -173,6 +194,10 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Changed
 
+- **Breaking** **Text field**: `atMaxLength` is now `maxLengthBehavior`, the name the multi-select has
+  too, and the type `KawaiTextFieldAtMaxLength` is `KawaiTextFieldMaxLengthBehavior`. Rename the input
+  (`maxLengthBehavior="stop"`), the `textField.maxLengthBehavior` default and the type; the values are
+  the same.
 - **Defaults**: the shared `size` key (`KawaiSharedSize`) takes any size name one component has
   registered, so an app's own size no longer has to be registered for every component. The
   components you didn't define it for keep the size a farther level chose, else their default, and
