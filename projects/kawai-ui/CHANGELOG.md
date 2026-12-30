@@ -166,8 +166,9 @@ selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all
     End, Page Up, Page Down and typing move, Enter and Space choose, Escape and Tab close it without
     choosing. From code: `show()`, `hide()` or `[(open)]`; a one-way `[open]` decides, as on the
     dropdown.
-  - For options from a server: `loading` while they are on their way, and `hasMore` while there are
-    more; `loadMore` fires near the end of the list. If loading ends without new options, it fires
+  - For options from a server: `loading` while they are on their way, which shows a spinner with
+    `strings.loading` below the options there, and `hasMore` while there are more; `loadMore` fires
+    near the end of the list. If loading ends without new options, it fires
     again only when the user goes on down the list or opens it again.
   - `disabled` and `readonly` keep it focusable, with the list closed. `readonlyOpen` lets a read-only
     one open for looking only, with the `chosen` option or `all`.
@@ -177,14 +178,14 @@ selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all
   - Slots, each an `ng-template`: `kawaiSelectOption` and `kawaiSelectValue` draw an option and the
     choice, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and `kawaiSelectSuffix` sit in the
     field, `kawaiSelectHeader` and `kawaiSelectFooter` above and below the list, and
-    `kawaiSelectEmpty` in an empty one. Hand the options over once more
+    `kawaiSelectEmpty` in an empty one, and `kawaiSelectLoading` while `loading`. Hand the options over once more
     (`[kawaiSelectOption]="tracks"`) and the compiler checks the template. `kawaiSelectContent`
     replaces the whole popup; its keyboard and what screen readers hear are then yours.
   - `position`, `render` and `stopClicks` work as on the dropdown.
   - `variant`: `primary-hollow` (default) or `glass`, for the field and its list. `size`: `sm`, `md`
     (default) or `lg`, 24, 32 and 40px tall, the options too. `motion`: the list fades and the arrow
-    turns; with `expressive` the list also grows from the field, and a disabled option shakes when it
-    is pressed.
+    turns; with `expressive` the list also grows from the field, a disabled option shakes when it is
+    pressed, and "Loading" breathes.
   - `strings`: `placeholder` (`Choose…`), `clear` (`Clear {label}`), `loading` (`Loading`), `empty`
     (`Nothing to choose from`) and `readonly` (`Read only`), also as `select` in the shared `strings`
     key.
