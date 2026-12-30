@@ -42,10 +42,10 @@ import {
 } from './text-field-templates.directive';
 import { KAWAI_TEXT_FIELD_DEFAULTS } from './text-field.constant';
 import {
-  KawaiTextFieldAtMaxLength,
   KawaiTextFieldCounter,
   KawaiTextFieldDefaultsConfig,
   KawaiTextFieldError,
+  KawaiTextFieldMaxLengthBehavior,
   KawaiTextFieldMessagePosition,
   KawaiTextFieldOverflowMode,
   KawaiTextFieldOverflowOptions,
@@ -245,7 +245,7 @@ export class KawaiTextFieldComponent {
    * At `maxLength`: `allow` (default) lets the text get longer, and the field is then invalid;
    * `stop` stops typing, and cuts off pasted text.
    */
-  readonly atMaxLength = input<KawaiTextFieldAtMaxLength>();
+  readonly maxLengthBehavior = input<KawaiTextFieldMaxLengthBehavior>();
   /**
    * With a `maxLength`, when the character counter appears: once this many characters are there
    * (`[counter]="120"`), or this share of the limit (`counter="75%"`), and always when the text is
@@ -412,10 +412,13 @@ export class KawaiTextFieldComponent {
       shorthandKey: 'mode',
     }),
   );
-  private readonly _atMaxLengthValue = computed<KawaiTextFieldAtMaxLength>(() =>
+  private readonly _maxLengthBehaviorValue = computed<KawaiTextFieldMaxLengthBehavior>(() =>
     resolveValueChain({
-      levels: [...this._defaults().map((level) => level?.atMaxLength), this.atMaxLength()],
-      fallback: KAWAI_TEXT_FIELD_DEFAULTS.atMaxLength,
+      levels: [
+        ...this._defaults().map((level) => level?.maxLengthBehavior),
+        this.maxLengthBehavior(),
+      ],
+      fallback: KAWAI_TEXT_FIELD_DEFAULTS.maxLengthBehavior,
     }),
   );
   private readonly _counterValue = computed<KawaiTextFieldCounter | null>(() =>
@@ -474,7 +477,7 @@ export class KawaiTextFieldComponent {
     this.passwordVisible() ? 'text' : this.type(),
   );
   protected readonly nativeMaxLength = computed<number | null>(() =>
-    this._atMaxLengthValue() === 'stop' ? (this.maxLength() ?? null) : null,
+    this._maxLengthBehaviorValue() === 'stop' ? (this.maxLength() ?? null) : null,
   );
   protected readonly autocapitalizeValue = computed<string | null>(
     () => this.autocapitalize() ?? (this.type() === 'password' ? 'off' : null),

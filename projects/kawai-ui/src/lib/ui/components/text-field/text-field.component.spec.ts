@@ -394,7 +394,13 @@ describe('KawaiTextFieldComponent hint, error and counter', () => {
   it('is invalid by itself when too long, and only `stop` sets the native maxlength', async () => {
     @Component({
       template: `<kawai-text-field id="allow" label="A" value="abc" [maxLength]="2" />
-        <kawai-text-field id="stop" label="B" value="ab" [maxLength]="2" atMaxLength="stop" />`,
+        <kawai-text-field
+          id="stop"
+          label="B"
+          value="ab"
+          [maxLength]="2"
+          maxLengthBehavior="stop"
+        />`,
       imports: [KawaiTextFieldComponent],
     })
     class LengthComponent {}

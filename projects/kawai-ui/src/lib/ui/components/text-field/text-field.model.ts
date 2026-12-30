@@ -33,7 +33,7 @@ export type KawaiTextFieldMessagePosition = 'border' | 'below';
  * - `allow`: the text may be longer, and the field is then invalid.
  * - `stop`: nothing more can be typed, and pasted text is cut off (the native `maxlength`).
  */
-export type KawaiTextFieldAtMaxLength = 'allow' | 'stop';
+export type KawaiTextFieldMaxLengthBehavior = 'allow' | 'stop';
 
 /** When the counter appears: after this many typed characters, or this share of `maxLength`. */
 export type KawaiTextFieldCounter = number | `${number}%`;
@@ -234,7 +234,7 @@ export interface KawaiTextFieldDefaults {
   /** What text wider than the box does. */
   overflow: KawaiTextFieldOverflowOptions;
   /** What happens at `maxLength`. */
-  atMaxLength: KawaiTextFieldAtMaxLength;
+  maxLengthBehavior: KawaiTextFieldMaxLengthBehavior;
   /** When the counter appears, with a `maxLength`: `0` always, `null` never. */
   counter: KawaiTextFieldCounter | null;
   /** Whether there is a clear button, shown while there is text that can be edited. */
@@ -270,7 +270,7 @@ export interface KawaiTextFieldDefaultsConfig {
   hintPosition?: KawaiTextFieldMessagePosition;
   errorPosition?: KawaiTextFieldMessagePosition;
   overflow?: KawaiTextFieldOverflowMode | Partial<KawaiTextFieldOverflowOptions>;
-  atMaxLength?: KawaiTextFieldAtMaxLength;
+  maxLengthBehavior?: KawaiTextFieldMaxLengthBehavior;
   counter?: KawaiTextFieldCounter | null;
   clearButton?: boolean;
   passwordButton?: boolean;

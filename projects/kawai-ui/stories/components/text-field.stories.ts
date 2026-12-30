@@ -10,9 +10,9 @@ import { fn } from 'storybook/test';
 
 import {
   KawaiButtonComponent,
-  type KawaiTextFieldAtMaxLength,
   KawaiTextFieldComponent,
   type KawaiTextFieldCounter,
+  type KawaiTextFieldMaxLengthBehavior,
   type KawaiTextFieldMessagePosition,
   type KawaiTextFieldOverflowMode,
   KawaiTextFieldPrefixDirective,
@@ -41,7 +41,7 @@ interface Args extends LabelArgs {
   maxLines: number | null;
   lineBreaks: boolean;
   maxLength: number | undefined;
-  atMaxLength: KawaiTextFieldAtMaxLength;
+  maxLengthBehavior: KawaiTextFieldMaxLengthBehavior;
   counter: KawaiTextFieldCounter | null;
   clearButton: boolean;
   passwordButton: boolean;
@@ -83,7 +83,7 @@ const field = (content = ''): string => `
     [overflow]="overflow"
     [lineBreaks]="lineBreaks"
     [maxLength]="maxLength"
-    [atMaxLength]="atMaxLength"
+    [maxLengthBehavior]="maxLengthBehavior"
     [counter]="counter"
     [clearButton]="clearButton"
     [passwordButton]="passwordButton"
@@ -128,7 +128,7 @@ const meta: Meta<Args> = {
     maxLines: null,
     lineBreaks: false,
     maxLength: undefined,
-    atMaxLength: 'allow',
+    maxLengthBehavior: 'allow',
     counter: 0,
     clearButton: false,
     passwordButton: true,
@@ -172,8 +172,8 @@ const meta: Meta<Args> = {
     },
     lineBreaks: { description: '`lineBreaks`: Enter starts a new line (a text area).' },
     maxLength: { description: '`maxLength`: the most characters.', control: 'number' },
-    atMaxLength: {
-      description: '`atMaxLength`: go over and be invalid, or stop typing.',
+    maxLengthBehavior: {
+      description: '`maxLengthBehavior`: go over and be invalid, or stop typing.',
       control: 'inline-radio',
       options: ['allow', 'stop'],
     },
@@ -288,7 +288,7 @@ export const CounterNearLimit: Story = {
   args: { value: 'Northern harbour', maxLength: 20, counter: '75%' },
 };
 
-/** Going over the limit is allowed, and makes the field invalid. `atMaxLength="stop"` stops it. */
+/** Going over the limit is allowed, and makes the field invalid. `maxLengthBehavior="stop"` stops it. */
 export const TooLong: Story = {
   args: { value: 'Northern harbour, evening', maxLength: 20, error: 'This name is too long' },
 };
