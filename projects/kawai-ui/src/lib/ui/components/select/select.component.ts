@@ -202,9 +202,9 @@ export class KawaiSelectComponent<
    */
   readonly knownOptions = input<readonly T[]>([]);
   /**
-   * The chosen value; `null` for none. Two-way: `[(value)]`. Choosing and clearing emit
-   * `valueChange`; a value set from outside (a binding or a form) doesn't. A one-way `[value]` with
-   * no handler doesn't hold what is shown.
+   * The chosen value; `null` for none. Two-way: `[(value)]`. Choosing, clearing and taking the
+   * choice back (`deselectable`) emit `valueChange`; a value set from outside (a binding or a form)
+   * doesn't. A one-way `[value]` with no handler doesn't hold what is shown.
    */
   readonly value = model<KawaiSelectOptionValue<T, K> | null>(null);
   /**
@@ -227,6 +227,12 @@ export class KawaiSelectComponent<
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** There are more options to load: `loadMore` fires near the end of the list. */
   readonly hasMore = input<boolean, unknown>(false, { transform: booleanAttribute });
+  /**
+   * Choosing the chosen option again takes it back: `valueChange` emits `null`. Default `false`: it
+   * only closes the list. Set on the instance only, not through `provideKawaiDefaults()`, so `null`
+   * never reaches a parent that isn't written for it.
+   */
+  readonly deselectable = input<boolean, unknown>(false, { transform: booleanAttribute });
   /** Shown while nothing is chosen, in place of `strings.placeholder`. */
   readonly placeholder = input<string>();
   /** Short help: "Where the planet's water ends up". */
@@ -622,6 +628,9 @@ export class KawaiSelectComponent<
     // First, so focus is back on the field by the time the app hears of it.
     this.hide();
     if (this._isSelected(row.option)) {
+      if (this.deselectable()) {
+        this.value.set(null);
+      }
       return;
     }
     // Which option it was, also when the one chosen before has the same value.

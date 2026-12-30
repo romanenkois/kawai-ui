@@ -185,6 +185,7 @@ afterEach(() => {
       [readonlyOpen]="readonlyOpen()"
       [required]="required()"
       [clearButton]="clearButton()"
+      [deselectable]="deselectable()"
       [error]="error()"
       [hint]="hint()"
       [(value)]="value"
@@ -207,6 +208,7 @@ class TrackComponent {
   readonly readonlyOpen = signal<KawaiSelectReadonlyOpen | undefined>(undefined);
   readonly required = signal<boolean>(false);
   readonly clearButton = signal<boolean | 'always'>(false);
+  readonly deselectable = signal<boolean>(false);
   readonly error = signal<string | undefined>(undefined);
   readonly hint = signal<string | undefined>(undefined);
   readonly value = signal<number | null>(null);
@@ -254,13 +256,21 @@ describe('KawaiSelectComponent', () => {
     expect(shown()).toBe('Breaker');
   });
 
-  it('closes without emitting when the chosen option is chosen again', async () => {
+  it('closes when the chosen option is chosen again, and takes it back with `deselectable`', async () => {
     const app = await render(TrackComponent);
     app.value.set(2);
     await open();
     await choose(1);
     expect(isOpen()).toBe(false);
     expect(app.changes).toEqual([]);
+
+    app.deselectable.set(true);
+    await settle();
+    await open();
+    await choose(1);
+    expect(isOpen()).toBe(false);
+    expect(app.changes).toEqual([null]);
+    expect(shown()).toBe('Choose…');
   });
 
   it('closes on a press on the field while open', async () => {
