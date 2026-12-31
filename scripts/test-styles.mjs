@@ -72,6 +72,12 @@ const settlePopups = async (page) => {
 };
 /** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
 const DROPDOWN_GAP = 6;
+/** The checkboxes in the contrast story, one per setting. */
+const CONTRAST_BOXES = {
+  auto: '#contrast-auto kawai-checkbox .box',
+  normal: '#contrast-normal kawai-checkbox .box',
+  strong: '#contrast-strong kawai-checkbox .box',
+};
 /** Of the window every story is measured in: Playwright's default. */
 const WINDOW_HEIGHT = 720;
 /** Whether two measured elements overlap: only then does it matter which is on top (`overlap`). */
@@ -280,6 +286,7 @@ const LABELLED_CONTROLS = [
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
+ * `moreContrast: true` measures with `prefers-contrast: more`.
  * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
  * with `forced-colors: active`, `scriptPlacement: true` in a browser that says it has no CSS anchor
  * positioning. `overlap: ['a', 'b']` also gives `verify`, as its second argument, which of those two
@@ -860,9 +867,9 @@ const CHECKS = [
         : path.animationName.includes('kawai-checkbox-draw')) || `animation ${path.animationName}`,
   })),
   {
-    story: 'components-checkbox--glass-solid',
-    name: 'Checkbox: solid glass is the opaque tint with a solid border, the error border on top',
-    elements: { off: '#solid-glass-off .box', invalid: '#solid-glass-invalid .box' },
+    story: 'components-checkbox--glass-strong',
+    name: 'Checkbox: strong glass is the opaque tint with a solid border, the error border on top',
+    elements: { off: '#strong-glass-off .box', invalid: '#strong-glass-invalid .box' },
     verify: ({ off, invalid }) =>
       (near(alphaOf(off.background) * 100, 90) &&
         alphaOf(off.borderColor) === 1 &&
@@ -1929,8 +1936,32 @@ const CHECKS = [
         `${gradient.borderInlineStartWidth}px`,
   },
   {
+    story: 'foundations-contrast--default',
+    name: 'Contrast: strong makes the lines of controls clear, left out they are faint',
+    elements: CONTRAST_BOXES,
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === normal.borderColor && normal.borderColor !== strong.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
+  },
+  {
+    story: 'foundations-contrast--default',
+    moreContrast: true,
+    name: 'Contrast: left out it follows prefers-contrast: more, `normal` does not',
+    elements: CONTRAST_BOXES,
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === strong.borderColor && normal.borderColor !== strong.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
+  },
+  {
     story: 'components-number-stepper--glass',
-    name: 'Glass: clear by default, a see-through tint with a faint border',
+    moreContrast: true,
+    name: 'Contrast: glass is nearly opaque under prefers-contrast: more',
+    elements: { box: '#glass-stepper .stepper' },
+    verify: ({ box }) => near(alphaOf(box.background) * 100, 90) || `tint ${box.background}`,
+  },
+  {
+    story: 'components-number-stepper--glass',
+    name: 'Glass: see-through by default, with a faint border',
     elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
     verify: ({ box, field }) =>
       (near(alphaOf(box.background) * 100, 60) &&
@@ -1939,9 +1970,9 @@ const CHECKS = [
       `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
   },
   {
-    story: 'components-number-stepper--glass-solid',
-    name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
-    elements: { box: '#solid-glass-stepper .stepper', field: '#solid-glass-stepper input' },
+    story: 'components-number-stepper--glass-strong',
+    name: 'Glass: kawai-contrast="strong" on an ancestor, the opaque tint with a solid border',
+    elements: { box: '#strong-glass-stepper .stepper', field: '#strong-glass-stepper input' },
     verify: ({ box, field }) =>
       (near(alphaOf(box.background) * 100, 90) &&
         alphaOf(field.borderColor) === 1 &&
@@ -2411,9 +2442,9 @@ const CHECKS = [
         `${content.backdropFilter}, button ${button.backdropFilter}`,
   },
   {
-    story: 'components-dropdown--glass-solid',
-    name: 'Glass: kawai-glass="solid" around the page makes a dropdown in the top layer solid too',
-    elements: { surface: '#solid-glass-dropdown .surface' },
+    story: 'components-dropdown--glass-strong',
+    name: 'Glass: kawai-contrast="strong" around the page makes a dropdown in the top layer opaque too',
+    elements: { surface: '#strong-glass-dropdown .surface' },
     verify: ({ surface }) =>
       near(alphaOf(surface.background) * 100, 90) || `tint ${surface.background}`,
   },
@@ -2520,8 +2551,8 @@ const CHECKS = [
         tooltip.firstChildClass,
   },
   {
-    story: 'directives-tooltip--glass-solid',
-    name: 'Glass: the tooltip copies kawai-glass="solid" from its host',
+    story: 'directives-tooltip--glass-strong',
+    name: 'Glass: the tooltip copies kawai-contrast="strong" from its host',
     elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
     verify: ({ tooltip }) =>
       (near(alphaOf(tooltip.background) * 100, 90) &&
@@ -2636,13 +2667,15 @@ const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
   const reducedMotion = check.reducedMotion ?? false;
   const forcedColors = check.forcedColors ?? false;
+  const moreContrast = check.moreContrast ?? false;
   const scriptPlacement = check.scriptPlacement ?? false;
-  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors} ${scriptPlacement}`;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors} ${moreContrast} ${scriptPlacement}`;
   const group = checksByStory.get(key) ?? {
     story: check.story,
     dir: check.dir,
     reducedMotion: reducedMotion,
     forcedColors: forcedColors,
+    moreContrast: moreContrast,
     scriptPlacement: scriptPlacement,
     checks: [],
   };
@@ -2736,8 +2769,11 @@ try {
       let emulatedReducedMotion = false;
       /** Whether the page emulates `forced-colors: active`. */
       let emulatedForcedColors = false;
+      /** Whether the page emulates `prefers-contrast: more`. */
+      let emulatedMoreContrast = false;
       while (next < groups.length) {
-        const { story, dir, reducedMotion, forcedColors, scriptPlacement, checks } = groups[next++];
+        const { story, dir, reducedMotion, forcedColors, moreContrast, scriptPlacement, checks } =
+          groups[next++];
         if (scriptPlacement && !placesByScript) {
           await page.close();
           page = await scriptPlacementPage();
@@ -2745,6 +2781,7 @@ try {
           loaded = false;
           emulatedReducedMotion = false;
           emulatedForcedColors = false;
+          emulatedMoreContrast = false;
         }
         if (dir !== loadedDir) {
           loaded = false;
@@ -2757,6 +2794,10 @@ try {
         if (forcedColors !== emulatedForcedColors) {
           await page.emulateMedia({ forcedColors: forcedColors ? 'active' : 'none' });
           emulatedForcedColors = forcedColors;
+        }
+        if (moreContrast !== emulatedMoreContrast) {
+          await page.emulateMedia({ contrast: moreContrast ? 'more' : 'no-preference' });
+          emulatedMoreContrast = moreContrast;
         }
         if (!known.has(story)) {
           for (const { check, index } of checks) {

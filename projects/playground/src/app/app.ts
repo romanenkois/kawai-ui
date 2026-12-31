@@ -4,9 +4,11 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   KAWAI_THEME_ATTRIBUTE,
   KawaiBuiltInTheme,
+  KawaiContrast,
   KawaiMotion,
   KawaiSegmentedControlComponent,
   KawaiSegmentedControlOption,
+  injectKawaiContrast,
   injectKawaiTheme,
 } from 'kawai-ui';
 import { playgroundDefaults } from './playground-defaults';
@@ -51,6 +53,12 @@ export class App {
     { value: 'auto', label: 'Auto' },
   ];
   protected readonly theme = signal<KawaiBuiltInTheme>('auto');
+  protected readonly contrasts: KawaiSegmentedControlOption<KawaiContrast>[] = [
+    { value: 'auto', label: 'Auto' },
+    { value: 'normal', label: 'Normal' },
+    { value: 'strong', label: 'Strong' },
+  ];
+  protected readonly contrast = signal<KawaiContrast>('auto');
   protected readonly motions: KawaiSegmentedControlOption<KawaiMotion>[] = [
     { value: 'none', label: 'None' },
     { value: 'subtle', label: 'Subtle' },
@@ -60,12 +68,19 @@ export class App {
 
   /** Crossfades the page, unless motion is `none` or reduced. */
   private readonly themeSwitch = injectKawaiTheme();
+  private readonly contrastSwitch = injectKawaiContrast();
 
   /** The switchers aren't `deselectable`, so they never emit `null`; the type still allows it. */
   protected setTheme(theme: KawaiBuiltInTheme | null): void {
     if (!theme) return;
     this.theme.set(theme);
     void this.themeSwitch.set(theme);
+  }
+
+  protected setContrast(contrast: KawaiContrast | null): void {
+    if (!contrast) return;
+    this.contrast.set(contrast);
+    void this.contrastSwitch.set(contrast);
   }
 
   protected setMotion(motion: KawaiMotion | null): void {

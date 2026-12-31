@@ -226,9 +226,9 @@ describe('KawaiTooltipDirective', () => {
     expect(openTooltip().textContent).toBe('Frosted');
   });
 
-  it('takes the theme and glass level of the nearest ancestors that set them', async () => {
+  it('takes the theme and contrast of the nearest ancestors that set them', async () => {
     @Component({
-      template: `<div kawai-glass="solid">
+      template: `<div kawai-contrast="strong">
         <div kawai-theme="dark">
           <button id="themed" type="button" [kawaiTooltip]="{ text: 'Saved', showDelay: 0 }">
             Save
@@ -248,15 +248,15 @@ describe('KawaiTooltipDirective', () => {
     hover(button);
 
     expect(openTooltip().getAttribute('kawai-theme')).toBe('dark');
-    expect(openTooltip().getAttribute('kawai-glass')).toBe('solid');
+    expect(openTooltip().getAttribute('kawai-contrast')).toBe('strong');
   });
 
-  it('copies no theme or glass level when no ancestor sets one', () => {
+  it('copies no theme or contrast when no ancestor sets one', () => {
     vi.useFakeTimers();
     hover(element('plain'));
     vi.advanceTimersByTime(300);
     expect(openTooltip().hasAttribute('kawai-theme')).toBe(false);
-    expect(openTooltip().hasAttribute('kawai-glass')).toBe(false);
+    expect(openTooltip().hasAttribute('kawai-contrast')).toBe(false);
   });
 
   it('puts its variant and size on the tooltip: the defaults, or its own', async () => {

@@ -13,7 +13,7 @@ import {
   type KawaiCheckboxReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -496,7 +496,7 @@ export const LabelAtStartAligned: Story = {
  * solid primary fill. Visible labels would sit on the backdrop itself, so they are hidden here.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
@@ -535,10 +535,10 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): the opaque glass level, whose
  * control borders keep 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** App-wide defaults with `provideKawaiDefaults()`: large boxes with wrapping labels. */
 export const AppDefaults: Story = {

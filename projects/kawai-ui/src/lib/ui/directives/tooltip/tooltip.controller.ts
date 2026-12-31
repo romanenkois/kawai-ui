@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { KAWAI_GLASS_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { KAWAI_CONTRAST_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
 import { HOST_STYLING } from '../../../utils/host-styling';
 import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
@@ -434,8 +434,8 @@ export class TooltipController {
     tooltip.setAttribute('popover', 'manual');
     this._write({ tooltip: tooltip, text: text });
 
-    // In <body>, it takes the theme and glass level of the subtree it came from.
-    for (const attribute of [KAWAI_THEME_ATTRIBUTE, KAWAI_GLASS_ATTRIBUTE]) {
+    // In <body>, it takes the theme and contrast of the subtree it came from.
+    for (const attribute of [KAWAI_THEME_ATTRIBUTE, KAWAI_CONTRAST_ATTRIBUTE]) {
       const value = host.closest(`[${attribute}]`)?.getAttribute(attribute);
       if (value) {
         tooltip.setAttribute(attribute, value);

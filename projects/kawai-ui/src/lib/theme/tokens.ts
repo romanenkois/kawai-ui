@@ -14,24 +14,21 @@ export const KAWAI_THEME_ATTRIBUTE = 'kawai-theme';
 /** Built-in values for {@link KAWAI_THEME_ATTRIBUTE}. Apps may define their own values too. */
 export type KawaiBuiltInTheme = 'light' | 'dark' | 'auto';
 
-/**
- * Attribute an app sets on any element to choose how the built-in `glass` look shows in that
- * subtree (a {@link KawaiGlassLevel}). Left out, glass is `clear`.
- */
-export const KAWAI_GLASS_ATTRIBUTE = 'kawai-glass';
+/** Attribute an app sets on `<html>` or any element to choose the contrast (a {@link KawaiContrast}). */
+export const KAWAI_CONTRAST_ATTRIBUTE = 'kawai-contrast';
 
 /**
- * Values for {@link KAWAI_GLASS_ATTRIBUTE}:
- * - `clear` (the default): see-through, with faint hairline borders. Over a busy or matching
- *   backdrop, text and the borders that mark a control lose contrast: it does not meet WCAG AA
- *   there, so it is the app's choice where it is used.
- * - `solid`: opaque enough that text and control borders on the glass keep 4.5:1 and 3:1 over
- *   any backdrop. Labels, value texts and focus rings outside the glass sit on the app's backdrop,
- *   as with any variant.
- *
- * Both turn opaque under `prefers-reduced-transparency: reduce` and forced colors.
+ * Values for {@link KAWAI_CONTRAST_ATTRIBUTE}, for every look:
+ * - `auto`, the same as leaving the attribute out: `strong` while the system asks for more contrast
+ *   (`prefers-contrast: more`), else `normal`.
+ * - `normal`: faint lines and see-through glass. The edges that mark a control are below 3:1, and
+ *   text on glass can lose contrast over a busy or matching backdrop, so it does not meet WCAG AA
+ *   there.
+ * - `strong`: clear lines around every control, 3:1, and glass opaque enough that text on it keeps
+ *   4.5:1 over any backdrop. Labels, value texts and focus rings outside the glass sit on the
+ *   app's backdrop, as in any look.
  */
-export type KawaiGlassLevel = 'clear' | 'solid';
+export type KawaiContrast = 'auto' | 'normal' | 'strong';
 
 export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-surface',
@@ -109,8 +106,14 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-secondary',
   '--kawai-sys-color-secondary-hover',
   '--kawai-sys-color-on-secondary',
-  /** The edge of a control: faint, so below 3:1 on purpose. */
+  /** The edge of a control: faint, below 3:1, until the contrast (`kawai-contrast`) is strong. */
   '--kawai-sys-color-border',
+  /** The same edge under strong contrast: 3:1 on every surface. */
+  '--kawai-sys-color-border-strong',
+  /** The edge of a part that has none until the contrast is strong: an accordion, a slider's rail. */
+  '--kawai-sys-color-border-contrast',
+  /** How much of `border-strong` those edges take: 0% at normal contrast, 100% at strong. */
+  '--kawai-sys-border-mix',
   /** Lines that only separate: a popup's edge, the lines in a list or a table. */
   '--kawai-sys-color-divider',
   /** A flat gray part: an accordion, a segmented control's tray, a control that can't be changed. */
@@ -137,20 +140,20 @@ export const KAWAI_SYS_TOKENS = [
   /** The shadow of what floats above the page: a popup, a tooltip. */
   '--kawai-sys-shadow-raised',
   /**
-   * How opaque the glass tint is. Set by the glass level (`kawai-glass`): 60% in `clear`, the
-   * default; 90% in `solid`, where text on glass keeps 4.5:1 over any backdrop.
+   * How opaque the glass tint is. Set by the contrast (`kawai-contrast`): 60% at normal, 90% at
+   * strong, where text on glass keeps 4.5:1 over any backdrop.
    */
   '--kawai-sys-glass-opacity',
-  /** How opaque the glass hover tint is: 70% in `clear`, 95% in `solid`. */
+  /** How opaque the glass hover tint is: 70% at normal contrast, 95% at strong. */
   '--kawai-sys-glass-hover-opacity',
   /**
    * How opaque the glass hover layer is. Hover paints it over the glass tint, so the two stack:
-   * 25% in `clear` (over 60%, it shows 70%), 50% in `solid` (over 90%, it shows 95%).
+   * 25% at normal contrast (over 60%, it shows 70%), 50% at strong (over 90%, it shows 95%).
    */
   '--kawai-sys-glass-hover-layer-opacity',
   /**
    * How much `text-muted` the border of glass controls takes, the rest being the faint edge: 0%
-   * in `clear`, 100% in `solid` (3:1).
+   * at normal contrast, 100% at strong (3:1).
    */
   '--kawai-sys-glass-border-mix',
   /** The surface at the glass opacity: the background of the `glass` look. */
@@ -170,7 +173,7 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-glass-backdrop-filter',
   /** The decorative highlight along glass's top edge. Needs no contrast. */
   '--kawai-sys-color-glass-edge',
-  /** The border of glass controls it identifies (a text field's frame): 3:1 on the `solid` tint. */
+  /** The border of glass controls it identifies (a text field's frame): 3:1 at strong contrast. */
   '--kawai-sys-color-glass-border',
   /** Glass's edge highlight plus a soft drop shadow. */
   '--kawai-sys-shadow-glass',

@@ -29,7 +29,7 @@ import { KawaiTooltipInput } from './tooltip.model';
  * The tooltip opens on its preferred side (`position`), and on the opposite one when that side
  * lacks room or would cover the control the host labels. It is appended to <body> and opened as
  * a popover, so it sits in the top layer above everything else. It copies the host's nearest
- * `kawai-theme` and `kawai-glass` values to match the subtree it came from.
+ * `kawai-theme` and `kawai-contrast` values to match the subtree it came from.
  */
 @Directive({
   selector: '[kawaiTooltip]',

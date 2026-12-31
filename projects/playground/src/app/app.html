@@ -9,6 +9,13 @@
     (valueChange)="setTheme($event)"
   />
   <kawai-segmented-control
+    class="contrast"
+    [label]="{ text: 'Contrast', position: 'start' }"
+    [options]="contrasts"
+    [value]="contrast()"
+    (valueChange)="setContrast($event)"
+  />
+  <kawai-segmented-control
     class="motion"
     [label]="{ text: 'Motion', position: 'start' }"
     [options]="motions"

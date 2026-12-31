@@ -124,9 +124,9 @@ async function runAxe(params) {
   // A story tagged `small-targets` shows a size that may be under the 24px pointer target on
   // purpose (`sm`), so axe's `target-size` rule is off for it alone.
   const smallTargets = (story.tags ?? []).includes('small-targets');
-  // A story tagged `clear-glass` shows the default `clear` glass level, whose text may lose
+  // A story tagged `clear-glass` shows glass at normal contrast, whose text may lose
   // contrast over the backdrop on purpose, so axe's `color-contrast` rule is off for it alone.
-  // Its `solid` twin keeps every rule.
+  // Its `strong` twin keeps every rule.
   const clearGlass = (story.tags ?? []).includes('clear-glass');
   const violations = await page.evaluate(
     async ({ tags, smallTargets, clearGlass }) => {

@@ -137,26 +137,46 @@ for (const mode of ['light', 'dark']) {
   }
 }
 
-// The `solid` glass level's tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
+// Strong contrast is written twice: under `[kawai-contrast='strong']`, and for `auto` in the
+// `prefers-contrast: more` media query.
+const declarationsOf = (block) =>
+  (block ?? '')
+    .split(';')
+    .map((declaration) => declaration.trim())
+    .filter(Boolean)
+    .join('; ');
+const strongContrast = css.match(/\[kawai-contrast='strong'\] \{([^}]*)\}/)?.[1];
+const autoStrongContrast = css.match(
+  /@media \(prefers-contrast: more\) \{[^{]*\[kawai-contrast='auto'\] \{([^}]*)\}/,
+)?.[1];
+if (!strongContrast) {
+  failures.push("kawai-theme.css: no [kawai-contrast='strong'] block");
+}
+if (declarationsOf(strongContrast) !== declarationsOf(autoStrongContrast)) {
+  failures.push(
+    "kawai-theme.css: [kawai-contrast='strong'] and its `prefers-contrast: more` copy for `auto` " +
+      'differ; change both together',
+  );
+}
+
+// Glass at strong contrast: its tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
 // `--kawai-sys-glass-hover-opacity`, and the hover layer, `surface-hover` at
 // `--kawai-sys-glass-hover-layer-opacity`, over the first) over pure black and pure white: text on
 // glass 4.5:1 and the border of glass controls 3:1 (all `text-muted` there, so the text check
 // covers it), whatever lies behind it. Text on glass is only ever `text`, `text-muted`, or
-// `danger` for error text. The default `clear` level is see-through on purpose and not checked.
-const solidGlass = css.match(/\[kawai-glass='solid'\] \{([^}]*)\}/)?.[1];
-if (!solidGlass) {
-  failures.push("kawai-theme.css: no [kawai-glass='solid'] block");
-}
-const glassPercentage = (name) => {
-  const match = solidGlass?.match(new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`));
+// `danger` for error text. At normal contrast glass is see-through on purpose and not checked.
+const strongPercentage = (name) => {
+  const match = strongContrast?.match(
+    new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`),
+  );
   if (!match) {
-    failures.push(`kawai-theme.css: solid --kawai-sys-${name} is not a percentage`);
+    failures.push(`kawai-theme.css: --kawai-sys-${name} at strong contrast is not a percentage`);
   }
   return match ? Number(match[1]) : null;
 };
-const glassOpacity = glassPercentage('glass-opacity');
-const glassHoverOpacity = glassPercentage('glass-hover-opacity');
-const glassHoverLayerOpacity = glassPercentage('glass-hover-layer-opacity');
+const glassOpacity = strongPercentage('glass-opacity');
+const glassHoverOpacity = strongPercentage('glass-hover-opacity');
+const glassHoverLayerOpacity = strongPercentage('glass-hover-layer-opacity');
 /** Each glass as its tints, bottom first, painted over the backdrop. */
 const glassStacks = [
   [['surface', glassOpacity]],
@@ -166,11 +186,11 @@ const glassStacks = [
     ['surface-hover', glassHoverLayerOpacity],
   ],
 ];
-const solidBorderMix = glassPercentage('glass-border-mix');
-if (solidBorderMix !== null && solidBorderMix !== 100) {
-  failures.push(
-    `kawai-theme.css: solid --kawai-sys-glass-border-mix is ${solidBorderMix}%, needs 100%`,
-  );
+for (const name of ['border-mix', 'glass-border-mix']) {
+  const mix = strongPercentage(name);
+  if (mix !== null && mix !== 100) {
+    failures.push(`kawai-theme.css: --kawai-sys-${name} at strong contrast is ${mix}%, needs 100%`);
+  }
 }
 /** `hex` at `alpha` over the opaque `under`, as a browser composites it. */
 const composite = (hex, under, alpha) =>
