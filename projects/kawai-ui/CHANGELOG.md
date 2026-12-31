@@ -124,15 +124,14 @@ changes are marked **Breaking**, each with what to change in your app.
     The other slots are the select's (`kawaiSelectOption`, `kawaiSelectHeader`, …); in
     `kawaiSelectContent`, `toggle` leaves the popup open.
   - `strings`: the select's texts, `selected` (`{count} selected`) and `separator` (`, `) for the
-    field, `counter` (`{count} of {max} selected`), heard for the counter, `limit` (`You have already
-selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all`), and
-    `selectAllLimit` (`No more than {max}`), why that is off; also as `multiSelect` in the shared
-    `strings` key.
+    field, `counter` (`{count} of {max} selected`), heard for the counter, `limit`
+    (`You have already selected {count} of {max}`), why no more can be chosen, `selectAll`
+    (`Select all`), and `selectAllLimit` (`No more than {max}`), why that is off; also as
+    `multiSelect` in the shared `strings` key.
   - What the select takes through `provideKawaiDefaults()`, and `clearScope`, `valueOrder`,
     `maxLengthBehavior`, `counter`, `limitTooltip`, `selectAll` and `selectAllOverflow`, under a key
-    of its own:
-    `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it. `multiple` and
-    `deselectable` are set on the instance only.
+    of its own: `provideKawaiDefaults({ multiSelect: { … } })`. The `select` key doesn't reach it.
+    `multiple` and `deselectable` are set on the instance only.
   - Styled by the `--kawai-comp-multi-select-*` tokens, the same ones as the select's. Exported types:
     `KawaiMultiSelectClearButton`, `KawaiMultiSelectClearScope`, `KawaiMultiSelectValueOrder`,
     `KawaiMultiSelectMaxLengthBehavior`, `KawaiMultiSelectCounter`, `KawaiMultiSelectSelectAll`,
@@ -168,8 +167,8 @@ selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all
     dropdown.
   - For options from a server: `loading` while they are on their way, which shows a spinner with
     `strings.loading` below the options there, and `hasMore` while there are more; `loadMore` fires
-    near the end of the list. If loading ends without new options, it fires
-    again only when the user goes on down the list or opens it again.
+    near the end of the list. If loading ends without new options, it fires again only when the user
+    goes on down the list or opens it again.
   - `disabled` and `readonly` keep it focusable, with the list closed. `readonlyOpen` lets a read-only
     one open for looking only, with the `chosen` option or `all`.
   - `optionMark`: a `check` after the chosen option (default), a `checkbox` before every option, or
@@ -177,8 +176,8 @@ selected {count} of {max}`), why no more can be chosen, `selectAll` (`Select all
     (`truncate`, default) or `wrap`.
   - Slots, each an `ng-template`: `kawaiSelectOption` and `kawaiSelectValue` draw an option and the
     choice, `kawaiSelectIndicator` the arrow, `kawaiSelectPrefix` and `kawaiSelectSuffix` sit in the
-    field, `kawaiSelectHeader` and `kawaiSelectFooter` above and below the list, and
-    `kawaiSelectEmpty` in an empty one, and `kawaiSelectLoading` while `loading`. Hand the options over once more
+    field, `kawaiSelectHeader` and `kawaiSelectFooter` above and below the list, `kawaiSelectEmpty`
+    in an empty one, and `kawaiSelectLoading` while `loading`. Hand the options over once more
     (`[kawaiSelectOption]="tracks"`) and the compiler checks the template. `kawaiSelectContent`
     replaces the whole popup; its keyboard and what screen readers hear are then yours.
   - `position`, `render` and `stopClicks` work as on the dropdown.
