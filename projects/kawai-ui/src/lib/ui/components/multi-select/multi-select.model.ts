@@ -78,8 +78,8 @@ export interface KawaiMultiSelectStrings extends KawaiSelectStrings {
   /** The checkbox over the list (`selectAll`). */
   selectAll: string;
   /**
-   * Why that checkbox is off with `selectAllOverflow="disable"`: there are more options than
-   * `maxLength`, which is `{max}`.
+   * Why that checkbox is off when `maxLength`, which is `{max}`, leaves no room: for all options with
+   * `selectAllOverflow="disable"`, or for any while there is also none it can take back.
    */
   selectAllLimit: string;
 }

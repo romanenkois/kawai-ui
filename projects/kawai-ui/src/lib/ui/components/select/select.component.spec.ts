@@ -1328,6 +1328,24 @@ describe('KawaiSelectComponent slots', () => {
     expect(status()).toBe('Loading');
   });
 
+  it("keeps the loading spinner's color and size, whatever the spinner defaults say", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({ size: 'lg', spinner: { variant: 'primary', size: 'lg' } }),
+      ],
+    });
+    @Component({
+      template: `<kawai-select label="Track" [options]="['Aurora']" loading />`,
+      imports: [KawaiSelectComponent],
+    })
+    class LoadingComponent {}
+    await render(LoadingComponent);
+    await open();
+    const { style } = element('.status kawai-spinner');
+    expect(style.getPropertyValue('--_kawai-spinner-variant-color')).toBe('currentColor');
+    expect(style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
+  });
+
   it('hands the whole popup over, with toggle, isSelected and close', async () => {
     @Component({
       template: `<kawai-select

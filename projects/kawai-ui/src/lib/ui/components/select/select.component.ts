@@ -348,8 +348,8 @@ export class KawaiSelectComponent<
   /**
    * How much the select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
    * `expressive`, where the list also grows from the field, a disabled option shakes when it is
-   * pressed, and "Loading" breathes. Beats `select.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
-   * {@link KawaiMotion}.
+   * pressed, and "Loading" breathes. Beats `select.motion` and the shared `motion` key in
+   * `provideKawaiDefaults()`. See {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
   /**

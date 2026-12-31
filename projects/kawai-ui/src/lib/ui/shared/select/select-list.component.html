@@ -97,7 +97,7 @@
     } @else {
       <!-- Under the checkboxes, as wide as one, so the text starts where the options' texts do. -->
       <span class="busy" [class.in-column]="mark() === 'checkbox'">
-        <kawai-spinner [motion]="motion()" />
+        <kawai-spinner variant="current" size="md" [motion]="motion()" />
       </span>
       <span class="breathing">{{ loadingText() }}</span>
     }

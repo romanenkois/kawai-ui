@@ -885,6 +885,30 @@ describe('KawaiMultiSelectComponent select all', () => {
     expect(status()).toBe('');
   });
 
+  it('says why it is off when choices it leaves alone take up the limit', async () => {
+    const app = await render(AllComponent);
+    const why = (): string | null | undefined =>
+      document.getElementById(box().getAttribute('aria-describedby') ?? '')?.textContent;
+    app.maxLength.set(2);
+    app.value.set([98, 99]); // not in the list
+    await settle();
+    await open();
+    expect(box().getAttribute('aria-disabled')).toBe('true');
+    expect(why()).toBe('No more than 2');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.value.set([98, 1]); // one it can take back
+    await settle();
+    expect(box().getAttribute('aria-disabled')).toBeNull();
+    expect(why()).toBeUndefined();
+
+    app.value.set([98, 99]);
+    app.options.set(TRACKS.filter(({ locked }) => locked)); // nothing to choose: not the limit
+    await settle();
+    expect(box().getAttribute('aria-disabled')).toBe('true');
+    expect(why()).toBeUndefined();
+  });
+
   it("works from the app's own buttons, closed or open", async () => {
     const app = await render(AllComponent);
     app.selectAll.set(false);
@@ -903,6 +927,7 @@ describe('KawaiMultiSelectComponent select all', () => {
     app.readonly.set(true);
     app.value.set([1]);
     await settle();
+    expect(app.select().allChosen()).toBe('mixed');
     app.select().chooseAll();
     app.select().chooseNone();
     expect(app.value()).toEqual([1]);
@@ -931,6 +956,38 @@ describe('KawaiMultiSelectComponent select all', () => {
     await settle();
     expect(app.value()).toEqual([1, 2]);
     expect(app.select().allChosen()).toBe(true);
+  });
+
+  it('says the same of the options while read-only, whatever the list shows then', async () => {
+    @Component({
+      template: `<kawai-multi-select
+        label="Biomes"
+        [options]="['Ocean', 'Desert', 'Tundra']"
+        [knownOptions]="['Lagoon']"
+        [readonly]="readonly()"
+        [value]="value()"
+      />`,
+      imports: [KawaiMultiSelectComponent],
+    })
+    class ReadonlyComponent {
+      readonly readonly = signal<boolean>(false);
+      readonly value = signal<readonly string[]>(['Ocean']);
+      readonly select =
+        viewChild.required<KawaiMultiSelectComponent<string>>(KawaiMultiSelectComponent);
+    }
+    const app = await render(ReadonlyComponent);
+    for (const readonly of [false, true]) {
+      app.readonly.set(readonly);
+      app.value.set(['Ocean']);
+      await settle();
+      expect(app.select().allChosen()).toBe('mixed');
+      app.value.set(['Lagoon']); // not in the list
+      await settle();
+      expect(app.select().allChosen()).toBe(false);
+      app.value.set(['Ocean', 'Desert', 'Tundra']);
+      await settle();
+      expect(app.select().allChosen()).toBe(true);
+    }
   });
 
   it("puts choices where the list has them with valueOrder 'options'", async () => {

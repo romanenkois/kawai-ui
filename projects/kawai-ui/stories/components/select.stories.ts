@@ -335,7 +335,8 @@ export const EmptyAndLoading: Story = {
 
 /**
  * Options from a server: `loadMore` near the end while `hasMore`, with `loading` below the ones
- * there until the next page is. Scroll down to see it; here a page takes a second. The saved value isn't in the first page, so `knownOptions` gives its text.
+ * there until the next page is. Scroll down to see it; here a page takes a second. The saved value
+ * isn't in the first page, so `knownOptions` gives its text.
  */
 export const LoadMore: Story = {
   decorators: [room],

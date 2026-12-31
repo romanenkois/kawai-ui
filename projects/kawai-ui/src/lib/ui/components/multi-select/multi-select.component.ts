@@ -269,13 +269,15 @@ export class KawaiMultiSelectComponent<
   readonly knownOptions = input<readonly T[]>([]);
   /**
    * The chosen values, in the order they were chosen (or see `valueOrder`); empty for none. Two-way:
-   * `[(value)]`. Choosing, taking back and clearing emit `valueChange` with a new array; a value set from outside (a binding
-   * or a form) doesn't. A one-way `[value]` with no handler doesn't hold what is shown.
+   * `[(value)]`. Choosing, taking back and clearing emit `valueChange` with a new array; a value set
+   * from outside (a binding or a form) doesn't. A one-way `[value]` with no handler doesn't hold what
+   * is shown.
    */
   readonly value = model<readonly KawaiSelectOptionValue<T, K>[]>([]);
   /**
    * Whether the list is open. `[(open)]` keeps a parent's signal in step: to load the options on
-   * first open, say. A bound `[open]` decides, as on the dropdown. A disabled multi-select doesn't open.
+   * first open, say. A bound `[open]` decides, as on the dropdown. A disabled multi-select doesn't
+   * open.
    */
   readonly open = model<boolean>(false);
   /**
@@ -317,8 +319,9 @@ export class KawaiMultiSelectComponent<
    * The most that can be chosen; no limit when left out. At the limit the other options are disabled
    * until one is taken back, unless `maxLengthBehavior` says otherwise; values set from outside are
    * never cut. A `counter` in the border says how many are chosen, and a tooltip on the others why
-   * they can't be (`limitTooltip`). Signal Forms sets it from the schema's `maxLength()`, so don't bind it next to `[formField]`; other apps bind `[maxLength]`. It can't
-   * block a form: that takes the form's own rule.
+   * they can't be (`limitTooltip`). Signal Forms sets it from the schema's `maxLength()`, so don't
+   * bind it next to `[formField]`; other apps bind `[maxLength]`. It can't block a form: that takes
+   * the form's own rule.
    */
   readonly maxLength = input<number | undefined>();
   /**
@@ -452,9 +455,9 @@ export class KawaiMultiSelectComponent<
     transform: optionalBooleanAttribute,
   });
   /**
-   * The text the multi-select writes itself, for translation ({@link KawaiMultiSelectStrings}): `placeholder`
-   * (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading` (`Loading`),
-   * `empty` (`Nothing to choose from`), `selected`, the field once the texts don't fit
+   * The text the multi-select writes itself, for translation ({@link KawaiMultiSelectStrings}):
+   * `placeholder` (default `Choose…`), `clear`, the clear button's name (`Clear {label}`), `loading`
+   * (`Loading`), `empty` (`Nothing to choose from`), `selected`, the field once the texts don't fit
    * (`{count} selected`), `separator` between the texts (`, `), `counter`, heard for the counter
    * (`{count} of {max} selected`), `limit`, why no more can be chosen (`You have already selected
    * {count} of {max}`), `selectAll`, the checkbox over the list (`Select all`), `selectAllLimit`, why
@@ -465,20 +468,21 @@ export class KawaiMultiSelectComponent<
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look of the field and its list: a name from `multiSelect.variants` in `provideKawaiDefaults()`.
-   * Default `primary-hollow`. See {@link KawaiMultiSelectVariantRegistry}.
+   * The look of the field and its list: a name from `multiSelect.variants` in
+   * `provideKawaiDefaults()`. Default `primary-hollow`. See {@link KawaiMultiSelectVariantRegistry}.
    */
   readonly variant = input<KawaiMultiSelectVariant>();
   /**
-   * A name from `multiSelect.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
-   * See {@link KawaiMultiSelectSizeRegistry}.
+   * A name from `multiSelect.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
+   * in. See {@link KawaiMultiSelectSizeRegistry}.
    */
   readonly size = input<KawaiMultiSelectSize>();
   /**
    * How much the multi-select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
    * `expressive`, where the list also grows from the field, a disabled option shakes when it is
-   * pressed, "Loading" breathes, and the checkboxes fade when `multiple` changes. Beats `multiSelect.motion` and the
-   * shared `motion` key in `provideKawaiDefaults()`. See {@link KawaiMotion}.
+   * pressed, "Loading" breathes, and the checkboxes fade when `multiple` changes. Beats
+   * `multiSelect.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
+   * {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
   /**
@@ -773,15 +777,14 @@ export class KawaiMultiSelectComponent<
     this._choosableRows().filter((row) => !this._isChosen(row)),
   );
   /**
-   * Whether every option in the list is chosen, a disabled one too; `mixed` for only some of them.
-   * For a "select all" of your own.
+   * Whether every one of `options` is chosen, a disabled one too; `mixed` for only some of them. For
+   * a "select all" of your own.
    */
   readonly allChosen = computed<boolean | 'mixed'>(() => {
-    const count = this.selectedPlaces().size;
-    if (count === 0) {
-      return false;
-    }
-    return this.field.shownRows().every((row) => this._isChosen(row)) || 'mixed';
+    // Not the shown ones: a read-only list may hold only what is chosen.
+    const rows = this.field.rows();
+    const count = rows.filter((row) => this._isChosen(row)).length;
+    return count > 0 && (count === rows.length || 'mixed');
   });
   /**
    * Whether `toggleAll()` would change anything: not while disabled or read-only, without options
@@ -806,9 +809,14 @@ export class KawaiMultiSelectComponent<
   private readonly _isAllOverLimit = computed<boolean>(
     () => this._selectAllOverflowValue() === 'disable' && this._missingRows().length > this._room(),
   );
-  /** The text that says why "select all" is off; `null` when the limit isn't why. */
+  /**
+   * The text that says why "select all" is off; `null` when the limit isn't why. It also is when
+   * choices that can't be taken back here (not in the list, or disabled) leave no room.
+   */
   protected readonly allLimitId = computed<string | null>(() =>
-    this._isAllOverLimit() ? `${this.field.listId}-all-limit` : null,
+    !this.canToggleAll() && this._missingRows().length > this._room()
+      ? `${this.field.listId}-all-limit`
+      : null,
   );
   protected readonly allLimitText = computed<string>(() =>
     this._counted(this.stringsValue().selectAllLimit),
