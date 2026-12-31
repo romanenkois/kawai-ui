@@ -13,7 +13,7 @@ import {
   KawaiDropdownContentDirective,
   type KawaiDropdownSize,
   KawaiDropdownTriggerDirective,
-  type KawaiDropdownVariant,
+  type KawaiLook,
   type KawaiMotion,
   type KawaiPopupAlign,
   type KawaiPopupRender,
@@ -34,7 +34,7 @@ interface Args {
   dismissScroll: 'default' | 'on' | 'off';
   render: KawaiPopupRender;
   stopClicks: boolean;
-  variant: KawaiDropdownVariant;
+  look: KawaiLook;
   size: KawaiDropdownSize;
   motion: KawaiMotion;
   openChange: (open: boolean) => void;
@@ -97,7 +97,7 @@ const meta: Meta<Args> = {
     dismissScroll: 'default',
     render: 'top-layer',
     stopClicks: false,
-    variant: 'tertiary',
+    look: 'plain',
     size: 'md',
     motion: 'subtle',
     openChange: fn(),
@@ -128,7 +128,7 @@ const meta: Meta<Args> = {
       options: ['default', 'on', 'off'],
     },
     render: { control: 'inline-radio', options: ['top-layer', 'inline', 'contained'] },
-    variant: { control: 'inline-radio', options: ['tertiary', 'glass'] },
+    look: { control: 'inline-radio', options: ['plain', 'glass'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
     motion: { control: 'inline-radio', options: ['none', 'subtle', 'expressive'] },
   },
@@ -153,7 +153,7 @@ const meta: Meta<Args> = {
         [dismiss]="dismiss"
         [render]="render"
         [stopClicks]="stopClicks"
-        [variant]="variant"
+        [look]="look"
         [size]="size"
         [motion]="motion"
         (openChange)="openChange($event)"
@@ -503,19 +503,19 @@ export const Sizes: Story = {
 };
 
 /**
- * The built-in variants, `tertiary` (the default) and `glass`. Add your own in
- * `provideKawaiDefaults({ dropdown: { variants } })`: colors, a blur, a shadow, a gradient border.
+ * The built-in looks, `plain` (the default) and `glass`. Change them, or add your own, under
+ * `looks` in `provideKawaiDefaults()`: colors, a blur, a shadow, a gradient border.
  */
-export const Variants: Story = {
+export const Looks: Story = {
   decorators: [room('8rem')],
   render: () => ({
-    props: { variants: ['tertiary', 'glass'] },
+    props: { looks: ['plain', 'glass'] },
     template: `
       <div style="display: grid; grid-template-columns: repeat(2, 12rem)">
-        @for (variant of variants; track variant) {
+        @for (look of looks; track look) {
           <div>
-            <kawai-button [kawaiDropdownTrigger]="box">{{ variant }}</kawai-button>
-            <kawai-dropdown #box [variant]="variant" [dismiss]="false"><p style="margin: 0">Variant {{ variant }}</p></kawai-dropdown>
+            <kawai-button [kawaiDropdownTrigger]="box">{{ look }}</kawai-button>
+            <kawai-dropdown #box [look]="look" [dismiss]="false"><p style="margin: 0">Look {{ look }}</p></kawai-dropdown>
           </div>
         }
       </div>
@@ -523,7 +523,7 @@ export const Variants: Story = {
   }),
 };
 
-/** `variant="glass"`: the page shows through, blurred. A glass button in it still blurs the page. */
+/** `look="glass"`: the page shows through, blurred. A glass button in it still blurs the page. */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
@@ -531,12 +531,12 @@ export const Glass: Story = {
   render: () => ({
     template: `
       <div style="padding-block-end: 7rem">
-        <kawai-button id="glass-trigger" variant="glass" [kawaiDropdownTrigger]="card">Tile</kawai-button>
-        <kawai-dropdown #card id="glass-dropdown" variant="glass" size="lg">
+        <kawai-button id="glass-trigger" look="glass" variant="secondary-hollow" [kawaiDropdownTrigger]="card">Tile</kawai-button>
+        <kawai-dropdown #card id="glass-dropdown" look="glass" size="lg">
           <div style="display: grid; gap: 0.5rem; justify-items: start">
             <strong>Ocean</strong>
             <span>12°C, 3 ships in range</span>
-            <kawai-button variant="glass" (click)="card.hide()">Explore</kawai-button>
+            <kawai-button look="glass" variant="secondary-hollow" (click)="card.hide()">Explore</kawai-button>
           </div>
         </kawai-dropdown>
       </div>

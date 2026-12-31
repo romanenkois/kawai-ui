@@ -13,6 +13,7 @@ import {
   KawaiButtonComponent,
   KawaiDropdownComponent,
   KawaiDropdownTriggerDirective,
+  type KawaiLook,
   type KawaiMotion,
   type KawaiMultiSelectClearButton,
   type KawaiMultiSelectClearScope,
@@ -24,7 +25,6 @@ import {
   type KawaiMultiSelectSize,
   KawaiMultiSelectValueDirective,
   type KawaiMultiSelectValueOrder,
-  type KawaiMultiSelectVariant,
   type KawaiPopupRender,
   type KawaiPopupSide,
   KawaiSelectComponent,
@@ -77,7 +77,7 @@ interface Args extends LabelArgs {
   disabled: boolean;
   positionSide: KawaiPopupSide;
   render: KawaiPopupRender;
-  variant: KawaiMultiSelectVariant;
+  look: KawaiLook;
   size: KawaiMultiSelectSize;
   motion: KawaiMotion;
   valueChange: (value: readonly string[]) => void;
@@ -193,7 +193,7 @@ const meta: Meta<Args> = {
     disabled: false,
     positionSide: 'bottom',
     render: 'top-layer',
-    variant: 'primary-hollow',
+    look: 'plain',
     size: 'md',
     motion: 'subtle',
     valueChange: fn(),
@@ -230,7 +230,7 @@ const meta: Meta<Args> = {
       options: ['top', 'right', 'bottom', 'left'],
     },
     render: { control: 'inline-radio', options: ['top-layer', 'inline', 'contained'] },
-    variant: { control: 'inline-radio', options: ['primary-hollow', 'glass'] },
+    look: { control: 'inline-radio', options: ['plain', 'glass'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
     motion: { control: 'inline-radio', options: ['none', 'subtle', 'expressive'] },
   },
@@ -266,7 +266,7 @@ const meta: Meta<Args> = {
         [disabled]="disabled"
         [position]="positionSide"
         [render]="render"
-        [variant]="variant"
+        [look]="look"
         [size]="size"
         [motion]="motion"
         (valueChange)="value = $event; valueChange($event)"
@@ -706,7 +706,7 @@ export const Sizes: Story = {
 };
 
 /**
- * `variant="glass"`: a frosted, see-through field and list, for a multi-select over an image or a
+ * `look="glass"`: a frosted, see-through field and list, for a multi-select over an image or a
  * map. The default glass level (`clear`) may lose contrast over a busy backdrop;
  * `kawai-glass="solid"` keeps it.
  */
@@ -718,9 +718,9 @@ export const Glass: Story = {
     props: { options: BIOMES.slice(0, 5), chosen: ['Desert', 'Savanna'], harbour: ['Harbour'] },
     template: `
       <div style="display: grid; gap: 1.5rem; justify-self: stretch; min-block-size: 20rem; align-content: start">
-        <kawai-multi-select id="glass-readonly" variant="glass" [label]="{ text: 'Maps', position: 'border' }"
+        <kawai-multi-select id="glass-readonly" look="glass" [label]="{ text: 'Maps', position: 'border' }"
           [options]="harbour" [value]="harbour" readonly />
-        <kawai-multi-select id="glass-multi-select" variant="glass" selectAll
+        <kawai-multi-select id="glass-multi-select" look="glass" selectAll
           [label]="{ text: 'Biomes', position: 'border' }" [options]="options" [value]="chosen" />
       </div>
     `,

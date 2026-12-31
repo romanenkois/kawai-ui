@@ -77,6 +77,7 @@ import type {
   KawaiTooltipDefaultsConfig,
   KawaiTooltipSize,
 } from '../ui/directives/tooltip/tooltip.model';
+import type { KawaiLook, KawaiLookConfig } from '../ui/shared/look/look.model';
 import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
 
@@ -123,6 +124,19 @@ export interface KawaiDefaultsConfig {
    */
   label?: KawaiLabelDefaultsConfig;
   /**
+   * What every component and tooltip below this level is made of: `plain` (the default), `glass` or
+   * a look of the app's own. A component's own key (`button.look`) beats this one, whichever level
+   * either is set at. For the look of the whole app, name it in {@link KawaiAppLook} too, so
+   * templates check each `variant` against it.
+   */
+  look?: KawaiLook;
+  /**
+   * The app's own looks, and changes to the built-in ones, by name: each holds the variants of any
+   * components. Merged value by value per level: a route can change only
+   * `plain.button.primary.hover.background`. See {@link KawaiLookRegistry}.
+   */
+  looks?: { readonly [Look in KawaiLook]?: KawaiLookConfig<Look> };
+  /**
    * How much every component and tooltip below this level moves: `none`, `subtle` (the default)
    * or `expressive` (see {@link KawaiMotion}). A component's own key (`button.motion`) beats this
    * one, whichever level either is set at. `injectKawaiTheme()` reads it too: `none` switches the
@@ -146,7 +160,7 @@ export interface KawaiDefaultsConfig {
   /**
    * Every `kawai-spinner`. The ones in a loading `kawai-button` and `kawai-switch` follow `shape`
    * and `ghost` too, but always use the `current` variant and the `md` size, so they take their
-   * host's text color and font size, and their host's `motion`.
+   * host's text color and font size, and their host's `look` and `motion`.
    */
   spinner?: KawaiSpinnerDefaultsConfig;
   /**

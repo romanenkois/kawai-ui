@@ -1,15 +1,15 @@
 import { Directive, input } from '@angular/core';
 
-import { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import { TooltipController } from './tooltip.controller';
-import { KawaiTooltipOptions } from './tooltip.model';
+import { KawaiTooltipInput } from './tooltip.model';
 
 /**
- * Plain-text tooltip shown on hover (after `showDelay`) and on keyboard focus (at once). It
- * stays open while the pointer is over the host or the tooltip itself, and hides `hideDelay`
- * after the pointer leaves, and at once on blur, Escape and scroll.
- * Takes the text alone (`kawaiTooltip="Save"`), or {@link KawaiTooltipOptions} for position, delays
- * and truncation-only mode (`[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`). `null` or
+ * Plain-text tooltip shown on hover (after `showDelay`) and on keyboard focus (at once). It stays
+ * open while the pointer is over the host or the tooltip itself, and hides `hideDelay` after the
+ * pointer leaves, and at once on blur, Escape and scroll. Takes the text alone
+ * (`kawaiTooltip="Save"`), or {@link KawaiTooltipOptions} for look, position, delays and
+ * truncation-only mode (`[kawaiTooltip]="{ text: text, onlyWhenTruncated: true }"`). `null` or
  * empty text turns it off. Options left out come from `provideKawaiDefaults()` levels, then
  * `KAWAI_TOOLTIP_DEFAULTS`.
  *
@@ -40,10 +40,10 @@ import { KawaiTooltipOptions } from './tooltip.model';
     '(focusout)': 'tooltip.hide()',
   },
 })
-export class KawaiTooltipDirective {
+export class KawaiTooltipDirective<Look extends KawaiLook = KawaiAppLookName> {
   // #region Inputs
 
-  readonly options = input.required<string | KawaiDeepPartial<KawaiTooltipOptions> | null>({
+  readonly options = input.required<string | KawaiTooltipInput<Look> | null>({
     alias: 'kawaiTooltip',
   });
 

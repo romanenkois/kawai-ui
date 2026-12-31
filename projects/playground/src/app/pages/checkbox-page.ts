@@ -11,7 +11,7 @@ interface Biome {
  * Accepting terms in a Signal Form, a settings column beside a switch, and a list under a box
  * that chooses all of it.
  *
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-checkbox-page',
@@ -54,7 +54,7 @@ interface Biome {
       <h2>Glass</h2>
       <div class="glass">
         <kawai-checkbox
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Show clouds', position: 'hidden' }"
           [(value)]="clouds"
         />

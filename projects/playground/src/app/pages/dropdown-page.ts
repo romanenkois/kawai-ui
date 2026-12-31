@@ -10,7 +10,7 @@ import {
 
 /**
  * A few actions behind a button, a filter with a dropdown inside it, a card opened from code where
- * a map is clicked, and one that stays open. Last, the `glass` variant on a busy backdrop.
+ * a map is clicked, and one that stays open. Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-dropdown-page',
@@ -69,8 +69,10 @@ import {
 
       <h2>Glass</h2>
       <div class="glass">
-        <kawai-button variant="glass" [kawaiDropdownTrigger]="glass">Details</kawai-button>
-        <kawai-dropdown #glass variant="glass">Frosted glass</kawai-dropdown>
+        <kawai-button look="glass" variant="secondary-hollow" [kawaiDropdownTrigger]="glass"
+          >Details</kawai-button
+        >
+        <kawai-dropdown #glass look="glass">Frosted glass</kawai-dropdown>
       </div>
     </section>
   `,

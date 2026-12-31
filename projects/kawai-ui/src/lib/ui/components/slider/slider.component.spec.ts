@@ -1017,7 +1017,7 @@ describe('KawaiSliderComponent handle', () => {
 describe('KawaiSliderComponent looks', () => {
   @Component({
     template: `
-      <kawai-slider id="glass" variant="glass" label="Volume" />
+      <kawai-slider id="glass" look="glass" label="Volume" />
       <kawai-slider id="plain" label="Volume" />
     `,
     imports: [KawaiSliderComponent],
@@ -1043,9 +1043,11 @@ describe('KawaiSliderComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          slider: {
-            variants: {
-              primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              slider: {
+                primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),

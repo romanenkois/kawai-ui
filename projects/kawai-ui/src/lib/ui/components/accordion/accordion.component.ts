@@ -5,7 +5,6 @@ import {
   Injector,
   NgZone,
   OnChanges,
-  Signal,
   SimpleChanges,
   afterNextRender,
   afterRenderEffect,
@@ -22,12 +21,13 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { resolveHeadingChain } from '../../directives/label/label.util';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiAccordionBodyDirective,
@@ -75,8 +75,8 @@ let nextId = 0;
   imports: [NgTemplateOutlet, KawaiLabelDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiAccordionComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiAccordionComponent),
     },
   ],
   host: {
@@ -90,7 +90,9 @@ let nextId = 0;
     '[class.has-looks]': 'styling.drawsLooks()',
   },
 })
-export class KawaiAccordionComponent implements OnChanges {
+export class KawaiAccordionComponent<
+  Look extends KawaiLook = KawaiAppLookName,
+> implements OnChanges {
   private readonly _injector = inject(Injector);
   private readonly _ngZone = inject(NgZone);
 
@@ -140,10 +142,15 @@ export class KawaiAccordionComponent implements OnChanges {
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The look: a name from `accordion.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * What the accordion is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiAccordionVariantRegistry}.
    */
-  readonly variant = input<KawaiAccordionVariant>();
+  readonly variant = input<KawaiAccordionVariant<Look>>();
   /**
    * A name from `accordion.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiAccordionSizeRegistry}.
@@ -198,7 +205,8 @@ export class KawaiAccordionComponent implements OnChanges {
     KawaiAccordionSizeOptions
   >({
     component: 'accordion',
-    key: (level) => level.accordion,
+    key: 'accordion',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

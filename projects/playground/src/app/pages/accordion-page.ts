@@ -9,7 +9,7 @@ interface Section {
 
 /**
  * A small FAQ. The page owns which section is open, so only one is open at a time.
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-accordion-page',
@@ -33,7 +33,7 @@ interface Section {
 
       <h2>Glass</h2>
       <div class="glass">
-        <kawai-accordion variant="glass" heading="Returns">
+        <kawai-accordion look="glass" heading="Returns">
           <ng-template kawaiAccordionBody>
             <p>Free within 30 days.</p>
           </ng-template>

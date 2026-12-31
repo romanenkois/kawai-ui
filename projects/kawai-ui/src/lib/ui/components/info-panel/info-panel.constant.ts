@@ -6,20 +6,23 @@ import type { KawaiInfoPanelDefaults } from './info-panel.model';
  * → these.
  */
 export const KAWAI_INFO_PANEL_DEFAULTS: Readonly<KawaiInfoPanelDefaults> = {
-  variant: 'tertiary',
-  variants: {
-    tertiary: {
-      title: {
-        color: 'var(--kawai-sys-color-secondary)',
-      },
-      note: {
-        color: 'var(--kawai-sys-color-text-muted)',
-      },
-      label: {
-        color: 'var(--kawai-sys-color-text-muted)',
-      },
-      divider: {
-        color: 'var(--kawai-sys-color-border)',
+  look: 'plain',
+  variant: 'primary',
+  looks: {
+    plain: {
+      primary: {
+        title: {
+          color: 'var(--kawai-sys-color-secondary)',
+        },
+        note: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+        label: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+        divider: {
+          color: 'var(--kawai-sys-color-border)',
+        },
       },
     },
   },

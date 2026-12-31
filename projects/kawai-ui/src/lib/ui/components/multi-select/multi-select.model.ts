@@ -7,6 +7,13 @@ import type {
   KawaiCheckboxBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiPopupPositionOptions,
@@ -99,21 +106,23 @@ export interface KawaiMultiSelectValueContext<T> {
 }
 
 /**
- * The multi-select variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ multiSelect: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
- * default), outlined like the text field, and `glass`, a frosted, see-through field and list.
+ * The multi-select variants every built-in look has, for declaration merging. An app that adds one
+ * to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a field and a list like the select's.
  */
 export interface KawaiMultiSelectVariantRegistry {
-  'primary-hollow': true;
-  glass: true;
+  primary: true;
 }
 
-/** A multi-select variant name: a built-in one or one an app registered in {@link KawaiMultiSelectVariantRegistry}. */
-export type KawaiMultiSelectVariant = Extract<keyof KawaiMultiSelectVariantRegistry, string>;
+/** A multi-select variant's name: one the look has, the app's own look unless given. */
+export type KawaiMultiSelectVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'multiSelect',
+  Look
+>;
 
-/** The variants the library defines. */
-export type KawaiMultiSelectBuiltInVariant = 'primary-hollow' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiMultiSelectBuiltInVariant = 'primary';
 
 /**
  * Every color of a multi-select variant, and the optional looks (blur, shadow, gradient border) of its
@@ -225,14 +234,11 @@ export interface KawaiMultiSelectVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A multi-select variant as `provideKawaiDefaults({ multiSelect: { variants } })` takes it: any values,
+ * A multi-select variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiMultiSelectVariantConfig = KawaiVariantConfig<
-  KawaiMultiSelectVariantValues,
-  KawaiMultiSelectVariant
->;
+export type KawaiMultiSelectVariantConfig = KawaiVariantConfig<KawaiMultiSelectVariantValues>;
 
 /**
  * The multi-select sizes, for declaration merging (see {@link KawaiMultiSelectVariantRegistry}). Built in:
@@ -286,8 +292,13 @@ export interface KawaiMultiSelectSizeOptions {
 
 /** The multi-select's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiMultiSelectDefaults {
-  variant: KawaiMultiSelectVariant;
-  variants: Record<KawaiMultiSelectBuiltInVariant, KawaiMultiSelectVariantValues>;
+  look: KawaiLook;
+  variant: KawaiMultiSelectBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiMultiSelectBuiltInVariant, KawaiMultiSelectVariantValues>
+  >;
   size: KawaiMultiSelectSize;
   sizes: Record<KawaiMultiSelectBuiltInSize, KawaiMultiSelectSizeOptions>;
   motion: KawaiMotion;
@@ -334,10 +345,13 @@ export interface KawaiMultiSelectDefaults {
  * `deselectable`. Anything left out comes from the level above.
  */
 export interface KawaiMultiSelectDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiMultiSelectVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiMultiSelectVariantConfig}. */
-  variants?: Partial<Record<KawaiMultiSelectVariant, KawaiMultiSelectVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'multiSelect'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

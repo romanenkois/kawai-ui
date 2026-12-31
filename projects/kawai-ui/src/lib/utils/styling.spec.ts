@@ -19,7 +19,13 @@ import { KawaiSliderComponent } from '../ui/components/slider/slider.component';
 import { KawaiSpinnerComponent } from '../ui/components/spinner/spinner.component';
 import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
 import { KawaiTextFieldComponent } from '../ui/components/text-field/text-field.component';
-import { fillVariant, registryEntry, resolveVariantEntry, styleProperties } from './styling';
+import {
+  fillVariant,
+  registryEntry,
+  resolveLookChain,
+  resolveVariantEntry,
+  styleProperties,
+} from './styling';
 
 describe('registryEntry', () => {
   const builtIns = { md: { size: '1rem', gap: '2px' } };
@@ -41,13 +47,20 @@ describe('registryEntry', () => {
 });
 
 describe('resolveVariantEntry', () => {
-  const builtIns = { base: { color: 'red', hover: { color: 'darkred' } } };
+  /** Looks a name up in the built-in `base` and the entries of one level. */
+  const findIn =
+    (level: Readonly<Record<string, object>>): ((name: string) => Record<string, unknown> | null) =>
+    (name: string): Record<string, unknown> | null =>
+      registryEntry({
+        name: name,
+        builtIns: { base: { color: 'red', hover: { color: 'darkred' } } },
+        levels: [level],
+      });
 
   it('follows extends, the variant winning over its ancestors', () => {
     const { values, problems } = resolveVariantEntry({
       name: 'child',
-      builtIns: builtIns,
-      levels: [{ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }],
+      find: findIn({ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }),
     });
     expect(values).toEqual({ color: 'blue', hover: { color: 'darkred' } });
     expect(problems).toEqual([]);
@@ -56,18 +69,43 @@ describe('resolveVariantEntry', () => {
   it('stops at a loop or an unknown name and says so', () => {
     const loop = resolveVariantEntry({
       name: 'a',
-      builtIns: builtIns,
-      levels: [{ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }],
+      find: findIn({ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }),
     });
     expect(loop.values).toEqual({ color: 'blue' });
     expect(loop.problems[0]).toContain('loops back');
     const unknown = resolveVariantEntry({
       name: 'a',
-      builtIns: builtIns,
-      levels: [{ a: { extends: 'nowhere' } }],
+      find: findIn({ a: { extends: 'nowhere' } }),
     });
+    expect(unknown.problems[0]).toContain('its look does not have');
+    expect(resolveVariantEntry({ name: 'none', find: findIn({}) }).values).toBeNull();
+  });
+});
+
+describe('resolveLookChain', () => {
+  it('follows extends from look to look, the nearest level winning', () => {
+    const { chain, problems } = resolveLookChain({
+      name: 'night',
+      levels: [
+        { night: { extends: 'plain' }, neon: { extends: 'glass' } },
+        { night: { extends: 'neon' } },
+      ],
+    });
+    expect(chain).toEqual(['night', 'neon', 'glass']);
+    expect(problems).toEqual([]);
+  });
+
+  it('stops at a loop or an unknown look and says so', () => {
+    const loop = resolveLookChain({
+      name: 'a',
+      levels: [{ a: { extends: 'b' }, b: { extends: 'a' } }],
+    });
+    expect(loop.chain).toEqual(['a', 'b']);
+    expect(loop.problems[0]).toContain('loops back');
+
+    const unknown = resolveLookChain({ name: 'a', levels: [{ a: { extends: 'nowhere' } }] });
+    expect(unknown.chain).toEqual(['a']);
     expect(unknown.problems[0]).toContain('no level defines');
-    expect(resolveVariantEntry({ name: 'none', builtIns: builtIns, levels: [] }).values).toBeNull();
   });
 });
 
@@ -406,7 +444,8 @@ describe('every component', () => {
 
   it("adds a variant's class from the app level", async () => {
     appDefaults.set({
-      switch: { variant: 'quiet', variants: { quiet: { extends: 'primary', class: 'quiet' } } },
+      switch: { variant: 'quiet' },
+      looks: { plain: { switch: { quiet: { extends: 'primary', class: 'quiet' } } } },
     });
     await fixture.whenStable();
     expect(hostOf('kawai-switch').classList).toContain('quiet');
@@ -435,11 +474,8 @@ describe('a name no level defines', () => {
     TestBed.configureTestingModule({
       providers: [
         provideKawaiDefaults({
-          switch: {
-            variant: 'quiet',
-            variants: { quiet: { extends: 'primary', class: 'quiet' } },
-            size: 'lg',
-          },
+          switch: { variant: 'quiet', size: 'lg' },
+          looks: { plain: { switch: { quiet: { extends: 'primary', class: 'quiet' } } } },
         }),
       ],
     });

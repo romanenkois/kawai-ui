@@ -3,6 +3,13 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -48,23 +55,20 @@ export interface KawaiSwitchStrings {
 }
 
 /**
- * The switch variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ switch: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
- * an outlined track that fills with the primary color when on, and `glass`, a frosted,
- * see-through track that still fills with the primary color when on, for a switch over an image
- * or a busy background. `filledTrack` is the off track of `readonlyStyle: 'filled'`.
+ * The switch variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a track that fills with the primary color when on.
  */
 export interface KawaiSwitchVariantRegistry {
   primary: true;
-  glass: true;
 }
 
-/** A switch variant name: a built-in one or one an app registered in {@link KawaiSwitchVariantRegistry}. */
-export type KawaiSwitchVariant = Extract<keyof KawaiSwitchVariantRegistry, string>;
+/** A switch variant's name: one the look has, the app's own look unless given. */
+export type KawaiSwitchVariant<Look = KawaiAppLookName> = KawaiLookVariant<'switch', Look>;
 
-/** The variants the library defines. */
-export type KawaiSwitchBuiltInVariant = 'primary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiSwitchBuiltInVariant = 'primary';
 
 /**
  * Every color of a switch variant, by part and state, and the optional looks (blur, shadow,
@@ -132,14 +136,11 @@ export interface KawaiSwitchVariantValues {
 }
 
 /**
- * A switch variant as `provideKawaiDefaults({ switch: { variants } })` takes it: any values,
+ * A switch variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiSwitchVariantConfig = KawaiVariantConfig<
-  KawaiSwitchVariantValues,
-  KawaiSwitchVariant
->;
+export type KawaiSwitchVariantConfig = KawaiVariantConfig<KawaiSwitchVariantValues>;
 
 /**
  * The switch sizes, for declaration merging (see {@link KawaiSwitchVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`, with tracks 18, 24 and 32px tall. `sm` is smaller than the 24px pointer target WCAG 2.5.8 asks for: using it is the app's choice.
@@ -169,8 +170,10 @@ export interface KawaiSwitchSizeOptions {
 
 /** The switch's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiSwitchDefaults {
-  variant: KawaiSwitchVariant;
-  variants: Record<KawaiSwitchBuiltInVariant, KawaiSwitchVariantValues>;
+  look: KawaiLook;
+  variant: KawaiSwitchBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiSwitchBuiltInVariant, KawaiSwitchVariantValues>>;
   size: KawaiSwitchSize;
   sizes: Record<KawaiSwitchBuiltInSize, KawaiSwitchSizeOptions>;
   motion: KawaiMotion;
@@ -195,10 +198,13 @@ export interface KawaiSwitchDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiSwitchDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiSwitchVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiSwitchVariantConfig}. */
-  variants?: Partial<Record<KawaiSwitchVariant, KawaiSwitchVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'switch'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

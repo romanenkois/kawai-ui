@@ -149,8 +149,8 @@ type Story = StoryObj<Args>;
 export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
- * `glass`: a frosted, see-through track with options in the text color, for a control over an
- * image or a busy background; the checked option keeps its solid fill. A visible label would sit
+ * `look="glass"`: a frosted, see-through track with options in the text color, for a control over
+ * an image or a busy background; the checked option keeps its solid fill. A visible label would sit
  * on the backdrop itself, so it is hidden here.
  */
 export const Glass: Story = {
@@ -162,7 +162,7 @@ export const Glass: Story = {
     template: `
       <kawai-segmented-control
         id="glass-segmented"
-        variant="glass"
+        look="glass"
         style="justify-self: stretch"
         [label]="{ text: 'View', position: 'hidden' }"
         [options]="options"

@@ -245,8 +245,8 @@ export const SeparatedSquareCorners: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through item in the text color, for an accordion over an image or a
- * busy background, attached and separated. In the separated layout the body's drop shadow stops
+ * `look="glass"`: a frosted, see-through item in the text color, for an accordion over an image or
+ * a busy background, attached and separated. In the separated layout the body's drop shadow stops
  * at the collapse clip.
  */
 export const Glass: Story = {
@@ -257,10 +257,10 @@ export const Glass: Story = {
     props: args,
     template: `
       <div style="display: grid; gap: 1rem; justify-self: stretch">
-        <kawai-accordion id="glass-accordion" variant="glass" heading="Shipping" [(expanded)]="expanded">
+        <kawai-accordion id="glass-accordion" look="glass" heading="Shipping" [(expanded)]="expanded">
           ${BODY}
         </kawai-accordion>
-        <kawai-accordion variant="glass" heading="Returns" layout="separated" [expanded]="true">
+        <kawai-accordion look="glass" heading="Returns" layout="separated" [expanded]="true">
           ${BODY}
         </kawai-accordion>
       </div>

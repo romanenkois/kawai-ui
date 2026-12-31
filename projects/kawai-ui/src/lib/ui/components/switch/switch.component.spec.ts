@@ -703,7 +703,7 @@ describe('KawaiSwitchComponent in forms', () => {
 describe('KawaiSwitchComponent looks', () => {
   @Component({
     template: `
-      <kawai-switch id="glass" variant="glass" label="Grid" />
+      <kawai-switch id="glass" look="glass" label="Grid" />
       <kawai-switch id="plain" label="Grid" />
     `,
     imports: [KawaiSwitchComponent],
@@ -729,9 +729,11 @@ describe('KawaiSwitchComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          switch: {
-            variants: {
-              primary: { track: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              switch: {
+                primary: { track: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),

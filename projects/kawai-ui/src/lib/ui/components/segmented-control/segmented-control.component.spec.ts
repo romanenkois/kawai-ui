@@ -954,7 +954,7 @@ describe('KawaiSegmentedControlComponent looks', () => {
     template: `
       <kawai-segmented-control
         id="glass"
-        variant="glass"
+        look="glass"
         label="View"
         [options]="options"
         value="map"
@@ -989,9 +989,11 @@ describe('KawaiSegmentedControlComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          segmentedControl: {
-            variants: {
-              tertiary: { option: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              segmentedControl: {
+                primary: { option: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),

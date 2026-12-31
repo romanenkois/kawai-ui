@@ -50,8 +50,8 @@ export const Default: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through tooltip, for hosts over an image or a busy background. The first
- * one opens with the story; hover or focus the other to see it over the backdrop.
+ * `look="glass"`: a frosted, see-through tooltip, for hosts over an image or a busy background. The
+ * first one opens with the story; hover or focus the other to see it over the backdrop.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -60,10 +60,10 @@ export const Glass: Story = {
   render: () => ({
     template: `
       <div style="display: flex; gap: 1rem; padding-block-end: 3rem">
-        <button id="glass-tooltip" type="button" [kawaiTooltip]="{ text: 'Saves the current draft', variant: 'glass', showDelay: 0 }">
+        <button id="glass-tooltip" type="button" [kawaiTooltip]="{ text: 'Saves the current draft', look: 'glass', showDelay: 0 }">
           Save
         </button>
-        <button type="button" [kawaiTooltip]="{ text: 'Shares a read-only link', variant: 'glass', size: 'lg' }">
+        <button type="button" [kawaiTooltip]="{ text: 'Shares a read-only link', look: 'glass', size: 'lg' }">
           Share
         </button>
       </div>

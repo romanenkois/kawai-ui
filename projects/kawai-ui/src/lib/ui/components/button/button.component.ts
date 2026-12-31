@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   afterEveryRender,
   afterNextRender,
   afterRenderEffect,
@@ -21,7 +20,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
@@ -31,6 +30,7 @@ import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constan
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
@@ -107,14 +107,14 @@ const NATIVE_ATTRIBUTES = [
  * menu's trigger.
  *
  * `<a kawai-button>` styles the app's own link, so `routerLink`, `href` and `target` work as
- * usual. `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
+ * usual. `look`, `variant`, `size`, `width`, `disabled` and the ARIA inputs apply there (a
  * disabled link keeps its focus and doesn't navigate); `label`, `status`, `strings` and
  * `type` don't. ARIA the app writes on the link itself, `[attr.aria-*]` included, stays as it is.
  *
- * Configuration left out (`variant`, `size`, `width`, `overflow`, label options, `strings`)
- * comes from `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Variants and sizes are
- * defined there too (`button.variants`, `button.sizes`): a variant holds every color and look, a
- * size every length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
+ * Configuration left out (`look`, `variant`, `size`, `width`, `overflow`, label options, `strings`)
+ * comes from `provideKawaiDefaults()` levels, then `KAWAI_BUTTON_DEFAULTS`. Looks and sizes are
+ * defined there too (`looks`, `button.sizes`): a look holds the variants, each with every color,
+ * and a size every length, which only become fallbacks of the `--kawai-comp-button-*` size tokens.
  */
 @Component({
   // `a[kawai-button]` puts the component on the app's own link, so routerLink and href keep
@@ -125,8 +125,8 @@ const NATIVE_ATTRIBUTES = [
   imports: [NgTemplateOutlet, KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiButtonComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiButtonComponent),
     },
   ],
   host: {
@@ -148,7 +148,7 @@ const NATIVE_ATTRIBUTES = [
     // and wipe what the app binds on a link with `[attr.aria-*]`. See the constructor.
   },
 })
-export class KawaiButtonComponent {
+export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** The app's own `kawaiTooltip` on this button, if any: it replaces the full-text one. */
@@ -179,10 +179,15 @@ export class KawaiButtonComponent {
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The look: a name from `button.variants` in `provideKawaiDefaults()`. Default
-   * `primary-hollow`. See {@link KawaiButtonVariantRegistry} for the built-in ones.
+   * What the button is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
+   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
-  readonly variant = input<KawaiButtonVariant>();
+  readonly look = input<Look>();
+  /**
+   * What the button is for: a variant its look has. Default `primary-hollow`. See
+   * {@link KawaiButtonVariantRegistry}.
+   */
+  readonly variant = input<KawaiButtonVariant<Look>>();
   /**
    * A name from `button.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default), `lg` or `none`
    * built in. See {@link KawaiButtonSizeRegistry}.
@@ -295,7 +300,8 @@ export class KawaiButtonComponent {
   protected readonly styling = injectKawaiStyling<KawaiButtonVariantValues, KawaiButtonSizeOptions>(
     {
       component: 'button',
-      key: (level) => level.button,
+      key: 'button',
+      look: this.look,
       variant: this.variant,
       size: this.size,
       motion: this.motion,

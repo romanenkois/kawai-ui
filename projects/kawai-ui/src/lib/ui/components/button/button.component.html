@@ -42,7 +42,12 @@
                 [ngTemplateOutletContext]="context()"
               />
             } @else {
-              <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
+              <kawai-spinner
+                variant="current"
+                size="md"
+                [look]="styling.look()"
+                [motion]="styling.motion()"
+              />
             }
           }
           @case ('success') {

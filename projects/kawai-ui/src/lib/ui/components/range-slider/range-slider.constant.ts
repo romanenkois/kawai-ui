@@ -8,125 +8,130 @@ import type { KawaiRangeSliderDefaults } from './range-slider.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
+  look: 'plain',
   variant: 'primary',
-  variants: {
-    primary: {
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-      fill: {
-        background: 'var(--kawai-sys-color-primary)',
-        readonly: {
-          background: 'var(--kawai-sys-color-surface)',
+  looks: {
+    plain: {
+      primary: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        fill: {
+          background: 'var(--kawai-sys-color-primary)',
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-text-muted)',
+          },
         },
-        disabled: {
-          background: 'var(--kawai-sys-color-text-muted)',
+        handle: {
+          background: 'var(--kawai-sys-color-primary)',
+          borderColor: 'var(--kawai-sys-color-surface)',
+          hover: {
+            background: 'var(--kawai-sys-color-primary-hover)',
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-text-muted)',
+          },
         },
-      },
-      handle: {
-        background: 'var(--kawai-sys-color-primary)',
-        borderColor: 'var(--kawai-sys-color-surface)',
-        hover: {
-          background: 'var(--kawai-sys-color-primary-hover)',
+        tick: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          checked: {
+            color: 'var(--kawai-sys-color-on-primary)',
+          },
         },
-        readonly: {
-          background: 'var(--kawai-sys-color-surface)',
+        label: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
         },
-        disabled: {
-          background: 'var(--kawai-sys-color-text-muted)',
-        },
-      },
-      tick: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        checked: {
-          color: 'var(--kawai-sys-color-on-primary)',
-        },
-      },
-      label: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        disabled: {
+        scaleLabel: {
           color: 'var(--kawai-sys-color-text-muted)',
         },
-      },
-      scaleLabel: {
-        color: 'var(--kawai-sys-color-text-muted)',
-      },
-      track: {
-        background: 'var(--kawai-sys-color-border)',
-      },
-      tooltip: {
-        background: 'var(--kawai-sys-color-surface-raised)',
-        color: 'var(--kawai-sys-color-text)',
-        shadow: 'var(--kawai-sys-shadow-raised)',
-      },
-      value: {
-        color: 'var(--kawai-sys-color-text)',
-      },
-      field: {
-        borderColor: 'var(--kawai-sys-color-border)',
-        color: 'var(--kawai-sys-color-text)',
-        disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+        track: {
+          background: 'var(--kawai-sys-color-border)',
+        },
+        tooltip: {
+          background: 'var(--kawai-sys-color-surface-raised)',
+          color: 'var(--kawai-sys-color-text)',
+          shadow: 'var(--kawai-sys-shadow-raised)',
+        },
+        value: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        field: {
+          borderColor: 'var(--kawai-sys-color-border)',
+          color: 'var(--kawai-sys-color-text)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
         },
       },
     },
     glass: {
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-      fill: {
-        background: 'var(--kawai-sys-color-primary)',
-        readonly: {
+      primary: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        fill: {
+          background: 'var(--kawai-sys-color-primary)',
+          readonly: {
+            background: 'var(--kawai-sys-color-glass)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        handle: {
+          background: 'var(--kawai-sys-color-primary)',
+          borderColor: 'var(--kawai-sys-color-surface)',
+          hover: {
+            background: 'var(--kawai-sys-color-primary-hover)',
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        tick: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          checked: {
+            color: 'var(--kawai-sys-color-on-primary)',
+          },
+        },
+        label: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        scaleLabel: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+        track: {
           background: 'var(--kawai-sys-color-glass)',
+          borderColor: 'var(--kawai-sys-color-glass-border)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          shadow: 'var(--kawai-sys-shadow-glass)',
         },
-        disabled: {
-          background: 'var(--kawai-sys-color-text-muted)',
+        tooltip: {
+          background: 'var(--kawai-sys-color-glass)',
+          color: 'var(--kawai-sys-color-text)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          shadow: 'var(--kawai-sys-shadow-glass)',
         },
-      },
-      handle: {
-        background: 'var(--kawai-sys-color-primary)',
-        borderColor: 'var(--kawai-sys-color-surface)',
-        hover: {
-          background: 'var(--kawai-sys-color-primary-hover)',
+        value: {
+          color: 'var(--kawai-sys-color-text)',
         },
-        readonly: {
-          background: 'var(--kawai-sys-color-surface)',
-        },
-        disabled: {
-          background: 'var(--kawai-sys-color-text-muted)',
-        },
-      },
-      tick: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        checked: {
-          color: 'var(--kawai-sys-color-on-primary)',
-        },
-      },
-      label: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
-        },
-      },
-      scaleLabel: {
-        color: 'var(--kawai-sys-color-text-muted)',
-      },
-      track: {
-        background: 'var(--kawai-sys-color-glass)',
-        borderColor: 'var(--kawai-sys-color-glass-border)',
-        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-        shadow: 'var(--kawai-sys-shadow-glass)',
-      },
-      tooltip: {
-        background: 'var(--kawai-sys-color-glass)',
-        color: 'var(--kawai-sys-color-text)',
-        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-        shadow: 'var(--kawai-sys-shadow-glass)',
-      },
-      value: {
-        color: 'var(--kawai-sys-color-text)',
-      },
-      field: {
-        borderColor: 'var(--kawai-sys-color-border)',
-        color: 'var(--kawai-sys-color-text)',
-        disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+        field: {
+          borderColor: 'var(--kawai-sys-color-border)',
+          color: 'var(--kawai-sys-color-text)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
         },
       },
     },

@@ -1,6 +1,24 @@
 import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { KawaiButtonComponent, KawaiButtonStatus, provideKawaiDefaults } from 'kawai-ui';
+import {
+  KawaiButtonComponent,
+  KawaiButtonStatus,
+  KawaiLookOptions,
+  provideKawaiDefaults,
+} from 'kawai-ui';
+
+/** A look of the app's own: `glass`, with one more button. */
+const NEON = {
+  extends: 'glass',
+  button: {
+    laser: {
+      extends: 'primary',
+      background: '#b6ff00',
+      color: '#111',
+      hover: { background: '#cbff4d' },
+    },
+  },
+} as const satisfies KawaiLookOptions;
 
 // Written exactly as the library README tells apps to: this compiles only if declaration merging
 // reaches the registries through the package, in every build mode (source, built, packed).
@@ -11,6 +29,9 @@ declare module 'kawai-ui' {
   interface KawaiButtonSizeRegistry {
     xl: true;
   }
+  interface KawaiLookRegistry {
+    neon: typeof NEON;
+  }
 }
 
 /**
@@ -19,23 +40,26 @@ declare module 'kawai-ui' {
  * drives through a full cycle: loading for two seconds, then success or (every other time) an
  * error.
  *
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop, and a look of the app's own that extends it.
  */
 @Component({
   selector: 'app-button-page',
   imports: [KawaiButtonComponent, RouterLink],
   providers: [
     provideKawaiDefaults({
-      button: {
-        variants: {
-          brand: {
-            extends: 'primary',
-            background: 'var(--brand)',
-            hover: { background: 'var(--brand-dark)' },
+      looks: {
+        neon: NEON,
+        plain: {
+          button: {
+            brand: {
+              extends: 'primary',
+              background: 'var(--brand)',
+              hover: { background: 'var(--brand-dark)' },
+            },
           },
         },
-        sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
       },
+      button: { sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } } },
     }),
   ],
   template: `
@@ -98,8 +122,18 @@ declare module 'kawai-ui' {
 
       <h2>Glass</h2>
       <div class="glass">
-        <kawai-button variant="glass" (clicked)="count.set(count() + 1)">Save</kawai-button>
-        <a kawai-button variant="glass" routerLink="/accordion">Go to accordion</a>
+        <kawai-button look="glass" variant="secondary-hollow" (clicked)="count.set(count() + 1)"
+          >Save</kawai-button
+        >
+        <a kawai-button look="glass" variant="secondary-hollow" routerLink="/accordion"
+          >Go to accordion</a
+        >
+        <kawai-button look="neon" variant="laser" (clicked)="count.set(count() + 1)">
+          Neon laser
+        </kawai-button>
+        <kawai-button look="neon" variant="secondary-hollow" (clicked)="count.set(count() + 1)">
+          Neon, from glass
+        </kawai-button>
       </div>
     </section>
   `,

@@ -3,6 +3,13 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -93,22 +100,20 @@ export interface KawaiTextFieldTemplateContext {
 }
 
 /**
- * The text field variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ textField: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
- * default), an outlined field on the page's background, and `glass`, a frosted, see-through field
- * for a form over an image or a busy background; the texts in its border get the same tint.
+ * The text field variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a box around the text.
  */
 export interface KawaiTextFieldVariantRegistry {
-  'primary-hollow': true;
-  glass: true;
+  primary: true;
 }
 
-/** A text field variant name: a built-in one or one an app registered in {@link KawaiTextFieldVariantRegistry}. */
-export type KawaiTextFieldVariant = Extract<keyof KawaiTextFieldVariantRegistry, string>;
+/** A text field variant's name: one the look has, the app's own look unless given. */
+export type KawaiTextFieldVariant<Look = KawaiAppLookName> = KawaiLookVariant<'textField', Look>;
 
-/** The variants the library defines. */
-export type KawaiTextFieldBuiltInVariant = 'primary-hollow' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiTextFieldBuiltInVariant = 'primary';
 
 /**
  * Every color of a text field variant, by part and state, and the optional looks of the frame
@@ -170,14 +175,11 @@ export interface KawaiTextFieldVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A text field variant as `provideKawaiDefaults({ textField: { variants } })` takes it: any values,
+ * A text field variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiTextFieldVariantConfig = KawaiVariantConfig<
-  KawaiTextFieldVariantValues,
-  KawaiTextFieldVariant
->;
+export type KawaiTextFieldVariantConfig = KawaiVariantConfig<KawaiTextFieldVariantValues>;
 
 /**
  * The text field sizes, for declaration merging (see {@link KawaiTextFieldVariantRegistry}). Built in: `sm`, `md` (the default) and `lg`, 24, 32 and 40px tall like the button. The label, hint, error and counter stay 12px at `sm` and `md`, 14px at `lg`.
@@ -221,8 +223,13 @@ export interface KawaiTextFieldSizeOptions {
 
 /** The text field's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiTextFieldDefaults {
-  variant: KawaiTextFieldVariant;
-  variants: Record<KawaiTextFieldBuiltInVariant, KawaiTextFieldVariantValues>;
+  look: KawaiLook;
+  variant: KawaiTextFieldBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiTextFieldBuiltInVariant, KawaiTextFieldVariantValues>
+  >;
   size: KawaiTextFieldSize;
   sizes: Record<KawaiTextFieldBuiltInSize, KawaiTextFieldSizeOptions>;
   motion: KawaiMotion;
@@ -250,10 +257,13 @@ export interface KawaiTextFieldDefaults {
  * left out comes from the level above.
  */
 export interface KawaiTextFieldDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiTextFieldVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiTextFieldVariantConfig}. */
-  variants?: Partial<Record<KawaiTextFieldVariant, KawaiTextFieldVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'textField'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

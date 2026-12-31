@@ -83,6 +83,7 @@
             >
               @for (link of field.links; track $index) {
                 <kawai-button
+                  [look]="styling.look()"
                   variant="primary-hollow"
                   size="sm"
                   width="content"
@@ -209,6 +210,7 @@
     @case ('button') {
       <p class="action">
         <kawai-button
+          [look]="styling.look()"
           variant="primary-hollow"
           size="sm"
           width="content"

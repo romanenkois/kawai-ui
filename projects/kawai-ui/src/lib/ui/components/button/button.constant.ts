@@ -10,288 +10,293 @@ import type { KawaiButtonDefaults } from './button.model';
  */
 export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
+  look: 'plain',
   variant: 'primary-hollow',
-  variants: {
-    primary: {
-      color: 'var(--kawai-sys-color-on-primary)',
-      background: 'var(--kawai-sys-color-primary)',
-      borderColor: 'var(--kawai-sys-color-primary)',
-      hover: {
-        color: 'var(--kawai-sys-color-on-primary)',
-        background: 'var(--kawai-sys-color-primary-hover)',
-        borderColor: 'var(--kawai-sys-color-primary-hover)',
-      },
-      loading: {
+  looks: {
+    plain: {
+      primary: {
         color: 'var(--kawai-sys-color-on-primary)',
         background: 'var(--kawai-sys-color-primary)',
         borderColor: 'var(--kawai-sys-color-primary)',
+        hover: {
+          color: 'var(--kawai-sys-color-on-primary)',
+          background: 'var(--kawai-sys-color-primary-hover)',
+          borderColor: 'var(--kawai-sys-color-primary-hover)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-on-primary)',
+          background: 'var(--kawai-sys-color-primary)',
+          borderColor: 'var(--kawai-sys-color-primary)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-on-primary)',
+          background: 'var(--kawai-sys-color-primary)',
+          borderColor: 'var(--kawai-sys-color-primary)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-surface-hover)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      success: {
-        color: 'var(--kawai-sys-color-on-primary)',
-        background: 'var(--kawai-sys-color-primary)',
-        borderColor: 'var(--kawai-sys-color-primary)',
-      },
-      error: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger)',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-surface-hover)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    'primary-hollow': {
-      color: 'var(--kawai-sys-color-primary)',
-      background: 'transparent',
-      borderColor: 'var(--kawai-sys-color-border)',
-      hover: {
-        color: 'var(--kawai-sys-color-primary-hover)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      loading: {
+      'primary-hollow': {
         color: 'var(--kawai-sys-color-primary)',
         background: 'transparent',
         borderColor: 'var(--kawai-sys-color-border)',
+        hover: {
+          color: 'var(--kawai-sys-color-primary-hover)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-primary)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-primary)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      success: {
-        color: 'var(--kawai-sys-color-primary)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      error: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    secondary: {
-      color: 'var(--kawai-sys-color-on-secondary)',
-      background: 'var(--kawai-sys-color-secondary)',
-      borderColor: 'var(--kawai-sys-color-secondary)',
-      hover: {
-        color: 'var(--kawai-sys-color-on-secondary)',
-        background: 'var(--kawai-sys-color-secondary-hover)',
-        borderColor: 'var(--kawai-sys-color-secondary-hover)',
-      },
-      loading: {
-        color: 'var(--kawai-sys-color-on-secondary)',
-        background: 'var(--kawai-sys-color-secondary)',
-        borderColor: 'var(--kawai-sys-color-secondary)',
-      },
-      success: {
+      secondary: {
         color: 'var(--kawai-sys-color-on-secondary)',
         background: 'var(--kawai-sys-color-secondary)',
         borderColor: 'var(--kawai-sys-color-secondary)',
+        hover: {
+          color: 'var(--kawai-sys-color-on-secondary)',
+          background: 'var(--kawai-sys-color-secondary-hover)',
+          borderColor: 'var(--kawai-sys-color-secondary-hover)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-on-secondary)',
+          background: 'var(--kawai-sys-color-secondary)',
+          borderColor: 'var(--kawai-sys-color-secondary)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-on-secondary)',
+          background: 'var(--kawai-sys-color-secondary)',
+          borderColor: 'var(--kawai-sys-color-secondary)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-surface-hover)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      error: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger)',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-surface-hover)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    'secondary-hollow': {
-      color: 'var(--kawai-sys-color-secondary)',
-      background: 'transparent',
-      borderColor: 'var(--kawai-sys-color-border)',
-      hover: {
-        color: 'var(--kawai-sys-color-text)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      loading: {
+      'secondary-hollow': {
         color: 'var(--kawai-sys-color-secondary)',
         background: 'transparent',
         borderColor: 'var(--kawai-sys-color-border)',
+        hover: {
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-secondary)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-secondary)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      success: {
-        color: 'var(--kawai-sys-color-secondary)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      error: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    danger: {
-      color: 'var(--kawai-sys-color-on-danger)',
-      background: 'var(--kawai-sys-color-danger)',
-      borderColor: 'var(--kawai-sys-color-danger)',
-      hover: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger-hover)',
-        borderColor: 'var(--kawai-sys-color-danger-hover)',
-      },
-      loading: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger)',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      success: {
+      danger: {
         color: 'var(--kawai-sys-color-on-danger)',
         background: 'var(--kawai-sys-color-danger)',
         borderColor: 'var(--kawai-sys-color-danger)',
+        hover: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger-hover)',
+          borderColor: 'var(--kawai-sys-color-danger-hover)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-surface-hover)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      error: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger)',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-surface-hover)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    'danger-hollow': {
-      color: 'var(--kawai-sys-color-danger)',
-      background: 'transparent',
-      borderColor: 'var(--kawai-sys-color-danger)',
-      hover: {
-        color: 'var(--kawai-sys-color-danger-hover)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      loading: {
+      'danger-hollow': {
         color: 'var(--kawai-sys-color-danger)',
         background: 'transparent',
         borderColor: 'var(--kawai-sys-color-danger)',
+        hover: {
+          color: 'var(--kawai-sys-color-danger-hover)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-danger)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'transparent',
+          borderColor: 'var(--kawai-sys-color-border)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      success: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      error: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-danger)',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'transparent',
-        borderColor: 'var(--kawai-sys-color-border)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    tertiary: {
-      color: 'var(--kawai-sys-color-primary)',
-      background: 'transparent',
-      borderColor: 'transparent',
-      hover: {
-        color: 'var(--kawai-sys-color-primary-hover)',
-        background: 'var(--kawai-sys-color-surface-hover)',
-        borderColor: 'transparent',
-      },
-      loading: {
+      tertiary: {
         color: 'var(--kawai-sys-color-primary)',
         background: 'transparent',
         borderColor: 'transparent',
+        hover: {
+          color: 'var(--kawai-sys-color-primary-hover)',
+          background: 'var(--kawai-sys-color-surface-hover)',
+          borderColor: 'transparent',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-primary)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-primary)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      success: {
-        color: 'var(--kawai-sys-color-primary)',
+      bare: {
+        color: 'currentColor',
         background: 'transparent',
         borderColor: 'transparent',
+        hover: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+        loading: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+        success: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
+        error: {
+          color: 'var(--kawai-sys-color-danger)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'transparent',
+          borderColor: 'transparent',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      error: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'transparent',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'transparent',
-        borderColor: 'transparent',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-    },
-    bare: {
-      color: 'currentColor',
-      background: 'transparent',
-      borderColor: 'transparent',
-      hover: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
-      loading: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
-      success: { color: 'currentColor', background: 'transparent', borderColor: 'transparent' },
-      error: {
-        color: 'var(--kawai-sys-color-danger)',
-        background: 'transparent',
-        borderColor: 'transparent',
-      },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'transparent',
-        borderColor: 'transparent',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
     },
     glass: {
-      color: 'var(--kawai-sys-color-text)',
-      background: 'var(--kawai-sys-color-glass)',
-      borderColor: 'var(--kawai-sys-color-glass-edge)',
-      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-      shadow: 'var(--kawai-sys-shadow-glass)',
-      hover: {
-        color: 'var(--kawai-sys-color-text)',
-        background: 'var(--kawai-sys-color-glass-hover-layer)',
-        borderColor: 'var(--kawai-sys-color-glass-edge)',
-      },
-      loading: {
+      'secondary-hollow': {
         color: 'var(--kawai-sys-color-text)',
         background: 'var(--kawai-sys-color-glass)',
         borderColor: 'var(--kawai-sys-color-glass-edge)',
-      },
-      success: {
-        color: 'var(--kawai-sys-color-on-success)',
-        background: 'var(--kawai-sys-color-success)',
-        borderColor: 'var(--kawai-sys-color-success)',
-      },
-      error: {
-        color: 'var(--kawai-sys-color-on-danger)',
-        background: 'var(--kawai-sys-color-danger)',
-        borderColor: 'var(--kawai-sys-color-danger)',
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
+        hover: {
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-glass-hover-layer)',
+          borderColor: 'var(--kawai-sys-color-glass-edge)',
+        },
+        loading: {
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-glass)',
+          borderColor: 'var(--kawai-sys-color-glass-edge)',
+        },
+        success: {
+          color: 'var(--kawai-sys-color-on-success)',
+          background: 'var(--kawai-sys-color-success)',
+          borderColor: 'var(--kawai-sys-color-success)',
+        },
+        error: {
+          color: 'var(--kawai-sys-color-on-danger)',
+          background: 'var(--kawai-sys-color-danger)',
+          borderColor: 'var(--kawai-sys-color-danger)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          shadow: 'var(--kawai-sys-shadow-glass)',
+        },
+        disabled: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-glass)',
+          borderColor: 'var(--kawai-sys-color-text-muted)',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        },
+        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
       },
-      disabled: {
-        color: 'var(--kawai-sys-color-text-muted)',
-        background: 'var(--kawai-sys-color-glass)',
-        borderColor: 'var(--kawai-sys-color-text-muted)',
-        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-      },
-      label: { color: 'var(--kawai-sys-color-text-muted)' },
-      focusRingColor: 'var(--kawai-sys-color-primary)',
     },
   },
   size: 'md',

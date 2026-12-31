@@ -680,7 +680,7 @@ describe('KawaiCheckboxComponent mark, names and looks', () => {
   // What an invalid box draws of it is a row in `test-styles.mjs`.
   it('sets the built-in glass for every state', async () => {
     @Component({
-      template: `<kawai-checkbox label="Clouds" variant="glass" />`,
+      template: `<kawai-checkbox label="Clouds" look="glass" />`,
       imports: [KawaiCheckboxComponent],
     })
     class GlassComponent {}

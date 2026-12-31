@@ -1,27 +1,33 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 export type KawaiTooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 
 /**
- * The tooltip variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ tooltip: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), filled
- * with the raised surface color; `danger`, for an error explanation on a field or button; and
- * `glass`, frosted and see-through, for a tooltip over an image or a busy background.
+ * The tooltip variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary` (the default), a small surface above the page, and `danger`, for an error
+ * explanation on a field or button.
  */
 export interface KawaiTooltipVariantRegistry {
-  tertiary: true;
+  primary: true;
   danger: true;
-  glass: true;
 }
 
-/** A tooltip variant name: a built-in one or one an app registered in {@link KawaiTooltipVariantRegistry}. */
-export type KawaiTooltipVariant = Extract<keyof KawaiTooltipVariantRegistry, string>;
+/** A tooltip variant's name: one the look has, the app's own look unless given. */
+export type KawaiTooltipVariant<Look = KawaiAppLookName> = KawaiLookVariant<'tooltip', Look>;
 
-/** The variants the library defines. */
-export type KawaiTooltipBuiltInVariant = 'tertiary' | 'danger' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiTooltipBuiltInVariant = 'primary' | 'danger';
 
 /**
  * Every color of a tooltip variant, and its optional looks (blur, gradient border; `shadow` it
@@ -36,14 +42,11 @@ export interface KawaiTooltipVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A tooltip variant as `provideKawaiDefaults({ tooltip: { variants } })` takes it: any values,
+ * A tooltip variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a class on the tooltip. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiTooltipVariantConfig = KawaiVariantConfig<
-  KawaiTooltipVariantValues,
-  KawaiTooltipVariant
->;
+export type KawaiTooltipVariantConfig = KawaiVariantConfig<KawaiTooltipVariantValues>;
 
 /**
  * The tooltip sizes, for declaration merging (see {@link KawaiTooltipVariantRegistry}). Built in: `sm`,
@@ -104,10 +107,13 @@ export interface KawaiTooltipOptions {
    */
   hideDelay: number;
   /**
-   * The look: a name from `tooltip.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
-   * {@link KawaiTooltipVariantRegistry}.
+   * What the tooltip is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
+   * in `provideKawaiDefaults()`. Default `plain`; beats the shared `look` key at any level. See
+   * {@link KawaiLookRegistry}.
    */
-  variant: KawaiTooltipVariant;
+  look: KawaiLook;
+  /** A variant the look has. Default `primary`. See {@link KawaiTooltipVariantRegistry}. */
+  variant: KawaiLookAnyVariant<'tooltip'>;
   /**
    * A name from `tooltip.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
    * in. See {@link KawaiTooltipSizeRegistry}.
@@ -121,10 +127,20 @@ export interface KawaiTooltipOptions {
   motion: KawaiMotion;
 }
 
-/** The variant and size registries and the motion the tooltip's library defaults hold. */
+/**
+ * What `kawaiTooltip` takes: any subset of {@link KawaiTooltipOptions}, its `variant` checked
+ * against its `look`, or against the app's look without one.
+ */
+export type KawaiTooltipInput<Look extends KawaiLook = KawaiAppLookName> = KawaiDeepPartial<
+  Omit<KawaiTooltipOptions, 'look' | 'variant'>
+> & { look?: Look; variant?: KawaiTooltipVariant<Look> };
+
+/** The looks, the size registry and the motion the tooltip's library defaults hold. */
 export interface KawaiTooltipStyleDefaults {
-  variant: KawaiTooltipVariant;
-  variants: Record<KawaiTooltipBuiltInVariant, KawaiTooltipVariantValues>;
+  look: KawaiLook;
+  variant: KawaiTooltipBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiTooltipBuiltInVariant, KawaiTooltipVariantValues>>;
   size: KawaiTooltipSize;
   sizes: Record<KawaiTooltipBuiltInSize, KawaiTooltipSizeOptions>;
   motion: KawaiMotion;
@@ -132,11 +148,9 @@ export interface KawaiTooltipStyleDefaults {
 
 /**
  * The `tooltip` part of `provideKawaiDefaults()`: the options minus content (`text`), plus the
- * `variants` and `sizes` registries. Anything left out comes from the level above.
+ * `sizes` registry. Anything left out comes from the level above.
  */
 export type KawaiTooltipDefaultsConfig = KawaiDeepPartial<Omit<KawaiTooltipOptions, 'text'>> & {
-  /** New variants, or changes to existing ones, merged value by value per level. */
-  variants?: Partial<Record<KawaiTooltipVariant, KawaiTooltipVariantConfig>>;
   /** New sizes, or changes to existing ones, merged field by field per level; missing fields come from `md`. */
   sizes?: Partial<Record<KawaiTooltipSize, Partial<KawaiTooltipSizeOptions>>>;
 };

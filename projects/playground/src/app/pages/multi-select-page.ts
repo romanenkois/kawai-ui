@@ -37,9 +37,9 @@ const DELAY_MS = 400;
 
 /**
  * planetka's map layers with "all" and "none" in the footer and tags in the field, a search on a
- * pretended server whose chosen tracks stay while the list changes, a form that takes one or two,
- * a long list with "select all" and a button outside that does the same, and a field that turns from
- * several to one. Last, the `glass` variant on a busy backdrop.
+ * pretended server whose chosen tracks stay while the list changes, a form that takes one or two, a
+ * long list with "select all" and a button outside that does the same, and a field that turns from
+ * several to one. Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-multi-select-page',
@@ -153,7 +153,7 @@ const DELAY_MS = 400;
       <h2>Glass</h2>
       <div class="glass">
         <kawai-multi-select
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Overlays', position: 'border' }"
           [options]="['Grid', 'Names', 'Fog']"
           [value]="['Grid', 'Fog']"

@@ -6,9 +6,10 @@
 //  5. component stylesheets follow component-guide.md §7 and §8: comp tokens with a fallback,
 //     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
 //  6. every component and directive folder is registered (component-guide.md §11): its barrels,
-//     defaults key, axe check, story and playground page, and each component gives its `motion`
-//     to the tooltips in its template (`HOST_MOTION` in its `viewProviders`); every component with
-//     a surface, and the tooltip, has a built-in `glass` variant and draws the variant's looks;
+//     defaults key, axe check, story and playground page, and each component gives its `look`
+//     and `motion` to the tooltips in its template (`HOST_STYLING` in its `viewProviders`); every
+//     component with a surface, and the tooltip, has values for every built-in look and draws the
+//     variant's looks;
 //  7. every public name starts with `Kawai` and its folder's name (component-guide.md §2).
 // Run with `npm run check:theme`. Exits 1 on any failure.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -458,12 +459,12 @@ for (const kind of ['components', 'directives']) {
       );
     }
     const source = read(join(dir, `${name}.${type}.ts`)) ?? '';
-    const hostMotion =
-      /viewProviders:\s*\[\s*\{\s*provide: HOST_MOTION,\s*useFactory:\s*\(\): Signal<KawaiMotion \| undefined> =>\s*inject\(Kawai\w+Component\)\.motion,?\s*\}/;
-    if (type === 'component' && !hostMotion.test(source)) {
+    const hostStyling =
+      /viewProviders:\s*\[\s*\{\s*provide: HOST_STYLING,\s*useFactory:\s*\(\): HostStyling =>\s*inject\(Kawai\w+Component\),?\s*\}/;
+    if (type === 'component' && !hostStyling.test(source)) {
       failures.push(
-        `${where}: no \`viewProviders: [{ provide: HOST_MOTION, … }]\`, so the tooltips in its ` +
-          'template ignore its `motion`',
+        `${where}: no \`viewProviders: [{ provide: HOST_STYLING, … }]\`, so the tooltips in its ` +
+          'template ignore its `look` and `motion`',
       );
     }
     const spec = read(join(dir, `${name}.${type}.spec.ts`));
@@ -487,9 +488,9 @@ for (const kind of ['components', 'directives']) {
   }
 }
 
-// Looks (component-guide.md §7): every component with a surface, and the tooltip, has a built-in
-// `glass` variant, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and holds
-// the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
+// Looks (component-guide.md §7): every component with a surface, and the tooltip, has values for
+// every built-in look, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and
+// holds the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
 // A component that draws its box with `<kawai-field-box>` (`shared/field/`) has them there: its
 // stylesheet and markup count together with the box's, for the variant its own stylesheet names.
 const FIELD_BOX = join(UI, 'shared/field');
@@ -498,6 +499,7 @@ const fieldBoxStyles = (name) =>
     .map((file) => read(join(FIELD_BOX, file)) ?? '')
     .join('\n')
     .replaceAll('#{$component}', name);
+const LOOKS = ['plain', 'glass'];
 const SURFACES = [
   'components/accordion',
   'components/button',
@@ -532,8 +534,10 @@ for (const where of SURFACES) {
     ? ownMarkup + (read(join(FIELD_BOX, 'field-box.component.html')) ?? '')
     : ownMarkup;
 
-  if (!/^ {4}glass: \{$/m.test(constant)) {
-    failures.push(`${where}: no built-in \`glass\` variant in ${name}.constant.ts`);
+  for (const look of LOOKS) {
+    if (!new RegExp(`^ {4}${look}: \\{$`, 'm').test(constant)) {
+      failures.push(`${where}: no \`${look}\` look in ${name}.constant.ts`);
+    }
   }
   for (const look of ['backdrop-filter', 'shadow', 'border-gradient']) {
     if (!new RegExp(`--_kawai-${name}-variant-[a-z-]*${look}\\b`).test(styles)) {

@@ -7,6 +7,13 @@ import type {
   KawaiCheckboxBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiPopupPositionOptions,
@@ -41,21 +48,20 @@ export interface KawaiSelectStrings {
 }
 
 /**
- * The select variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ select: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
- * default), outlined like the text field, and `glass`, a frosted, see-through field and list.
+ * The select variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a field like the text field's and a list below it.
  */
 export interface KawaiSelectVariantRegistry {
-  'primary-hollow': true;
-  glass: true;
+  primary: true;
 }
 
-/** A select variant name: a built-in one or one an app registered in {@link KawaiSelectVariantRegistry}. */
-export type KawaiSelectVariant = Extract<keyof KawaiSelectVariantRegistry, string>;
+/** A select variant's name: one the look has, the app's own look unless given. */
+export type KawaiSelectVariant<Look = KawaiAppLookName> = KawaiLookVariant<'select', Look>;
 
-/** The variants the library defines. */
-export type KawaiSelectBuiltInVariant = 'primary-hollow' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiSelectBuiltInVariant = 'primary';
 
 /**
  * Every color of a select variant, and the optional looks (blur, shadow, gradient border) of its
@@ -160,14 +166,11 @@ export interface KawaiSelectVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A select variant as `provideKawaiDefaults({ select: { variants } })` takes it: any values,
+ * A select variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiSelectVariantConfig = KawaiVariantConfig<
-  KawaiSelectVariantValues,
-  KawaiSelectVariant
->;
+export type KawaiSelectVariantConfig = KawaiVariantConfig<KawaiSelectVariantValues>;
 
 /**
  * The select sizes, for declaration merging (see {@link KawaiSelectVariantRegistry}). Built in:
@@ -219,8 +222,10 @@ export interface KawaiSelectSizeOptions {
 
 /** The select's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiSelectDefaults {
-  variant: KawaiSelectVariant;
-  variants: Record<KawaiSelectBuiltInVariant, KawaiSelectVariantValues>;
+  look: KawaiLook;
+  variant: KawaiSelectBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiSelectBuiltInVariant, KawaiSelectVariantValues>>;
   size: KawaiSelectSize;
   sizes: Record<KawaiSelectBuiltInSize, KawaiSelectSizeOptions>;
   motion: KawaiMotion;
@@ -253,10 +258,13 @@ export interface KawaiSelectDefaults {
  * level above.
  */
 export interface KawaiSelectDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiSelectVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiSelectVariantConfig}. */
-  variants?: Partial<Record<KawaiSelectVariant, KawaiSelectVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'select'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

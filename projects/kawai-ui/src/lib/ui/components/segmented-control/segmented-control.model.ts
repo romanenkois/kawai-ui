@@ -2,6 +2,13 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -54,26 +61,23 @@ export type KawaiSegmentedControlOrientation = 'horizontal' | 'vertical';
 export type KawaiSegmentedControlOptionAlign = 'start' | 'center' | 'end';
 
 /**
- * The segmented control variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ segmentedControl: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default),
- * a bordered group of primary-colored options, the checked one filled with the neutral hover
- * surface and bold, and `glass`, a frosted, see-through track with options in the text color, for
- * a control over an image or a busy background.
+ * The segmented control variants every built-in look has, for declaration merging. An app that adds
+ * one to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a group of options, the checked one standing out.
  */
 export interface KawaiSegmentedControlVariantRegistry {
-  tertiary: true;
-  glass: true;
+  primary: true;
 }
 
-/** A segmented control variant name: a built-in one or one an app registered in {@link KawaiSegmentedControlVariantRegistry}. */
-export type KawaiSegmentedControlVariant = Extract<
-  keyof KawaiSegmentedControlVariantRegistry,
-  string
+/** A segmented control variant's name: one the look has, the app's own look unless given. */
+export type KawaiSegmentedControlVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'segmentedControl',
+  Look
 >;
 
-/** The variants the library defines. */
-export type KawaiSegmentedControlBuiltInVariant = 'tertiary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiSegmentedControlBuiltInVariant = 'primary';
 
 /**
  * Every color of a segmented control variant, by part and state, and the optional looks (blur,
@@ -109,14 +113,12 @@ export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A segmented control variant as `provideKawaiDefaults({ segmentedControl: { variants } })` takes it: any values,
+ * A segmented control variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiSegmentedControlVariantConfig = KawaiVariantConfig<
-  KawaiSegmentedControlVariantValues,
-  KawaiSegmentedControlVariant
->;
+export type KawaiSegmentedControlVariantConfig =
+  KawaiVariantConfig<KawaiSegmentedControlVariantValues>;
 
 /**
  * The segmented control sizes, for declaration merging (see {@link KawaiSegmentedControlVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`. `sm` may be smaller than the 24px pointer target WCAG 2.5.8 asks for: using it is the app's choice.
@@ -153,8 +155,13 @@ export interface KawaiSegmentedControlSizeOptions {
  * defaults.
  */
 export interface KawaiSegmentedControlDefaults {
-  variant: KawaiSegmentedControlVariant;
-  variants: Record<KawaiSegmentedControlBuiltInVariant, KawaiSegmentedControlVariantValues>;
+  look: KawaiLook;
+  variant: KawaiSegmentedControlBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiSegmentedControlBuiltInVariant, KawaiSegmentedControlVariantValues>
+  >;
   size: KawaiSegmentedControlSize;
   sizes: Record<KawaiSegmentedControlBuiltInSize, KawaiSegmentedControlSizeOptions>;
   motion: KawaiMotion;
@@ -171,10 +178,13 @@ export interface KawaiSegmentedControlDefaults {
  * level above.
  */
 export interface KawaiSegmentedControlDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiSegmentedControlVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiSegmentedControlVariantConfig}. */
-  variants?: Partial<Record<KawaiSegmentedControlVariant, KawaiSegmentedControlVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'segmentedControl'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

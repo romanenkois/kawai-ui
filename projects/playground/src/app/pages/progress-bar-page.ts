@@ -13,7 +13,7 @@ const TICK_TIME = 100;
 const FAIL_AT = 60;
 
 /** A fake planet generation: preparing (unknown), 0 to 100 %, then done, or failed on the way. *
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-progress-bar-page',
@@ -41,7 +41,7 @@ const FAIL_AT = 60;
       <h2>Glass</h2>
       <div class="glass">
         <kawai-progress-bar
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Generating', position: 'hidden' }"
           [value]="progress()"
           [display]="null"

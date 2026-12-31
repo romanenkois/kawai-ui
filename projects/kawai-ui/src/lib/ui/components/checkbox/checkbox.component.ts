@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  Signal,
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
@@ -23,7 +22,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -35,6 +34,7 @@ import {
   HOST_CHECKBOX_STYLE,
   withHostStyle,
 } from '../../shared/checkbox/checkbox-host';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
 import { KAWAI_CHECKBOX_DEFAULTS } from './checkbox.constant';
@@ -95,8 +95,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiCheckboxComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiCheckboxComponent),
     },
   ],
   host: {
@@ -113,7 +113,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiCheckboxComponent {
+export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _injector = inject(Injector);
 
@@ -194,10 +194,15 @@ export class KawaiCheckboxComponent {
   /** Native `aria-describedby` of the checkbox, read after its own error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `checkbox.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the checkbox is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiCheckboxVariantRegistry}.
    */
-  readonly variant = input<KawaiCheckboxVariant>();
+  readonly variant = input<KawaiCheckboxVariant<Look>>();
   /**
    * A name from `checkbox.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
    * in. See {@link KawaiCheckboxSizeRegistry}.
@@ -258,7 +263,8 @@ export class KawaiCheckboxComponent {
     KawaiCheckboxSizeOptions
   >({
     component: 'checkbox',
-    key: (level) => level.checkbox,
+    key: 'checkbox',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

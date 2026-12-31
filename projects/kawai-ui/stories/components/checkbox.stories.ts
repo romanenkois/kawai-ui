@@ -198,12 +198,14 @@ export const ErrorLooks: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          checkbox: {
-            variants: {
-              primary: {
-                box: {
-                  shadow: 'var(--kawai-sys-shadow-raised)',
-                  error: { shadow: '0 0 0 3px var(--kawai-sys-color-danger)' },
+          looks: {
+            plain: {
+              checkbox: {
+                primary: {
+                  box: {
+                    shadow: 'var(--kawai-sys-shadow-raised)',
+                    error: { shadow: '0 0 0 3px var(--kawai-sys-color-danger)' },
+                  },
                 },
               },
             },
@@ -490,8 +492,8 @@ export const LabelAtStartAligned: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through box over an image or a busy background. On, it keeps its solid
- * primary fill. Visible labels would sit on the backdrop itself, so they are hidden here.
+ * `look="glass"`: a frosted, see-through box over an image or a busy background. On, it keeps its
+ * solid primary fill. Visible labels would sit on the backdrop itself, so they are hidden here.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -500,29 +502,29 @@ export const Glass: Story = {
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(5, max-content); gap: 1rem">
-        <kawai-checkbox id="glass-off" variant="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
+        <kawai-checkbox id="glass-off" look="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
         <kawai-checkbox
           id="glass-on"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Snap', position: 'hidden' }"
           [value]="true"
         />
         <kawai-checkbox
           id="glass-invalid"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Terms', position: 'hidden' }"
           invalid
         />
         <kawai-checkbox
           id="glass-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Rulers', position: 'hidden' }"
           readonly
           [value]="true"
         />
         <kawai-checkbox
           id="glass-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Guides', position: 'hidden' }"
           disabled
           [value]="true"

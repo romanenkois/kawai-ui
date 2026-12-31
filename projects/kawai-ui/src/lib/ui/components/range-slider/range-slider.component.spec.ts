@@ -795,7 +795,7 @@ describe('KawaiRangeSliderComponent handle', () => {
 describe('KawaiRangeSliderComponent looks', () => {
   @Component({
     template: `
-      <kawai-range-slider id="glass" variant="glass" label="Price" />
+      <kawai-range-slider id="glass" look="glass" label="Price" />
       <kawai-range-slider id="plain" label="Price" />
     `,
     imports: [KawaiRangeSliderComponent],
@@ -821,9 +821,11 @@ describe('KawaiRangeSliderComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          rangeSlider: {
-            variants: {
-              primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              rangeSlider: {
+                primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),

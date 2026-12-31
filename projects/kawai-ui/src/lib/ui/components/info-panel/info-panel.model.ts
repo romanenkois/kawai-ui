@@ -1,4 +1,10 @@
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
@@ -119,19 +125,20 @@ export interface KawaiInfoPanelCellTemplateContext {
 }
 
 /**
- * The info panel variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ infoPanel: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), text only: the title in the secondary color, labels and notes muted.
+ * The info panel variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, text only.
  */
 export interface KawaiInfoPanelVariantRegistry {
-  tertiary: true;
+  primary: true;
 }
 
-/** An info panel variant name: a built-in one or one an app registered in {@link KawaiInfoPanelVariantRegistry}. */
-export type KawaiInfoPanelVariant = Extract<keyof KawaiInfoPanelVariantRegistry, string>;
+/** An info panel variant's name: one the look has, the app's own look unless given. */
+export type KawaiInfoPanelVariant<Look = KawaiAppLookName> = KawaiLookVariant<'infoPanel', Look>;
 
-/** The variants the library defines. */
-export type KawaiInfoPanelBuiltInVariant = 'tertiary';
+/** The variants the library defines, in each of its looks. */
+export type KawaiInfoPanelBuiltInVariant = 'primary';
 
 /**
  * Every color of an info panel variant, by part and state. Values are CSS values, normally
@@ -153,14 +160,11 @@ export interface KawaiInfoPanelVariantValues {
 }
 
 /**
- * An info panel variant as `provideKawaiDefaults({ infoPanel: { variants } })` takes it: any values,
+ * An info panel variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiInfoPanelVariantConfig = KawaiVariantConfig<
-  KawaiInfoPanelVariantValues,
-  KawaiInfoPanelVariant
->;
+export type KawaiInfoPanelVariantConfig = KawaiVariantConfig<KawaiInfoPanelVariantValues>;
 
 /**
  * The info panel sizes, for declaration merging (see {@link KawaiInfoPanelVariantRegistry}). Built in: `sm`, `md` (the default) and `lg`.
@@ -192,8 +196,10 @@ export interface KawaiInfoPanelSizeOptions {
 
 /** The info panel's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiInfoPanelDefaults {
-  variant: KawaiInfoPanelVariant;
-  variants: Record<KawaiInfoPanelBuiltInVariant, KawaiInfoPanelVariantValues>;
+  look: KawaiLook;
+  variant: KawaiInfoPanelBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: { plain: Record<KawaiInfoPanelBuiltInVariant, KawaiInfoPanelVariantValues> };
   size: KawaiInfoPanelSize;
   sizes: Record<KawaiInfoPanelBuiltInSize, KawaiInfoPanelSizeOptions>;
   motion: KawaiMotion;
@@ -207,10 +213,13 @@ export interface KawaiInfoPanelDefaults {
  * above.
  */
 export interface KawaiInfoPanelDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiInfoPanelVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiInfoPanelVariantConfig}. */
-  variants?: Partial<Record<KawaiInfoPanelVariant, KawaiInfoPanelVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'infoPanel'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

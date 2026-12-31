@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
-  Signal,
   TemplateRef,
   computed,
   contentChildren,
@@ -14,10 +13,11 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiButtonComponent } from '../button/button.component';
 import { KawaiInfoPanelCellDirective } from './info-panel-templates.directive';
@@ -44,9 +44,9 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
  * Table columns set their alignment, and can render their cells with a projected
  * `<ng-template kawaiInfoPanelCell="name">` ({@link KawaiInfoPanelTableColumn}).
  * Links and button items are small outlined `kawai-button`s (`primary-hollow`, `sm`), as wide as
- * their text and cut off to one line. The panel sets their variant, size, width and overflow, so
- * `button` defaults for those don't reach them; the values of those entries
- * (`button.variants['primary-hollow']`, `button.sizes.sm`) and the `--kawai-comp-button-*`
+ * their text and cut off to one line. The panel sets their look (its own), variant, size, width
+ * and overflow, so `button` defaults for those don't reach them; the values of those entries
+ * (the look's `button['primary-hollow']`, `button.sizes.sm`) and the `--kawai-comp-button-*`
  * tokens do (scope the tokens to the panel to style only its buttons, and the buttons in its cell
  * templates).
  * All text truncates to one line and shows its full value in a tooltip when cut off; cut-off
@@ -65,8 +65,8 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
   imports: [NgTemplateOutlet, KawaiButtonComponent, InfoPanelTextDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiInfoPanelComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiInfoPanelComponent),
     },
   ],
   host: {
@@ -74,7 +74,7 @@ import { InfoPanelTableView, missingCellTemplates, tableView } from './info-pane
     '[class]': 'styling.hostClass()',
   },
 })
-export class KawaiInfoPanelComponent<T = string | null> {
+export class KawaiInfoPanelComponent<T = string | null, Look extends KawaiLook = KawaiAppLookName> {
   private readonly _defaultLevels = injectKawaiDefaults();
 
   // #region Inputs
@@ -98,10 +98,15 @@ export class KawaiInfoPanelComponent<T = string | null> {
     transform: optionalBooleanAttribute,
   });
   /**
-   * The look: a name from `infoPanel.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * What the info panel is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiInfoPanelVariantRegistry}.
    */
-  readonly variant = input<KawaiInfoPanelVariant>();
+  readonly variant = input<KawaiInfoPanelVariant<Look>>();
   /**
    * A name from `infoPanel.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiInfoPanelSizeRegistry}.
@@ -134,7 +139,8 @@ export class KawaiInfoPanelComponent<T = string | null> {
     KawaiInfoPanelSizeOptions
   >({
     component: 'info-panel',
-    key: (level) => level.infoPanel,
+    key: 'infoPanel',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

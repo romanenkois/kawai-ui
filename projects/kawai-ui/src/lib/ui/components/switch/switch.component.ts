@@ -4,7 +4,6 @@ import {
   ElementRef,
   OnChanges,
   PLATFORM_ID,
-  Signal,
   SimpleChanges,
   booleanAttribute,
   computed,
@@ -20,7 +19,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -29,6 +28,7 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
@@ -88,8 +88,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSwitchComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSwitchComponent),
     },
   ],
   host: {
@@ -104,7 +104,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiSwitchComponent implements OnChanges {
+export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> implements OnChanges {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _platformId = inject(PLATFORM_ID);
 
@@ -188,10 +188,15 @@ export class KawaiSwitchComponent implements OnChanges {
   /** Native `aria-describedby` of the switch, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `switch.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the switch is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
+   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiSwitchVariantRegistry}.
    */
-  readonly variant = input<KawaiSwitchVariant>();
+  readonly variant = input<KawaiSwitchVariant<Look>>();
   /**
    * A name from `switch.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSwitchSizeRegistry}.
@@ -238,7 +243,8 @@ export class KawaiSwitchComponent implements OnChanges {
   protected readonly styling = injectKawaiStyling<KawaiSwitchVariantValues, KawaiSwitchSizeOptions>(
     {
       component: 'switch',
-      key: (level) => level.switch,
+      key: 'switch',
+      look: this.look,
       variant: this.variant,
       size: this.size,
       motion: this.motion,

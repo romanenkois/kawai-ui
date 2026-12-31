@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   OnChanges,
-  Signal,
   SimpleChanges,
   booleanAttribute,
   computed,
@@ -18,7 +17,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
 import { injectKawaiStyling } from '../../../utils/styling';
@@ -26,6 +25,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupPositionOptions,
@@ -146,8 +146,8 @@ let nextId = 0;
   ],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSelectComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSelectComponent),
     },
   ],
   host: {
@@ -172,6 +172,7 @@ let nextId = 0;
 export class KawaiSelectComponent<
   T,
   K extends KawaiSelectOptionKey<T, unknown> = never,
+  Look extends KawaiLook = KawaiAppLookName,
 > implements OnChanges {
   private readonly _defaultLevels = injectKawaiDefaults();
 
@@ -336,10 +337,15 @@ export class KawaiSelectComponent<
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look of the field and its list: a name from `select.variants` in `provideKawaiDefaults()`.
-   * Default `primary-hollow`. See {@link KawaiSelectVariantRegistry}.
+   * What the select is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
+   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
-  readonly variant = input<KawaiSelectVariant>();
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
+   * {@link KawaiSelectVariantRegistry}.
+   */
+  readonly variant = input<KawaiSelectVariant<Look>>();
   /**
    * A name from `select.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSelectSizeRegistry}.
@@ -410,7 +416,8 @@ export class KawaiSelectComponent<
   protected readonly styling = injectKawaiStyling<KawaiSelectVariantValues, KawaiSelectSizeOptions>(
     {
       component: 'select',
-      key: (level) => level.select,
+      key: 'select',
+      look: this.look,
       variant: this.variant,
       size: this.size,
       motion: this.motion,

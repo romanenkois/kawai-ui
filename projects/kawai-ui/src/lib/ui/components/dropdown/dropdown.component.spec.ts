@@ -1325,7 +1325,8 @@ describe('KawaiDropdownComponent dev-mode warnings', () => {
       id="own"
       position="bottom"
       render="top-layer"
-      variant="tertiary"
+      look="plain"
+      variant="primary"
       size="lg"
       [dismiss]="true"
       >Own</kawai-dropdown
@@ -1345,7 +1346,7 @@ describe('KawaiDropdownComponent defaults chain', () => {
         position: 'left',
         dismiss: false,
         render: 'inline',
-        variant: 'glass',
+        look: 'glass',
         size: 'sm',
       },
     });

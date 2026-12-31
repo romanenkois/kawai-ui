@@ -209,9 +209,9 @@ export const TranslatedStrings: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through track over an image or a busy background, off, on, read-only
- * and disabled. The on track keeps its solid primary fill. Visible labels would sit on the
- * backdrop itself, so they are hidden here.
+ * `look="glass"`: a frosted, see-through track over an image or a busy background, off, on,
+ * read-only and disabled. The on track keeps its solid primary fill. Visible labels would sit on
+ * the backdrop itself, so they are hidden here.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -220,23 +220,23 @@ export const Glass: Story = {
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(4, max-content); gap: 1rem">
-        <kawai-switch id="glass-off" variant="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
+        <kawai-switch id="glass-off" look="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
         <kawai-switch
           id="glass-on"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Snap', position: 'hidden' }"
           [value]="true"
         />
         <kawai-switch
           id="glass-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Rulers', position: 'hidden' }"
           readonly
           [value]="true"
         />
         <kawai-switch
           id="glass-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Guides', position: 'hidden' }"
           disabled
         />

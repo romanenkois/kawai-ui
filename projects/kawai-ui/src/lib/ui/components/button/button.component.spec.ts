@@ -239,9 +239,11 @@ describe('KawaiButtonComponent', () => {
     it('builds a variant on another with extends, and adds its class', async () => {
       await set(() => {
         appDefaults.set({
-          button: {
-            variant: 'cta',
-            variants: { cta: { extends: 'primary', background: 'var(--brand)', class: 'shiny' } },
+          button: { variant: 'cta' },
+          looks: {
+            plain: {
+              button: { cta: { extends: 'primary', background: 'var(--brand)', class: 'shiny' } },
+            },
           },
         });
       });
@@ -255,7 +257,10 @@ describe('KawaiButtonComponent', () => {
 
     it("fills a state a variant leaves out from the variant's own value", async () => {
       await set(() => {
-        appDefaults.set({ button: { variant: 'plain', variants: { plain: { color: 'red' } } } });
+        appDefaults.set({
+          button: { variant: 'plain' },
+          looks: { plain: { button: { plain: { color: 'red' } } } },
+        });
       });
       expect(variant({ id: 'plain', value: 'color' })).toBe('red');
       expect(variant({ id: 'plain', value: 'color-hover' })).toBe('red');
@@ -265,7 +270,8 @@ describe('KawaiButtonComponent', () => {
     it('lets a nearer level change one value of a built-in variant', async () => {
       await set(() => {
         appDefaults.set({
-          button: { variant: 'primary', variants: { primary: { hover: { background: 'navy' } } } },
+          button: { variant: 'primary' },
+          looks: { plain: { button: { primary: { hover: { background: 'navy' } } } } },
         });
       });
       expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)');
@@ -275,9 +281,11 @@ describe('KawaiButtonComponent', () => {
     it('warns about an extends loop and an unknown variant', async () => {
       await set(() => {
         appDefaults.set({
-          button: {
-            variant: 'loop',
-            variants: { loop: { extends: 'other' }, other: { extends: 'loop', color: 'teal' } },
+          button: { variant: 'loop' },
+          looks: {
+            plain: {
+              button: { loop: { extends: 'other' }, other: { extends: 'loop', color: 'teal' } },
+            },
           },
         });
       });
@@ -1178,7 +1186,7 @@ describe('KawaiButtonComponent motion', () => {
 describe('KawaiButtonComponent looks', () => {
   @Component({
     template: `
-      <kawai-button id="glass" variant="glass">Save</kawai-button>
+      <kawai-button id="glass" look="glass" variant="secondary-hollow">Save</kawai-button>
       <kawai-button id="plain">Save</kawai-button>
     `,
     imports: [KawaiButtonComponent],
@@ -1204,9 +1212,11 @@ describe('KawaiButtonComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          button: {
-            variants: {
-              'primary-hollow': { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+          looks: {
+            plain: {
+              button: {
+                'primary-hollow': { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+              },
             },
           },
         }),

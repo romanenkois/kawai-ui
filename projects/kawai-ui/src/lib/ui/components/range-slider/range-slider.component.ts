@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -19,12 +18,13 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
@@ -156,8 +156,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiRangeSliderComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiRangeSliderComponent),
     },
   ],
   host: {
@@ -187,7 +187,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiRangeSliderComponent {
+export class KawaiRangeSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -292,10 +292,15 @@ export class KawaiRangeSliderComponent {
    */
   readonly valueCommit = output<KawaiRangeSliderValue>();
   /**
-   * The look: a name from `rangeSlider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the range slider is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiRangeSliderVariantRegistry}.
    */
-  readonly variant = input<KawaiRangeSliderVariant>();
+  readonly variant = input<KawaiRangeSliderVariant<Look>>();
   /**
    * A name from `rangeSlider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiRangeSliderSizeRegistry}.
@@ -353,7 +358,8 @@ export class KawaiRangeSliderComponent {
     KawaiRangeSliderSizeOptions
   >({
     component: 'range-slider',
-    key: (level) => level.rangeSlider,
+    key: 'rangeSlider',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

@@ -8,9 +8,9 @@ const REPLACED = /^--_kawai-checkbox-variant-(box|mark)-/;
 
 /**
  * The colors a component gives the `kawai-checkbox` in its own template, so its box looks like the
- * ones the component draws itself: the multi-select's "select all", over boxes its variant colors. A
- * view provider, like `HOST_MOTION`, so it never reaches a checkbox the app projects. Lengths go through
- * the checkbox's comp tokens, in the component's stylesheet. Library internal.
+ * ones the component draws itself: the multi-select's "select all", over boxes its variant colors.
+ * A view provider, like `HOST_STYLING`, so it never reaches a checkbox the app projects. Lengths go
+ * through the checkbox's comp tokens, in the component's stylesheet. Library internal.
  */
 export const HOST_CHECKBOX_STYLE = new InjectionToken<Signal<CheckboxHostStyle>>(
   'HOST_CHECKBOX_STYLE',

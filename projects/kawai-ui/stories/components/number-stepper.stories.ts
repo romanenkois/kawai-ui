@@ -164,9 +164,9 @@ export const HiddenLabel: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through box in the text color, for a stepper over an image or a busy
- * background, its border a faint hairline (3:1 in `solid`, below). A visible label would sit on
- * the backdrop itself, so these are hidden.
+ * `look="glass"`: a frosted, see-through box in the text color, for a stepper over an image or a
+ * busy background, its border a faint hairline (3:1 in `solid`, below). A visible label would sit
+ * on the backdrop itself, so these are hidden.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -177,14 +177,14 @@ export const Glass: Story = {
     template: `
       <kawai-number-stepper
         id="glass-stepper"
-        variant="glass"
+        look="glass"
         [label]="{ text: 'Guests', position: 'hidden' }"
         [value]="value"
         [min]="0"
         [max]="10"
         (valueChange)="value = $event; valueChange($event)"
       />
-      <kawai-number-stepper variant="glass" [label]="{ text: 'Rooms', position: 'hidden' }" [value]="1" disabled />
+      <kawai-number-stepper look="glass" [label]="{ text: 'Rooms', position: 'hidden' }" [value]="1" disabled />
     `,
   }),
 };

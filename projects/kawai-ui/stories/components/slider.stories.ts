@@ -261,10 +261,10 @@ export const DecimalsWithFormat: Story = {
 };
 
 /**
- * `glass`: the primary fill and handle on a frosted, see-through track, for a slider over an image
- * or a busy background; the value tooltip is glass too (focus a handle with Tab to see it). Usable,
- * read-only and disabled. The label and display would sit on the backdrop itself, so they are left
- * out here.
+ * `look="glass"`: the primary fill and handle on a frosted, see-through track, for a slider over an
+ * image or a busy background; the value tooltip is glass too (focus a handle with Tab to see it).
+ * Usable, read-only and disabled. The label and display would sit on the backdrop itself, so they
+ * are left out here.
  */
 export const Glass: Story = {
   // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
@@ -275,7 +275,7 @@ export const Glass: Story = {
       <div style="display: grid; gap: 1rem; inline-size: 20rem">
         <kawai-slider
           id="glass-slider"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Volume', position: 'hidden' }"
           [value]="40"
           [display]="null"
@@ -283,7 +283,7 @@ export const Glass: Story = {
         />
         <kawai-slider
           id="glass-slider-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Balance', position: 'hidden' }"
           [value]="60"
           [display]="null"
@@ -291,7 +291,7 @@ export const Glass: Story = {
         />
         <kawai-slider
           id="glass-slider-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Bass', position: 'hidden' }"
           [value]="30"
           [display]="null"

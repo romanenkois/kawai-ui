@@ -3,6 +3,13 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
@@ -50,22 +57,23 @@ export interface KawaiRangeSliderHandleContext extends KawaiSliderHandleContext 
 }
 
 /**
- * The range slider variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ rangeSlider: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
- * a primary fill and handle on a neutral track, and `glass`, the same fill and handle on a
- * frosted, see-through track, for a range slider over an image or a busy background.
+ * The range slider variants every built-in look has, for declaration merging. An app that adds one
+ * to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a primary fill and handles on a neutral track.
  */
 export interface KawaiRangeSliderVariantRegistry {
   primary: true;
-  glass: true;
 }
 
-/** A range slider variant name: a built-in one or one an app registered in {@link KawaiRangeSliderVariantRegistry}. */
-export type KawaiRangeSliderVariant = Extract<keyof KawaiRangeSliderVariantRegistry, string>;
+/** A range slider variant's name: one the look has, the app's own look unless given. */
+export type KawaiRangeSliderVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'rangeSlider',
+  Look
+>;
 
-/** The variants the library defines. */
-export type KawaiRangeSliderBuiltInVariant = 'primary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiRangeSliderBuiltInVariant = 'primary';
 
 /**
  * Every color of a range slider variant, by part and state, and the optional looks (blur, shadow,
@@ -135,14 +143,11 @@ export interface KawaiRangeSliderVariantValues {
 }
 
 /**
- * A range slider variant as `provideKawaiDefaults({ rangeSlider: { variants } })` takes it: any values,
+ * A range slider variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiRangeSliderVariantConfig = KawaiVariantConfig<
-  KawaiRangeSliderVariantValues,
-  KawaiRangeSliderVariant
->;
+export type KawaiRangeSliderVariantConfig = KawaiVariantConfig<KawaiRangeSliderVariantValues>;
 
 /**
  * The range slider sizes, for declaration merging (see {@link KawaiRangeSliderVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`. The pointer target is the 24px-tall track row at every size.
@@ -176,8 +181,13 @@ export interface KawaiRangeSliderSizeOptions {
 
 /** The range slider's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiRangeSliderDefaults {
-  variant: KawaiRangeSliderVariant;
-  variants: Record<KawaiRangeSliderBuiltInVariant, KawaiRangeSliderVariantValues>;
+  look: KawaiLook;
+  variant: KawaiRangeSliderBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiRangeSliderBuiltInVariant, KawaiRangeSliderVariantValues>
+  >;
   size: KawaiRangeSliderSize;
   sizes: Record<KawaiRangeSliderBuiltInSize, KawaiRangeSliderSizeOptions>;
   motion: KawaiMotion;
@@ -210,10 +220,13 @@ export interface KawaiRangeSliderDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiRangeSliderDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiRangeSliderVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiRangeSliderVariantConfig}. */
-  variants?: Partial<Record<KawaiRangeSliderVariant, KawaiRangeSliderVariantConfig>>;
+  /**
+   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
+   * name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'rangeSlider'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

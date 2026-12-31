@@ -1,8 +1,15 @@
 import { Signal, computed, effect, isDevMode } from '@angular/core';
 
-import { KawaiDefaultsConfig, injectKawaiDefaults } from '../defaults/kawai-defaults';
+import { injectKawaiDefaults } from '../defaults/kawai-defaults';
+import type { KawaiLook, KawaiLookComponent } from '../ui/shared/look/look.model';
 import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import { isPlainObject, merge } from './options';
+
+/** The look every other one falls back to. */
+const PLAIN_LOOK = 'plain';
+
+/** The looks the library defines. A component without a surface has values only for `plain`. */
+const BUILT_IN_LOOKS: ReadonlySet<string> = new Set<string>([PLAIN_LOOK, 'glass']);
 
 /**
  * The state names a variant entry groups values under (component guide §7). Any other object
@@ -49,21 +56,26 @@ const MOTION_CLASSES: Readonly<Record<KawaiMotion, string | null>> = {
   expressive: 'kawai-motion-expressive',
 };
 
+/** Named entries: variants, sizes or looks. */
+type Registry = Readonly<Partial<Record<string, unknown>>>;
+
 /**
- * The part of a component's `provideKawaiDefaults()` key that picks and defines its looks and
- * how much it moves.
+ * The part of a component's `provideKawaiDefaults()` key that picks its look, variant and size,
+ * defines its sizes and says how much it moves.
  */
 export interface KawaiStylingLevel {
+  look?: string;
   variant?: string;
-  variants?: Readonly<Partial<Record<string, unknown>>>;
   size?: string;
-  sizes?: Readonly<Partial<Record<string, unknown>>>;
+  sizes?: Registry;
   motion?: KawaiMotion;
 }
 
 /** What {@link injectKawaiStyling} gives a component: the resolved looks, ready for the host. */
 export interface KawaiStyling {
-  /** The variant in use: the nearest name asked for that some level defines. */
+  /** The look in use: the nearest name asked for that some level defines. For inner components. */
+  readonly look: Signal<KawaiLook>;
+  /** The variant in use: the nearest name asked for that the look, or `plain`, has. */
   readonly variantName: Signal<string>;
   /** The size in use: the nearest name asked for that some level defines. */
   readonly sizeName: Signal<string>;
@@ -91,31 +103,36 @@ export interface KawaiStyling {
 }
 
 /**
- * Resolves a component's `variant`, `size` and `motion` through the defaults chain and its
- * registries (`variants`, `sizes`), for every component the same way. Call it in a field
+ * Resolves a component's `look`, `variant`, `size` and `motion` through the defaults chain and its
+ * registries (`looks`, `sizes`), for every component the same way. Call it in a field
  * initializer.
  *
+ * - Look name: the input, else the nearest level's own `look`, else the nearest level's shared
+ *   `look` (a component's own key beats the shared one at any level, as with labels), else
+ *   `defaults.look`.
  * - Variant name: the input, else the nearest level's `variant`, else `defaults.variant`.
- * - Size name: the input, else the nearest level's own `size`, else the nearest level's shared
- *   `size` (a component's own key beats the shared one at any level, as with labels), else
- *   `defaults.size`.
- * - Motion: the same way as the size, with the shared `motion` key.
- * - An entry merges the library's built-in one (if any) with every level's, nearest last; a
- *   variant then follows `extends`. A name no level defines warns in dev mode and falls back to
- *   the next name in the order above (a farther level's, then the default). An `extends` that
- *   loops or names nothing warns too, and the chain stops there.
+ * - Size and motion: the same way as the look, with the shared `size` and `motion` keys.
+ * - A variant's entry is looked up in the look and in the ones that look `extends`, farthest first,
+ *   each the library's built-in entry (if any) merged with every level's, nearest last; the
+ *   variant then follows its own `extends`. A name none of them has is `plain`'s.
+ * - A name nothing defines warns in dev mode and falls back to the next name in the order above (a
+ *   farther level's, then the default). An `extends` that loops or names nothing warns too, and
+ *   the chain stops there.
  */
 export function injectKawaiStyling<V extends object, S extends object>(params: {
   /** The component's kebab-case name: the private properties' prefix and the warnings' tag. */
   component: string;
-  /** The component's key in a defaults level. */
-  key: (level: KawaiDefaultsConfig) => KawaiStylingLevel | undefined;
+  /** The component's key in a defaults level, and in a look. */
+  key: KawaiLookComponent;
+  look: Signal<string | undefined>;
   variant: Signal<string | undefined>;
   size: Signal<string | undefined>;
   motion: Signal<KawaiMotion | undefined>;
   defaults: {
+    look: string;
     variant: string;
-    variants: Readonly<Record<string, V>>;
+    /** The built-in values by look, then by variant. */
+    looks: Readonly<Record<string, Readonly<Partial<Record<string, V>>>>>;
     size: string;
     sizes: Readonly<Record<string, S>>;
     motion: KawaiMotion;
@@ -123,7 +140,44 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
 }): KawaiStyling {
   const { component, key, defaults } = params;
   const levels = injectKawaiDefaults();
-  const own = computed<readonly (KawaiStylingLevel | undefined)[]>(() => levels().map(key));
+  const own = computed<readonly (KawaiStylingLevel | undefined)[]>(() =>
+    levels().map((level) => level[key]),
+  );
+
+  /** Every look name asked for, nearest first: the input, each level's own, each shared one. */
+  const lookNames = computed<readonly string[]>(() =>
+    [
+      params.look(),
+      ...[...own()].reverse().map((level) => level?.look),
+      ...[...levels()].reverse().map((level) => level.look),
+      defaults.look,
+    ].filter((name): name is string => name !== undefined),
+  );
+  /** The nearest look name something defines, and the looks it extends. */
+  const look = computed<PickedLook>(() => {
+    const looks = levels().map((level): Registry | undefined => level.looks);
+    const names = lookNames();
+    const name = names.find((name) => isLook({ name: name, levels: looks })) ?? PLAIN_LOOK;
+    return { missing: names[0], ...resolveLookChain({ name: name, levels: looks }) };
+  });
+  /** The component's variants in some looks, one registry per look and level, farthest first. */
+  const registriesOf = (looks: readonly string[]): readonly Registry[] =>
+    [...looks].reverse().flatMap((name) =>
+      [
+        defaults.looks[name],
+        ...levels().map((level) => {
+          const definitions: Registry | undefined = level.looks;
+          const definition = definitions?.[name];
+          return isPlainObject(definition) ? definition[key] : undefined;
+        }),
+      ].filter(isPlainObject),
+    );
+  const lookRegistries = computed<readonly Registry[]>(() => registriesOf(look().chain));
+  const plainRegistries = computed<readonly Registry[]>(() => registriesOf([PLAIN_LOOK]));
+  /** A variant's entry in the look, else in `plain`. */
+  const findVariant = (name: string): Record<string, unknown> | null =>
+    registryEntry({ name: name, builtIns: {}, levels: lookRegistries() }) ??
+    registryEntry({ name: name, builtIns: {}, levels: plainRegistries() });
 
   /** Every variant name asked for, nearest first: the input, each level's, the default. */
   const variantNames = computed<readonly string[]>(() =>
@@ -156,18 +210,13 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
       ].find((value): value is KawaiMotion => value !== undefined) ?? defaults.motion,
   );
 
-  /** The nearest variant name some level defines, with its values. */
+  /** The nearest variant name the look or `plain` has, with its values. */
   const variant = computed<PickedVariant>(() => {
-    const variants = own().map((level) => level?.variants);
     const names = variantNames();
     const problems: string[] = [];
 
     for (const name of names) {
-      const entry = resolveVariantEntry({
-        name: name,
-        builtIns: defaults.variants,
-        levels: variants,
-      });
+      const entry = resolveVariantEntry({ name: name, find: findVariant });
       problems.push(...entry.problems);
       if (entry.values) {
         return { name: name, values: entry.values, missing: names[0], problems: problems };
@@ -176,14 +225,23 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
 
     return { name: defaults.variant, values: null, missing: names[0], problems: problems };
   });
-  const defaultVariant = computed<Record<string, unknown>>(
-    () =>
-      resolveVariantEntry({
-        name: defaults.variant,
-        builtIns: defaults.variants,
-        levels: own().map((level) => level?.variants),
-      }).values ?? {},
-  );
+  /**
+   * The default variant's values, for what another variant leaves out: the look's own, and what
+   * that one lacks from `plain`'s.
+   */
+  const defaultVariant = computed<Record<string, unknown>>(() => {
+    const valuesFrom = (
+      find: (name: string) => Record<string, unknown> | null,
+    ): Record<string, unknown> =>
+      resolveVariantEntry({ name: defaults.variant, find: find }).values ?? {};
+
+    const plain = valuesFrom((name) =>
+      registryEntry({ name: name, builtIns: {}, levels: plainRegistries() }),
+    );
+    return look().name === PLAIN_LOOK
+      ? plain
+      : fillVariant({ values: valuesFrom(findVariant), schema: plain });
+  });
   /** The nearest size name some level defines, with its values. */
   const size = computed<{ name: string; values: Record<string, unknown> | null }>(() => {
     const sizes = own().map((level) => level?.sizes);
@@ -213,6 +271,34 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
 
   if (isDevMode()) {
     effect(() => {
+      const { name, missing, problems } = look();
+      for (const problem of problems) {
+        console.warn(`kawai-${component}: ${problem}`);
+      }
+      if (name !== missing) {
+        console.warn(
+          `kawai-${component}: look \`${missing}\` is not defined at any level; using ` +
+            `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`looks\`.`,
+        );
+      }
+    });
+    // A look of the app's own that has some variants of this component, but not the one asked for.
+    effect(() => {
+      const { name: lookName } = look();
+      const { name, missing } = variant();
+      if (
+        name === missing &&
+        !BUILT_IN_LOOKS.has(lookName) &&
+        lookRegistries().length &&
+        !registryEntry({ name: name, builtIns: {}, levels: lookRegistries() })
+      ) {
+        console.warn(
+          `kawai-${component}: look \`${lookName}\` has no variant \`${name}\`; using the one of ` +
+            `\`${PLAIN_LOOK}\`.`,
+        );
+      }
+    });
+    effect(() => {
       const { name, missing, problems } = variant();
       for (const problem of problems) {
         console.warn(`kawai-${component}: ${problem}`);
@@ -221,8 +307,8 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
         return;
       }
       console.warn(
-        `kawai-${component}: variant \`${missing}\` has no values at any level; using ` +
-          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`variants\`.`,
+        `kawai-${component}: look \`${look().name}\` has no variant \`${missing}\`; using ` +
+          `\`${name}\`. Define it in \`provideKawaiDefaults()\`, under \`looks\`.`,
       );
     });
     effect(() => {
@@ -244,6 +330,8 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   });
 
   return {
+    // Every name a level defines is one an app has registered, or a built-in one.
+    look: computed<KawaiLook>(() => look().name as KawaiLook),
     variantName: computed<string>(() => variant().name),
     sizeName: computed<string>(() => size().name),
     style: computed<Readonly<Record<string, string>>>(() => ({
@@ -260,6 +348,61 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
       return classes.length ? classes.join(' ') : null;
     }),
   };
+}
+
+/** The look a component uses: the nearest name asked for that some level defines. */
+interface PickedLook extends LookChain {
+  /** The name asked for first; differs from `name` when no level defines it. */
+  missing: string;
+}
+
+/** A look and the ones it extends. */
+interface LookChain {
+  name: string;
+  /** The look, then each one it extends. */
+  chain: readonly string[];
+  /** Dev-mode warnings: a loop or an unknown name in `extends`. */
+  problems: readonly string[];
+}
+
+/** Whether `name` is a built-in look or one some level defines. */
+function isLook(params: { name: string; levels: readonly (Registry | undefined)[] }): boolean {
+  const { name, levels } = params;
+
+  return BUILT_IN_LOOKS.has(name) || levels.some((level) => level && Object.hasOwn(level, name));
+}
+
+/** Follows a look's `extends`, the nearest level that sets one winning at each step. */
+export function resolveLookChain(params: {
+  name: string;
+  levels: readonly (Registry | undefined)[];
+}): LookChain {
+  const { name, levels } = params;
+
+  const chain: string[] = [name];
+  const problems: string[] = [];
+  for (;;) {
+    const current = chain[chain.length - 1];
+    const parent = registryEntry({ name: current, builtIns: {}, levels: levels })?.['extends'];
+    if (typeof parent !== 'string') {
+      break;
+    }
+    if (chain.includes(parent)) {
+      problems.push(
+        `look \`${current}\` extends \`${parent}\`, which loops back; the chain stops there.`,
+      );
+      break;
+    }
+    if (!isLook({ name: parent, levels: levels })) {
+      problems.push(
+        `look \`${current}\` extends \`${parent}\`, which no level defines; the chain stops there.`,
+      );
+      break;
+    }
+    chain.push(parent);
+  }
+
+  return { name: name, chain: chain, problems: problems };
 }
 
 /** The variant a component uses: the nearest name asked for that some level defines. */
@@ -308,10 +451,10 @@ export function registryEntry(params: {
 /** Follows a variant's `extends` chain and merges it, farthest ancestor first. */
 export function resolveVariantEntry(params: {
   name: string;
-  builtIns: Readonly<Record<string, object>>;
-  levels: readonly (Readonly<Partial<Record<string, unknown>>> | undefined)[];
+  /** The entry a name has in the look, or `null`. */
+  find: (name: string) => Record<string, unknown> | null;
 }): ResolvedEntry {
-  const { builtIns, levels } = params;
+  const { find } = params;
 
   const chain: string[] = [];
   const entries: Record<string, unknown>[] = [];
@@ -327,14 +470,14 @@ export function resolveVariantEntry(params: {
       break;
     }
 
-    const entry = registryEntry({ name: current, builtIns: builtIns, levels: levels });
+    const entry = find(current);
     if (!entry) {
       if (!chain.length) {
         return { values: null, problems: problems };
       }
 
       problems.push(
-        `variant \`${chain[chain.length - 1]}\` extends \`${current}\`, which no level defines; ` +
+        `variant \`${chain[chain.length - 1]}\` extends \`${current}\`, which its look does not have; ` +
           'the chain stops there.',
       );
       break;

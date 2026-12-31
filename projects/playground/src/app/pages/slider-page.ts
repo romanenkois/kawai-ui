@@ -6,7 +6,7 @@ import { KawaiSliderComponent, type KawaiSliderFormat } from 'kawai-ui';
  * A float tuned with a typed field that rebuilds only on commit, a whole-number rank with
  * labelled ticks in a Signal Forms field, and a vertical slider.
  *
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-slider-page',
@@ -44,7 +44,7 @@ import { KawaiSliderComponent, type KawaiSliderFormat } from 'kawai-ui';
       <h2>Glass</h2>
       <div class="glass">
         <kawai-slider
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Volume', position: 'hidden' }"
           tooltip
           [display]="null"

@@ -24,7 +24,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
 import { injectKawaiStyling } from '../../../utils/styling';
@@ -38,6 +38,7 @@ import {
 } from '../../shared/checkbox/checkbox-host';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown } from '../../shared/field/field.util';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupPositionOptions,
@@ -198,8 +199,8 @@ let nextId = 0;
   ],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiMultiSelectComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiMultiSelectComponent),
     },
     {
       provide: HOST_CHECKBOX_STYLE,
@@ -229,6 +230,7 @@ let nextId = 0;
 export class KawaiMultiSelectComponent<
   T,
   K extends KawaiSelectOptionKey<T, unknown> = never,
+  Look extends KawaiLook = KawaiAppLookName,
 > implements OnChanges {
   private readonly _injector = inject(Injector);
 
@@ -468,10 +470,15 @@ export class KawaiMultiSelectComponent<
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look of the field and its list: a name from `multiSelect.variants` in
-   * `provideKawaiDefaults()`. Default `primary-hollow`. See {@link KawaiMultiSelectVariantRegistry}.
+   * What the multi-select is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
-  readonly variant = input<KawaiMultiSelectVariant>();
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
+   * {@link KawaiMultiSelectVariantRegistry}.
+   */
+  readonly variant = input<KawaiMultiSelectVariant<Look>>();
   /**
    * A name from `multiSelect.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
    * in. See {@link KawaiMultiSelectSizeRegistry}.
@@ -555,7 +562,8 @@ export class KawaiMultiSelectComponent<
     KawaiMultiSelectSizeOptions
   >({
     component: 'multi-select',
-    key: (level) => level.multiSelect,
+    key: 'multiSelect',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

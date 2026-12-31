@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -18,13 +17,14 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
@@ -84,8 +84,8 @@ interface NumberStepperRoll {
   imports: [KawaiLabelDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiNumberStepperComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiNumberStepperComponent),
     },
   ],
   host: {
@@ -97,7 +97,7 @@ interface NumberStepperRoll {
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiNumberStepperComponent {
+export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
 
@@ -159,10 +159,15 @@ export class KawaiNumberStepperComponent {
   /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `numberStepper.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * What the number stepper is made of: `plain`, `glass` or a look of the app's own, defined under
+   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiNumberStepperVariantRegistry}.
    */
-  readonly variant = input<KawaiNumberStepperVariant>();
+  readonly variant = input<KawaiNumberStepperVariant<Look>>();
   /**
    * A name from `numberStepper.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiNumberStepperSizeRegistry}.
@@ -210,7 +215,8 @@ export class KawaiNumberStepperComponent {
     KawaiNumberStepperSizeOptions
   >({
     component: 'number-stepper',
-    key: (level) => level.numberStepper,
+    key: 'numberStepper',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

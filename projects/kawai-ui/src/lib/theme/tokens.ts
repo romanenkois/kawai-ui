@@ -15,7 +15,7 @@ export const KAWAI_THEME_ATTRIBUTE = 'kawai-theme';
 export type KawaiBuiltInTheme = 'light' | 'dark' | 'auto';
 
 /**
- * Attribute an app sets on any element to choose how the built-in `glass` variants look in that
+ * Attribute an app sets on any element to choose how the built-in `glass` look shows in that
  * subtree (a {@link KawaiGlassLevel}). Left out, glass is `clear`.
  */
 export const KAWAI_GLASS_ATTRIBUTE = 'kawai-glass';
@@ -118,7 +118,7 @@ export const KAWAI_SYS_TOKENS = [
    * in `clear`, 100% in `solid` (3:1).
    */
   '--kawai-sys-glass-border-mix',
-  /** The surface at the glass opacity: the background of `glass` variants. */
+  /** The surface at the glass opacity: the background of the `glass` look. */
   '--kawai-sys-color-glass',
   /**
    * The surface hover color at the glass hover opacity: a resting glass that stands out a little
@@ -126,8 +126,8 @@ export const KAWAI_SYS_TOKENS = [
    */
   '--kawai-sys-color-glass-hover',
   /**
-   * The surface hover color at the glass hover layer opacity: the hover background of `glass`
-   * variants. Hover paints it over the glass tint, so what shows is about as opaque as
+   * The surface hover color at the glass hover layer opacity: the hover background of the
+   * `glass` look. Hover paints it over the glass tint, so what shows is about as opaque as
    * `glass-hover`.
    */
   '--kawai-sys-color-glass-hover-layer',

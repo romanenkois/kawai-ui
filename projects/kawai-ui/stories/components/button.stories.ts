@@ -122,7 +122,7 @@ const meta: Meta<Args> = {
     buttonText: { description: 'Story only: the projected content of the button.' },
     variant: {
       description:
-        '`variant`: a name from `button.variants`. At most one `primary` per view; `danger` and `danger-hollow` for destructive actions.',
+        '`variant`: what the button is for; every built-in look has the same ones. At most one `primary` per view; `danger` and `danger-hollow` for destructive actions.',
       control: 'select',
       options: [
         'primary',
@@ -278,8 +278,8 @@ export const Bare: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through face in the text color, for buttons over an image or a busy
- * background: `success` and `error` turn into the solid status fill, and disabled stays glass,
+ * `look="glass"`: a frosted, see-through face in the text color, for buttons over an image or a
+ * busy background: `success` and `error` turn into the solid status fill, and disabled stays glass,
  * dimmed.
  */
 export const Glass: Story = {
@@ -290,12 +290,12 @@ export const Glass: Story = {
     props: args,
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
-        <kawai-button id="glass-button" variant="glass" (clicked)="clicked()">Save</kawai-button>
-        <a kawai-button id="glass-link" variant="glass" href="#glass">Open</a>
-        <kawai-button variant="glass" status="loading">Save</kawai-button>
-        <kawai-button variant="glass" status="success">Save</kawai-button>
-        <kawai-button variant="glass" status="error">Save</kawai-button>
-        <kawai-button variant="glass" disabled>Save</kawai-button>
+        <kawai-button id="glass-button" look="glass" variant="secondary-hollow" (clicked)="clicked()">Save</kawai-button>
+        <a kawai-button id="glass-link" look="glass" variant="secondary-hollow" href="#glass">Open</a>
+        <kawai-button look="glass" variant="secondary-hollow" status="loading">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" status="success">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" status="error">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" disabled>Save</kawai-button>
       </div>
     `,
   }),
@@ -308,27 +308,29 @@ export const Glass: Story = {
 export const GlassSolid: Story = solidGlassStory(Glass);
 
 /**
- * Apps define their own variants in `provideKawaiDefaults({ button: { variants } })`, usually
- * starting from a built-in one with `extends` and changing a few colors; the states they leave
- * out come from that variant. Register the name for type checking:
- * `declare module 'kawai-ui' { interface KawaiButtonVariantRegistry { brand: true } }`.
+ * Apps define their own variants in `provideKawaiDefaults({ looks: { plain: { button } } })`,
+ * usually starting from a built-in one with `extends` and changing a few colors; the states they
+ * leave out come from that variant. Register the name for type checking: `declare module 'kawai-ui'
+ * { interface KawaiButtonVariantRegistry { brand: true } }`.
  */
 export const CustomVariant: Story = {
   decorators: [
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          button: {
-            variants: {
-              brand: {
-                extends: 'primary',
-                background: 'var(--kawai-sys-color-success)',
-                borderColor: 'var(--kawai-sys-color-success)',
-                color: 'var(--kawai-sys-color-on-success)',
-                hover: {
-                  background: 'var(--kawai-sys-color-text)',
-                  borderColor: 'var(--kawai-sys-color-text)',
-                  color: 'var(--kawai-sys-color-surface)',
+          looks: {
+            plain: {
+              button: {
+                brand: {
+                  extends: 'primary',
+                  background: 'var(--kawai-sys-color-success)',
+                  borderColor: 'var(--kawai-sys-color-success)',
+                  color: 'var(--kawai-sys-color-on-success)',
+                  hover: {
+                    background: 'var(--kawai-sys-color-text)',
+                    borderColor: 'var(--kawai-sys-color-text)',
+                    color: 'var(--kawai-sys-color-surface)',
+                  },
                 },
               },
             },
