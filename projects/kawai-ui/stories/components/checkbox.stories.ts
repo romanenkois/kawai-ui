@@ -287,7 +287,7 @@ export const LinkBeside: Story = {
         <kawai-checkbox label="I accept the terms of use" />
         <a
           href="#terms"
-          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary); font-family: sans-serif;
+          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary);
             font-size: var(--kawai-sys-font-size-md)"
         >Read the terms of use</a>
       </div>
@@ -318,7 +318,7 @@ export const InTable: Story = {
       />
       <table
         style="margin-block-start: 0.5rem; border-spacing: 0 0.25rem; color: var(--kawai-sys-color-text);
-          font-family: sans-serif; font-size: var(--kawai-sys-font-size-md); text-align: start"
+          font-size: var(--kawai-sys-font-size-md); text-align: start"
       >
         <thead>
           <tr><td></td><th scope="col">Biome</th></tr>

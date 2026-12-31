@@ -3,4 +3,6 @@ body,
 .docs-story {
   background: var(--kawai-sys-color-surface);
   color: var(--kawai-sys-color-text);
+  /* The library sets no font: components take the page's. Bundled, so every machine shows the same. */
+  font-family: 'Inter Variable', system-ui, sans-serif;
 }

@@ -45,6 +45,7 @@
             "compodoc": true,
             "compodocArgs": ["-e", "json", "-d", "projects/kawai-ui/.storybook"],
             "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
               "projects/kawai-ui/styles/kawai-theme.css",
               "projects/kawai-ui/.storybook/preview.css"
             ],
@@ -60,6 +61,7 @@
             "compodoc": true,
             "compodocArgs": ["-e", "json", "-d", "projects/kawai-ui/.storybook"],
             "styles": [
+              "node_modules/@fontsource-variable/inter/index.css",
               "projects/kawai-ui/styles/kawai-theme.css",
               "projects/kawai-ui/.storybook/preview.css"
             ],
