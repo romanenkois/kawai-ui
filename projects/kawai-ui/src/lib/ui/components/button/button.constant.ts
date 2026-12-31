@@ -47,21 +47,21 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       'primary-hollow': {
-        color: 'var(--kawai-sys-color-primary)',
+        color: 'var(--kawai-sys-color-primary-text)',
         background: 'transparent',
         borderColor: 'var(--kawai-sys-color-border)',
         hover: {
-          color: 'var(--kawai-sys-color-primary-hover)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'var(--kawai-sys-color-border)',
         },
         loading: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
         success: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
@@ -207,21 +207,21 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       tertiary: {
-        color: 'var(--kawai-sys-color-primary)',
+        color: 'var(--kawai-sys-color-primary-text)',
         background: 'transparent',
         borderColor: 'transparent',
         hover: {
-          color: 'var(--kawai-sys-color-primary-hover)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'transparent',
         },
         loading: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'transparent',
           borderColor: 'transparent',
         },
         success: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           background: 'transparent',
           borderColor: 'transparent',
         },

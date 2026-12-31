@@ -546,7 +546,7 @@ export const CustomHandle: Story = {
         (valueChange)="value = $event; valueChange($event)"
       >
         <ng-template kawaiSliderHandle let-text="text">
-          <span style="display: grid; place-items: center; min-inline-size: 2rem; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem">{{ text }}</span>
+          <span style="display: grid; place-items: center; min-inline-size: 2rem; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem"><span style="color: var(--kawai-sys-color-text)">{{ text }}</span></span>
         </ng-template>
       </kawai-slider>
     `,

@@ -71,7 +71,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         box: {
@@ -163,7 +163,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         box: {

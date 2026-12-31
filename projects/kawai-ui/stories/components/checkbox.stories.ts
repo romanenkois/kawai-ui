@@ -289,7 +289,7 @@ export const LinkBeside: Story = {
         <kawai-checkbox label="I accept the terms of use" />
         <a
           href="#terms"
-          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary);
+          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary-text);
             font-size: var(--kawai-sys-font-size-md)"
         >Read the terms of use</a>
       </div>

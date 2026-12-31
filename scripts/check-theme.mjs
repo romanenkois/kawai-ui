@@ -90,21 +90,20 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const backgrounds = ['surface', 'surface-hover', 'surface-raised'];
+const backgrounds = ['surface', 'surface-hover', 'surface-raised', 'fill'];
 const pairs = [
   // Text: 4.5:1 (WCAG 1.4.3).
   ...[
     'text',
     'text-muted',
-    'primary-hover',
+    'primary-text',
     'secondary',
     'success',
     'danger',
     'danger-hover',
   ].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 4.5])),
-  // Primary text, but not on `surface-hover`: components switch to `primary-hover` there.
-  ['primary', 'surface', 4.5],
-  ['primary', 'surface-raised', 4.5],
+  // The chosen segment.
+  ['text', 'fill-thumb', 4.5],
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
@@ -113,16 +112,17 @@ const pairs = [
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
   ['on-danger', 'danger-hover', 4.5],
-  // Control borders and focus rings: 3:1 (WCAG 1.4.11).
-  ['border', 'surface', 3],
-  ['border', 'surface-hover', 3],
-  ['primary', 'surface', 3],
-  ['primary', 'surface-hover', 3],
-  // Switch icons on its thumb: a dash on the off thumb, a check on the on thumb (1.4.11).
-  ['surface', 'text-muted', 3],
+  // Focus rings, and control borders under strong contrast: 3:1 (WCAG 1.4.11). The default `border`
+  // is fainter on purpose (project-rules.md, "Accessibility") and not checked.
+  ...['border-strong', 'primary'].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 3])),
+  // A switch that is off, on the page and hovered, and its thumb on it.
+  ['switch-off', 'surface', 3],
+  ['switch-off', 'surface-hover', 3],
+  ['switch-off', 'surface-raised', 3],
+  ['on-primary', 'switch-off', 3],
+  // The mark of a locked box, and the check on a switch's thumb.
+  ['text', 'fill-strong', 3],
   ['primary', 'on-primary', 3],
-  // The switch's off thumb on its hovered filled track (`readonlyStyle: 'filled'`).
-  ['text-muted', 'surface-active', 3],
   // The progress bar's fill on its track, in each status.
   ['primary', 'surface-active', 3],
   ['success', 'surface-active', 3],

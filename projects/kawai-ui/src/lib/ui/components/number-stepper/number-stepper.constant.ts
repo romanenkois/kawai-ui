@@ -27,10 +27,10 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
           },
         },
         button: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           hover: {
             background: 'var(--kawai-sys-color-surface-hover)',
-            color: 'var(--kawai-sys-color-primary-hover)',
+            color: 'var(--kawai-sys-color-primary-text)',
           },
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',

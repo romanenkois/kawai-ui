@@ -196,7 +196,7 @@ describe('KawaiButtonComponent', () => {
       });
       expect(variant({ id: 'plain', value: 'background' })).toBe('transparent');
       expect(variant({ id: 'plain', value: 'border-color' })).toBe('var(--kawai-sys-color-border)');
-      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-primary-text)');
     });
 
     it('sets every state of the variant on the host', () => {

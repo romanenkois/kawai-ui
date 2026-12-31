@@ -20,10 +20,10 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
           },
         },
         option: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           hover: {
             background: 'var(--kawai-sys-color-surface-hover)',
-            color: 'var(--kawai-sys-color-primary-hover)',
+            color: 'var(--kawai-sys-color-primary-text)',
           },
           checked: {
             background: 'var(--kawai-sys-color-surface-hover)',

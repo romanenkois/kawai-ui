@@ -67,7 +67,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         box: {
@@ -155,7 +155,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
-          color: 'var(--kawai-sys-color-primary)',
+          color: 'var(--kawai-sys-color-primary-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         box: {

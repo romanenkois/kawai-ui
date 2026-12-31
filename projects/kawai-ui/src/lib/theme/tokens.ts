@@ -43,11 +43,20 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-primary',
   '--kawai-ref-light-primary-hover',
   '--kawai-ref-light-on-primary',
+  '--kawai-ref-light-primary-text',
   '--kawai-ref-light-secondary',
   '--kawai-ref-light-secondary-hover',
   '--kawai-ref-light-on-secondary',
   '--kawai-ref-light-border',
+  '--kawai-ref-light-border-strong',
+  '--kawai-ref-light-divider',
+  '--kawai-ref-light-fill',
+  '--kawai-ref-light-fill-strong',
+  '--kawai-ref-light-fill-thumb',
+  '--kawai-ref-light-track',
+  '--kawai-ref-light-switch-off',
   '--kawai-ref-light-shadow',
+  '--kawai-ref-light-shadow-raised',
   '--kawai-ref-light-success',
   '--kawai-ref-light-on-success',
   '--kawai-ref-light-danger',
@@ -62,11 +71,20 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-primary',
   '--kawai-ref-dark-primary-hover',
   '--kawai-ref-dark-on-primary',
+  '--kawai-ref-dark-primary-text',
   '--kawai-ref-dark-secondary',
   '--kawai-ref-dark-secondary-hover',
   '--kawai-ref-dark-on-secondary',
   '--kawai-ref-dark-border',
+  '--kawai-ref-dark-border-strong',
+  '--kawai-ref-dark-divider',
+  '--kawai-ref-dark-fill',
+  '--kawai-ref-dark-fill-strong',
+  '--kawai-ref-dark-fill-thumb',
+  '--kawai-ref-dark-track',
+  '--kawai-ref-dark-switch-off',
   '--kawai-ref-dark-shadow',
+  '--kawai-ref-dark-shadow-raised',
   '--kawai-ref-dark-success',
   '--kawai-ref-dark-on-success',
   '--kawai-ref-dark-danger',
@@ -81,14 +99,30 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-surface-raised',
   '--kawai-sys-color-text',
   '--kawai-sys-color-text-muted',
+  /** The fill of a primary part, focus rings and marks. Red text is `primary-text`. */
   '--kawai-sys-color-primary',
   '--kawai-sys-color-primary-hover',
   /** Text and marks on a filled `primary` background. */
   '--kawai-sys-color-on-primary',
+  /** Primary-colored text on a surface: `primary` itself is too dark to read in dark mode. */
+  '--kawai-sys-color-primary-text',
   '--kawai-sys-color-secondary',
   '--kawai-sys-color-secondary-hover',
   '--kawai-sys-color-on-secondary',
+  /** The edge of a control: faint, so below 3:1 on purpose. */
   '--kawai-sys-color-border',
+  /** Lines that only separate: a popup's edge, the lines in a list or a table. */
+  '--kawai-sys-color-divider',
+  /** A flat gray part: an accordion, a segmented control's tray, a control that can't be changed. */
+  '--kawai-sys-color-fill',
+  /** The same for a small part, which needs more to be seen: a checkbox, a switch, a slider's rail. */
+  '--kawai-sys-color-fill-strong',
+  /** The chosen part on a `fill`: the segmented control's pill. */
+  '--kawai-sys-color-fill-thumb',
+  /** The empty part of a slider or a progress bar. */
+  '--kawai-sys-color-track',
+  /** The track of a switch that is off. */
+  '--kawai-sys-color-switch-off',
   '--kawai-sys-color-shadow',
   /** Success text and marks on a surface, and the fill of a filled success state. */
   '--kawai-sys-color-success',
@@ -100,6 +134,7 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-danger-hover',
   /** Text and marks on a filled `danger` background. */
   '--kawai-sys-color-on-danger',
+  /** The shadow of what floats above the page: a popup, a tooltip. */
   '--kawai-sys-shadow-raised',
   /**
    * How opaque the glass tint is. Set by the glass level (`kawai-glass`): 60% in `clear`, the

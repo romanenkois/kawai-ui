@@ -503,7 +503,7 @@ export const CustomHandle: Story = {
         (valueChange)="value = $event; valueChange($event)"
       >
         <ng-template kawaiRangeSliderHandle let-text="text" let-handle="handle">
-          <span style="white-space: nowrap; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span>
+          <span style="white-space: nowrap; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem"><span style="color: var(--kawai-sys-color-text)">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span></span>
         </ng-template>
       </kawai-range-slider>
     `,
