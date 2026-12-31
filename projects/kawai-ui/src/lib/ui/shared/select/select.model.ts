@@ -31,7 +31,7 @@ export type KawaiSelectCompare =
 
 /**
  * What the closed field shows for a chosen value with no option anywhere: the `value` itself, or
- * the `placeholder`, as if nothing were chosen.
+ * the `placeholder`, as if nothing were chosen. In a multi-select it is then left out of the texts.
  */
 export type KawaiSelectUnknownValue = 'value' | 'placeholder';
 
@@ -110,7 +110,10 @@ export interface KawaiSelectContentContext<T> {
   options: readonly T[];
   /** Whether an option is chosen. */
   isSelected: (option: T) => boolean;
-  /** Chooses an option, as a click in the list does: it closes the popup. */
+  /**
+   * Chooses an option, as a click in the list does: a select closes its popup, a multi-select stays
+   * open and takes back an option that was chosen.
+   */
   toggle: (option: T) => void;
   close: () => void;
 }

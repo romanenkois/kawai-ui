@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_BREADCRUMBS_DEFAULTS } from '../../components/breadcrumbs/breadcrumbs.constant';
 import { KAWAI_BUTTON_DEFAULTS } from '../../components/button/button.constant';
+import { KAWAI_MULTI_SELECT_DEFAULTS } from '../../components/multi-select/multi-select.constant';
 import { KawaiNumberStepperComponent } from '../../components/number-stepper/number-stepper.component';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from '../../components/number-stepper/number-stepper.constant';
 import { KAWAI_PROGRESS_BAR_DEFAULTS } from '../../components/progress-bar/progress-bar.constant';
@@ -84,6 +85,7 @@ describe('strings', () => {
   it('is the English of every component', () => {
     expect(KAWAI_BREADCRUMBS_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.breadcrumbs);
     expect(KAWAI_BUTTON_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.button);
+    expect(KAWAI_MULTI_SELECT_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.multiSelect);
     expect(KAWAI_NUMBER_STEPPER_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.numberStepper);
     expect(KAWAI_PROGRESS_BAR_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.progressBar);
     expect(KAWAI_RANGE_SLIDER_DEFAULTS.strings).toBe(KAWAI_STRINGS_EN.rangeSlider);

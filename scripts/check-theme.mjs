@@ -34,10 +34,24 @@ const sources = (dir) =>
     }
     return /\.(ts|html|css|scss)$/.test(entry.name) && path !== TOKENS_TS ? [path] : [];
   });
+/**
+ * The styles both selects share, a mixin that takes the component's name: for each stylesheet that
+ * includes it, its text with that name filled in.
+ */
+const SELECT_FIELD_SCSS = join(LIB, 'src/lib/ui/shared/select/_select-field.scss');
+const selectFieldStyles = (stylesheet) => {
+  const name = stylesheet.match(/@include select-field\.control\('([a-z-]+)'\)/)?.[1];
+  return name
+    ? readFileSync(SELECT_FIELD_SCSS, 'utf8')
+        .replaceAll('#{$component}', name)
+        .replaceAll('($component', `('${name}'`)
+    : '';
+};
 const listed = tokenNames(readFileSync(TOKENS_TS, 'utf8'));
 const used = new Set();
 for (const file of [THEME_CSS, ...sources(join(LIB, 'src'))]) {
-  for (const name of tokenNames(readFileSync(file, 'utf8'))) {
+  const text = readFileSync(file, 'utf8');
+  for (const name of tokenNames(text + selectFieldStyles(text))) {
     used.add(name);
   }
 }
@@ -343,7 +357,8 @@ const stylesheets = [
 ];
 for (const file of stylesheets) {
   const raw = readFileSync(file, 'utf8');
-  const text = withoutComments(raw);
+  // With a name in place of a mixin's `#{$component}`, so its tokens are read like any other.
+  const text = withoutComments(raw).replaceAll('#{$component}', 'component');
   const name = relative(LIB, file);
   const at = (index) => `${name}:${lineOf(text, index)}`;
   const forced = forcedColorRanges(text);
@@ -488,6 +503,7 @@ const SURFACES = [
   'components/button',
   'components/checkbox',
   'components/dropdown',
+  'components/multi-select',
   'components/number-stepper',
   'components/progress-bar',
   'components/range-slider',
@@ -504,7 +520,8 @@ for (const where of SURFACES) {
   const isTooltip = name === 'tooltip';
 
   const constant = read(join(dir, `${name}.constant.ts`)) ?? '';
-  const ownStyles = isTooltip ? themeText : (read(join(dir, `${name}.component.scss`)) ?? '');
+  const stylesheet = isTooltip ? themeText : (read(join(dir, `${name}.component.scss`)) ?? '');
+  const ownStyles = stylesheet + selectFieldStyles(stylesheet);
   const ownMarkup = isTooltip
     ? (read(join(dir, 'tooltip.controller.ts')) ?? '')
     : (read(join(dir, `${name}.component.html`)) ?? '');

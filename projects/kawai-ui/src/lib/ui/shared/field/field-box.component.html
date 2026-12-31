@@ -96,7 +96,12 @@
       }
     }
     <span class="line"></span>
-    <ng-container [ngTemplateOutlet]="borderEnd()" />
+    @if (counter(); as shown) {
+      <span class="counter" aria-hidden="true" [class.over]="shown.count > shown.max"
+        >{{ shown.count }}/{{ shown.max }}</span
+      >
+      <span class="unseen" [id]="shown.id">{{ shown.text }}</span>
+    }
     <span class="corner end"></span>
   </div>
 </div>

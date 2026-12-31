@@ -163,7 +163,7 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
   hintPosition: 'border',
   errorPosition: 'border',
   overflow: { mode: 'scroll', minLines: 1, maxLines: null },
-  atMaxLength: 'allow',
+  maxLengthBehavior: 'allow',
   counter: 0,
   clearButton: false,
   passwordButton: true,

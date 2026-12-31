@@ -1,5 +1,3 @@
-import { KawaiTextFieldCounter } from './text-field.model';
-
 const LINE_BREAK = /\r\n|\r|\n/g;
 
 /**
@@ -37,24 +35,6 @@ export function withoutLineBreaks(text: string): string {
  */
 export function pastedOnOneLine(text: string): string {
   return withoutLineBreaks(text.replace(/^[\r\n]+|[\r\n]+$/g, ''));
-}
-
-/** How many characters must be there before the counter shows. */
-export function counterThreshold(params: {
-  counter: KawaiTextFieldCounter;
-  maxLength: number;
-}): number {
-  const { counter, maxLength } = params;
-  return typeof counter === 'number' ? counter : (parseFloat(counter) / 100) * maxLength;
-}
-
-/** Joins messages into one, with a full stop after each that doesn't end in punctuation. */
-export function joinMessages(messages: readonly string[]): string {
-  return messages
-    .map((message, index) =>
-      index < messages.length - 1 && !/\p{P}\s*$/u.test(message) ? `${message}.` : message,
-    )
-    .join(' ');
 }
 
 /**

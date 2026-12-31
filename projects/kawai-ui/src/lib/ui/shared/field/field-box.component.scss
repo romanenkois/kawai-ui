@@ -247,8 +247,21 @@ $easing: var(--_kawai-field-motion-easing);
   @include field.border-text(bottom);
 }
 
+.counter {
+  @include field.border-text(bottom);
+
+  flex: none;
+  color: var(--_kawai-field-counter-color);
+  font-size: var(--_kawai-field-counter-font-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.counter.over {
+  color: var(--_kawai-field-counter-color-over);
+}
+
 /* A blurred box: each text in the border on the box's background and blur, not the page's. */
-:host(.frosted) .edge > :is(.label, .message) {
+:host(.frosted) .edge > :is(.label, .message, .counter) {
   @include field.frosted-text;
 }
 

@@ -332,6 +332,16 @@ export class TooltipController {
     }
   }
 
+  /** Opens at once, wherever the focus is: the answer to a press. */
+  show(): void {
+    this._clearTimers();
+    if (this._tooltip) {
+      this._syncDescription();
+    } else {
+      this._show();
+    }
+  }
+
   hide(): void {
     this._clearTimers();
 
@@ -735,7 +745,7 @@ function clamp(params: { value: number; min: number; max: number }): number {
  * for text that wraps: one line that fits still overflows at the bottom under a tight
  * `line-height` or with a larger inline font, and isn't cut off.
  */
-function isClipped(element: HTMLElement): boolean {
+export function isClipped(element: HTMLElement): boolean {
   if (element.scrollWidth > element.clientWidth) {
     return true;
   }

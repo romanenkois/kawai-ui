@@ -39,6 +39,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/label-page').then((m) => m.LabelPage),
   },
   {
+    path: 'multi-select',
+    title: 'Multi-select',
+    loadComponent: () => import('./pages/multi-select-page').then((m) => m.MultiSelectPage),
+  },
+  {
     path: 'number-stepper',
     title: 'Number stepper',
     loadComponent: () => import('./pages/number-stepper-page').then((m) => m.NumberStepperPage),

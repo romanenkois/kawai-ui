@@ -1,6 +1,7 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiBreadcrumbsStrings } from '../../components/breadcrumbs/breadcrumbs.model';
 import type { KawaiButtonStrings } from '../../components/button/button.model';
+import type { KawaiMultiSelectStrings } from '../../components/multi-select/multi-select.model';
 import type { KawaiNumberStepperStrings } from '../../components/number-stepper/number-stepper.model';
 import type { KawaiProgressBarStrings } from '../../components/progress-bar/progress-bar.model';
 import type { KawaiRangeSliderStrings } from '../../components/range-slider/range-slider.model';
@@ -21,6 +22,7 @@ import type { KawaiTextFieldStrings } from '../../components/text-field/text-fie
 export interface KawaiStrings {
   breadcrumbs: KawaiBreadcrumbsStrings;
   button: KawaiButtonStrings;
+  multiSelect: KawaiMultiSelectStrings;
   numberStepper: KawaiNumberStepperStrings;
   progressBar: KawaiProgressBarStrings;
   rangeSlider: KawaiRangeSliderStrings;

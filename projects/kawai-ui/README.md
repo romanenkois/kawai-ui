@@ -50,7 +50,7 @@ a press of its header opens and closes it with no binding at all. Bind it two-wa
 open, say), the accordion goes back to yours. State only your app knows, such as a button's
 `status`, is yours to set.
 
-The checkbox, the number stepper, the segmented control, the select, the slider, the range slider, the switch
+The checkbox, the multi-select, the number stepper, the segmented control, the select, the slider, the range slider, the switch
 and the text field also set their own `value` when the user changes it, so a one-way `[value]` with no handler
 doesn't hold them at that value; bind `[(value)]` or a form. They are form controls: they work with Signal Forms
 (`[formField]`), reactive forms (`formControlName`, `[formControl]`) and `ngModel`, including
@@ -61,10 +61,11 @@ entry" once the control is touched; the segmented control says "required" only a
 its default), and with Signal Forms the stepper's `min`, `max` and `readonly` and the checkbox's
 and switch's `readonly` come from the schema (`min(path.guests, 0)`), so don't bind `[min]` next to
 `[formField]`. On the checkbox and the switch, `required` means "must be on" only with Signal Forms' `required()`;
-reactive forms check that with `Validators.requiredTrue`, which doesn't set it. Link your error
+reactive forms check that with `Validators.requiredTrue`, which doesn't set it. The multi-select's value is an array, and Signal Forms' `required()` takes an empty one for a value:
+add `minLength(path, 1)` to ask for at least one. `maxLength(path, 3)` there, or `[maxLength]` without Signal Forms, also stops the list at three. Link your error
 text with `[aria-describedby]` on any of them.
 
-The text field and the select show their own hint and error. The error text is the `message` of a Signal Forms rule
+The text field, the select and the multi-select show their own hint and error. The error text is the `message` of a Signal Forms rule
 (`required(path.name, { message: 'Give it a name' })`), or the `error` input, which wins and works
 without a form too; reactive forms and `ngModel` have no messages, so bind `error` there. Put
 `novalidate` on a plain `<form>` with `required` fields, or the browser stops the submit with its own
@@ -147,6 +148,7 @@ protected save(next: boolean): void {
 | Checkbox          | `kawai-checkbox`                  | [Labelled checkbox: on, off or some chosen, with hint and error][checkbox] |
 | Dropdown          | `kawai-dropdown`                  | [Small window for any content, next to a button or a point][dropdown]      |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]     |
+| Multi-select      | `kawai-multi-select`              | [Field that opens a list to choose any number of options from][multi]      |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]                |
 | Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]   |
 | Range slider      | `kawai-range-slider`              | [Slider with two handles that picks a start and an end][range]             |
@@ -165,6 +167,7 @@ protected save(next: boolean): void {
 [checkbox]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-checkbox--docs
 [dropdown]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
+[multi]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-multi-select--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
 [progress]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs
 [range]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-range-slider--docs
@@ -395,7 +398,7 @@ name one component has registered; the components you didn't define it for fall 
 ### Glass and looks
 
 The `glass` variant is a frosted, see-through surface for controls over an image or a busy
-background, on the accordion, button, checkbox, dropdown, number stepper, progress bar, range slider,
+background, on the accordion, button, checkbox, dropdown, multi-select, number stepper, progress bar, range slider,
 segmented control, select, slider, switch, text field and tooltip. Filled parts keep their colors on
 it: an on checkbox or switch, the sliders' and the progress bar's fill, and a button's `success` and
 `error`.
@@ -458,9 +461,9 @@ Every component (and `kawaiTooltip`) takes `motion`: `subtle` (the default, the 
 had), `expressive` or `none`.
 
 - **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
-  the text field's and the select's hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
+  the text field's and the selects' hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
   control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
-  dropdown growing from its button and the select's list from its field, the button's success check
+  dropdown growing from its button and the selects' lists from their field, the button's success check
   drawing itself and a shake on error, and the number stepper's value rolling after − and +.
 - **`none`** stops everything, the spinner and the progress bar's running stripe included.
 
@@ -561,11 +564,11 @@ text into its host, replacing any content. The host stays your element, so `for`
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
 flex column.
 
-Components that pair a label with a control (number stepper, segmented control, select, switch, text field, button, progress bar) put it on top
+Components that pair a label with a control (multi-select, number stepper, segmented control, select, switch, text field, button, progress bar) put it on top
 by default, across their full width, so `align` moves it left, centre or right over the control.
 `position: 'start'` puts it beside the control in the same line instead, in a column whose width
 is the `--kawai-comp-<component>-label-width` token. `position: 'hidden'` leaves it to screen readers
-only, with no space kept, and `position: 'border'` puts it in the top border of the text field or the select. The checkbox has its
+only, with no space kept, and `position: 'border'` puts it in the top border of the text field or the selects. The checkbox has its
 label after the box, `position: 'end'`, unless you set another for the whole app. Controls that don't have
 `border` or `end` treat them as `top`, so you can set any for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.

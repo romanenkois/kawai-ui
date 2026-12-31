@@ -2,8 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
+  Injector,
   NgZone,
   TemplateRef,
+  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -17,6 +19,11 @@ import {
 } from '@angular/core';
 
 import { hasTabStop } from '../../../utils/popup/popup-dom';
+import { KawaiSpinnerComponent } from '../../components/spinner/spinner.component';
+import { isClipped } from '../../directives/tooltip/tooltip.controller';
+import { joinMessages } from '../field/field.util';
+import type { KawaiMotion } from '../motion/motion.model';
+import { SelectLimitTooltipDirective } from './select-limit-tooltip.directive';
 import { SelectOptionTextDirective } from './select-option-text.directive';
 import type { KawaiSelectOptionMark, KawaiSelectOptionOverflow } from './select.model';
 import { SelectRow, SelectTypeahead, findByText, isTyping } from './select.util';
@@ -38,6 +45,24 @@ interface AskedSource {
   loading: boolean;
 }
 
+const NONE: ReadonlySet<number> = new Set<number>();
+
+/** An option at a limit, being asked why. */
+interface Hinted {
+  index: number;
+  /** Whether its text is cut off. */
+  isCut: boolean;
+  /** How often it was pressed since. */
+  presses: number;
+}
+
+/** The tooltip that answers. */
+interface Hint {
+  index: number;
+  text: string;
+  presses: number;
+}
+
 /**
  * Library internal, not exported: the options in a select's popup, the part that scrolls. The
  * focus is really on an option (roving `tabindex`), so phones' screen readers follow it too. It
@@ -47,12 +72,19 @@ interface AskedSource {
   selector: 'kawai-select-list',
   styleUrl: './select-list.component.scss',
   templateUrl: './select-list.component.html',
-  imports: [NgTemplateOutlet, SelectOptionTextDirective],
+  imports: [
+    KawaiSpinnerComponent,
+    NgTemplateOutlet,
+    SelectLimitTooltipDirective,
+    SelectOptionTextDirective,
+  ],
   host: {
     '[class.long]': `rows().length > ${LONG_FROM}`,
     '[class.wraps]': 'wraps()',
     '[class.readonly]': 'readonly()',
-    '[class.still]': 'still()',
+    '[class.still]': "motion() === 'none'",
+    '[class.slides]': 'slides()',
+    '[class.expressive]': "motion() === 'expressive'",
     '(click)': 'clicked($event)',
     '(keydown)': 'keyed($event)',
     '(pointermove)': 'pointed($event)',
@@ -61,13 +93,18 @@ interface AskedSource {
 })
 export class SelectListComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _injector = inject(Injector);
   private readonly _ngZone = inject(NgZone);
 
   // #region Inputs
 
+  /** The component's kebab-case name (`select`), for warnings. */
+  readonly component = input.required<string>();
   readonly rows = input.required<readonly SelectRow<unknown>[]>();
-  /** The place of the chosen option; `-1` for none. */
-  readonly selected = input.required<number>();
+  /** The places of the chosen options. */
+  readonly selected = input.required<ReadonlySet<number>>();
+  /** Whether more than one may be chosen: screen readers hear it with the list. */
+  readonly multiple = input<boolean>(false);
   readonly listId = input.required<string>();
   /** The list's accessible name. */
   readonly label = input.required<string>();
@@ -78,12 +115,21 @@ export class SelectListComponent {
   readonly loadingText = input.required<string>();
   readonly emptyText = input.required<string>();
   readonly hasMore = input.required<boolean>();
-  /** `motion: 'none'`: the options' checkboxes change at once. */
-  readonly still = input.required<boolean>();
+  /** How much its component moves. */
+  readonly motion = input.required<KawaiMotion>();
+  /** `motion: 'expressive'`, where `mark` may change: the checkboxes fade, and the content slides. */
+  readonly slides = input<boolean>(false);
   /** Whether the popup is open and placed, so the list can be measured. */
   readonly shown = input.required<boolean>();
+  /** The places of the disabled options that could be chosen but for a limit. */
+  readonly limited = input<ReadonlySet<number>>(NONE);
+  /** Why those can't be: heard with each of them. */
+  readonly limitText = input<string>('');
+  /** Whether it is also seen, in a tooltip. */
+  readonly limitTooltip = input<boolean>(false);
   readonly template = input<TemplateRef<unknown> | null>(null);
   readonly emptyTemplate = input<TemplateRef<unknown> | null>(null);
+  readonly loadingTemplate = input<TemplateRef<unknown> | null>(null);
   /** Shared with the closed field, where a word may have started. */
   readonly typeahead = input.required<SelectTypeahead>();
 
@@ -120,6 +166,10 @@ export class SelectListComponent {
       return previous.value === 'loading' && !loading ? 'done' : previous.value;
     },
   });
+  /** The option at a limit the mouse, the keyboard or a press is on: only it has a tooltip. */
+  private readonly _hinted = signal<Hinted | null>(null);
+  /** The option that shakes now. */
+  protected readonly shaken = signal<number | null>(null);
   private _scrollTop = 0;
   /** Where the mouse was: a list that scrolls under a resting one sends the same place again. */
   private _pointer: { x: number; y: number } | null = null;
@@ -139,6 +189,21 @@ export class SelectListComponent {
     Math.max(Math.min(this._active(), this.rows().length - 1), 0),
   );
   protected readonly wraps = computed<boolean>(() => this.overflow() === 'wrap');
+  protected readonly limitId = computed<string>(() => `${this.listId()}-limit`);
+  /** The tooltip of {@link _hinted}: why, after the option's text where that is cut off. */
+  protected readonly hint = computed<Hint | null>(() => {
+    const hinted = this._hinted();
+    if (!hinted || !this.limitTooltip() || !this.shown() || !this.limited().has(hinted.index)) {
+      return null;
+    }
+    const { index, isCut, presses } = hinted;
+    const why = this.limitText();
+    return {
+      index: index,
+      text: isCut ? joinMessages([this.rows()[index].label, why]) : why,
+      presses: presses,
+    };
+  });
 
   // #endregion Derived state
 
@@ -181,8 +246,8 @@ export class SelectListComponent {
         }
         warned = true;
         console.warn(
-          'kawai-select: there is a control in the option template. Screen readers skip it, and a ' +
-            'click on it chooses the option. Put it in the header or footer instead.',
+          `kawai-${this.component()}: there is a control in the option template. Screen readers skip ` +
+            'it, and a click on it chooses the option. Put it in the header or footer instead.',
         );
       });
     }
@@ -204,6 +269,7 @@ export class SelectListComponent {
     const active = Math.min(Math.max(index, 0), last);
 
     this._active.set(active);
+    this._hint({ index: active });
     const element = this._element(active);
     if (element) {
       this._scrollTo({ element: element, centred: true });
@@ -274,13 +340,11 @@ export class SelectListComponent {
     this._pointer = { x: x, y: y };
 
     const index = this._indexAt(event);
-    if (
-      !moved ||
-      event.pointerType !== 'mouse' ||
-      index === null ||
-      index === this.active() ||
-      this.rows()[index].disabled
-    ) {
+    if (!moved || event.pointerType !== 'mouse' || index === null) {
+      return;
+    }
+    this._hint({ index: index });
+    if (index === this.active() || this.rows()[index].disabled) {
       return;
     }
     this._active.set(index);
@@ -298,6 +362,14 @@ export class SelectListComponent {
 
     if (isDown) {
       this._wentOn();
+    }
+  }
+
+  /** Not by an animation in the app's own template. */
+  protected shakeEnded(params: { event: Event; index: number }): void {
+    const { event, index } = params;
+    if (event.target === event.currentTarget && this.shaken() === index) {
+      this.shaken.set(null);
     }
   }
 
@@ -357,6 +429,7 @@ export class SelectListComponent {
     // Down on the last option goes nowhere, but is how the keyboard asks for more.
     const isOnward = index > this.active() || index === this.rows().length - 1;
     this._active.set(index);
+    this._hint({ index: index });
     const element = this._element(index);
     if (!element) {
       return;
@@ -369,10 +442,59 @@ export class SelectListComponent {
   }
 
   private _pick(index: number): void {
-    if (this.readonly() || this.rows()[index].disabled) {
+    if (this.readonly()) {
       return;
     }
+    if (this.rows()[index].disabled) {
+      this._hint({ index: index, pressed: true });
+      this._shake(index);
+      return;
+    }
+    this._hinted.set(null);
     this.picked.emit(index);
+  }
+
+  /** Has the option say why it can't be chosen, if a limit is why; the one before stops. */
+  private _hint(params: { index: number; pressed?: boolean }): void {
+    const { index, pressed = false } = params;
+    const hinted = this._hinted();
+    if (hinted?.index === index && !pressed) {
+      return;
+    }
+    if (!this.limited().has(index)) {
+      this._hinted.set(null);
+      return;
+    }
+
+    const text = this._element(index)?.querySelector<HTMLElement>(':scope > .row > .text');
+    const presses = hinted?.index === index ? hinted.presses : 0;
+    this._hinted.set({
+      index: index,
+      isCut: !!text && isClipped(text),
+      presses: pressed ? presses + 1 : presses,
+    });
+  }
+
+  /** Side to side: no. A press while it still shakes changes nothing. */
+  private _shake(index: number): void {
+    if (this.motion() !== 'expressive') {
+      return;
+    }
+    this.shaken.set(index);
+
+    // Reduced motion, or the app's CSS, may have turned it off: then nothing says that it ended.
+    afterNextRender(
+      () => {
+        const row = this._element(index)?.querySelector(':scope > .row');
+        const runs =
+          typeof row?.getAnimations === 'function' &&
+          row.getAnimations().some((animation) => 'animationName' in animation);
+        if (!runs && this.shaken() === index) {
+          this.shaken.set(null);
+        }
+      },
+      { injector: this._injector },
+    );
   }
 
   private _element(index: number): HTMLElement | null {

@@ -13,6 +13,7 @@ import {
   KawaiSelectFooterDirective,
   KawaiSelectHeaderDirective,
   KawaiSelectIndicatorDirective,
+  KawaiSelectLoadingDirective,
   KawaiSelectOptionDirective,
   KawaiSelectPrefixDirective,
   KawaiSelectSuffixDirective,
@@ -185,6 +186,7 @@ afterEach(() => {
       [readonlyOpen]="readonlyOpen()"
       [required]="required()"
       [clearButton]="clearButton()"
+      [deselectable]="deselectable()"
       [error]="error()"
       [hint]="hint()"
       [(value)]="value"
@@ -207,6 +209,7 @@ class TrackComponent {
   readonly readonlyOpen = signal<KawaiSelectReadonlyOpen | undefined>(undefined);
   readonly required = signal<boolean>(false);
   readonly clearButton = signal<boolean | 'always'>(false);
+  readonly deselectable = signal<boolean>(false);
   readonly error = signal<string | undefined>(undefined);
   readonly hint = signal<string | undefined>(undefined);
   readonly value = signal<number | null>(null);
@@ -254,13 +257,21 @@ describe('KawaiSelectComponent', () => {
     expect(shown()).toBe('Breaker');
   });
 
-  it('closes without emitting when the chosen option is chosen again', async () => {
+  it('closes when the chosen option is chosen again, and takes it back with `deselectable`', async () => {
     const app = await render(TrackComponent);
     app.value.set(2);
     await open();
     await choose(1);
     expect(isOpen()).toBe(false);
     expect(app.changes).toEqual([]);
+
+    app.deselectable.set(true);
+    await settle();
+    await open();
+    await choose(1);
+    expect(isOpen()).toBe(false);
+    expect(app.changes).toEqual([null]);
+    expect(shown()).toBe('Choose…');
   });
 
   it('closes on a press on the field while open', async () => {
@@ -1092,6 +1103,9 @@ describe('KawaiSelectComponent popup options', () => {
     await settle();
     expect(element('kawai-select').classList).toContain('kawai-motion-none');
     expect(element('kawai-select-list').classList).toContain('still');
+    app.motion.set('expressive');
+    await settle();
+    expect(element('kawai-select-list').classList).toContain('expressive');
   });
 
   it('shows the whole text of a cut-off option while the keyboard is on it', async () => {
@@ -1261,7 +1275,9 @@ describe('KawaiSelectComponent slots', () => {
     }
     const app = await render(ClassesComponent);
     await open();
-    expect(all('[role="option"] > .unseen').map((each) => each.textContent)).toEqual(['Desert']);
+    expect(all('[role="option"] > .row > .unseen').map((each) => each.textContent)).toEqual([
+      'Desert',
+    ]);
     all('[role="option"] b')[1].click();
     await settle();
     expect(app.biome()).toBe('Desert');
@@ -1279,6 +1295,55 @@ describe('KawaiSelectComponent slots', () => {
     await open();
     expect(element('.none').textContent).toBe('No tracks yet');
     expect(status()).toBe('Nothing to choose from');
+  });
+
+  it('shows its own loading state, in place of the spinner and its text', async () => {
+    @Component({
+      template: `<kawai-select label="Track" [options]="['Aurora']" loading [motion]="motion()">
+        @if (own()) {
+          <ng-template kawaiSelectLoading><b class="rows">Two more</b></ng-template>
+        }
+      </kawai-select>`,
+      imports: [KawaiSelectComponent, KawaiSelectLoadingDirective],
+    })
+    class LoadingComponent {
+      readonly own = signal<boolean>(false);
+      readonly motion = signal<KawaiMotion>('none');
+    }
+    const app = await render(LoadingComponent);
+    await open();
+    expect(element('.status').textContent.trim()).toBe('Loading');
+    // Its own words say it: the spinner is only seen, and moves as the select does.
+    expect(element('.status kawai-spinner').hasAttribute('aria-label')).toBe(false);
+    expect(element('.status kawai-spinner').classList).toContain('kawai-motion-none');
+    app.motion.set('expressive');
+    await settle();
+    expect(element('.status kawai-spinner').classList).toContain('kawai-motion-expressive');
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    app.own.set(true);
+    await settle();
+    expect(element('.status').textContent.trim()).toBe('Two more');
+    expect(all('.status kawai-spinner')).toHaveLength(0);
+    expect(status()).toBe('Loading');
+  });
+
+  it("keeps the loading spinner's color and size, whatever the spinner defaults say", async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideKawaiDefaults({ size: 'lg', spinner: { variant: 'primary', size: 'lg' } }),
+      ],
+    });
+    @Component({
+      template: `<kawai-select label="Track" [options]="['Aurora']" loading />`,
+      imports: [KawaiSelectComponent],
+    })
+    class LoadingComponent {}
+    await render(LoadingComponent);
+    await open();
+    const { style } = element('.status kawai-spinner');
+    expect(style.getPropertyValue('--_kawai-spinner-variant-color')).toBe('currentColor');
+    expect(style.getPropertyValue('--_kawai-spinner-size-size')).toBe('1em');
   });
 
   it('hands the whole popup over, with toggle, isSelected and close', async () => {

@@ -4,6 +4,7 @@
     role="listbox"
     [id]="listId()"
     [attr.aria-label]="label()"
+    [attr.aria-multiselectable]="multiple() || null"
     [attr.aria-readonly]="readonly() || null"
   >
     <!-- By place, so the option that has the focus keeps it when the options change. -->
@@ -13,61 +14,94 @@
         class="option"
         role="option"
         [class.active]="$index === active()"
-        [class.selected]="$index === selected()"
+        [class.selected]="selected().has($index)"
         [class.disabled]="row.disabled"
         [attr.data-kawai-select-option]="$index"
         [attr.tabindex]="$index === active() ? 0 : -1"
-        [attr.aria-selected]="$index === selected()"
+        [attr.aria-selected]="selected().has($index)"
         [attr.aria-disabled]="row.disabled || null"
+        [attr.aria-describedby]="limited().has($index) ? limitId() : null"
       >
-        @if (mark() === 'checkbox') {
-          <span class="box" aria-hidden="true">
-            <span class="looks"></span>
-            @if ($index === selected()) {
-              <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>
-            }
-          </span>
-        }
-        @if (template(); as custom) {
-          @if (unnamed().has($index)) {
-            <span class="unseen">{{ row.label }}</span>
+        <div
+          class="row"
+          [class.shaken]="$index === shaken()"
+          (animationend)="shakeEnded({ event: $event, index: $index })"
+          (animationcancel)="shakeEnded({ event: $event, index: $index })"
+        >
+          @if (mark() === 'checkbox' || slides()) {
+            <span class="box" aria-hidden="true" [class.gone]="mark() !== 'checkbox'">
+              <span class="looks"></span>
+              @if (selected().has($index)) {
+                <span class="mark"><ng-container [ngTemplateOutlet]="check" /></span>
+              }
+            </span>
           }
-          <div #drawn class="custom">
-            <ng-container
-              [ngTemplateOutlet]="custom"
-              [ngTemplateOutletContext]="{
-                $implicit: row.option,
-                option: row.option,
-                selected: $index === selected(),
-                active: $index === active(),
-                disabled: row.disabled,
-              }"
-            />
-          </div>
-        } @else if ($index === active() && !wraps()) {
-          <span
-            class="text"
-            [kawaiSelectOptionText]="row.label"
-            [kawaiSelectOptionTextOwner]="element"
-          ></span>
-        } @else {
-          <span class="text">{{ row.label }}</span>
-        }
-        @if (mark() === 'check') {
-          <!-- Keeps its space, so choosing moves nothing. -->
-          <span class="check" aria-hidden="true">
-            @if ($index === selected()) {
-              <ng-container [ngTemplateOutlet]="check" />
+          @if (template(); as custom) {
+            @if (unnamed().has($index)) {
+              <span class="unseen">{{ row.label }}</span>
             }
-          </span>
+            <div #drawn class="custom">
+              <ng-container
+                [ngTemplateOutlet]="custom"
+                [ngTemplateOutletContext]="{
+                  $implicit: row.option,
+                  option: row.option,
+                  selected: selected().has($index),
+                  active: $index === active(),
+                  disabled: row.disabled,
+                }"
+              />
+            </div>
+          } @else if ($index === active() && !wraps() && hint()?.index !== $index) {
+            <span
+              class="text"
+              [kawaiSelectOptionText]="row.label"
+              [kawaiSelectOptionTextOwner]="element"
+            ></span>
+          } @else {
+            <span class="text">{{ row.label }}</span>
+          }
+          @if (mark() === 'check') {
+            <!-- Keeps its space, so choosing moves nothing. -->
+            <span class="check" aria-hidden="true">
+              @if (selected().has($index)) {
+                <ng-container [ngTemplateOutlet]="check" />
+              }
+            </span>
+          }
+        </div>
+        @if (hint(); as shown) {
+          @if (shown.index === $index) {
+            <span
+              class="why"
+              aria-hidden="true"
+              [kawaiSelectLimitTooltip]="shown.text"
+              [kawaiSelectLimitTooltipOwner]="element"
+              [kawaiSelectLimitTooltipPresses]="shown.presses"
+            ></span>
+          }
         }
       </div>
     }
   </div>
 }
 
+@if (limited().size > 0) {
+  <span class="unseen" [id]="limitId()">{{ limitText() }}</span>
+}
+
 @if (loading()) {
-  <div class="status">{{ loadingText() }}</div>
+  <div class="status">
+    @if (loadingTemplate(); as custom) {
+      <div class="custom"><ng-container [ngTemplateOutlet]="custom" /></div>
+    } @else {
+      <!-- Under the checkboxes, as wide as one, so the text starts where the options' texts do. -->
+      <span class="busy" [class.in-column]="mark() === 'checkbox'">
+        <kawai-spinner variant="current" size="md" [motion]="motion()" />
+      </span>
+      <span class="breathing">{{ loadingText() }}</span>
+    }
+  </div>
 } @else if (rows().length === 0) {
   <div class="status">
     @if (emptyTemplate(); as custom) {

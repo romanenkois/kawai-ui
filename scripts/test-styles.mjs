@@ -49,7 +49,8 @@ const settleAnimations = (page) =>
 
 /**
  * Opens a dropdown story's dropdown by its trigger, unless it is open, and waits until it is in
- * place: a scroll or resize places it again on the next frame.
+ * place: a scroll or resize places it again on the next frame. `settlePopups` also waits for what a
+ * key press changed, which renders a moment after it.
  */
 const openDropdown = async (page, trigger) => {
   await page.evaluate((selector) => {
@@ -250,6 +251,7 @@ const FULL_WIDTH_SIZES = [
   'breadcrumbs',
   'checkbox',
   'info-panel',
+  'multi-select',
   'number-stepper',
   'range-slider',
   'segmented-control',
@@ -263,6 +265,7 @@ const FULL_WIDTH_SIZES = [
 const LABELLED_CONTROLS = [
   ['text-field', 'Text field', 'kawai-text-field', '.field'],
   ['select', 'Select', 'kawai-select', '.field'],
+  ['multi-select', 'Multi-select', 'kawai-multi-select', '.field'],
   ['number-stepper', 'Number stepper', 'kawai-number-stepper', '.stepper'],
   ['segmented-control', 'Segmented control', 'kawai-segmented-control', '.options'],
   ['switch', 'Switch', 'kawai-switch', '.control'],
@@ -2173,6 +2176,207 @@ const CHECKS = [
     elements: { frame: '.frame' },
     verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
   },
+  ...['sm', 'md', 'lg'].map((size) => ({
+    story: 'components-multi-select--sizes',
+    name: `Multi-select: at ${size} its box is as big as a select's, with the choice in the same place`,
+    elements: {
+      multi: `#size-${size} .frame`,
+      select: `#select-${size} .frame`,
+      choice: `#size-${size} .trigger .text`,
+      text: `#select-${size} .trigger .text`,
+    },
+    verify: ({ multi, select, choice, text }) =>
+      (near(multi.width, select.width) &&
+        near(multi.height, select.height) &&
+        near(choice.left, text.left) &&
+        near(choice.top - multi.top, text.top - select.top)) ||
+      `multi-select ${multi.width}×${multi.height}, choice at ${choice.left}; select ` +
+        `${select.width}×${select.height}, choice at ${text.left}`,
+  })),
+  {
+    story: 'components-multi-select--many-chosen',
+    name: 'Multi-select: texts that fit show, more are counted, and a single long one is cut off',
+    elements: {
+      few: '#few .text',
+      several: '#several .text',
+      one: '#one .text',
+      arrow: '#one .arrow',
+    },
+    verify: ({ few, several, one, arrow }) =>
+      (few.text === 'Ocean, Taiga' &&
+        several.text === '5 selected' &&
+        several.scrollWidth <= several.clientWidth &&
+        one.text === 'Everywhere the rain falls in spring and the snow melts late' &&
+        one.scrollWidth > one.clientWidth &&
+        wrappedLines(one) === 1 &&
+        one.right <= arrow.left + 0.5) ||
+      `"${few.text}", "${several.text}", "${one.text}" ${one.scrollWidth}px in ` +
+        `${one.clientWidth}px, ends at ${one.right}, arrow from ${arrow.left}`,
+  },
+  {
+    story: 'components-multi-select--many-chosen',
+    name: 'Multi-select: counted texts show again once the field is wide enough',
+    elements: { several: '#several .text' },
+    act: async (page) => {
+      await page.evaluate(() => {
+        document.querySelector('#several').parentElement.style.inlineSize = '40rem';
+      });
+      await settlePopups(page);
+    },
+    verify: ({ several }) =>
+      (several.text === 'Ocean, Desert, Tundra, Rainforest, Savanna' &&
+        several.scrollWidth <= several.clientWidth) ||
+      `"${several.text}", ${several.scrollWidth}px in ${several.clientWidth}px`,
+  },
+  {
+    story: 'components-multi-select--open',
+    name: 'Multi-select: choosing fills the box, keeps the list open and moves nothing',
+    elements: {
+      popup: '.popup',
+      field: '.frame',
+      last: '[role="option"]:last-child',
+      box: '[role="option"]:last-child .box',
+      label: '[role="option"]:last-child .text',
+      idleBox: '[role="option"][aria-selected="false"] .box',
+      idleLabel: '[role="option"][aria-selected="false"] .text',
+    },
+    act: async (page) => {
+      await page.keyboard.press('End');
+      await page.keyboard.press('Space');
+      await settlePopups(page); // the choice renders after the key press
+    },
+    verify: ({ popup, field, last, box, label, idleBox, idleLabel }) =>
+      (popup.height > 0 &&
+        near(popup.width, field.width) &&
+        last.text === 'Wetland' &&
+        box.background !== idleBox.background &&
+        box.right <= label.left &&
+        near(label.left, idleLabel.left)) ||
+      `popup ${popup.width}×${popup.height} on a field of ${field.width}px; box of ` +
+        `"${last.text}" ${box.background}, of one not chosen ${idleBox.background}; its text at ` +
+        `${label.left}, the other's at ${idleLabel.left}`,
+  },
+  ...[
+    { story: 'components-multi-select--select-all', id: '' },
+    { story: 'components-multi-select--glass', id: '#glass-multi-select ' },
+  ].map(({ story, id }) => ({
+    story: story,
+    name: `Multi-select: "select all" stands over the options like one of them (${story.split('--')[1]})`,
+    elements: {
+      all: `${id}.select-all`,
+      allBox: `${id}.select-all .box`,
+      allText: `${id}.select-all .label`,
+      list: `${id}kawai-select-list`,
+      option: `${id}[role="option"][aria-selected="true"]:not([aria-disabled])`,
+      box: `${id}[role="option"][aria-selected="true"]:not([aria-disabled]) .box`,
+      text: `${id}[role="option"][aria-selected="true"]:not([aria-disabled]) .text`,
+    },
+    verify: ({ all, allBox, allText, list, option, box, text }) =>
+      (near(allBox.left, box.left) &&
+        near(allBox.width, box.width) &&
+        near(allText.left, text.left) &&
+        near(all.height, option.height) &&
+        all.bottom <= list.top + 0.5 &&
+        allBox.background === box.background) ||
+      `box ${allBox.left}, ${allBox.width}px, ${allBox.background}, an option's ${box.left}, ` +
+        `${box.width}px, ${box.background}; text at ${allText.left}, an option's at ${text.left}; ` +
+        `${all.height}px tall, an option ${option.height}px; ends at ${all.bottom}, list from ` +
+        list.top,
+  })),
+  {
+    story: 'components-multi-select--select-all',
+    name: "Multi-select: a disabled option's box still shows on the active row",
+    elements: {
+      row: '[role="option"].active',
+      box: '[role="option"].active[aria-disabled] .box',
+      other: '[role="option"]:not([aria-disabled]) .box',
+    },
+    verify: ({ row, box, other }) =>
+      (box.borderColor !== row.background && box.borderColor === other.borderColor) ||
+      `border ${box.borderColor} on ${row.background}, an enabled option's ${other.borderColor}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: at the limit the other options fade, but not their highlight or focus ring',
+    elements: {
+      option: '[role="option"].active[aria-disabled]',
+      row: '[role="option"].active[aria-disabled] > .row',
+      chosen: '[role="option"][aria-selected="true"] > .row',
+    },
+    act: async (page) => {
+      await page.keyboard.press('End');
+      await settlePopups(page);
+    },
+    verify: ({ option, row, chosen }) =>
+      (near(row.opacity, 0.45) && option.opacity === 1 && chosen.opacity === 1) ||
+      `content at ${row.opacity}, its option ${option.opacity}, a chosen one's ${chosen.opacity}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: the open list leaves the counter in the border in view',
+    elements: { counter: '.counter', popup: '.popup' },
+    verify: ({ counter, popup }) =>
+      (popup.height > 0 && counter.text === '3/3' && counter.bottom <= popup.top) ||
+      `"${counter.text}" ends at ${counter.bottom}, the list starts at ${popup.top}`,
+  },
+  {
+    story: 'components-multi-select--limit',
+    name: 'Multi-select: a press on an option at the limit says why, beside the other options',
+    elements: {
+      tooltip: 'body > .kawai-tooltip:popover-open',
+      option: '[role="option"].active',
+    },
+    act: async (page) => {
+      await page.locator('[role="option"][aria-disabled]').first().click({ force: true });
+      await settlePopups(page);
+    },
+    verify: ({ tooltip, option }) =>
+      (tooltip?.text === 'You have already selected 3 of 3' &&
+        tooltip.top >= option.top &&
+        tooltip.bottom <= option.bottom) ||
+      `"${tooltip?.text}" at ${tooltip?.top}-${tooltip?.bottom}, the option at ` +
+        `${option.top}-${option.bottom}`,
+  },
+  {
+    story: 'components-multi-select--loading',
+    name: 'Multi-select: "Loading" starts where the options\' texts do, its spinner under their boxes',
+    elements: {
+      box: '[role="option"] .box',
+      text: '[role="option"] .text',
+      spinner: '.status kawai-spinner',
+      loading: '.status .breathing',
+    },
+    verify: ({ box, text, spinner, loading }) =>
+      (near(loading.left, text.left) &&
+        spinner.left >= box.left &&
+        spinner.right <= box.right &&
+        loading.animationName === 'none') ||
+      `text at ${loading.left}, an option's at ${text.left}; spinner ${spinner.left}-` +
+        `${spinner.right}, a box ${box.left}-${box.right}; animation ${loading.animationName}`,
+  },
+  ...[false, true].map((reducedMotion) => ({
+    story: 'components-multi-select--loading-motion',
+    reducedMotion: reducedMotion,
+    name: reducedMotion
+      ? 'Multi-select: "Loading" stands still under reduced motion'
+      : 'Multi-select: "Loading" breathes with expressive motion',
+    elements: { loading: '.status .breathing' },
+    verify: ({ loading }) =>
+      (loading.animationName === 'none') === reducedMotion || `animation ${loading.animationName}`,
+  })),
+  {
+    story: 'components-multi-select--one-choice',
+    name: 'Multi-select: with one choice the texts take the place of the checkboxes, and give it back',
+    elements: {
+      option: '#one-choice [role="option"]',
+      box: '#one-choice [role="option"] .box',
+      text: '#one-choice [role="option"] .text',
+      choice: '#one-choice .trigger .text',
+    },
+    verify: ({ box, text, choice }) =>
+      (box.opacity === 0 && near(text.left, choice.left)) ||
+      `box at opacity ${box.opacity}, option text at ${text.left}, choice at ${choice.left}`,
+  },
   {
     story: 'components-dropdown--stay-open',
     name: 'Dropdown: a scroll leaves it attached by the browser, not to a script a frame behind',
@@ -2368,6 +2572,7 @@ function measure(elements) {
           lineHeight: parseFloat(style.lineHeight),
           contentWidth: element.clientWidth - padding,
           clientWidth: element.clientWidth,
+          text: element.textContent.trim(),
           scrollWidth: element.scrollWidth,
           clientHeight: element.clientHeight,
           scrollHeight: element.scrollHeight,
@@ -2380,6 +2585,7 @@ function measure(elements) {
           backdropFilter: style.backdropFilter,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          opacity: Number(style.opacity),
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           beforeContent: getComputedStyle(element, '::before').content,
           position: style.position,

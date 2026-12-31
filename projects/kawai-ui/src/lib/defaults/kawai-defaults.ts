@@ -33,6 +33,10 @@ import type {
   KawaiInfoPanelSize,
 } from '../ui/components/info-panel/info-panel.model';
 import type {
+  KawaiMultiSelectDefaultsConfig,
+  KawaiMultiSelectSize,
+} from '../ui/components/multi-select/multi-select.model';
+import type {
   KawaiNumberStepperDefaultsConfig,
   KawaiNumberStepperSize,
 } from '../ui/components/number-stepper/number-stepper.model';
@@ -89,6 +93,7 @@ export type KawaiSharedSize =
   | KawaiCheckboxSize
   | KawaiDropdownSize
   | KawaiInfoPanelSize
+  | KawaiMultiSelectSize
   | KawaiNumberStepperSize
   | KawaiProgressBarSize
   | KawaiRangeSliderSize
@@ -124,6 +129,7 @@ export interface KawaiDefaultsConfig {
    * theme without a fade.
    */
   motion?: KawaiMotion;
+  multiSelect?: KawaiMultiSelectDefaultsConfig;
   numberStepper?: KawaiNumberStepperDefaultsConfig;
   progressBar?: KawaiProgressBarDefaultsConfig;
   rangeSlider?: KawaiRangeSliderDefaultsConfig;
