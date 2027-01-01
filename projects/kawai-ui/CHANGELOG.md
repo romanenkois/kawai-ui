@@ -10,6 +10,8 @@ changes are marked **Breaking**, each with what to change in your app.
 
 ### Added
 
+- **Accordion**: the variant value `dividerColor`, a line between the header and the body. The built-in
+  ones have none.
 - **Checkbox**: `kawai-checkbox`, a native checkbox with its label: "I accept the terms" in a form, a
   row of a list, or the box over them that shows "some chosen". A click on it or its label, Space and
   Enter toggle it; Enter never submits a surrounding form. For a setting that applies at once, use the
@@ -27,20 +29,33 @@ changes are marked **Breaking**, each with what to change in your app.
   - `hint` and `error` show under the label. The error, your own or the first message of a Signal
     Forms field, shows once the checkbox is touched and gives the box a red border.
   - `disabled` and `readonly` keep it focusable and block every toggle. `readonlyStyle` says how
-    read-only stands apart: `hollow` (default) has no fill, and a dashed border while empty; `filled`
-    gives every other empty box a faint fill, so only the read-only one is outlined.
+    read-only stands apart: `locked` (default) is a flat gray box with no outline; `hollow` has no
+    fill, and a dashed border while empty.
   - `<ng-template kawaiCheckboxMark let-state>` (`KawaiCheckboxMarkDirective`) draws your own mark in
     place of the check and the dash; `state` is `checked` or `indeterminate`.
-  - `variant`: `primary` (default) or `glass`. `size`: `sm`, `md` (default) or `lg`, boxes of 16, 20
+  - `look` and `disabledStyle` as on every control. `size`: `sm`, `md` (default) or `lg`, boxes of 16, 20
     and 24px; `sm` is smaller than the 24px pointer target WCAG 2.5.8 asks for. `motion`:
     `expressive` also draws the mark and shrinks the box while pressed.
-  - `label`, `readonlyStyle`, `variant`, `size` and `motion` also through
+  - `label`, `readonlyStyle`, `disabledStyle`, `look`, `variant`, `size` and `motion` also through
     `provideKawaiDefaults({ checkbox: { … } })`.
   - Styled by the `--kawai-comp-checkbox-*` tokens, e.g. `-box-radius` (`50%` makes it round).
     Exported types: `KawaiCheckboxReadonlyStyle`, `KawaiCheckboxError`, `KawaiCheckboxMarkState`,
-    `KawaiCheckboxMarkContext`, `KawaiCheckboxBoxValues`, `KawaiCheckboxFilledBoxValues`,
+    `KawaiCheckboxMarkContext`, `KawaiCheckboxBoxValues`,
     `KawaiCheckboxMarkValues`, `KawaiCheckboxDefaults`, `KawaiCheckboxDefaultsConfig` and the variant
     and size types every component has, with `KAWAI_CHECKBOX_DEFAULTS`.
+- **Contrast**: the `kawai-contrast` attribute, on `<html>` or any element, decides how clear the lines
+  are, in every look. `auto`, the same as leaving it out, is strong while the system asks for more
+  contrast (`prefers-contrast: more`); `strong` always is, `normal` never. Strong draws a clear line,
+  3:1, around every control you can use, and makes glass nearly opaque. At normal contrast the lines are
+  fainter than the 3:1 WCAG AA asks for.
+  - `injectKawaiContrast()` switches it with a fade, as `injectKawaiTheme()` does the theme:
+    `contrast.set('strong')`. It remembers nothing.
+  - Exported: `KAWAI_CONTRAST_ATTRIBUTE`, `KawaiContrast` and `KawaiContrastSwitch`.
+- **Disabled controls**: `disabledStyle` on every control with a label says what fades. `control`
+  (default) fades the control and leaves its label readable, `all` fades the label too. Also through
+  `provideKawaiDefaults()`, per component (`textField.disabledStyle`) or for all with the shared
+  `disabledStyle` key. How much still shows is the new token `--kawai-sys-opacity-disabled` (45%). The
+  type is `KawaiDisabledStyle`.
 - **Dropdown**: `kawai-dropdown`, a small window next to a button or at a point, for any content: a
   few actions, a filter form, a card. It draws only the box; everything in it is yours.
   - `[kawaiDropdownTrigger]="actions"` on a `<button>` or a `<kawai-button>` opens and closes
@@ -67,9 +82,9 @@ changes are marked **Breaking**, each with what to change in your app.
     each trigger needs a dropdown of its own.
   - `stopClicks` (default `false`): clicks in it and on its trigger don't reach the elements around
     them, such as a table row that opens on click.
-  - `variant`: `tertiary` (default) or `glass`. `size`: `sm`, `md` (default) or `lg`, its padding.
+  - `look` as on every component. `size`: `sm`, `md` (default) or `lg`, its padding.
     `motion`: a fade; `expressive` also grows from the anchor.
-  - `position`, `dismiss`, `render`, `stopClicks`, `variant`, `size` and `motion` also through
+  - `position`, `dismiss`, `render`, `stopClicks`, `look`, `variant`, `size` and `motion` also through
     `provideKawaiDefaults({ dropdown: { … } })`.
   - Styled by the `--kawai-comp-dropdown-*` tokens, e.g. `-width` (default: as wide as its content).
     Exported types: `KawaiPopupAnchor` (with `KawaiPopupPoint`), `KawaiPopupPositionOptions` (with
@@ -102,6 +117,22 @@ changes are marked **Breaking**, each with what to change in your app.
   checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
   whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
   too.
+- **Looks**: every component and `kawaiTooltip` takes `look`, what it is made of; `variant` stays what it
+  is for. `plain` (default) is flat with faint lines, `raised` is new and has soft shadows in place of
+  lines, `glass` is frosted and see-through. All three have the same variants, so there is now a `danger`
+  button in glass too. The breadcrumbs, the info panel's own texts and the spinner look the same in all.
+  - Set it on an instance, per component (`button.look`) or for everything below a level with the shared
+    key: `provideKawaiDefaults({ look: 'raised' })`. A component's own key beats the shared one at any
+    level. What a component renders inside, tooltips included, follows its own `look`.
+  - Write looks of your own, or change a built-in one, under `looks`:
+    `provideKawaiDefaults({ looks: { neon: { extends: 'glass', button: { laser: { … } } } } })`. Register
+    it in `KawaiLookRegistry` and templates check `variant` against `look`, and a typo in `extends`
+    doesn't compile. Name the look of the whole app in `KawaiAppLook`, and a `variant` without a `look`
+    is checked against it. The README has the whole example.
+  - Exported types: `KawaiLook`, `KawaiLookBuiltIn`, `KawaiLookRegistry`, `KawaiAppLook`,
+    `KawaiAppLookName`, `KawaiLookOptions`, `KawaiLookConfig`, `KawaiLookVariant`,
+    `KawaiLookAnyVariant`, `KawaiLookComponent`, `KawaiLookBuiltInVariants`, `KawaiLookVariantConfigs`
+    and `KawaiTooltipInput`, what `kawaiTooltip` takes.
 - **Multi-select**: `kawai-multi-select`, a field that opens a list to choose any number of options
   from: tags, biomes, map layers. To choose one, use the select, which it looks and works like: what
   isn't named here is the same. It has no search yet.
@@ -160,14 +191,15 @@ changes are marked **Breaking**, each with what to change in your app.
     `KawaiMultiSelectSelectAllOverflow`, `KawaiMultiSelectStrings`, `KawaiMultiSelectValueContext`,
     `KawaiMultiSelectDefaults`, `KawaiMultiSelectDefaultsConfig` and the variant and size types every
     component has, with `KAWAI_MULTI_SELECT_DEFAULTS`.
+- **Segmented control**: the tokens `--kawai-comp-segmented-control-padding`, the room between the tray
+  and its options, and `-option-radius`.
 - **Select**: `kawai-select`, a field that opens a list to choose one option from: a country, a
   category, a preset. It looks like the text field and lines up with it. For a few short options that
   fit side by side, use the segmented control. It has no search yet.
   - `options` are your own objects, or plain strings or numbers. `optionLabel` says which key is the
     text and `optionValue` which is the value, by name (the compiler checks it, and types `value` by
     it) or with a function; without `optionValue` the value is the whole option. `optionDisabled`
-    says which can't be chosen; the keyboard still reaches them. What they hold fades to the new
-    token `--kawai-sys-opacity-disabled` (45%).
+    says which can't be chosen; the keyboard still reaches them. What they hold fades.
   - `optionId` tells apart options with the same value, so only the one clicked is marked. Without
     it, `compare` says when two values are the same: `content` (default, objects field by field),
     `reference` or your own function.
@@ -203,7 +235,7 @@ changes are marked **Breaking**, each with what to change in your app.
     (`[kawaiSelectOption]="tracks"`) and the compiler checks the template. `kawaiSelectContent`
     replaces the whole popup; its keyboard and what screen readers hear are then yours.
   - `position`, `render` and `stopClicks` work as on the dropdown.
-  - `variant`: `primary-hollow` (default) or `glass`, for the field and its list. `size`: `sm`, `md`
+  - `look`, for the field and its list, and `disabledStyle` as on every control. `size`: `sm`, `md`
     (default) or `lg`, 24, 32 and 40px tall, the options too. `motion`: the list fades and the arrow
     turns; with `expressive` the list also grows from the field, a disabled option shakes when it is
     pressed, and "Loading" breathes.
@@ -211,8 +243,8 @@ changes are marked **Breaking**, each with what to change in your app.
     (`Nothing to choose from`) and `readonly` (`Read only`), also as `select` in the shared `strings`
     key.
   - `label`, `hintPosition`, `errorPosition`, `compare`, `unknownValue`, `optionMark`,
-    `optionOverflow`, `readonlyOpen`, `clearButton`, `position`, `render`, `stopClicks`, `variant`,
-    `size`, `motion` and `strings` also through `provideKawaiDefaults({ select: { … } })`.
+    `optionOverflow`, `readonlyOpen`, `clearButton`, `position`, `render`, `stopClicks`, `look`,
+    `variant`, `disabledStyle`, `size`, `motion` and `strings` also through `provideKawaiDefaults({ select: { … } })`.
   - Styled by the `--kawai-comp-select-*` tokens, e.g. `-list-max-size` (default: eight and a half
     options) and `-list-width` (`0px` makes the list exactly as wide as the field). Exported types:
     `KawaiSelectOptionKey`, `KawaiSelectOptionValue`, `KawaiSelectCompare`,
@@ -222,13 +254,64 @@ changes are marked **Breaking**, each with what to change in your app.
     slot and a `KawaiSelect…Context` for those that get one, `KawaiSelectDefaults`,
     `KawaiSelectDefaultsConfig` and the variant and size types every component has, with
     `KAWAI_SELECT_DEFAULTS`.
+- **Theme**: color tokens for what the looks are made of, to build your own on; `KAWAI_TOKENS` lists all.
+  - `--kawai-sys-color-primary-text` is text in the primary color, which `primary` itself is too dark for
+    in dark mode.
+  - `divider`, `fill`, `fill-strong`, `fill-value`, `fill-thumb`, `track` and `switch-off`: popup edges, flat
+    gray parts, and the empty part of sliders, progress bars and switches. `border-strong` is the line
+    under strong contrast, `border-contrast` one that shows only then.
+  - Of `raised`: `tile`, `tile-hover`, `raised-tray`, `raised-switch-off`, `--kawai-sys-shade-filled` and the
+    shadows `--kawai-sys-shadow-tile`, `-tile-popup`, `-filled`, `-filled-primary`, `-filled-danger`, `-well`,
+    `-handle` and `-thumb`. Of `glass`: a `glass-*` color for each part and each filled button,
+    `--kawai-sys-glass-filled-opacity` and `--kawai-sys-shadow-glass-thumb`.
+  - Colors that strong contrast changes have a `-normal` twin, which is the one a theme sets (see Changed).
 
 ### Changed
 
+- **Breaking** **All components**: a new default look and palette, so everything looks different without a
+  change in your code. Lines around controls are faint, grays are neutral, labels are in the text color.
+  Accordions and the segmented control are flat gray, with no outline, and slider handles are white with a
+  red ring. Corners are 6 and 8px (`--kawai-sys-radius-sm`, `-md`), bold is 600. Read-only and disabled
+  controls are a flat gray fill with no outline, and disabled ones fade. Dark mode has the deep red with
+  white text in place of salmon pink with dark text. For clear lines everywhere, set
+  `kawai-contrast="strong"` on `<html>`.
+- **Breaking** **Accordion**: text is a step larger in `md` (14px) and `lg`, with more room around the
+  heading. To keep the old `md`, give it its old values back: `provideKawaiDefaults({ accordion: { sizes:
+{ md: { fontSize: 'var(--kawai-sys-font-size-sm)', headerPaddingY: 'var(--kawai-sys-space-sm)' } } } })`.
+- **Breaking** **Accordion**, **Breadcrumbs**, **Info panel**, **Segmented control**, **Tooltip**,
+  **Number stepper**, **Text field**: the only variant (the tooltip's default one) is now called `primary`.
+  Replace `tertiary`, and `primary-hollow` on the stepper and the text field, or leave `variant` out.
+  The button keeps both names.
+- **Breaking** **Button**: a button without a `variant` is `primary`, filled. Set
+  `variant="primary-hollow"` where you want it outlined as before, or for the whole app
+  `provideKawaiDefaults({ button: { variant: 'primary-hollow' } })`. `tertiary` and `secondary-hollow`
+  buttons have neutral text.
+- **Breaking** **Glass**: a look, no longer a variant. `variant="glass"` is `look="glass"`, on a button
+  `look="glass" variant="secondary-hollow"`, in a tooltip's options `{ look: 'glass' }`.
+- **Breaking** **Range slider**, **Slider**, **Switch**: `readonlyStyle` is `locked` by default, a flat gray
+  fill. For the old default, `provideKawaiDefaults({ switch: { readonlyStyle: 'hollow' } })`, and the same
+  for the sliders. In a variant, `readonly` now holds the values of `locked`, and the new `hollow` those
+  of `hollow`.
 - **Breaking** **Text field**: `atMaxLength` is now `maxLengthBehavior`, the name the multi-select has
   too, and the type `KawaiTextFieldAtMaxLength` is `KawaiTextFieldMaxLengthBehavior`. Rename the input
   (`maxLengthBehavior="stop"`), the `textField.maxLengthBehavior` default and the type; the values are
   the same.
+- **Breaking** **Theme**: apps with their own colors have three things to check.
+  - If you set `primary`, set `primary-hover`, `on-primary` and the new `primary-text` with it: dark mode's
+    `on-primary` is white now, hard to read on a light color, and text in the primary color is
+    `primary-text`. In your own CSS, use `--kawai-sys-color-primary-text` for such text.
+  - A theme that sets `--kawai-sys-color-border` should set `--kawai-sys-color-border-normal` and
+    `-border-strong` instead: `border` is calculated from the two, and set directly it no longer follows
+    the contrast.
+  - A dark theme of your own also needs the new colors, or it shows their light values. The README says
+    which ones are calculated and not to be set.
+- **Breaking** **Variants**: your own variants and changes to built-in ones move from the component's key
+  to a look. `provideKawaiDefaults({ button: { variants: { brand: { … } } } })` is
+  `provideKawaiDefaults({ looks: { plain: { button: { brand: { … } } } } })`. In the exported
+  `KAWAI_<COMPONENT>_DEFAULTS`, `variants` is `looks.<look>`. `KawaiVariantBase` and `KawaiVariantConfig`
+  take one type argument less, the variant's name.
+- **Bundle**: each component that has a surface brings all three looks: the button, which has the most
+  variants, is about 93 kB minified in place of 73 (18 kB gzipped), the others grow less.
 - **Defaults**: the shared `size` key (`KawaiSharedSize`) takes any size name one component has
   registered, so an app's own size no longer has to be registered for every component. The
   components you didn't define it for keep the size a farther level chose, else their default, and
@@ -239,9 +322,21 @@ changes are marked **Breaking**, each with what to change in your app.
 - **Accordion**: in an app with zone.js, the `expandedChange` that goes back to a bound `[expanded]`
   now fires inside Angular's zone, so what your handler starts there (a timer, a request) updates
   the page.
+- **Accordion**: with `layout="separated"`, the shadow of an open body is no longer cut off.
 - **Number stepper**: the + button's outer corners are rounded again, like the − button's.
+- **Slider**: while disabled, the value text beside it says so to screen readers too.
 - **Text field**: a right click on the box beside the text (on a prefix icon, say), or Ctrl and a
   click there, no longer moves focus into the field.
+
+### Removed
+
+- **Breaking** **Glass**: the `kawai-glass` attribute, `KAWAI_GLASS_ATTRIBUTE` and `KawaiGlassLevel`. Use
+  `kawai-contrast`: `solid` is `strong`, and `clear` is `normal`. Left out, glass is now nearly opaque for
+  people whose system asks for more contrast.
+- **Breaking** **Switch**: `readonlyStyle: 'filled'` and the variant's `filledTrack` values. `locked`, the
+  new default, does what it was for.
+- **Breaking** **Variants**: `label.disabled`, the label's color while disabled. Use `disabledStyle: 'all'`
+  to fade it.
 
 ## [0.4.0] - 2026-12-13
 
