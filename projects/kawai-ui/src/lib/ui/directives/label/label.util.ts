@@ -5,7 +5,8 @@ import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model'
 
 /**
  * Resolves the label of a control, like {@link resolveHeadingChain}. A label with
- * `position: 'hidden'` has no tooltip: clipped to nothing, it would always count as truncated.
+ * `position: 'hidden'` has no tooltip: clipped to nothing, it would always count as truncated. Nor
+ * has it a required mark, which is only for the eyes.
  * The component puts the `kawai-label-hidden` class on that label's element.
  */
 export function resolveLabelChain(params: {
@@ -17,7 +18,7 @@ export function resolveLabelChain(params: {
   const { levels, own, input, defaults } = params;
 
   const label = resolveHeadingChain({ levels: levels, own: own, input: input, defaults: defaults });
-  return label.position === 'hidden' ? { ...label, tooltip: null } : label;
+  return label.position === 'hidden' ? { ...label, tooltip: null, requiredMark: null } : label;
 }
 
 /**
@@ -41,6 +42,19 @@ export function resolveHeadingChain(params: {
     defaults: defaults,
     shorthandKey: 'text',
   });
+}
+
+/**
+ * Whether the label of a control says that it is required: what the control binds to the
+ * `required` input of its `kawaiLabel`. `locked` is disabled or read-only.
+ */
+export function marksRequired(params: {
+  label: KawaiLabelOptions;
+  required: boolean;
+  locked: boolean;
+}): boolean {
+  const { label, required, locked } = params;
+  return required && (label.requiredMarkWhen === 'always' || !locked);
 }
 
 /**

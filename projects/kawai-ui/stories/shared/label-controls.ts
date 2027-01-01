@@ -5,6 +5,7 @@ import type {
   KawaiLabelAlign,
   KawaiLabelOptions,
   KawaiLabelPosition,
+  KawaiLabelRequiredMarkWhen,
   KawaiTooltipPosition,
 } from '../../src/public-api';
 
@@ -19,6 +20,9 @@ export interface LabelArgs {
   labelTooltipPosition: KawaiTooltipPosition | 'none';
   labelAlign: KawaiLabelAlign;
   labelPosition: KawaiLabelPosition;
+  /** Empty for none. */
+  labelRequiredMark: string;
+  labelRequiredMarkWhen: KawaiLabelRequiredMarkWhen;
 }
 
 export const LABEL_ARGS: LabelArgs = {
@@ -27,6 +31,8 @@ export const LABEL_ARGS: LabelArgs = {
   labelTooltipPosition: 'bottom',
   labelAlign: 'start',
   labelPosition: 'top',
+  labelRequiredMark: '*',
+  labelRequiredMarkWhen: 'always',
 };
 
 export const LABEL_ARG_TYPES: Partial<ArgTypes<LabelArgs>> = {
@@ -49,6 +55,16 @@ export const LABEL_ARG_TYPES: Partial<ArgTypes<LabelArgs>> = {
     control: 'inline-radio',
     options: ['top', 'start', 'end', 'border', 'hidden'],
   },
+  labelRequiredMark: {
+    description:
+      '`label.requiredMark`: shown after the text while the control is `required`; empty is `null`, none.',
+  },
+  labelRequiredMarkWhen: {
+    description:
+      '`label.requiredMarkWhen`: `editable` hides the mark while the control is disabled or read-only.',
+    control: 'inline-radio',
+    options: ['always', 'editable'],
+  },
 };
 
 /** Rebuilds the `label` options object from the flattened controls. */
@@ -59,5 +75,7 @@ export function labelOptions(args: LabelArgs): KawaiDeepPartial<KawaiLabelOption
     tooltip: args.labelTooltipPosition === 'none' ? null : { position: args.labelTooltipPosition },
     align: args.labelAlign,
     position: args.labelPosition,
+    requiredMark: args.labelRequiredMark || null,
+    requiredMarkWhen: args.labelRequiredMarkWhen,
   };
 }

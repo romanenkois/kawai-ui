@@ -16,6 +16,14 @@ export type KawaiLabelAlign = 'start' | 'center' | 'end';
 export type KawaiLabelPosition = 'top' | 'start' | 'end' | 'border' | 'hidden';
 
 /**
+ * When the label of a required control shows its mark:
+ * - `always`: while the control is `required`.
+ * - `editable`: not while it is also `disabled` or `readonly`. A `<fieldset disabled>` around it
+ *   doesn't count.
+ */
+export type KawaiLabelRequiredMarkWhen = 'always' | 'editable';
+
+/**
  * Options for `kawaiLabel` and for a component's label or heading (`label`, `heading`). Pass
  * the text alone as a shorthand, or any subset of these.
  */
@@ -41,6 +49,18 @@ export interface KawaiLabelOptions {
    * heading.
    */
   position: KawaiLabelPosition;
+  /**
+   * Shown after the text while the control is `required`: `*`, or any text of your own. `null` for
+   * none. Only for the eyes: screen readers skip it, as the control itself says "required". It
+   * stays visible while the text is cut off. Controls take it from their own `required`; a bare
+   * `kawaiLabel` from its `required` input. Labels of anything else, and headings, never show it.
+   */
+  requiredMark: string | null;
+  /**
+   * Whether a required control that is disabled or read-only keeps the mark. It has no effect on a
+   * bare `kawaiLabel`, which doesn't know its control's state.
+   */
+  requiredMarkWhen: KawaiLabelRequiredMarkWhen;
 }
 
 /**

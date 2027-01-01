@@ -26,7 +26,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
@@ -148,10 +148,11 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The switch must be on: screen readers say "required". Signal Forms sets it from the schema's
-   * `required()`, which counts `false` as empty. Reactive forms set it only from
-   * `Validators.required`, which a switch always passes; their `Validators.requiredTrue`
-   * validates without setting it. It doesn't validate by itself.
+   * The switch must be on: the label shows its `requiredMark` (`*`), and screen readers say
+   * "required". Signal Forms sets it from the schema's `required()`, which counts `false` as
+   * empty. Reactive forms set it only from `Validators.required`, which a switch always passes, and
+   * overwrite what you bind; `Validators.requiredTrue` validates without setting it, so give the
+   * control both. It doesn't validate by itself.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
@@ -289,6 +290,14 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
       own: (level) => level.switch?.label,
       input: this.label(),
       defaults: KAWAI_SWITCH_DEFAULTS.label,
+    }),
+  );
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.required(),
+      locked: this.disabled() || this.readonly(),
     }),
   );
   private readonly _indicatorValue = computed<KawaiSwitchIndicator | null>(() =>

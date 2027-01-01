@@ -228,6 +228,10 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 .label {
   min-inline-size: 0;
   color: var(--_kawai-switch-variant-label-color);
+  --_kawai-label-required-mark-color: var(
+    --_kawai-switch-variant-label-required-mark-color,
+    currentcolor
+  );
 }
 
 /* `disabledStyle: 'all'`. */

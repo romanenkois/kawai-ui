@@ -348,8 +348,9 @@ The full list is exported as `KAWAI_TOKENS` with the `KawaiToken` type.
 
 The tokens sit in `@layer kawai`, so any normal rule in your app wins, whatever its selector
 or order. The only style rules in the stylesheet, `.kawai-tooltip`, the focus ring of
-truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate` and
-`.kawai-label-hidden`, are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
+truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate` (a grid while the label
+has a required mark) with `.kawai-label-text` in it, `.kawai-label-hidden`, and the required mark
+(`[data-kawai-required-mark]::after`), are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
 
 ```css
 /*
@@ -738,7 +739,7 @@ it is cut off, and an alignment.
 <span id="range" [kawaiLabel]="{ text: 'Range', align: 'end', truncate: false }"></span>
 ```
 
-It takes the text or `KawaiLabelOptions` (`text`, `truncate`, `tooltip`, `align`, `position`) and writes the
+It takes the text or `KawaiLabelOptions` (`text`, `truncate`, `tooltip`, `align`, `position`, `requiredMark`, `requiredMarkWhen`) and writes the
 text into its host, replacing any content. The host stays your element, so `for`, `id` and
 `aria-labelledby` work as usual. Truncation makes the host `display: block` (the
 `.kawai-label-truncate` rule in the theme stylesheet), so give it a width or put it in a grid or
@@ -752,6 +753,26 @@ only, with no space kept, and `position: 'border'` puts it in the top border of 
 label after the box, `position: 'end'`, unless you set another for the whole app. Controls that don't have
 `border` or `end` treat them as `top`, so you can set any for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.
+
+A required control has a `*` after its label. It follows the control's own `required`, so a form with a
+required validator sets it for you. Reactive forms' `Validators.requiredTrue` doesn't: give a checkbox
+or switch that must be on `[Validators.required, Validators.requiredTrue]`. A label too long for its
+place is cut off before the mark. Screen readers skip it, since they already say "required". For everyone else, say once what it
+means, such as "* required" above the form. `requiredMark` changes or removes it, and `requiredMarkWhen: 'editable'`
+hides it while the control is disabled or read-only:
+
+```ts
+provideKawaiDefaults({ label: { requiredMark: null } }); // no mark anywhere
+provideKawaiDefaults({ label: { requiredMark: '(required)' } }); // your own text
+```
+
+It has the label's color; a variant changes that with `label.requiredMarkColor`. The segmented control
+has no mark with `semantics: 'toggle'`, where screen readers can't say "required" either. On your own
+field, tell its `kawaiLabel`:
+
+```html
+<label kawaiLabel="Email" for="email" required></label> <input id="email" required />
+```
 
 The `label` key of `provideKawaiDefaults()` sets these options for every label and heading at
 once, `kawaiLabel` and component labels alike. A component's own key beats it:

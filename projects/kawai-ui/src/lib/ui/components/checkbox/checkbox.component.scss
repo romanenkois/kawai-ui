@@ -283,6 +283,10 @@ $label-font-size: var(
 .label {
   min-inline-size: 0;
   color: var(--_kawai-checkbox-variant-label-color);
+  --_kawai-label-required-mark-color: var(
+    --_kawai-checkbox-variant-label-required-mark-color,
+    currentcolor
+  );
   font-size: $label-font-size;
   line-height: var(--kawai-sys-line-height-tight);
   overflow-wrap: anywhere;

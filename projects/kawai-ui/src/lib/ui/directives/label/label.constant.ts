@@ -10,4 +10,6 @@ export const KAWAI_LABEL_DEFAULTS: Readonly<KawaiLabelOptions> = {
   tooltip: {},
   align: 'start',
   position: 'top',
+  requiredMark: '*',
+  requiredMarkWhen: 'always',
 };

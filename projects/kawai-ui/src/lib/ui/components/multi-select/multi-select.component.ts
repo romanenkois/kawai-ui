@@ -400,8 +400,8 @@ export class KawaiMultiSelectComponent<
    */
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
-   * At least one must be chosen: screen readers say "required". There is no visible mark, so say it in
-   * the label too. Forms set it from their required validator.
+   * At least one must be chosen: the label shows its `requiredMark` (`*`), and screen readers say
+   * "required". Forms set it from their required validator.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
