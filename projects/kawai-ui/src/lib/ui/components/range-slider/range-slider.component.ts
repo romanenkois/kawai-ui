@@ -229,7 +229,7 @@ export class KawaiRangeSliderComponent<Look extends KawaiLook = KawaiAppLookName
   /** The smallest distance between `start` and `end`. Default `0`: they may meet. */
   readonly minGap = input<number | undefined>();
   /**
-   * Nothing changes the value, and it looks muted. The handles stay focusable (`aria-disabled`).
+   * Nothing changes the value, and it looks faded. The handles stay focusable (`aria-disabled`).
    * Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });

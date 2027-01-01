@@ -408,7 +408,7 @@ export class KawaiMultiSelectComponent<
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The list doesn't open, and the field looks muted. It stays focusable (`aria-disabled`), so
+   * The list doesn't open, and the field looks faded. It stays focusable (`aria-disabled`), so
    * screen reader users still find it. Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });

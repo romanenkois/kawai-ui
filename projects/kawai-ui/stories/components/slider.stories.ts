@@ -121,7 +121,7 @@ const meta: Meta<Args> = {
       description:
         '`largeStep`: Page Up / Down and Shift+arrow. `0` here leaves it out: a tenth of the range.',
     },
-    disabled: { description: '`disabled`: muted; focusable, but nothing changes the value.' },
+    disabled: { description: '`disabled`: faded; focusable, but nothing changes the value.' },
     readonly: {
       description:
         '`readonly`: focusable, nothing changes the value; looks as `readonlyStyle` says.',

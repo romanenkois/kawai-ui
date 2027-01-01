@@ -209,7 +209,7 @@ export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> 
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * Nothing changes the text, and it looks muted. It stays focusable (`aria-disabled`), so screen
+   * Nothing changes the text, and it looks faded. It stays focusable (`aria-disabled`), so screen
    * reader users still find it and hear its text. Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });

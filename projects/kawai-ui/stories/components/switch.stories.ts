@@ -73,7 +73,7 @@ const meta: Meta<Args> = {
     },
     disabled: {
       description:
-        '`disabled`: muted; nothing toggles it, but it stays focusable (`aria-disabled`).',
+        '`disabled`: faded; nothing toggles it, but it stays focusable (`aria-disabled`).',
     },
     readonly: {
       description:
@@ -254,7 +254,7 @@ export const GlassStrong: Story = strongGlassStory(Glass);
 /** `look="raised"`: a paler track while off, and a thumb with a soft shadow. */
 export const Raised: Story = raisedStory(Glass);
 
-/** `disabled`: muted, off and on. Both stay focusable, and nothing toggles them. */
+/** `disabled`: faded, off and on. Both stay focusable, and nothing toggles them. */
 export const Disabled: Story = {
   render: () => ({
     template: `

@@ -70,7 +70,7 @@ interface NumberStepperRoll {
  * a value outside the limits, or not whole, steps to the nearest whole number inside them.
  * The buttons use `aria-disabled` at the limits so they keep focus while clicking. `disabled`
  * and `readonly` keep the field and buttons focusable, but nothing changes the value; only
- * `disabled` looks muted.
+ * `disabled` looks faded.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
  * with `position: 'start'`. `strings` names

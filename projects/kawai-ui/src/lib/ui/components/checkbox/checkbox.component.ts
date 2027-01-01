@@ -157,7 +157,7 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly errors = input<readonly KawaiCheckboxError[]>([]);
   /**
-   * Nothing changes the value, and it looks muted. It stays focusable (`aria-disabled`), so
+   * Nothing changes the value, and it looks faded. It stays focusable (`aria-disabled`), so
    * screen reader users still find it and hear its state. Forms set it from the control's
    * disabled state.
    */

@@ -69,7 +69,7 @@ let nextId = 0;
  * does.
  *
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a gray track by default),
+ * value: `disabled` looks faded, `readonly` as `readonlyStyle` says (a gray track by default),
  * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
  * says `strings.status.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
  * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
@@ -135,7 +135,7 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    */
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * Nothing changes the value, and it looks muted. It stays focusable (`aria-disabled`), so
+   * Nothing changes the value, and it looks faded. It stays focusable (`aria-disabled`), so
    * screen reader users still find it and hear its state. Forms set it from the control's
    * disabled state.
    */

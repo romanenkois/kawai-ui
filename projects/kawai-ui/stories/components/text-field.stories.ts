@@ -187,7 +187,7 @@ const meta: Meta<Args> = {
     passwordButton: { description: '`passwordButton`: show/hide, with `type="password"`.' },
     autocomplete: { description: '`autocomplete`: set it on passwords.' },
     readonly: { description: "`readonly`: can't be edited, but doesn't look disabled." },
-    disabled: { description: "`disabled`: can't be edited, looks muted, stays focusable." },
+    disabled: { description: "`disabled`: can't be edited, looks faded, stays focusable." },
     labelWidth: {
       description:
         'Story only: `--kawai-comp-text-field-label-width`, e.g. `6rem`, for `label.position: start`. Empty keeps the default (fits the text).',

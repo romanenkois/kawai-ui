@@ -117,7 +117,7 @@ let nextId = 0;
  * `focusBoundControl()` does.
  *
  * `disabled` and `readonly` keep the handle focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` as `readonlyStyle` says.
+ * value: `disabled` looks faded, `readonly` as `readonlyStyle` says.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the slider, or beside it
  * with `position: 'start'`. `format` writes every value shown or heard; `display` shows the value
@@ -201,7 +201,7 @@ export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly largeStep = input<number | undefined>();
   /**
-   * Nothing changes the value, and it looks muted. The handle stays focusable (`aria-disabled`),
+   * Nothing changes the value, and it looks faded. The handle stays focusable (`aria-disabled`),
    * so screen reader users still find it and hear its value. Forms set it from the control's
    * disabled state.
    */

@@ -105,7 +105,7 @@ const meta: Meta<Args> = {
     invalid: { description: '`invalid`: the box gets the error border, once `touched`.' },
     disabled: {
       description:
-        '`disabled`: muted; nothing toggles it, but it stays focusable (`aria-disabled`).',
+        '`disabled`: faded; nothing toggles it, but it stays focusable (`aria-disabled`).',
     },
     readonly: {
       description:
@@ -360,7 +360,7 @@ export const WithError: Story = {
   },
 };
 
-/** `disabled`: muted, in every state. They stay focusable, and nothing toggles them. */
+/** `disabled`: faded, in every state. They stay focusable, and nothing toggles them. */
 export const Disabled: Story = {
   render: () => ({
     template: `

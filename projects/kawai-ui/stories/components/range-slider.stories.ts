@@ -126,7 +126,7 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['block', 'push'],
     },
-    disabled: { description: '`disabled`: muted; focusable, but nothing changes the value.' },
+    disabled: { description: '`disabled`: faded; focusable, but nothing changes the value.' },
     readonly: { description: '`readonly`: focusable, nothing changes the value.' },
     handle: {
       description:
