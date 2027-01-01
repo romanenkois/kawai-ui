@@ -11,11 +11,14 @@ export type KawaiCheckboxBoxValues = KawaiVariantLooks & {
   hover: KawaiVariantLooks & {
     background: string;
   };
-  /** The border takes the background's color. */
   checked: KawaiVariantLooks & {
     background: string;
+    /** Left out: the background, which then has to be a plain color, not a gradient. */
+    borderColor?: string;
     hover: KawaiVariantLooks & {
       background: string;
+      /** Left out: the `checked` one, or this background. */
+      borderColor?: string;
     };
   };
   /** Read-only, whatever the box shows. */
@@ -23,12 +26,16 @@ export type KawaiCheckboxBoxValues = KawaiVariantLooks & {
     background: string;
     borderColor: string;
   };
-  /**
-   * Read-only with `readonlyStyle: 'hollow'`. While on, the border and the mark take the `checked`
-   * background's color.
-   */
+  /** Read-only with `readonlyStyle: 'hollow'`. */
   hollow: KawaiVariantLooks & {
     background: string;
+    /** The dashes of an empty one. Left out: the box's `borderColor`. */
+    borderColor?: string;
+    /**
+     * The border and the mark while on. Left out: the `checked` background, which then has to be a
+     * plain color, not a gradient.
+     */
+    color?: string;
   };
   error: KawaiVariantLooks & {
     borderColor: string;

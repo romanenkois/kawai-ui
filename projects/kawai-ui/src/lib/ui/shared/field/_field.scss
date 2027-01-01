@@ -36,6 +36,9 @@
     none
   );
 
+  /* Under a text on a patch of its own (`lifted-text`). */
+  --_kawai-field-text-shadow: 0 1px 2px var(--kawai-sys-color-shadow);
+
   --_kawai-field-content-opacity: 1;
   --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color);
   --_kawai-field-label-opacity: 1;
@@ -61,6 +64,7 @@
 @mixin readonly($component) {
   --_kawai-field-background: var(--_kawai-#{$component}-variant-background-readonly);
   --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color-readonly);
+  --_kawai-field-text-shadow: none;
 
   @include _state($component, 'readonly');
 }
@@ -75,6 +79,7 @@
 @mixin disabled($component) {
   --_kawai-field-background: var(--_kawai-#{$component}-variant-background-disabled);
   --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color-disabled);
+  --_kawai-field-text-shadow: none;
   --_kawai-field-color: var(--_kawai-#{$component}-variant-color-disabled);
   --_kawai-field-content-opacity: var(--kawai-sys-opacity-disabled);
   --_kawai-field-cursor: default;
@@ -146,6 +151,14 @@
   @media (forced-colors: active) {
     backdrop-filter: none;
   }
+}
+
+/// A text in the border of a box with a shadow: on the box's background, with a small shadow of
+/// its own, as the box's own line there is too faint to hold it, or none.
+@mixin lifted-text {
+  border-radius: var(--kawai-sys-radius-sm);
+  background: var(--_kawai-field-background);
+  box-shadow: var(--_kawai-field-text-shadow);
 }
 
 /// A button in the box, marked `data-kawai-field-button`.

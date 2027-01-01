@@ -107,9 +107,9 @@ export interface KawaiTooltipOptions {
    */
   hideDelay: number;
   /**
-   * What the tooltip is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
-   * in `provideKawaiDefaults()`. Default `plain`; beats the shared `look` key at any level. See
-   * {@link KawaiLookRegistry}.
+   * What the tooltip is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`; beats the shared `look` key at any
+   * level. See {@link KawaiLookRegistry}.
    */
   look: KawaiLook;
   /** A variant the look has. Default `primary`. See {@link KawaiTooltipVariantRegistry}. */

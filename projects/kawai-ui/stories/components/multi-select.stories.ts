@@ -41,7 +41,7 @@ import {
   KawaiTextFieldComponent,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -733,6 +733,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a field and a list with soft shadows and no borders. Read-only ones lie flat. */
+export const Raised: Story = raisedStory(Glass);
 
 /** The label in the top border, on one line. */
 export const LabelInBorder: Story = { args: { labelPosition: 'border' } };

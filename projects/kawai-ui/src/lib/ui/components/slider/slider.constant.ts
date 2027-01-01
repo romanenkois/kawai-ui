@@ -76,8 +76,95 @@ export const KAWAI_SLIDER_DEFAULTS: Readonly<KawaiSliderDefaults> = {
         field: {
           borderColor: 'var(--kawai-sys-color-border)',
           color: 'var(--kawai-sys-color-text)',
+          readonly: {
+            background: 'var(--kawai-sys-color-fill)',
+            borderColor: 'transparent',
+          },
           disabled: {
             color: 'var(--kawai-sys-color-text)',
+            background: 'var(--kawai-sys-color-fill)',
+            borderColor: 'transparent',
+          },
+        },
+      },
+    },
+    raised: {
+      primary: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        fill: {
+          background: 'var(--kawai-sys-color-primary)',
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-value)',
+          },
+          hollow: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-value)',
+          },
+        },
+        handle: {
+          background: 'var(--kawai-sys-color-on-primary)',
+          borderColor: 'var(--kawai-sys-color-primary)',
+          shadow: 'var(--kawai-sys-shadow-handle)',
+          hover: {
+            background: 'var(--kawai-sys-color-on-primary)',
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-value)',
+            borderColor: 'var(--kawai-sys-color-fill-value)',
+          },
+          hollow: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-value)',
+            borderColor: 'var(--kawai-sys-color-fill-value)',
+          },
+        },
+        tick: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          checked: {
+            color: 'var(--kawai-sys-color-on-primary)',
+          },
+        },
+        label: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        scaleLabel: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+        track: {
+          background: 'var(--kawai-sys-color-track)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+          },
+        },
+        tooltip: {
+          background: 'var(--kawai-sys-color-surface-raised)',
+          color: 'var(--kawai-sys-color-text)',
+          shadow: 'var(--kawai-sys-shadow-tile-popup)',
+        },
+        value: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        field: {
+          background: 'var(--kawai-sys-color-tile)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
+          shadow: 'var(--kawai-sys-shadow-tile)',
+          color: 'var(--kawai-sys-color-text)',
+          readonly: {
+            background: 'var(--kawai-sys-color-fill)',
+            borderColor: 'transparent',
+          },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+            background: 'var(--kawai-sys-color-fill)',
+            borderColor: 'transparent',
           },
         },
       },
@@ -153,8 +240,14 @@ export const KAWAI_SLIDER_DEFAULTS: Readonly<KawaiSliderDefaults> = {
         field: {
           borderColor: 'var(--kawai-sys-color-border)',
           color: 'var(--kawai-sys-color-text)',
+          readonly: {
+            background: 'var(--kawai-sys-color-glass-fill)',
+            borderColor: 'transparent',
+          },
           disabled: {
             color: 'var(--kawai-sys-color-text)',
+            background: 'var(--kawai-sys-color-glass-fill)',
+            borderColor: 'transparent',
           },
         },
       },

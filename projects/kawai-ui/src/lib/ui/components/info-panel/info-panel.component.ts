@@ -98,8 +98,8 @@ export class KawaiInfoPanelComponent<T = string | null, Look extends KawaiLook =
     transform: optionalBooleanAttribute,
   });
   /**
-   * What the info panel is made of: `plain`, `glass` or a look of the app's own, defined under
-   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the info panel is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

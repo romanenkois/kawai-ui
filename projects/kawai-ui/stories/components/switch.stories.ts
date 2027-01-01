@@ -14,7 +14,7 @@ import {
   type KawaiSwitchReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -250,6 +250,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a paler track while off, and a thumb with a soft shadow. */
+export const Raised: Story = raisedStory(Glass);
 
 /** `disabled`: muted, off and on. Both stay focusable, and nothing toggles them. */
 export const Disabled: Story = {

@@ -266,6 +266,11 @@ $easing: var(--_kawai-field-motion-easing);
   @include field.frosted-text;
 }
 
+/* A box with a shadow (`raised`): on a patch of the box's background. */
+:host(.lifted) .edge > :is(.label, .message, .counter) {
+  @include field.lifted-text;
+}
+
 .message {
   display: flex;
   flex: 0 1 auto;

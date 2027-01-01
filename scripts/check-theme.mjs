@@ -90,7 +90,15 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const backgrounds = ['surface', 'surface-hover', 'surface-raised', 'fill'];
+const backgrounds = [
+  'surface',
+  'surface-hover',
+  'surface-raised',
+  'fill',
+  'tile',
+  'tile-hover',
+  'raised-tray',
+];
 const pairs = [
   // Text: 4.5:1 (WCAG 1.4.3).
   ...[
@@ -136,6 +144,36 @@ for (const mode of ['light', 'dark']) {
     const ratio = contrast(ref(mode, fg), ref(mode, bg));
     if (ratio < min) {
       failures.push(`${mode}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${min}:1`);
+    }
+  }
+}
+
+// A filled part of `raised` darkens to the bottom (`--kawai-sys-shade-filled`, black at some alpha):
+// the text on it keeps 4.5:1 where it is darkest.
+const shadeAlpha = Number(
+  css.match(
+    /--kawai-sys-shade-filled: linear-gradient\(transparent, rgb\(0 0 0 \/ ([\d.]+)\)\)/,
+  )?.[1],
+);
+if (!(shadeAlpha > 0)) {
+  failures.push('kawai-theme.css: no black alpha in --kawai-sys-shade-filled');
+}
+const shaded = (hex) =>
+  '#' +
+  hex
+    .slice(1)
+    .match(/../g)
+    .map((h) =>
+      Math.round(parseInt(h, 16) * (1 - shadeAlpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+for (const mode of ['light', 'dark']) {
+  for (const [fg, bg] of pairs.filter(([fg, , min]) => fg.startsWith('on-') && min === 4.5)) {
+    const ratio = contrast(ref(mode, fg), shaded(ref(mode, bg)));
+    if (ratio < 4.5) {
+      failures.push(`${mode}: ${fg} on a shaded ${bg} is ${ratio.toFixed(2)}:1, needs 4.5:1`);
     }
   }
 }
@@ -522,7 +560,7 @@ const fieldBoxStyles = (name) =>
     .map((file) => read(join(FIELD_BOX, file)) ?? '')
     .join('\n')
     .replaceAll('#{$component}', name);
-const LOOKS = ['plain', 'glass'];
+const LOOKS = ['plain', 'raised', 'glass'];
 const SURFACES = [
   'components/accordion',
   'components/button',

@@ -22,7 +22,7 @@ import {
   KawaiTextFieldComponent,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 
 /** The `position` and `dismiss` options flattened into separate controls. */
 interface Args {
@@ -550,6 +550,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: no border, and a deeper shadow under the box. */
+export const Raised: Story = raisedStory(Glass);
 
 /**
  * `motion`: `subtle` (the default) fades in and out, `expressive` also grows from its button, and

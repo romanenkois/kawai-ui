@@ -18,7 +18,7 @@ import {
   type KawaiProgressBarStatus,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -293,6 +293,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: as in `plain`, with nothing to lift: checkpoints only lose their border. */
+export const Raised: Story = raisedStory(Glass);
 
 /** A task as an app runs it: unknown while it prepares, then known, then done. */
 export const UnknownThenKnown: Story = {

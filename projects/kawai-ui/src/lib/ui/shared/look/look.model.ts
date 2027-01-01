@@ -118,8 +118,9 @@ export type KawaiLookComponent = keyof KawaiLookBuiltInVariants;
 
 /**
  * The looks, for declaration merging. A look says what a control is made of; its `variant` says
- * what the control is for. Built in, both with the same variants: `plain` (the default), flat, and
- * `glass`, frosted and see-through, for controls over an image or a busy background.
+ * what the control is for. Built in, all with the same variants: `plain` (the default), flat with
+ * faint lines; `raised`, soft shadows in place of lines; and `glass`, frosted and see-through, for
+ * controls over an image or a colored background.
  *
  * An app writes a look of its own as a constant, registers it here, and defines it under `looks`:
  *
@@ -147,6 +148,7 @@ export type KawaiLookComponent = keyof KawaiLookBuiltInVariants;
  */
 export interface KawaiLookRegistry {
   plain: KawaiLookBuiltInVariants;
+  raised: KawaiLookBuiltInVariants;
   glass: KawaiLookBuiltInVariants;
 }
 
@@ -154,7 +156,7 @@ export interface KawaiLookRegistry {
 export type KawaiLook = Extract<keyof KawaiLookRegistry, string>;
 
 /** The looks the library defines. */
-export type KawaiLookBuiltIn = 'plain' | 'glass';
+export type KawaiLookBuiltIn = 'plain' | 'raised' | 'glass';
 
 /**
  * The look of the whole app, for declaration merging: `look: 'neon'`, the same name as the

@@ -142,8 +142,9 @@ export class KawaiBreadcrumbsComponent<
   /** Accessible name of this path. Left out or empty: `strings.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
-   * What the breadcrumbs are made of: `plain`, `glass` or a look of the app's own, defined under
-   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the breadcrumbs are made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

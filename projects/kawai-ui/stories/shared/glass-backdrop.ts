@@ -7,6 +7,12 @@ import { type IStory, type StoryObj, componentWrapperDecorator } from '@storyboo
  */
 export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropAround(story));
 
+/** The space around a `raised` story, so its shadows aren't cut off. */
+const raisedPage = componentWrapperDecorator(
+  (story) =>
+    `<div style="display: grid; gap: 1rem; justify-items: start; padding: 1rem">${story}</div>`,
+);
+
 /** `glassBackdrop` inside `kawai-contrast="strong"`, for glass at strong contrast. */
 export const strongGlassBackdrop = componentWrapperDecorator(
   (story) => `<div kawai-contrast="strong">${glassBackdropAround(story)}</div>`,
@@ -32,6 +38,33 @@ export function strongGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
       return {
         ...rendered,
         template: rendered.template?.replaceAll('id="glass-', 'id="strong-glass-'),
+      };
+    },
+  };
+}
+
+/**
+ * The `Raised` twin of a `Glass` story: the same controls in `look="raised"`, on the page instead of
+ * a busy backdrop, with their ids renamed (`glass-…` to `raised-glass-…`).
+ */
+export function raisedStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
+  const render = glass.render;
+  if (!render) {
+    throw new Error('raisedStory: the Glass story has no render');
+  }
+
+  return {
+    ...glass,
+    tags: ['screenshot'],
+    decorators: [raisedPage],
+    render: (args, context): IStory => {
+      const rendered = render(args, context);
+      return {
+        ...rendered,
+        template: rendered.template
+          ?.replaceAll('look="glass"', 'look="raised"')
+          .replaceAll("look: 'glass'", "look: 'raised'")
+          .replaceAll('id="glass-', 'id="raised-glass-'),
       };
     },
   };

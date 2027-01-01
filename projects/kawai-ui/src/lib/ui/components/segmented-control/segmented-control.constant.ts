@@ -44,6 +44,42 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
         },
       },
     },
+    raised: {
+      primary: {
+        background: 'var(--kawai-sys-color-raised-tray)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-well)',
+        disabled: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        label: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        option: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          hover: {
+            background: 'var(--kawai-sys-color-surface-active)',
+            color: 'var(--kawai-sys-color-text)',
+          },
+          checked: {
+            background: 'var(--kawai-sys-color-fill-thumb)',
+            borderColor: 'var(--kawai-sys-color-border-contrast)',
+            shadow: 'var(--kawai-sys-shadow-tile)',
+            color: 'var(--kawai-sys-color-text)',
+            disabled: {
+              background: 'var(--kawai-sys-color-fill-strong)',
+              color: 'var(--kawai-sys-color-text)',
+            },
+            fontWeight: 'var(--kawai-sys-font-weight-bold)',
+          },
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+      },
+    },
     glass: {
       primary: {
         background: 'var(--kawai-sys-color-glass-tray)',

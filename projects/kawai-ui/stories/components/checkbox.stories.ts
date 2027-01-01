@@ -13,7 +13,7 @@ import {
   type KawaiCheckboxReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -413,6 +413,8 @@ export const ReadOnlyHollow: Story = {
       <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 0.5rem 1.5rem">
         <kawai-checkbox id="hollow-off" label="Off" readonlyStyle="hollow" readonly />
         <kawai-checkbox id="hollow-on" label="On" readonlyStyle="hollow" readonly [value]="true" />
+        <kawai-checkbox id="hollow-raised-off" look="raised" label="Off, raised" readonlyStyle="hollow" readonly />
+        <kawai-checkbox id="hollow-raised-on" look="raised" label="On, raised" readonlyStyle="hollow" readonly [value]="true" />
       </div>
     `,
   }),
@@ -531,6 +533,9 @@ export const Glass: Story = {
  * control borders keep 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a box with a soft shadow and no border. Read-only and disabled ones lie flat. */
+export const Raised: Story = raisedStory(Glass);
 
 /** App-wide defaults with `provideKawaiDefaults()`: large boxes with wrapping labels. */
 export const AppDefaults: Story = {

@@ -73,6 +73,70 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
         },
       },
     },
+    raised: {
+      primary: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        track: {
+          background: 'var(--kawai-sys-color-raised-switch-off)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
+          hover: {
+            background: 'var(--kawai-sys-color-raised-switch-off)',
+          },
+          checked: {
+            background: 'var(--kawai-sys-color-primary)',
+            hover: {
+              background: 'var(--kawai-sys-color-primary-hover)',
+            },
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+          hollow: {
+            background: 'var(--kawai-sys-color-surface)',
+            borderColor: 'var(--kawai-sys-color-switch-off)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+        },
+        thumb: {
+          background: 'var(--kawai-sys-color-on-primary)',
+          shadow: 'var(--kawai-sys-shadow-handle)',
+          checked: {
+            background: 'var(--kawai-sys-color-on-primary)',
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
+        },
+        icon: {
+          color: 'var(--kawai-sys-color-switch-off)',
+          checked: {
+            color: 'var(--kawai-sys-color-primary)',
+          },
+          readonly: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        label: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        state: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+      },
+    },
     glass: {
       primary: {
         focusRingColor: 'var(--kawai-sys-color-primary)',

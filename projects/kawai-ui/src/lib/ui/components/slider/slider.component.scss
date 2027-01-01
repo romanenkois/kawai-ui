@@ -715,7 +715,8 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   );
   border: var(--kawai-sys-border-width) solid var(--_kawai-slider-variant-field-border-color);
   border-radius: var(--kawai-comp-slider-field-radius, var(--kawai-sys-radius-sm));
-  background: none;
+  background: var(--_kawai-slider-variant-field-background, none);
+  box-shadow: var(--_kawai-slider-variant-field-shadow, none);
   color: var(--_kawai-slider-variant-field-color);
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -729,8 +730,17 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   margin: 0;
 }
 
+.field:read-only {
+  border-color: var(--_kawai-slider-variant-field-border-color-readonly);
+  background: var(--_kawai-slider-variant-field-background-readonly);
+  box-shadow: none;
+}
+
 :host(.disabled) .field,
 .field:disabled {
+  border-color: var(--_kawai-slider-variant-field-border-color-disabled);
+  background: var(--_kawai-slider-variant-field-background-disabled);
+  box-shadow: none;
   color: var(--_kawai-slider-variant-field-color-disabled);
 }
 

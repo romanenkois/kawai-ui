@@ -88,14 +88,23 @@ $label-font-size: var(
   --_kawai-checkbox-box-shadow-hover: var(--_kawai-checkbox-box-shadow);
 }
 
-/* On, or "some chosen": the box fills. The border follows the fill. */
+/* On, or "some chosen": the box fills. The border follows the fill, unless the variant gives it one. */
 :host(.marked) {
   --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-checked);
   --_kawai-checkbox-box-background-hover: var(
     --_kawai-checkbox-variant-box-background-checked-hover
   );
-  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-box-background);
-  --_kawai-checkbox-box-border-color-hover: var(--_kawai-checkbox-box-background-hover);
+  --_kawai-checkbox-box-border-color: var(
+    --_kawai-checkbox-variant-box-border-color-checked,
+    var(--_kawai-checkbox-box-background)
+  );
+  --_kawai-checkbox-box-border-color-hover: var(
+    --_kawai-checkbox-variant-box-border-color-checked-hover,
+    var(
+      --_kawai-checkbox-variant-box-border-color-checked,
+      var(--_kawai-checkbox-box-background-hover)
+    )
+  );
   --_kawai-checkbox-box-backdrop-filter: var(
     --_kawai-checkbox-variant-box-backdrop-filter-checked,
     none
@@ -157,7 +166,10 @@ $label-font-size: var(
  */
 :host(.hollow) {
   --_kawai-checkbox-box-background: var(--_kawai-checkbox-variant-box-background-hollow);
-  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-border-color);
+  --_kawai-checkbox-box-border-color: var(
+    --_kawai-checkbox-variant-box-border-color-hollow,
+    var(--_kawai-checkbox-variant-box-border-color)
+  );
   --_kawai-checkbox-box-backdrop-filter: var(
     --_kawai-checkbox-variant-box-backdrop-filter-hollow,
     none
@@ -174,8 +186,11 @@ $label-font-size: var(
 }
 
 :host(.hollow.marked) {
-  --_kawai-checkbox-box-border-color: var(--_kawai-checkbox-variant-box-background-checked);
-  --_kawai-checkbox-mark-color: var(--_kawai-checkbox-variant-box-background-checked);
+  --_kawai-checkbox-box-border-color: var(
+    --_kawai-checkbox-variant-box-color-hollow,
+    var(--_kawai-checkbox-variant-box-background-checked)
+  );
+  --_kawai-checkbox-mark-color: var(--_kawai-checkbox-box-border-color);
 }
 
 /* The error's border stays, whatever the box shows. */

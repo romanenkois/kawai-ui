@@ -10,7 +10,7 @@ import { isPlainObject, merge } from './options';
 const PLAIN_LOOK = 'plain';
 
 /** The looks the library defines. A component without a surface has values only for `plain`. */
-const BUILT_IN_LOOKS: ReadonlySet<string> = new Set<string>([PLAIN_LOOK, 'glass']);
+const BUILT_IN_LOOKS: ReadonlySet<string> = new Set<string>([PLAIN_LOOK, 'raised', 'glass']);
 
 /**
  * The state names a variant entry groups values under (component guide §7). Any other object

@@ -108,8 +108,8 @@ export interface KawaiDropdownDefaults {
  */
 export interface KawaiDropdownDefaultsConfig {
   /**
-   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
-   * name warns in dev mode and falls back.
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
    */
   look?: KawaiLook;
   /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */

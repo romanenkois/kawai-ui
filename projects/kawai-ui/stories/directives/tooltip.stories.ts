@@ -2,7 +2,7 @@ import { type Meta, type StoryObj, moduleMetadata } from '@storybook/angular';
 import { waitFor } from 'storybook/test';
 
 import { KawaiTooltipDirective, type KawaiTooltipPosition } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 
 /** `kawaiTooltip` options flattened into separate controls. */
 interface Args {
@@ -90,6 +90,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: no border, and a deeper shadow. */
+export const Raised: Story = raisedStory(Glass);
 
 /** The shorthand: just the text, every other option at its default. */
 export const Shorthand: Story = {

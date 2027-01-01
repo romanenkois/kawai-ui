@@ -177,8 +177,9 @@ export class KawaiSegmentedControlComponent<
   /** Native `aria-describedby` of the group of options, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * What the segmented control is made of: `plain`, `glass` or a look of the app's own, defined
-   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the segmented control is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

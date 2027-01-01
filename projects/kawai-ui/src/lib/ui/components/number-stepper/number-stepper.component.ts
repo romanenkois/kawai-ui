@@ -161,8 +161,9 @@ export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookNa
   /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * What the number stepper is made of: `plain`, `glass` or a look of the app's own, defined under
-   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the number stepper is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

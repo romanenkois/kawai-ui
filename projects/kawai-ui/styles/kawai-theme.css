@@ -51,6 +51,10 @@
     --kawai-ref-light-fill-strong: #dfe2e8;
     --kawai-ref-light-fill-value: #868c98;
     --kawai-ref-light-fill-thumb: #ffffff;
+    --kawai-ref-light-tile: #ffffff;
+    --kawai-ref-light-tile-hover: #f1f2f5;
+    --kawai-ref-light-raised-tray: #eceef2;
+    --kawai-ref-light-raised-switch-off: #e3e6eb;
     --kawai-ref-light-track: #d9dde4;
     --kawai-ref-light-track-strong: #d9dde4;
     --kawai-ref-light-switch-off: #868c98;
@@ -58,6 +62,13 @@
     --kawai-ref-light-shadow-thumb: 0 1px 2px rgb(16 18 27 / 0.18);
     --kawai-ref-light-shadow-raised:
       0 1px 2px rgb(20 24 38 / 0.08), 0 8px 24px rgb(20 24 38 / 0.12);
+    --kawai-ref-light-shadow-tile:
+      0 0 0 1px rgb(20 24 38 / 0.07), 0 1px 2px rgb(20 24 38 / 0.14), 0 4px 12px rgb(20 24 38 / 0.1);
+    --kawai-ref-light-shadow-tile-popup:
+      0 0 0 1px rgb(20 24 38 / 0.05), 0 2px 6px rgb(20 24 38 / 0.1), 0 16px 40px rgb(20 24 38 / 0.2);
+    --kawai-ref-light-shadow-filled: 0 1px 2px rgb(20 24 38 / 0.22), 0 3px 8px rgb(20 24 38 / 0.12);
+    --kawai-ref-light-shadow-well:
+      inset 0 1px 3px rgb(20 24 38 / 0.2), inset 0 0 0 1px rgb(20 24 38 / 0.05);
     --kawai-ref-light-success: #1f7a3a;
     --kawai-ref-light-on-success: #ffffff;
     --kawai-ref-light-danger: #c0222b;
@@ -85,12 +96,25 @@
     --kawai-ref-dark-fill-strong: #333945;
     --kawai-ref-dark-fill-value: #7d8594;
     --kawai-ref-dark-fill-thumb: #343a46;
+    --kawai-ref-dark-tile: #20242e;
+    --kawai-ref-dark-tile-hover: #282d37;
+    --kawai-ref-dark-raised-tray: #090a0e;
+    --kawai-ref-dark-raised-switch-off: #343b49;
     --kawai-ref-dark-track: #343a46;
     --kawai-ref-dark-track-strong: #282d37;
     --kawai-ref-dark-switch-off: #6a7180;
     --kawai-ref-dark-shadow: rgb(0 0 0 / 0.5);
     --kawai-ref-dark-shadow-thumb: 0 1px 2px rgb(16 18 27 / 0.18);
     --kawai-ref-dark-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.5);
+    --kawai-ref-dark-shadow-tile:
+      inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.55),
+      0 4px 14px rgb(0 0 0 / 0.4);
+    --kawai-ref-dark-shadow-tile-popup:
+      inset 0 1px 0 rgb(255 255 255 / 0.12), 0 2px 6px rgb(0 0 0 / 0.5),
+      0 16px 40px rgb(0 0 0 / 0.7);
+    --kawai-ref-dark-shadow-filled: 0 1px 2px rgb(0 0 0 / 0.5), 0 3px 10px rgb(0 0 0 / 0.4);
+    --kawai-ref-dark-shadow-well:
+      inset 0 1px 3px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.07);
     --kawai-ref-dark-success: #4ac26b;
     --kawai-ref-dark-on-success: #0c0e14;
     --kawai-ref-dark-danger: #ff7b72;
@@ -131,6 +155,9 @@
     --kawai-sys-size-control-sm: 1.5rem;
     --kawai-sys-size-control-md: 2rem;
     --kawai-sys-size-control-lg: 2.5rem;
+    /* What a filled part of `raised` has over its color, and the shadow under white handles. */
+    --kawai-sys-shade-filled: linear-gradient(transparent, rgb(0 0 0 / 0.1)) border-box;
+    --kawai-sys-shadow-handle: 0 1px 4px rgb(10 12 20 / 0.35);
     /* What can't be used now: how much of it still shows. */
     --kawai-sys-opacity-disabled: 45%;
 
@@ -165,6 +192,10 @@
     --kawai-sys-color-fill-strong: var(--kawai-ref-light-fill-strong);
     --_kawai-normal-fill-value: var(--kawai-ref-light-fill-value);
     --kawai-sys-color-fill-thumb: var(--kawai-ref-light-fill-thumb);
+    --kawai-sys-color-tile: var(--kawai-ref-light-tile);
+    --kawai-sys-color-tile-hover: var(--kawai-ref-light-tile-hover);
+    --kawai-sys-color-raised-tray: var(--kawai-ref-light-raised-tray);
+    --_kawai-normal-raised-switch-off: var(--kawai-ref-light-raised-switch-off);
     --_kawai-normal-track: var(--kawai-ref-light-track);
     --_kawai-strong-track: var(--kawai-ref-light-track-strong);
     --kawai-sys-color-switch-off: var(--kawai-ref-light-switch-off);
@@ -175,6 +206,10 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-light-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-light-on-danger);
     --kawai-sys-shadow-raised: var(--kawai-ref-light-shadow-raised);
+    --kawai-sys-shadow-tile: var(--kawai-ref-light-shadow-tile);
+    --kawai-sys-shadow-tile-popup: var(--kawai-ref-light-shadow-tile-popup);
+    --kawai-sys-shadow-filled: var(--kawai-ref-light-shadow-filled);
+    --kawai-sys-shadow-well: var(--kawai-ref-light-shadow-well);
     --kawai-sys-shadow-thumb: var(--kawai-ref-light-shadow-thumb);
     --_kawai-normal-glass-tray: rgb(255 255 255 / 0.38);
     --_kawai-normal-glass-fill: rgb(209 210 216 / 0.65);
@@ -224,6 +259,10 @@
     --kawai-sys-color-fill-strong: var(--kawai-ref-dark-fill-strong);
     --_kawai-normal-fill-value: var(--kawai-ref-dark-fill-value);
     --kawai-sys-color-fill-thumb: var(--kawai-ref-dark-fill-thumb);
+    --kawai-sys-color-tile: var(--kawai-ref-dark-tile);
+    --kawai-sys-color-tile-hover: var(--kawai-ref-dark-tile-hover);
+    --kawai-sys-color-raised-tray: var(--kawai-ref-dark-raised-tray);
+    --_kawai-normal-raised-switch-off: var(--kawai-ref-dark-raised-switch-off);
     --_kawai-normal-track: var(--kawai-ref-dark-track);
     --_kawai-strong-track: var(--kawai-ref-dark-track-strong);
     --kawai-sys-color-switch-off: var(--kawai-ref-dark-switch-off);
@@ -234,6 +273,10 @@
     --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
     --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
     --kawai-sys-shadow-raised: var(--kawai-ref-dark-shadow-raised);
+    --kawai-sys-shadow-tile: var(--kawai-ref-dark-shadow-tile);
+    --kawai-sys-shadow-tile-popup: var(--kawai-ref-dark-shadow-tile-popup);
+    --kawai-sys-shadow-filled: var(--kawai-ref-dark-shadow-filled);
+    --kawai-sys-shadow-well: var(--kawai-ref-dark-shadow-well);
     --kawai-sys-shadow-thumb: var(--kawai-ref-dark-shadow-thumb);
     --_kawai-normal-glass-tray: rgb(16 18 23 / 0.45);
     --_kawai-normal-glass-fill: rgb(61 63 70 / 0.65);
@@ -271,6 +314,10 @@
       --kawai-sys-color-fill-strong: var(--kawai-ref-dark-fill-strong);
       --_kawai-normal-fill-value: var(--kawai-ref-dark-fill-value);
       --kawai-sys-color-fill-thumb: var(--kawai-ref-dark-fill-thumb);
+      --kawai-sys-color-tile: var(--kawai-ref-dark-tile);
+      --kawai-sys-color-tile-hover: var(--kawai-ref-dark-tile-hover);
+      --kawai-sys-color-raised-tray: var(--kawai-ref-dark-raised-tray);
+      --_kawai-normal-raised-switch-off: var(--kawai-ref-dark-raised-switch-off);
       --_kawai-normal-track: var(--kawai-ref-dark-track);
       --_kawai-strong-track: var(--kawai-ref-dark-track-strong);
       --kawai-sys-color-switch-off: var(--kawai-ref-dark-switch-off);
@@ -281,6 +328,10 @@
       --kawai-sys-color-danger-hover: var(--kawai-ref-dark-danger-hover);
       --kawai-sys-color-on-danger: var(--kawai-ref-dark-on-danger);
       --kawai-sys-shadow-raised: var(--kawai-ref-dark-shadow-raised);
+      --kawai-sys-shadow-tile: var(--kawai-ref-dark-shadow-tile);
+      --kawai-sys-shadow-tile-popup: var(--kawai-ref-dark-shadow-tile-popup);
+      --kawai-sys-shadow-filled: var(--kawai-ref-dark-shadow-filled);
+      --kawai-sys-shadow-well: var(--kawai-ref-dark-shadow-well);
       --kawai-sys-shadow-thumb: var(--kawai-ref-dark-shadow-thumb);
       --_kawai-normal-glass-tray: rgb(16 18 23 / 0.45);
       --_kawai-normal-glass-fill: rgb(61 63 70 / 0.65);
@@ -314,6 +365,7 @@
     --kawai-sys-glass-hover-opacity: 70%;
     --kawai-sys-glass-hover-layer-opacity: 25%;
     --kawai-sys-glass-border-mix: 0%;
+    --kawai-sys-glass-filled-opacity: 82%;
     --kawai-sys-glass-backdrop-filter: blur(16px) saturate(1.8);
   }
 
@@ -325,6 +377,7 @@
     --kawai-sys-glass-hover-opacity: 95%;
     --kawai-sys-glass-hover-layer-opacity: 50%;
     --kawai-sys-glass-border-mix: 100%;
+    --kawai-sys-glass-filled-opacity: 100%;
     --kawai-sys-glass-backdrop-filter: blur(12px) saturate(1.4);
   }
 
@@ -337,6 +390,7 @@
       --kawai-sys-glass-hover-opacity: 95%;
       --kawai-sys-glass-hover-layer-opacity: 50%;
       --kawai-sys-glass-border-mix: 100%;
+      --kawai-sys-glass-filled-opacity: 100%;
       --kawai-sys-glass-backdrop-filter: blur(12px) saturate(1.4);
     }
   }
@@ -371,6 +425,52 @@
     --kawai-sys-color-border-contrast: color-mix(
       in srgb,
       var(--kawai-sys-color-border-strong) var(--kawai-sys-border-mix),
+      transparent
+    );
+    --kawai-sys-color-raised-switch-off: color-mix(
+      in srgb,
+      var(--kawai-sys-color-switch-off) var(--kawai-sys-border-mix),
+      var(--_kawai-normal-raised-switch-off)
+    );
+    --kawai-sys-shadow-filled-primary:
+      0 1px 2px rgb(10 12 20 / 0.25),
+      0 3px 10px color-mix(in srgb, var(--kawai-sys-color-primary) 28%, transparent);
+    --kawai-sys-shadow-filled-danger:
+      0 1px 2px rgb(10 12 20 / 0.25),
+      0 3px 10px color-mix(in srgb, var(--kawai-sys-color-danger) 28%, transparent);
+    --kawai-sys-color-glass-primary: color-mix(
+      in srgb,
+      var(--kawai-sys-color-primary) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-primary-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-primary-hover) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-secondary: color-mix(
+      in srgb,
+      var(--kawai-sys-color-secondary) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-secondary-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-secondary-hover) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-success: color-mix(
+      in srgb,
+      var(--kawai-sys-color-success) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-danger: color-mix(
+      in srgb,
+      var(--kawai-sys-color-danger) var(--kawai-sys-glass-filled-opacity),
+      transparent
+    );
+    --kawai-sys-color-glass-danger-hover: color-mix(
+      in srgb,
+      var(--kawai-sys-color-danger-hover) var(--kawai-sys-glass-filled-opacity),
       transparent
     );
     --kawai-sys-color-glass: color-mix(
@@ -442,6 +542,7 @@
       --kawai-sys-glass-hover-opacity: 100%;
       --kawai-sys-glass-hover-layer-opacity: 100%;
       --kawai-sys-glass-border-mix: 100%;
+      --kawai-sys-glass-filled-opacity: 100%;
       --kawai-sys-glass-backdrop-filter: none;
     }
   }

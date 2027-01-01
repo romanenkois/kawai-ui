@@ -58,6 +58,62 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
         },
       },
     },
+    raised: {
+      primary: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        box: {
+          background: 'var(--kawai-sys-color-tile)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
+          shadow: 'var(--kawai-sys-shadow-tile)',
+          hover: {
+            background: 'var(--kawai-sys-color-tile-hover)',
+          },
+          checked: {
+            background: 'var(--kawai-sys-shade-filled), var(--kawai-sys-color-primary)',
+            borderColor: 'transparent',
+            shadow: 'var(--kawai-sys-shadow-filled)',
+            hover: {
+              background: 'var(--kawai-sys-shade-filled), var(--kawai-sys-color-primary-hover)',
+            },
+          },
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+          hollow: {
+            background: 'var(--kawai-sys-color-surface)',
+            borderColor: 'var(--kawai-sys-color-border)',
+            color: 'var(--kawai-sys-color-primary)',
+          },
+          error: {
+            borderColor: 'var(--kawai-sys-color-danger)',
+            shadow: 'var(--kawai-sys-shadow-tile)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+        },
+        mark: {
+          color: 'var(--kawai-sys-color-on-primary)',
+          readonly: {
+            color: 'var(--kawai-sys-color-text)',
+          },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
+        },
+        label: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        hint: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
+        errorText: {
+          color: 'var(--kawai-sys-color-danger)',
+        },
+      },
+    },
     glass: {
       primary: {
         focusRingColor: 'var(--kawai-sys-color-primary)',

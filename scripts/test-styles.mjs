@@ -2025,6 +2025,102 @@ const CHECKS = [
         `${fieldLabel.opacity}; all: box ${allBox.opacity}, labels ${allLabel.opacity}, ` +
         `${allFieldLabel.opacity}`,
   },
+  ...[false, true].map((moreContrast) => ({
+    story: 'foundations-looks--default',
+    moreContrast: moreContrast,
+    name: `Looks: raised has shadows and ${moreContrast ? 'clear lines under strong contrast' : 'no lines, but an error keeps its own'}`,
+    elements: {
+      frame: '#look-raised kawai-text-field .frame',
+      line: '#look-raised kawai-text-field .line',
+      invalid: '#look-raised kawai-text-field:nth-of-type(2) .line',
+      hint: '#look-raised kawai-text-field .message',
+      stepper: '#look-raised .stepper',
+      count: '#look-raised .stepper input',
+      box: '#look-raised kawai-checkbox:nth-of-type(2) .box',
+      tray: '#look-raised kawai-segmented-control .options',
+      hollow: '#look-raised kawai-button:nth-of-type(2) button',
+      text: '#look-raised kawai-button:nth-of-type(3) button',
+      locked: '#look-raised kawai-text-field.readonly .frame',
+    },
+    verify: ({ frame, line, invalid, hint, stepper, count, box, tray, hollow, text, locked }) => {
+      const lines = [line, count, box, tray, hollow].map(({ borderColor }) => alphaOf(borderColor));
+      return (
+        (lines.every((alpha) => alpha === (moreContrast ? 1 : 0)) &&
+          alphaOf(invalid.borderColor) === 1 &&
+          [frame, stepper, box, tray, hollow, hint].every(
+            ({ boxShadow }) => boxShadow !== 'none',
+          ) &&
+          hint.background === 'rgb(255, 255, 255)' &&
+          text.boxShadow === 'none' &&
+          locked.boxShadow === 'none') ||
+        `line alphas ${lines.join(', ')}; error ${invalid.borderColor}; shadows: field ` +
+          `${frame.boxShadow}, hint ${hint.boxShadow} on ${hint.background}, text button ` +
+          `${text.boxShadow}, read-only ${locked.boxShadow}`
+      );
+    },
+  })),
+  {
+    story: 'components-checkbox--read-only-hollow',
+    name: 'Checkbox: a raised read-only (hollow) box, whose fill is a gradient, still shows its color',
+    elements: {
+      off: '#hollow-raised-off .box',
+      on: '#hollow-raised-on .box',
+      plain: '#hollow-on .box',
+    },
+    verify: ({ off, on, plain }) =>
+      (on.borderColor === plain.borderColor &&
+        on.color === plain.borderColor &&
+        alphaOf(off.borderColor) === 1 &&
+        off.borderStyle === 'dashed') ||
+      `on ${on.borderColor}, mark ${on.color}, in plain ${plain.borderColor}; off ` +
+        `${off.borderStyle} ${off.borderColor}`,
+  },
+  {
+    story: 'foundations-looks--default',
+    moreContrast: true,
+    name: 'Looks: under strong contrast the accordion has a clear line in every look',
+    elements: {
+      plain: '#look-plain kawai-accordion',
+      raised: '#look-raised kawai-accordion',
+      glass: '#look-glass kawai-accordion',
+    },
+    verify: (looks) =>
+      Object.values(looks).every(({ borderColor }) => alphaOf(borderColor) === 1) ||
+      Object.entries(looks)
+        .map(([look, { borderColor }]) => `${look} ${borderColor}`)
+        .join('; '),
+  },
+  {
+    story: 'components-accordion--raised',
+    name: 'Accordion: a separated body is not clipped to its box once open, so its shadow shows',
+    elements: { clip: 'kawai-accordion.separated .clip' },
+    // Without `clip-path`: under one, the glass body would have nothing to blur.
+    verify: ({ clip }) =>
+      (clip.overflowClipMargin === '24px' && clip.clipPath === 'none') ||
+      `margin ${clip.overflowClipMargin}, clip-path ${clip.clipPath}`,
+  },
+  {
+    story: 'components-button--glass-variants',
+    name: 'Button: glass keeps each variant’s color, and an outlined one only in its line',
+    elements: {
+      primary: '#glass-primary button',
+      danger: '#glass-danger button',
+      hollow: '#glass-primary-hollow button',
+      dangerHollow: '#glass-danger-hollow button',
+      secondary: '#glass-secondary button',
+      disabled: '#glass-disabled button',
+    },
+    verify: ({ primary, danger, hollow, dangerHollow, secondary, disabled }) =>
+      (new Set([primary.background, danger.background, secondary.background]).size === 3 &&
+        [primary, danger, secondary].every(({ background }) => alphaOf(background) === 0.82) &&
+        hollow.color === dangerHollow.color &&
+        hollow.borderColor !== dangerHollow.borderColor &&
+        hollow.backdropFilter !== 'none' &&
+        disabled.boxShadow === 'none') ||
+      `primary ${primary.background}, danger ${danger.background}, secondary ` +
+        `${secondary.background}; outlined text ${hollow.color} and ${dangerHollow.color}, lines ` +
+        `${hollow.borderColor} and ${dangerHollow.borderColor}; disabled ${disabled.boxShadow}`,
+  },
   {
     story: 'foundations-contrast--default',
     name: 'Contrast: strong makes the lines of controls clear, left out they are faint',
@@ -2731,6 +2827,8 @@ function measure(elements) {
           maskImage: style.maskImage,
           display: style.display,
           backdropFilter: style.backdropFilter,
+          clipPath: style.clipPath,
+          overflowClipMargin: style.overflowClipMargin,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           opacity: Number(style.opacity),

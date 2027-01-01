@@ -142,8 +142,8 @@ export class KawaiAccordionComponent<
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * What the accordion is made of: `plain`, `glass` or a look of the app's own, defined under
-   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the accordion is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

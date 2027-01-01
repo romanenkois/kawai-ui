@@ -279,8 +279,8 @@ export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly valueCommit = output<number>();
   /**
-   * What the slider is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
-   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the slider is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

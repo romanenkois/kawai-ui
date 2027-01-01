@@ -234,8 +234,9 @@ export class KawaiProgressBarComponent<Look extends KawaiLook = KawaiAppLookName
   /** Native `aria-describedby` of the bar, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * What the progress bar is made of: `plain`, `glass` or a look of the app's own, defined under
-   * `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the progress bar is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

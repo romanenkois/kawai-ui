@@ -40,6 +40,7 @@ const INTERACTIVE =
   host: {
     '[class.has-looks]': 'hasLooks()',
     '[class.frosted]': 'frosted()',
+    '[class.lifted]': '!frosted() && lifted()',
     '[class.expressive]': "styling().motion() === 'expressive'",
     '[class.rendered]': 'rendered()',
   },
@@ -132,11 +133,15 @@ export class FieldBoxComponent {
       look: 'backdrop-filter',
     }),
   );
+  /**
+   * Whether the variant gives the box a shadow in some state. Without a blur, the texts in the
+   * border then sit on a patch of the box's background.
+   */
+  protected readonly lifted = computed<boolean>(() =>
+    setsLook({ style: this.styling().style(), component: this.component(), look: 'shadow' }),
+  );
   protected readonly hasLooks = computed<boolean>(
-    () =>
-      this.gradientBorder() ||
-      this.frosted() ||
-      setsLook({ style: this.styling().style(), component: this.component(), look: 'shadow' }),
+    () => this.gradientBorder() || this.frosted() || this.lifted(),
   );
   /** Whether an error in the border has the place of a hint there. */
   protected readonly hintReplaced = computed<boolean>(

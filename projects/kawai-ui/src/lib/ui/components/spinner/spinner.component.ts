@@ -122,8 +122,8 @@ export class KawaiSpinnerComponent<Look extends KawaiLook = KawaiAppLookName> {
     transform: optionalBooleanAttribute,
   });
   /**
-   * What the spinner is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
-   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the spinner is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

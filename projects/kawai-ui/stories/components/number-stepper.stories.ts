@@ -9,7 +9,7 @@ import {
 import { fn } from 'storybook/test';
 
 import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -194,6 +194,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: one box with a soft shadow, and no lines between its parts. A disabled one lies flat. */
+export const Raised: Story = raisedStory(Glass);
 
 /**
  * At the start, the label gets its own column. A fixed width (the label width token) lines up

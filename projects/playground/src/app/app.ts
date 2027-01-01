@@ -5,6 +5,7 @@ import {
   KAWAI_THEME_ATTRIBUTE,
   KawaiBuiltInTheme,
   KawaiContrast,
+  KawaiLook,
   KawaiMotion,
   KawaiSegmentedControlComponent,
   KawaiSegmentedControlOption,
@@ -59,6 +60,12 @@ export class App {
     { value: 'strong', label: 'Strong' },
   ];
   protected readonly contrast = signal<KawaiContrast>('auto');
+  protected readonly looks: KawaiSegmentedControlOption<KawaiLook>[] = [
+    { value: 'plain', label: 'Plain' },
+    { value: 'raised', label: 'Raised' },
+    { value: 'glass', label: 'Glass' },
+  ];
+  protected readonly look = signal<KawaiLook>('plain');
   protected readonly motions: KawaiSegmentedControlOption<KawaiMotion>[] = [
     { value: 'none', label: 'None' },
     { value: 'subtle', label: 'Subtle' },
@@ -83,10 +90,16 @@ export class App {
     void this.contrastSwitch.set(contrast);
   }
 
+  protected setLook(look: KawaiLook | null): void {
+    if (!look) return;
+    this.look.set(look);
+    playgroundDefaults.update((defaults) => ({ ...defaults, look: look }));
+  }
+
   protected setMotion(motion: KawaiMotion | null): void {
     if (!motion) return;
     this.motion.set(motion);
-    playgroundDefaults.set({ motion: motion });
+    playgroundDefaults.update((defaults) => ({ ...defaults, motion: motion }));
   }
 
   constructor() {

@@ -131,10 +131,10 @@ export interface KawaiDefaultsConfig {
    */
   label?: KawaiLabelDefaultsConfig;
   /**
-   * What every component and tooltip below this level is made of: `plain` (the default), `glass` or
-   * a look of the app's own. A component's own key (`button.look`) beats this one, whichever level
-   * either is set at. For the look of the whole app, name it in {@link KawaiAppLook} too, so
-   * templates check each `variant` against it.
+   * What every component and tooltip below this level is made of: `plain` (the default), `raised`,
+   * `glass` or a look of the app's own. A component's own key (`button.look`) beats this one,
+   * whichever level either is set at. For the look of the whole app, name it in
+   * {@link KawaiAppLook} too, so templates check each `variant` against it.
    */
   look?: KawaiLook;
   /**

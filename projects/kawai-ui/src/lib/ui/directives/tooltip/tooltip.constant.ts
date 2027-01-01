@@ -29,6 +29,20 @@ export const KAWAI_TOOLTIP_STYLE_DEFAULTS: Readonly<KawaiTooltipStyleDefaults> =
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
     },
+    raised: {
+      primary: {
+        background: 'var(--kawai-sys-color-surface-raised)',
+        color: 'var(--kawai-sys-color-text)',
+        shadow: 'var(--kawai-sys-shadow-tile-popup)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
+      danger: {
+        background: 'var(--kawai-sys-color-danger)',
+        color: 'var(--kawai-sys-color-on-danger)',
+        shadow: 'var(--kawai-sys-shadow-tile-popup)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
+    },
     glass: {
       primary: {
         background: 'var(--kawai-sys-color-glass)',

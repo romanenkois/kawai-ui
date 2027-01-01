@@ -338,8 +338,8 @@ export class KawaiSelectComponent<
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * What the select is made of: `plain`, `glass` or a look of the app's own, defined under `looks`
-   * in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   * What the select is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
    */
   readonly look = input<Look>();
   /**

@@ -22,7 +22,7 @@ import {
   type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
@@ -273,6 +273,9 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: an item that stands up from the page with a soft shadow and no border. */
+export const Raised: Story = raisedStory(Glass);
 
 /**
  * `[layout]="{ border: false }"` removes the outline, which `plain` only draws under strong

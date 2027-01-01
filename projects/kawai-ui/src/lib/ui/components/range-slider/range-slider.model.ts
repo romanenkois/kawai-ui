@@ -154,10 +154,20 @@ export interface KawaiRangeSliderVariantValues {
     color: string;
   };
   field: {
+    /** Left out: none. */
+    background?: string;
     borderColor: string;
+    /** Left out: none. Gone while read-only or disabled. */
+    shadow?: string;
     color: string;
+    readonly: {
+      background: string;
+      borderColor: string;
+    };
     disabled: {
       color: string;
+      background: string;
+      borderColor: string;
     };
   };
 }
@@ -242,8 +252,8 @@ export interface KawaiRangeSliderDefaults {
  */
 export interface KawaiRangeSliderDefaultsConfig {
   /**
-   * The look: `plain`, `glass` or one of the app's own; beats the shared `look` key. An unknown
-   * name warns in dev mode and falls back.
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
    */
   look?: KawaiLook;
   /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */

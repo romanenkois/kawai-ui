@@ -25,7 +25,7 @@ import {
   KawaiTooltipDirective,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, strongGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -306,6 +306,42 @@ export const Glass: Story = {
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
+
+/**
+ * Every variant in `look="glass"`: a filled one keeps its color, a little see-through; an outlined one
+ * is clear glass with its text in the text color and only its line in the button's.
+ */
+export const GlassVariants: Story = {
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; grid-template-columns: repeat(4, max-content); gap: 0.75rem">
+        <kawai-button id="glass-primary" look="glass">Generate</kawai-button>
+        <kawai-button id="glass-primary-hollow" look="glass" variant="primary-hollow">Preview</kawai-button>
+        <kawai-button look="glass" variant="tertiary">Cancel</kawai-button>
+        <kawai-button id="glass-disabled" look="glass" disabled>Generate</kawai-button>
+        <kawai-button id="glass-secondary" look="glass" variant="secondary">Duplicate</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow">Rename</kawai-button>
+        <kawai-button look="glass" variant="bare">Skip</kawai-button>
+        <kawai-button look="glass" status="loading">Generate</kawai-button>
+        <kawai-button id="glass-danger" look="glass" variant="danger">Delete</kawai-button>
+        <kawai-button id="glass-danger-hollow" look="glass" variant="danger-hollow">Remove</kawai-button>
+        <kawai-button look="glass" status="success">Generate</kawai-button>
+        <kawai-button look="glass" status="error">Generate</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/** The same under strong contrast: filled buttons turn opaque, and every outline is clear. */
+export const GlassVariantsStrong: Story = strongGlassStory(GlassVariants);
+
+/**
+ * `look="raised"`: soft shadows in place of borders; a filled button darkens a little to the bottom. Disabled ones lie
+ * flat.
+ */
+export const Raised: Story = raisedStory(GlassVariants);
 
 /**
  * Apps define their own variants in `provideKawaiDefaults({ looks: { plain: { button } } })`,

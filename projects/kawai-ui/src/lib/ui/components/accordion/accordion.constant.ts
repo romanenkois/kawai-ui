@@ -25,11 +25,28 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
         },
       },
     },
+    raised: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-tile)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-tile)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        header: {
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        indicator: {
+          color: 'currentColor',
+        },
+      },
+    },
     glass: {
       primary: {
         color: 'var(--kawai-sys-color-text)',
         background: 'var(--kawai-sys-color-glass)',
-        borderColor: 'var(--kawai-sys-color-glass-edge)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
         focusRingColor: 'var(--kawai-sys-color-primary)',

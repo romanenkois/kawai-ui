@@ -43,6 +43,41 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
         },
       },
     },
+    raised: {
+      primary: {
+        background: 'var(--kawai-sys-color-tile)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-tile)',
+        readonly: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        label: {
+          color: 'var(--kawai-sys-color-text)',
+        },
+        input: {
+          color: 'var(--kawai-sys-color-text)',
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
+        },
+        button: {
+          color: 'var(--kawai-sys-color-text-muted)',
+          hover: {
+            background: 'var(--kawai-sys-color-tile-hover)',
+            color: 'var(--kawai-sys-color-text)',
+          },
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+      },
+    },
     glass: {
       primary: {
         background: 'var(--kawai-sys-color-glass)',

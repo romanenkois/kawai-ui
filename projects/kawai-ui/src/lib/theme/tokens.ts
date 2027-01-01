@@ -51,12 +51,20 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-fill-strong',
   '--kawai-ref-light-fill-value',
   '--kawai-ref-light-fill-thumb',
+  '--kawai-ref-light-tile',
+  '--kawai-ref-light-tile-hover',
+  '--kawai-ref-light-raised-tray',
+  '--kawai-ref-light-raised-switch-off',
   '--kawai-ref-light-track',
   '--kawai-ref-light-track-strong',
   '--kawai-ref-light-switch-off',
   '--kawai-ref-light-shadow',
   '--kawai-ref-light-shadow-thumb',
   '--kawai-ref-light-shadow-raised',
+  '--kawai-ref-light-shadow-tile',
+  '--kawai-ref-light-shadow-tile-popup',
+  '--kawai-ref-light-shadow-filled',
+  '--kawai-ref-light-shadow-well',
   '--kawai-ref-light-success',
   '--kawai-ref-light-on-success',
   '--kawai-ref-light-danger',
@@ -82,12 +90,20 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-fill-strong',
   '--kawai-ref-dark-fill-value',
   '--kawai-ref-dark-fill-thumb',
+  '--kawai-ref-dark-tile',
+  '--kawai-ref-dark-tile-hover',
+  '--kawai-ref-dark-raised-tray',
+  '--kawai-ref-dark-raised-switch-off',
   '--kawai-ref-dark-track',
   '--kawai-ref-dark-track-strong',
   '--kawai-ref-dark-switch-off',
   '--kawai-ref-dark-shadow',
   '--kawai-ref-dark-shadow-thumb',
   '--kawai-ref-dark-shadow-raised',
+  '--kawai-ref-dark-shadow-tile',
+  '--kawai-ref-dark-shadow-tile-popup',
+  '--kawai-ref-dark-shadow-filled',
+  '--kawai-ref-dark-shadow-well',
   '--kawai-ref-dark-success',
   '--kawai-ref-dark-on-success',
   '--kawai-ref-dark-danger',
@@ -149,6 +165,31 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-shadow-raised',
   /** The small shadow of the segmented control's pill. */
   '--kawai-sys-shadow-thumb',
+  /** A part that stands up from the page in the `raised` look: a field, a tile, an outlined button. */
+  '--kawai-sys-color-tile',
+  /** The hover background of one. */
+  '--kawai-sys-color-tile-hover',
+  /** The soft shadow around one, in place of a border. */
+  '--kawai-sys-shadow-tile',
+  /** The shadow of what floats above the page in `raised`. */
+  '--kawai-sys-shadow-tile-popup',
+  /** The pressed-in tray of a raised segmented control, and the shadow inside it. */
+  '--kawai-sys-color-raised-tray',
+  '--kawai-sys-shadow-well',
+  /** A raised switch that is off: `switch-off` under strong contrast. */
+  '--kawai-sys-color-raised-switch-off',
+  /**
+   * What `raised` paints over the color of a filled part, a little darker to the bottom. It goes
+   * first in a `background`: `var(--kawai-sys-shade-filled), var(--kawai-sys-color-primary)`.
+   * `none` turns it off.
+   */
+  '--kawai-sys-shade-filled',
+  /** The shadow of a filled part in `raised`, and of one in the primary or the danger color. */
+  '--kawai-sys-shadow-filled',
+  '--kawai-sys-shadow-filled-primary',
+  '--kawai-sys-shadow-filled-danger',
+  /** The shadow under the white handle of a raised slider or switch. */
+  '--kawai-sys-shadow-handle',
   /**
    * How opaque the glass tint is. Set by the contrast (`kawai-contrast`): 60% at normal, 90% at
    * strong, where text on glass keeps 4.5:1 over any backdrop.
@@ -179,6 +220,16 @@ export const KAWAI_SYS_TOKENS = [
    * `glass-hover`.
    */
   '--kawai-sys-color-glass-hover-layer',
+  /** How opaque a filled button is in `glass`: 82% at normal contrast, 100% at strong. */
+  '--kawai-sys-glass-filled-opacity',
+  /** The colors of filled glass buttons, at that opacity. */
+  '--kawai-sys-color-glass-primary',
+  '--kawai-sys-color-glass-primary-hover',
+  '--kawai-sys-color-glass-secondary',
+  '--kawai-sys-color-glass-secondary-hover',
+  '--kawai-sys-color-glass-success',
+  '--kawai-sys-color-glass-danger',
+  '--kawai-sys-color-glass-danger-hover',
   /** The blur behind glass. `none` under reduced transparency and forced colors. */
   '--kawai-sys-glass-backdrop-filter',
   /** The decorative highlight along glass's top edge. Needs no contrast. */

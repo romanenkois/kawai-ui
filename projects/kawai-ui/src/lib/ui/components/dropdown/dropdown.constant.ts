@@ -17,6 +17,15 @@ export const KAWAI_DROPDOWN_DEFAULTS: Readonly<KawaiDropdownDefaults> = {
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
     },
+    raised: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-surface-raised)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-tile-popup)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
+    },
     glass: {
       primary: {
         color: 'var(--kawai-sys-color-text)',
