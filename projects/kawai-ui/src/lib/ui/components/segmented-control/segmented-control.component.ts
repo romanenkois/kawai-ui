@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
@@ -23,6 +24,7 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
@@ -205,6 +207,13 @@ export class KawaiSegmentedControlComponent<
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they choose an option: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `select`, and `deselect` when a `deselectable` choice
+   * is cleared. Beats `segmentedControl.haptics` and the shared `haptics` key in
+   * `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * Focus has left the whole control (not just moved between its options). Forms listen to it to
    * mark the control touched.
    */
@@ -240,6 +249,12 @@ export class KawaiSegmentedControlComponent<
     size: this.size,
     motion: this.motion,
     disabledStyle: this.disabledStyle,
+    defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.segmentedControl,
+    haptics: this.haptics,
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>
@@ -360,6 +375,7 @@ export class KawaiSegmentedControlComponent<
     }
 
     this.value.set(next);
+    this._playHaptic(next === null ? 'deselect' : 'select');
   }
 
   /** Touched once focus leaves the whole control, not when it moves between options. */
@@ -453,6 +469,7 @@ export class KawaiSegmentedControlComponent<
     buttons.at(target)?.focus();
     if (selects && option.value !== this.value()) {
       this.value.set(option.value);
+      this._playHaptic('select');
     }
   }
 

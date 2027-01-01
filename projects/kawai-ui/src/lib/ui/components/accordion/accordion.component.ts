@@ -21,11 +21,13 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { resolveHeadingChain } from '../../directives/label/label.util';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
@@ -162,6 +164,12 @@ export class KawaiAccordionComponent<
    * {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
+  /**
+   * What the user feels on a phone when they open or close it: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `open` and `close`. Beats `accordion.haptics` and the
+   * shared `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
 
   // #endregion Inputs
 
@@ -210,6 +218,12 @@ export class KawaiAccordionComponent<
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    defaults: KAWAI_ACCORDION_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.accordion,
+    haptics: this.haptics,
     defaults: KAWAI_ACCORDION_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this accordion, app level first. */
@@ -316,19 +330,22 @@ export class KawaiAccordionComponent<
     if (this.disabled()) {
       return;
     }
-    this.expanded.set(!this.expanded());
 
-    if (this._boundExpanded === undefined) {
-      return;
+    const open = !this.expanded();
+    this.expanded.set(open);
+
+    if (this._boundExpanded !== undefined) {
+      // Bound: once the parent has rendered, go back to its value unless it bound a new one.
+      this._pressPending = true;
+      afterNextRender(
+        () => {
+          this._restoreBoundValue();
+        },
+        { injector: this._injector },
+      );
     }
-    // Bound: once the parent has rendered, go back to its value unless it bound a new one.
-    this._pressPending = true;
-    afterNextRender(
-      () => {
-        this._restoreBoundValue();
-      },
-      { injector: this._injector },
-    );
+
+    this._playHaptic(open ? 'open' : 'close');
   }
 
   // #endregion Template methods

@@ -199,6 +199,7 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   // As `KAWAI_LABEL_DEFAULTS`, but after the box; written out, as a spread can't be tree-shaken.
   label: {

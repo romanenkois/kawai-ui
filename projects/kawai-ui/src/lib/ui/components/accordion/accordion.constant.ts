@@ -86,6 +86,7 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
     },
   },
   motion: 'subtle',
+  haptics: false,
 
   heading: KAWAI_LABEL_DEFAULTS,
   headingLevel: 2,

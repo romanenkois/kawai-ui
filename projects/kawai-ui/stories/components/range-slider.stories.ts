@@ -27,6 +27,7 @@ import {
   provideKawaiDefaults,
 } from '../../src/public-api';
 import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -555,3 +556,13 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given: `step`,
+ * and `limit` at the ends of the track. `{ step: 0 }` keeps only the ends. With `true` Chrome on
+ * Android vibrates for 24 ms. Off by default: switch it on for every control with the shared
+ * `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  template: '<kawai-range-slider label="Ranks" [step]="10" [haptics]="play" />',
+});

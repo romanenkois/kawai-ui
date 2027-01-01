@@ -4,6 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -187,6 +188,7 @@ export interface KawaiSwitchDefaults {
   sizes: Record<KawaiSwitchBuiltInSize, KawaiSwitchSizeOptions>;
   motion: KawaiMotion;
   disabledStyle: KawaiDisabledStyle;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /**
    * What shows the state besides colour and the thumb's position, or `null` for nothing. Hidden
@@ -232,6 +234,11 @@ export interface KawaiSwitchDefaultsConfig {
    * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
    */
   disabledStyle?: KawaiDisabledStyle;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   indicator?: KawaiSwitchIndicator | null;
   readonlyStyle?: KawaiSwitchReadonlyStyle;

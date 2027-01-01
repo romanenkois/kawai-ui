@@ -224,6 +224,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',

@@ -21,6 +21,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
@@ -35,6 +36,7 @@ import {
   withHostStyle,
 } from '../../shared/checkbox/checkbox-host';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
@@ -221,6 +223,12 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they toggle it: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `on` and `off`. Beats `checkbox.haptics` and the
+   * shared `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * The user cleared "some chosen": always `false`, before `valueChange`. The dash coming back
    * doesn't emit.
    */
@@ -275,6 +283,12 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
     size: this.size,
     motion: this.motion,
     disabledStyle: this.disabledStyle,
+    defaults: KAWAI_CHECKBOX_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.checkbox,
+    haptics: this.haptics,
     defaults: KAWAI_CHECKBOX_DEFAULTS,
   });
   protected readonly style = computed<CheckboxHostStyle>(() => {
@@ -402,14 +416,21 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
   protected clicked(params: { event: MouseEvent; field: HTMLInputElement }): void {
     const { event, field } = params;
 
-    if (this.disabled() || this.readonly()) {
+    const blocked = this.disabled() || this.readonly();
+    const on = field.checked;
+
+    if (blocked) {
       event.preventDefault();
     } else {
       // The dash first: a `valueChange` handler that sets it again has the last word.
       this._clearDash();
-      this.value.set(field.checked);
+      this.value.set(on);
     }
     touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
+
+    if (!blocked) {
+      this._playHaptic(on ? 'on' : 'off');
+    }
   }
 
   /** Enter toggles like Space, instead of submitting a surrounding form; held down, only once. */

@@ -354,6 +354,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   hintPosition: 'border',

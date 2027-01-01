@@ -78,6 +78,7 @@ import type {
   KawaiTooltipSize,
 } from '../ui/directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../ui/shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../ui/shared/haptics/haptics.model';
 import type { KawaiLook, KawaiLookConfig } from '../ui/shared/look/look.model';
 import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
@@ -123,6 +124,13 @@ export interface KawaiDefaultsConfig {
    */
   disabledStyle?: KawaiDisabledStyle;
   dropdown?: KawaiDropdownDefaultsConfig;
+  /**
+   * What the user feels on a phone when they press or change any control below this level: `false`
+   * (the default), `true` for the browser's vibration, or your own (see {@link KawaiHaptics}). A
+   * component's own key (`button.haptics`) beats this one, whichever level either is set at. With a
+   * signal, your app's settings can switch it live.
+   */
+  haptics?: KawaiHaptics;
   infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**
    * Every label and heading: `kawaiLabel`, component labels and the accordion heading. A

@@ -5,6 +5,7 @@ import { FormField, disabled, form, max, min, readonly } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiSliderFormat } from '../../shared/slider/slider.model';
 import { KawaiSliderHandleDirective } from './slider-templates.directive';
 import { KawaiSliderComponent } from './slider.component';
@@ -1077,5 +1078,113 @@ describe('KawaiSliderComponent looks', () => {
       'none',
     ); // a distinct state
     expect(style({ id: 'plain', name: '--_kawai-slider-variant-handle-backdrop-filter' })).toBe(''); // never set
+  });
+});
+
+describe('KawaiSliderComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-slider
+        label="Cache"
+        display="field"
+        [max]="95"
+        [step]="10"
+        [readonly]="readonly()"
+        [(value)]="value"
+        (valueCommit)="committed()"
+      />
+    `,
+    imports: [KawaiSliderComponent],
+  })
+  class HapticsComponent {
+    readonly value = signal<number>(20);
+    readonly readonly = signal<boolean>(false);
+    committed = (): void => undefined;
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let slider: Parts;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays once per step while dragging, and limit at the last step that fits', () => {
+    const { zone } = slider;
+    pointer({ target: zone, type: 'pointerdown', at: { x: 84 } }); // 40
+    pointer({ target: zone, type: 'pointermove', at: { x: 86 } }); // still 40
+    pointer({ target: zone, type: 'pointermove', at: { x: 106 } }); // 50
+    pointer({ target: zone, type: 'pointermove', at: { x: 200 } }); // 90, below max
+    pointer({ target: zone, type: 'pointermove', at: { x: 300 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 300 } });
+    expect(fixture.componentInstance.value()).toBe(90);
+    expect(played).toEqual(['step', 'step', 'limit']);
+  });
+
+  it('plays for a tap on the track, the keys and a screen reader', async () => {
+    const { zone, handle } = slider;
+    const at = { x: 106, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    expect(played).toEqual([]);
+    pointer({ target: zone, type: 'pointerup', at: at });
+    expect(played).toEqual(['step']);
+
+    key({ handle: handle, name: 'ArrowRight' });
+    key({ handle: handle, name: 'Home' });
+    key({ handle: handle, name: 'ArrowLeft' }); // already there
+    await fixture.whenStable();
+    expect(played).toEqual(['step', 'step', 'limit']);
+
+    handle.value = '10';
+    handle.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(fixture.componentInstance.value()).toBe(10);
+    expect(played).toEqual(['step', 'step', 'limit', 'step']);
+  });
+
+  it('comes after valueCommit for a tap on the track and the keys', () => {
+    fixture.componentInstance.committed = (): void => {
+      played.push('commit');
+    };
+    const { zone, handle } = slider;
+    const at = { x: 106, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    pointer({ target: zone, type: 'pointerup', at: at });
+    key({ handle: handle, name: 'Home' });
+    expect(played).toEqual(['commit', 'step', 'commit', 'limit']);
+  });
+
+  it('plays nothing when a drag is cancelled, for a typed value, code, or while read-only', async () => {
+    const { zone, handle, host } = slider;
+    pointer({ target: zone, type: 'pointerdown', at: { x: 106 } });
+    pointer({ target: zone, type: 'pointercancel', at: { x: 106 } });
+    expect(fixture.componentInstance.value()).toBe(20);
+    expect(played).toEqual(['step']); // the press itself
+
+    const field = host.querySelector<HTMLInputElement>('input.field');
+    if (!field) {
+      throw new Error('field not rendered');
+    }
+    field.value = '70';
+    field.dispatchEvent(new Event('blur'));
+    expect(fixture.componentInstance.value()).toBe(70);
+    fixture.componentInstance.value.set(30);
+    fixture.componentInstance.readonly.set(true);
+    await fixture.whenStable();
+    key({ handle: handle, name: 'ArrowRight' });
+    expect(fixture.componentInstance.value()).toBe(30);
+    expect(played).toEqual(['step']);
   });
 });

@@ -277,6 +277,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   strings: RANGE_SLIDER_STRINGS_EN,

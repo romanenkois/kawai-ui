@@ -4,6 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -213,6 +214,7 @@ export interface KawaiButtonDefaults {
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
   motion: KawaiMotion;
   disabledStyle: KawaiDisabledStyle;
+  haptics: KawaiHaptics;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
   strings: KawaiButtonStrings;
@@ -252,6 +254,11 @@ export interface KawaiButtonDefaultsConfig {
    * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
    */
   disabledStyle?: KawaiDisabledStyle;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
   width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */

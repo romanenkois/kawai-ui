@@ -5,6 +5,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiPopupRender, KawaiPopupSide } from '../../shared/popup/popup.model';
 import {
@@ -1633,5 +1634,50 @@ describe('select helpers', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('KawaiSelectComponent haptics', () => {
+  let app: TrackComponent;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    app = await render(TrackComponent);
+  });
+
+  it('plays select for a choice, nothing for opening or for the one already chosen', async () => {
+    await open();
+    expect(played).toEqual([]);
+    await choose(1);
+    expect(app.value()).toBe(2);
+    expect(played).toEqual(['select']);
+    await open();
+    await choose(1);
+    await open();
+    await key('Escape');
+    expect(played).toEqual(['select']);
+  });
+
+  it('plays deselect when the choice is taken back or cleared, nothing for code', async () => {
+    app.value.set(1);
+    app.deselectable.set(true);
+    app.clearButton.set(true);
+    await settle();
+    await open();
+    await choose(0);
+    expect(app.value()).toBeNull();
+    expect(played).toEqual(['deselect']);
+
+    app.value.set(2);
+    await settle();
+    element('.clear').click();
+    await settle();
+    expect(app.value()).toBeNull();
+    expect(played).toEqual(['deselect', 'deselect']);
   });
 });

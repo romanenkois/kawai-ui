@@ -5,6 +5,7 @@ import { Router, RouterLink, provideRouter } from '@angular/router';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import {
   KawaiButtonErrorDirective,
@@ -1243,5 +1244,67 @@ describe('KawaiButtonComponent looks', () => {
     );
     expect(style({ id: 'plain', name: '--_kawai-button-variant-shadow-disabled' })).toBe('none'); // a distinct state
     expect(style({ id: 'plain', name: '--_kawai-button-variant-backdrop-filter' })).toBe(''); // never set
+  });
+});
+
+describe('KawaiButtonComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-button id="save" [disabled]="disabled()" [status]="status()">Save</kawai-button>
+      <a kawai-button id="link" href="#docs">Docs</a>
+      @if (misused()) {
+        <a kawai-button href="#more" [haptics]="true">More</a>
+      }
+    `,
+    imports: [KawaiButtonComponent],
+  })
+  class HapticsComponent {
+    readonly disabled = signal<boolean>(false);
+    readonly status = signal<KawaiButtonStatus>('idle');
+    readonly misused = signal<boolean>(false);
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let played: string[];
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  function click(selector: string): void {
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector)?.click();
+  }
+
+  beforeEach(async () => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays press, but not while disabled or loading, nor on a link', async () => {
+    click('#save button');
+    expect(played).toEqual(['press']);
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+    click('#save button');
+    fixture.componentInstance.disabled.set(false);
+    fixture.componentInstance.status.set('loading');
+    await fixture.whenStable();
+    click('#save button');
+    click('#link');
+    expect(played).toEqual(['press']);
+    expect(warn).not.toHaveBeenCalled(); // the app's default is fine on a link
+  });
+
+  it('warns when a link is given haptics of its own', async () => {
+    fixture.componentInstance.misused.set(true);
+    await fixture.whenStable();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`haptics`'));
   });
 });

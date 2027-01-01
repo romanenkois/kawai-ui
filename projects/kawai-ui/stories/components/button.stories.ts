@@ -26,6 +26,7 @@ import {
   provideKawaiDefaults,
 } from '../../src/public-api';
 import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -821,3 +822,13 @@ export const Motion: Story = {
     `,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given: `press`.
+ * Never while disabled or loading, nor on a link. With `true` Chrome on Android vibrates for 24
+ * ms. Off by default: switch it on for every control with the shared
+ * `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  template: '<div><kawai-button [haptics]="play">Save</kawai-button></div>',
+});

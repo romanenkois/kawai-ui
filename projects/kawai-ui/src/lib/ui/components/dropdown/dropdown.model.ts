@@ -1,4 +1,5 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -96,6 +97,7 @@ export interface KawaiDropdownDefaults {
   size: KawaiDropdownSize;
   sizes: Record<KawaiDropdownBuiltInSize, KawaiDropdownSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   position: KawaiPopupPositionOptions;
   dismiss: KawaiPopupDismissOptions;
   render: KawaiPopupRender;
@@ -126,6 +128,11 @@ export interface KawaiDropdownDefaultsConfig {
    * `motion` key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   position?: KawaiPopupSide | KawaiDeepPartial<KawaiPopupPositionOptions>;
   dismiss?: boolean | KawaiDeepPartial<KawaiPopupDismissOptions>;
   /** Where dropdowns are drawn: an app with its own `z-index` drawers sets `'inline'` once. */

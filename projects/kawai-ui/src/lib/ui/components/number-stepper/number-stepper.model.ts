@@ -4,6 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -142,6 +143,7 @@ export interface KawaiNumberStepperDefaults {
   sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
   motion: KawaiMotion;
   disabledStyle: KawaiDisabledStyle;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   strings: KawaiNumberStepperStrings;
 }
@@ -175,6 +177,11 @@ export interface KawaiNumberStepperDefaultsConfig {
    * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
    */
   disabledStyle?: KawaiDisabledStyle;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.numberStepper`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiNumberStepperStrings>;

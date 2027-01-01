@@ -24,6 +24,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
@@ -39,6 +40,7 @@ import {
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown } from '../../shared/field/field.util';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
@@ -501,6 +503,14 @@ export class KawaiMultiSelectComponent<
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they change the choice: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `select` and `deselect`, once for "select all" and the
+   * clear button; nothing for opening the list, or for `chooseAll()`, `chooseNone()` and
+   * `toggleAll()`. Beats `multiSelect.haptics` and the shared `haptics` key in
+   * `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * The end of the list is near while `hasMore` and not `loading`: load the next options. Once for
    * the options there. If `loading` ended without new ones (the request failed), again only when the
    * user scrolls or moves on down the list, or opens it again.
@@ -576,6 +586,12 @@ export class KawaiMultiSelectComponent<
     size: this.size,
     motion: this.motion,
     disabledStyle: this.disabledStyle,
+    defaults: KAWAI_MULTI_SELECT_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.multiSelect,
+    haptics: this.haptics,
     defaults: KAWAI_MULTI_SELECT_DEFAULTS,
   });
   protected readonly optionMarkValue = computed<KawaiSelectOptionMark>(() =>
@@ -1085,6 +1101,7 @@ export class KawaiMultiSelectComponent<
 
   /** The "select all" checkbox was pressed, and shows `box` by itself now. */
   protected pressAll(box: boolean): void {
+    const before = this._chosen().length;
     this.toggleAll();
     this.allBox.set(box);
     afterNextRender(
@@ -1093,6 +1110,7 @@ export class KawaiMultiSelectComponent<
       },
       { injector: this._injector },
     );
+    this._playChange(before);
   }
 
   /** Ctrl+A (⌘A) on the options presses "select all"; in a text field of the app's it is the text's. */
@@ -1109,7 +1127,9 @@ export class KawaiMultiSelectComponent<
 
     event.preventDefault();
     if (!event.repeat) {
+      const before = this._chosen().length;
       this.toggleAll();
+      this._playChange(before);
     }
   }
 
@@ -1121,6 +1141,7 @@ export class KawaiMultiSelectComponent<
     this.hide();
     this.focus({ preventScroll: true });
     this._setChosen(this._keptByClear());
+    this._playHaptic('deselect');
   }
 
   // #endregion Template methods
@@ -1160,6 +1181,7 @@ export class KawaiMultiSelectComponent<
     if (this._isChosen(row)) {
       if (this.multiple() || this.deselectable()) {
         this._takeBack(row);
+        this._playHaptic('deselect');
       }
       return;
     }
@@ -1167,10 +1189,20 @@ export class KawaiMultiSelectComponent<
     const added = { value: row.value, row: row };
     if (!this.multiple()) {
       this._setChosen([added]);
+      this._playHaptic('select');
       return;
     }
     if (!this.full()) {
       this._setChosen(this._inOrder([...this._chosen(), added]));
+      this._playHaptic('select');
+    }
+  }
+
+  /** The haptic of "select all", given how many were chosen `before`: one for all of them. */
+  private _playChange(before: number): void {
+    const after = this._chosen().length;
+    if (after !== before) {
+      this._playHaptic(after > before ? 'select' : 'deselect');
     }
   }
 

@@ -8,6 +8,7 @@ import type {
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -305,6 +306,7 @@ export interface KawaiMultiSelectDefaults {
   sizes: Record<KawaiMultiSelectBuiltInSize, KawaiMultiSelectSizeOptions>;
   motion: KawaiMotion;
   disabledStyle: KawaiDisabledStyle;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
   hintPosition: KawaiSelectMessagePosition;
@@ -372,6 +374,11 @@ export interface KawaiMultiSelectDefaultsConfig {
    * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
    */
   disabledStyle?: KawaiDisabledStyle;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   hintPosition?: KawaiSelectMessagePosition;
   errorPosition?: KawaiSelectMessagePosition;

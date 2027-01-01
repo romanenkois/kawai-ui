@@ -123,6 +123,7 @@
             [disabled]="!canToggleAll()"
             [look]="styling.look()"
             [motion]="styling.motion()"
+            [haptics]="false"
             [aria-describedby]="allLimitId() ?? undefined"
             [kawaiSelectLimitTooltip]="allLimitId() && limitTooltipValue() ? allLimitText() : null"
             (valueChange)="pressAll($event)"

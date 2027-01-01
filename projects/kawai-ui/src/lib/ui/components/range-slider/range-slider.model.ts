@@ -4,6 +4,7 @@ import type {
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -222,6 +223,7 @@ export interface KawaiRangeSliderDefaults {
   sizes: Record<KawaiRangeSliderBuiltInSize, KawaiRangeSliderSizeOptions>;
   motion: KawaiMotion;
   disabledStyle: KawaiDisabledStyle;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   strings: KawaiRangeSliderStrings;
   /** The value display. `null` at a level turns it off. */
@@ -275,6 +277,11 @@ export interface KawaiRangeSliderDefaultsConfig {
    * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
    */
   disabledStyle?: KawaiDisabledStyle;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.rangeSlider`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiRangeSliderStrings>;

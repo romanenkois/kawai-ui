@@ -143,6 +143,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   strings: NUMBER_STEPPER_STRINGS_EN,

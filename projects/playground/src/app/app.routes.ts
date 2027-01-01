@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-/** One page per kawai-ui component. Add the nav link in `app.ts` too. */
+/** One page per kawai-ui component, and one for haptics. Add the nav link in `app.ts` too. */
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'accordion' },
   {
@@ -27,6 +27,11 @@ export const routes: Routes = [
     path: 'dropdown',
     title: 'Dropdown',
     loadComponent: () => import('./pages/dropdown-page').then((m) => m.DropdownPage),
+  },
+  {
+    path: 'haptics',
+    title: 'Haptics',
+    loadComponent: () => import('./pages/haptics-page').then((m) => m.HapticsPage),
   },
   {
     path: 'info-panel',

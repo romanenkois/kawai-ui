@@ -5,6 +5,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
 import { KawaiCheckboxComponent } from './checkbox.component';
 
@@ -697,5 +698,62 @@ describe('KawaiCheckboxComponent mark, names and looks', () => {
     for (const state of ['', '-error', '-readonly', '-hollow', '-disabled']) {
       expect(blur(state), state).toBe('var(--kawai-sys-glass-backdrop-filter)');
     }
+  });
+});
+
+describe('KawaiCheckboxComponent haptics', () => {
+  @Component({
+    template: `<kawai-checkbox
+      label="Clouds"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+      [(value)]="value"
+    />`,
+    imports: [KawaiCheckboxComponent],
+  })
+  class HapticsComponent {
+    readonly value = signal<boolean>(false);
+    readonly disabled = signal<boolean>(false);
+    readonly readonly = signal<boolean>(false);
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays on and off for a click of the checkbox or its label, and Enter', () => {
+    const { input, label } = parts({ root: fixture.nativeElement as HTMLElement });
+    input.click();
+    label.click();
+    press({ input: input, key: 'Enter' });
+    expect(played).toEqual(['on', 'off', 'on']);
+  });
+
+  it('plays nothing for a change from code, or while blocked', async () => {
+    const app = fixture.componentInstance;
+    const { input } = parts({ root: fixture.nativeElement as HTMLElement });
+    app.value.set(true);
+    app.disabled.set(true);
+    await fixture.whenStable();
+    input.click();
+    app.disabled.set(false);
+    app.readonly.set(true);
+    await fixture.whenStable();
+    input.click();
+    expect(app.value()).toBe(true);
+    expect(played).toEqual([]);
   });
 });

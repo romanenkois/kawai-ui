@@ -18,6 +18,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
@@ -29,6 +30,7 @@ import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
@@ -216,6 +218,12 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they toggle it: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `on` and `off`. Beats `switch.haptics` and the shared
+   * `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * Focus has left the switch, or a click didn't focus it. Forms listen to it to mark the
    * control touched.
    */
@@ -259,6 +267,12 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
       defaults: KAWAI_SWITCH_DEFAULTS,
     },
   );
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.switch,
+    haptics: this.haptics,
+    defaults: KAWAI_SWITCH_DEFAULTS,
+  });
   /** `disabled`, `readonly` or `loading`: nothing may change the value. */
   private readonly _blocked = computed<boolean>(
     () => this.disabled() || this.readonly() || this.loading(),
@@ -418,12 +432,19 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
   protected clicked(params: { event: MouseEvent; field: HTMLInputElement }): void {
     const { event, field } = params;
 
-    if (this._blocked()) {
+    const blocked = this._blocked();
+    const on = field.checked;
+
+    if (blocked) {
       event.preventDefault();
     } else {
-      this.value.set(field.checked);
+      this.value.set(on);
     }
     touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
+
+    if (!blocked) {
+      this._playHaptic(on ? 'on' : 'off');
+    }
   }
 
   /** Enter toggles like Space, instead of submitting a surrounding form; held down, only once. */

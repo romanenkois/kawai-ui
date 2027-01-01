@@ -889,6 +889,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   },
   motion: 'subtle',
   disabledStyle: 'control',
+  haptics: false,
 
   width: 'content',
   overflow: 'wrap',

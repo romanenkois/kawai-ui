@@ -20,6 +20,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
@@ -31,6 +32,7 @@ import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
@@ -207,6 +209,13 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they press it: `false` (default), `true` for the browser's
+   * vibration, or your own. Plays `press`; never while blocked, and nothing on a link. Beats
+   * `button.haptics` and the shared `haptics` key in `provideKawaiDefaults()`. See
+   * {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * `content` (default), `full` or a CSS width such as `12rem`. Never wider than the container.
    * See {@link KawaiButtonWidth}.
    */
@@ -316,6 +325,12 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
       defaults: KAWAI_BUTTON_DEFAULTS,
     },
   );
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.button,
+    haptics: this.haptics,
+    defaults: KAWAI_BUTTON_DEFAULTS,
+  });
   protected readonly widthValue = computed<KawaiButtonWidth>(() =>
     resolveValueChain({
       levels: [...this._defaults().map((level) => level?.width), this.width()],
@@ -536,6 +551,7 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
             this.strings() !== undefined && '`strings`',
             this.type() !== undefined && '`type`',
             this.overflow() !== undefined && '`overflow`',
+            this.haptics() !== undefined && '`haptics`',
           ].filter(Boolean);
           if (!unused.length) {
             return;
@@ -603,6 +619,7 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
       return;
     }
     this.clicked.emit();
+    this._playHaptic('press');
   }
 
   // #endregion Template methods

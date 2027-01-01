@@ -34,6 +34,7 @@ export class App {
     { path: 'button', label: 'Button' },
     { path: 'checkbox', label: 'Checkbox' },
     { path: 'dropdown', label: 'Dropdown' },
+    { path: 'haptics', label: 'Haptics' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
     { path: 'multi-select', label: 'Multi-select' },

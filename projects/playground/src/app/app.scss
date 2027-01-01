@@ -65,3 +65,15 @@ a.active {
 main {
   padding: var(--kawai-sys-space-xl);
 }
+
+/* On a phone only the page fits: open it by its address (`/haptics`, which only a phone can play). */
+@media (width < 40rem) {
+  :host {
+    grid-template: 1fr / minmax(0, 1fr);
+  }
+
+  header,
+  nav {
+    display: none;
+  }
+}

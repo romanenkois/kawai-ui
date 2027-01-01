@@ -14,6 +14,7 @@ import {
   provideKawaiDefaults,
 } from '../../src/public-api';
 import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -550,3 +551,12 @@ export const AppDefaults: Story = {
     template: `<kawai-checkbox [label]="labelText" [(value)]="value" />`,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given: `on` and
+ * `off`. With `true` Chrome on Android vibrates for 24 ms. Off by default: switch it on for every
+ * control with the shared `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  template: '<kawai-checkbox label="Clouds" [haptics]="play" />',
+});

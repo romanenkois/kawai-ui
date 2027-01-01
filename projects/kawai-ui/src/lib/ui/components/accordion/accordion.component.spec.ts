@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { followZone } from '../../../testing/zone';
 import { KawaiAccordionBodyDirective } from './accordion-templates.directive';
 import { KawaiAccordionComponent } from './accordion.component';
@@ -426,5 +427,62 @@ describe('KawaiAccordionComponent has-looks', () => {
   it('is set only while the variant draws looks', () => {
     expect(host('glass').classList.contains('has-looks')).toBe(true);
     expect(host('plain').classList.contains('has-looks')).toBe(false);
+  });
+});
+
+describe('KawaiAccordionComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-accordion heading="Followed" [disabled]="disabled()" [(expanded)]="expanded">
+        <ng-template kawaiAccordionBody>Body</ng-template>
+      </kawai-accordion>
+      <kawai-accordion heading="Refused" [expanded]="false">
+        <ng-template kawaiAccordionBody>Body</ng-template>
+      </kawai-accordion>
+    `,
+    imports: [KawaiAccordionComponent, KawaiAccordionBodyDirective],
+  })
+  class HapticsComponent {
+    readonly expanded = signal<boolean>(false);
+    readonly disabled = signal<boolean>(false);
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let played: string[];
+
+  async function press(index: number): Promise<void> {
+    (fixture.nativeElement as HTMLElement).querySelectorAll('button')[index].click();
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays open and close, and only the press when the app refuses it', async () => {
+    await press(0);
+    await press(0);
+    expect(played).toEqual(['open', 'close']);
+    await press(1);
+    expect(played).toEqual(['open', 'close', 'open']);
+  });
+
+  it('plays nothing for a change from code, or while disabled', async () => {
+    fixture.componentInstance.expanded.set(true);
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+    await press(0);
+    expect(fixture.componentInstance.expanded()).toBe(true);
+    expect(played).toEqual([]);
   });
 });
