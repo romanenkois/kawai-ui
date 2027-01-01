@@ -24,6 +24,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
@@ -143,6 +144,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
+    '[class.readonly-locked]': "readonly() && readonlyStyleValue() === 'locked'",
     '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging()',
@@ -258,7 +260,8 @@ export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly handle = input<KawaiSliderHandleShape>();
   /**
-   * How a read-only slider looks: `hollow` (default), `normal` or `track` (no handle). Best set
+   * How a read-only slider looks: `locked` (default: gray), `hollow`,
+   * `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
@@ -290,6 +293,12 @@ export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
    * See {@link KawaiSliderSizeRegistry}.
    */
   readonly size = input<KawaiSliderSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `slider.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the slider moves: `none`, `subtle` (default) or `expressive`. Beats
    * `slider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -346,6 +355,7 @@ export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_SLIDER_DEFAULTS,
     },
   );

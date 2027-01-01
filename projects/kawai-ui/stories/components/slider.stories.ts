@@ -95,7 +95,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -144,7 +144,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['hollow', 'normal', 'track'],
+      options: ['locked', 'hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" (it is touched here).' },
     displayKind: {
@@ -365,8 +365,11 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`: `min` and `max` before and after the track. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
-/** `readonlyStyle: 'hollow'` (the default): the fill and handle only outlined. */
+/** `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring. */
 export const ReadOnly: Story = { args: { readonly: true } };
+
+/** `readonlyStyle: 'hollow'`: the fill and handle only outlined. */
+export const ReadOnlyHollow: Story = { args: { readonly: true, readonlyStyle: 'hollow' } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
 export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'normal' } };
@@ -374,9 +377,16 @@ export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'n
 /** `readonlyStyle: 'track'`: the fill without a handle. */
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
-/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+/** `hollow` with ticks: the marks over the outlined fill take the outline's color. */
 export const ReadOnlyTicks: Story = {
-  args: { labelText: 'Rank', value: 3, max: 8, readonly: true, ticksAt: 'steps' },
+  args: {
+    labelText: 'Rank',
+    value: 3,
+    max: 8,
+    readonly: true,
+    readonlyStyle: 'hollow',
+    ticksAt: 'steps',
+  },
 };
 
 export const Disabled: Story = { args: { disabled: true } };

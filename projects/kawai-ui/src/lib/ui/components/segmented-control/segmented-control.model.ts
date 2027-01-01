@@ -2,6 +2,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -88,12 +89,13 @@ export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
   /** The tray the options sit in. Left out: transparent. */
   background?: string;
   borderColor: string;
+  disabled: KawaiVariantLooks & {
+    background?: string;
+    borderColor: string;
+  };
   focusRingColor: string;
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   option: KawaiVariantLooks & {
     color: string;
@@ -107,7 +109,13 @@ export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
       borderColor?: string;
       color: string;
       fontWeight: string;
+      /** Chosen, in an option or a whole control that can't be used. */
+      disabled: {
+        background: string;
+        color: string;
+      };
     };
+    /** The text also fades (`--kawai-sys-opacity-disabled`). */
     disabled: KawaiVariantLooks & {
       color: string;
     };
@@ -167,6 +175,7 @@ export interface KawaiSegmentedControlDefaults {
   size: KawaiSegmentedControlSize;
   sizes: Record<KawaiSegmentedControlBuiltInSize, KawaiSegmentedControlSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   semantics: KawaiSegmentedControlSemantics;
   arrowKeys: KawaiSegmentedControlArrowKeys;
@@ -199,6 +208,11 @@ export interface KawaiSegmentedControlDefaultsConfig {
    * `motion` key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   semantics?: KawaiSegmentedControlSemantics;
   arrowKeys?: KawaiSegmentedControlArrowKeys;

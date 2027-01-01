@@ -24,6 +24,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
@@ -352,6 +353,12 @@ export class KawaiSelectComponent<
    */
   readonly size = input<KawaiSelectSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `select.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
    * `expressive`, where the list also grows from the field, a disabled option shakes when it is
    * pressed, and "Loading" breathes. Beats `select.motion` and the shared `motion` key in
@@ -421,6 +428,7 @@ export class KawaiSelectComponent<
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_SELECT_DEFAULTS,
     },
   );

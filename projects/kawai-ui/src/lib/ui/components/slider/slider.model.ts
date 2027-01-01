@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -49,7 +50,12 @@ export interface KawaiSliderVariantValues {
   focusRingColor: string;
   fill: KawaiVariantLooks & {
     background: string;
+    /** Read-only with `readonlyStyle: 'locked'`. */
     readonly: KawaiVariantLooks & {
+      background: string;
+    };
+    /** Read-only with `readonlyStyle: 'hollow'`. Its outline is `background`. */
+    hollow: KawaiVariantLooks & {
       background: string;
     };
     disabled: KawaiVariantLooks & {
@@ -62,11 +68,18 @@ export interface KawaiSliderVariantValues {
     hover: KawaiVariantLooks & {
       background: string;
     };
+    /** Read-only with `readonlyStyle: 'locked'`. */
     readonly: KawaiVariantLooks & {
+      background: string;
+      borderColor: string;
+    };
+    /** Read-only with `readonlyStyle: 'hollow'`. Its outline is the fill's `background`. */
+    hollow: KawaiVariantLooks & {
       background: string;
     };
     disabled: KawaiVariantLooks & {
       background: string;
+      borderColor: string;
     };
   };
   tick: {
@@ -77,9 +90,6 @@ export interface KawaiSliderVariantValues {
   };
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   scaleLabel: {
     color: string;
@@ -88,6 +98,16 @@ export interface KawaiSliderVariantValues {
     background: string;
     /** A ring inside the track's edge, under the fill. Left out: none. */
     borderColor?: string;
+    /** Read-only with `readonlyStyle: 'locked'`. */
+    readonly: KawaiVariantLooks & {
+      background: string;
+      borderColor?: string;
+    };
+    /** The whole slider also fades (`--kawai-sys-opacity-disabled`). */
+    disabled: KawaiVariantLooks & {
+      background: string;
+      borderColor?: string;
+    };
   };
   tooltip: KawaiVariantLooks & {
     background: string;
@@ -152,6 +172,7 @@ export interface KawaiSliderDefaults {
   size: KawaiSliderSize;
   sizes: Record<KawaiSliderBuiltInSize, KawaiSliderSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   /** The value display. `null` at a level turns it off. */
   display: KawaiSliderDisplayOptions;
@@ -197,6 +218,11 @@ export interface KawaiSliderDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   display?: KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null;
   tooltip?: boolean;

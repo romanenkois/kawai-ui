@@ -291,6 +291,27 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   white-space: nowrap;
 }
 
+/* Before the status rules, which hide the content whatever it is. */
+:host(.kawai-button-disabled) :is(.content, .status),
+.button:disabled > :is(.content, .status) {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+/* A link's content is the host's own, with no element to fade around it: its text does. */
+:host(a.kawai-button-disabled) {
+  color: color-mix(
+    in srgb,
+    var(--_kawai-button-color) var(--kawai-sys-opacity-disabled),
+    transparent
+  );
+}
+
+/* `disabledStyle: 'all'`. */
+:host(.kawai-disabled-all.kawai-button-disabled) .label,
+:host(.kawai-disabled-all:has(.button:disabled)) .label {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
 :host(.kawai-button-loading) .content,
 :host(.kawai-button-success) .content,
 :host(.kawai-button-error) .content {
@@ -334,6 +355,20 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   .button:disabled,
   :host(a.kawai-button-disabled) {
     border-color: GrayText;
+    color: GrayText;
+  }
+
+  /* The system's gray says it. */
+  :host(
+      .kawai-button-disabled:not(.kawai-button-loading, .kawai-button-success, .kawai-button-error)
+    )
+    .content,
+  :host(.kawai-button-disabled) .status,
+  :host(.kawai-disabled-all.kawai-button-disabled) .label {
+    opacity: 1;
+  }
+
+  :host(.kawai-disabled-all.kawai-button-disabled) .label {
     color: GrayText;
   }
 }

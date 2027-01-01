@@ -1,6 +1,7 @@
 export * from './components';
 export * from './directives';
 export * from './shared/checkbox';
+export * from './shared/disabled';
 export * from './shared/heading';
 export * from './shared/look';
 export * from './shared/motion';

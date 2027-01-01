@@ -46,6 +46,7 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
     <kawai-switch
       id="plain"
       label="Wireframe"
+      [readonly]="readonly()"
       [value]="value()"
       (valueChange)="value.set($event)"
     />
@@ -54,7 +55,8 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
       [label]="{ text: 'Grid', align: 'center', position: 'start' }"
       indicator="both"
       [strings]="{ on: 'An' }"
-      readonlyStyle="hollow"
+      readonlyStyle="locked"
+      [readonly]="readonly()"
       [value]="true"
     />
   `,
@@ -68,6 +70,7 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
 })
 class HostComponent {
   readonly value = signal<boolean>(false);
+  readonly readonly = signal<boolean>(false);
 }
 
 describe('KawaiSwitchComponent', () => {
@@ -140,11 +143,13 @@ describe('KawaiSwitchComponent', () => {
   });
 
   it('resolves readonlyStyle through the chain', async () => {
-    expect(host('plain').classList).not.toContain('filled'); // library `hollow`
-    appDefaults.set({ switch: { readonlyStyle: 'filled' } });
+    fixture.componentInstance.readonly.set(true);
     await fixture.whenStable();
-    expect(host('plain').classList).toContain('filled'); // app level
-    expect(host('own').classList).not.toContain('filled'); // the instance's `hollow`
+    expect(host('plain').classList).not.toContain('hollow'); // library `locked`
+    appDefaults.set({ switch: { readonlyStyle: 'hollow' } });
+    await fixture.whenStable();
+    expect(host('plain').classList).toContain('hollow'); // app level
+    expect(host('own').classList).not.toContain('hollow'); // the instance's `locked`
   });
 
   it('shows only the current state text, and hides the indicator from screen readers', async () => {

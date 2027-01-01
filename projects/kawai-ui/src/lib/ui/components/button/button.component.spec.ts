@@ -209,7 +209,7 @@ describe('KawaiButtonComponent', () => {
         'var(--kawai-sys-color-danger)',
       );
       expect(variant({ id: 'plain', value: 'background-disabled' })).toBe(
-        'var(--kawai-sys-color-surface-hover)',
+        'var(--kawai-sys-color-fill)',
       );
       expect(variant({ id: 'plain', value: 'label-color' })).toBe('var(--kawai-sys-color-text)');
       expect(variant({ id: 'plain', value: 'focus-ring-color' })).toBe(

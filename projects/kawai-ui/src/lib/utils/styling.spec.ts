@@ -435,6 +435,35 @@ describe('every component', () => {
     }
   });
 
+  it('fades only the control by default, and the label too with the shared key, live', async () => {
+    const withLabel = [
+      'kawai-button',
+      'kawai-checkbox',
+      'kawai-multi-select',
+      'kawai-number-stepper',
+      'kawai-range-slider',
+      'kawai-segmented-control',
+      'kawai-select',
+      'kawai-slider',
+      'kawai-switch',
+      'kawai-text-field',
+    ];
+    for (const selector of withLabel) {
+      expect(hostOf(selector).classList, selector).not.toContain('kawai-disabled-all');
+    }
+
+    appDefaults.set({ disabledStyle: 'all' });
+    await fixture.whenStable();
+    for (const selector of withLabel) {
+      expect(hostOf(selector).classList, selector).toContain('kawai-disabled-all');
+    }
+
+    appDefaults.set({ disabledStyle: 'all', textField: { disabledStyle: 'control' } });
+    await fixture.whenStable();
+    expect(hostOf('kawai-text-field').classList).not.toContain('kawai-disabled-all');
+    expect(hostOf('kawai-select').classList).toContain('kawai-disabled-all');
+  });
+
   it("lets a component's own motion key beat the shared one", async () => {
     appDefaults.set({ motion: 'none', button: { motion: 'expressive' } });
     await fixture.whenStable();

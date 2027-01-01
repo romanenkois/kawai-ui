@@ -77,6 +77,7 @@ import type {
   KawaiTooltipDefaultsConfig,
   KawaiTooltipSize,
 } from '../ui/directives/tooltip/tooltip.model';
+import type { KawaiDisabledStyle } from '../ui/shared/disabled/disabled.model';
 import type { KawaiLook, KawaiLookConfig } from '../ui/shared/look/look.model';
 import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import type { KawaiStringsDefaultsConfig } from '../ui/shared/strings/strings.model';
@@ -115,6 +116,12 @@ export interface KawaiDefaultsConfig {
   breadcrumbs?: KawaiBreadcrumbsDefaultsConfig;
   button?: KawaiButtonDefaultsConfig;
   checkbox?: KawaiCheckboxDefaultsConfig;
+  /**
+   * What fades while a component below this level is disabled: `control` (the default) or `all`, its
+   * label too (see {@link KawaiDisabledStyle}). A component's own key (`textField.disabledStyle`)
+   * beats this one, whichever level either is set at.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   dropdown?: KawaiDropdownDefaultsConfig;
   infoPanel?: KawaiInfoPanelDefaultsConfig;
   /**

@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -85,6 +86,7 @@ export interface KawaiButtonVariantValues extends KawaiButtonFace {
   loading: KawaiButtonFace;
   success: KawaiButtonFace;
   error: KawaiButtonFace;
+  /** The button's content also fades (`--kawai-sys-opacity-disabled`). */
   disabled: KawaiButtonFace;
   /** The optional field label. */
   label: { color: string };
@@ -210,6 +212,7 @@ export interface KawaiButtonDefaults {
   size: KawaiButtonSize;
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
   strings: KawaiButtonStrings;
@@ -244,6 +247,11 @@ export interface KawaiButtonDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
   width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */

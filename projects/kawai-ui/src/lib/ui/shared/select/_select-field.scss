@@ -168,6 +168,11 @@
     );
   }
 
+  :host(.kawai-disabled-all.disabled),
+  :host(.kawai-disabled-all:has(#{$own-trigger}:disabled)) {
+    @include field.disabled-label;
+  }
+
   :host(:has(#{$own-trigger}:focus-visible)) {
     @include field.focused;
   }
@@ -176,9 +181,11 @@
   .label {
     min-inline-size: 0;
     color: var(--_kawai-field-label-color);
+    opacity: var(--_kawai-field-label-opacity);
   }
 
   .trigger {
+    opacity: var(--_kawai-field-content-opacity);
     display: flex;
     grid-column: 2;
     align-items: center;

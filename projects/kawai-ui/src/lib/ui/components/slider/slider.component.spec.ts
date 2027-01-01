@@ -696,7 +696,7 @@ describe('KawaiSliderComponent states', () => {
     readonly value = signal<number>(40);
     readonly disabled = signal<boolean>(false);
     readonly readonly = signal<boolean>(false);
-    readonly readonlyStyle = signal<'hollow' | 'normal' | 'track'>('hollow');
+    readonly readonlyStyle = signal<'locked' | 'hollow' | 'normal' | 'track'>('locked');
     readonly invalid = signal<boolean>(false);
     readonly touched = signal<boolean>(false);
     touches = 0;
@@ -743,18 +743,18 @@ describe('KawaiSliderComponent states', () => {
     await fixture.whenStable();
     expect(slider.handle.getAttribute('aria-readonly')).toBe('true');
     expect(slider.host.querySelector<HTMLInputElement>('input.field')?.readOnly).toBe(true);
-    expect(slider.host.classList).toContain('readonly-hollow');
+    expect(slider.host.classList).toContain('readonly-locked');
     await tryEverything();
     expect(fixture.componentInstance.value()).toBe(40);
 
     fixture.componentInstance.readonlyStyle.set('track');
     await fixture.whenStable();
     expect(slider.host.classList).toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-hollow');
+    expect(slider.host.classList).not.toContain('readonly-locked');
     fixture.componentInstance.readonlyStyle.set('normal');
     await fixture.whenStable();
     expect(slider.host.classList).not.toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-hollow');
+    expect(slider.host.classList).not.toContain('readonly-locked');
   });
 
   it('says "invalid" only once touched', async () => {

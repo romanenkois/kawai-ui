@@ -13,12 +13,13 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
       primary: {
         background: 'var(--kawai-sys-color-fill)',
         borderColor: 'var(--kawai-sys-color-border-contrast)',
+        disabled: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         option: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -31,6 +32,10 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
             borderColor: 'var(--kawai-sys-color-border-contrast)',
             shadow: 'var(--kawai-sys-shadow-thumb)',
             color: 'var(--kawai-sys-color-text)',
+            disabled: {
+              background: 'var(--kawai-sys-color-fill-strong)',
+              color: 'var(--kawai-sys-color-text)',
+            },
             fontWeight: 'var(--kawai-sys-font-weight-bold)',
           },
           disabled: {
@@ -45,12 +50,14 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
         borderColor: 'var(--kawai-sys-color-glass-border)',
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
+        disabled: {
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        },
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         option: {
           color: 'var(--kawai-sys-color-text)',
@@ -63,6 +70,10 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
             borderColor: 'var(--kawai-sys-color-border-contrast)',
             shadow: 'var(--kawai-sys-shadow-glass-thumb)',
             color: 'var(--kawai-sys-color-text)',
+            disabled: {
+              background: 'var(--kawai-sys-color-glass-fill-strong)',
+              color: 'var(--kawai-sys-color-text)',
+            },
             fontWeight: 'var(--kawai-sys-font-weight-bold)',
           },
           disabled: {
@@ -94,6 +105,7 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   /** `toggle` instead on a `deselectable` control, unless a level sets it. */

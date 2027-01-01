@@ -28,6 +28,7 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
@@ -68,7 +69,7 @@ let nextId = 0;
  * does.
  *
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a hollow thumb by default),
+ * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a gray track by default),
  * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
  * says `strings.status.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
  * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
@@ -100,7 +101,7 @@ let nextId = 0;
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
     '[class.loading]': 'loading()',
-    '[class.filled]': "readonlyStyleValue() === 'filled'",
+    '[class.hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '(focusout)': 'leave($event)',
   },
 })
@@ -168,9 +169,9 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    */
   readonly indicator = input<KawaiSwitchIndicator | null>();
   /**
-   * How a read-only switch stands apart: `hollow` (its thumb is a ring) or `filled` (every other
-   * off track gets a faint fill, so only the read-only one is outlined). Default `hollow`. Best
-   * set once for the app with `provideKawaiDefaults()`, so all switches agree.
+   * How a read-only switch stands apart: `locked` (default: flat gray, with no outline) or `hollow`
+   * (outlined, its thumb a ring). Best set once for the app with
+   * `provideKawaiDefaults()`, so all switches agree.
    */
   readonly readonlyStyle = input<KawaiSwitchReadonlyStyle>();
   /**
@@ -202,6 +203,12 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    * See {@link KawaiSwitchSizeRegistry}.
    */
   readonly size = input<KawaiSwitchSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `switch.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the switch moves: `none`, `subtle` (default) or `expressive`. Beats
    * `switch.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -248,6 +255,7 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_SWITCH_DEFAULTS,
     },
   );

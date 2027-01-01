@@ -30,6 +30,7 @@ import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constan
 import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
@@ -194,6 +195,12 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly size = input<KawaiButtonSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `button.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the button moves: `none`, `subtle` (default) or `expressive`. Beats
    * `button.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
    * {@link KawaiMotion}.
@@ -305,6 +312,7 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_BUTTON_DEFAULTS,
     },
   );

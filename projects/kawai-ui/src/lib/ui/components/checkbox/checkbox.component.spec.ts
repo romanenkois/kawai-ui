@@ -47,11 +47,12 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
 /** A local level under the app level, plus instances with and without options. */
 @Component({
   template: `
-    <kawai-checkbox id="plain" label="Clouds" />
+    <kawai-checkbox id="plain" label="Clouds" [readonly]="readonly()" />
     <kawai-checkbox
       id="own"
+      [readonly]="readonly()"
       [label]="{ text: 'Grid', align: 'center', position: 'start' }"
-      readonlyStyle="hollow"
+      readonlyStyle="locked"
       [value]="true"
     />
   `,
@@ -63,7 +64,9 @@ function press(params: { input: HTMLInputElement; key: string; repeat?: boolean 
     }),
   ],
 })
-class HostComponent {}
+class HostComponent {
+  readonly readonly = signal<boolean>(false);
+}
 
 describe('KawaiCheckboxComponent', () => {
   const appDefaults = signal<KawaiDefaultsConfig>({});
@@ -74,7 +77,7 @@ describe('KawaiCheckboxComponent', () => {
   }
 
   beforeEach(async () => {
-    appDefaults.set({ checkbox: { label: { align: 'end' }, readonlyStyle: 'filled' } });
+    appDefaults.set({ checkbox: { label: { align: 'end' }, readonlyStyle: 'hollow' } });
     TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
     fixture = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
@@ -120,11 +123,13 @@ describe('KawaiCheckboxComponent', () => {
   });
 
   it('resolves readonlyStyle through the chain, live', async () => {
-    expect(find('plain').host.classList).toContain('filled'); // app level
-    expect(find('own').host.classList).not.toContain('filled'); // the instance's `hollow`
+    fixture.componentInstance.readonly.set(true);
+    await fixture.whenStable();
+    expect(find('plain').host.classList).toContain('hollow'); // app level
+    expect(find('own').host.classList).not.toContain('hollow'); // the instance's `locked`
     appDefaults.set({});
     await fixture.whenStable();
-    expect(find('plain').host.classList).not.toContain('filled'); // library `hollow`
+    expect(find('plain').host.classList).not.toContain('hollow'); // library `locked`
   });
 
   it('is a native checkbox named by its label, its drawing hidden from screen readers', () => {
@@ -687,10 +692,10 @@ describe('KawaiCheckboxComponent mark, names and looks', () => {
     const fixture = TestBed.createComponent(GlassComponent);
     await fixture.whenStable();
     const { host } = parts({ root: fixture.nativeElement as HTMLElement });
-    for (const state of ['', '-error', '-readonly', '-disabled']) {
-      expect(
-        host.style.getPropertyValue(`--_kawai-checkbox-variant-box-backdrop-filter${state}`),
-      ).toBe('var(--kawai-sys-glass-backdrop-filter)');
+    const blur = (state: string): string =>
+      host.style.getPropertyValue(`--_kawai-checkbox-variant-box-backdrop-filter${state}`);
+    for (const state of ['', '-error', '-readonly', '-hollow', '-disabled']) {
+      expect(blur(state), state).toBe('var(--kawai-sys-glass-backdrop-filter)');
     }
   });
 });

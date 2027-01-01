@@ -36,6 +36,7 @@ import {
   HOST_CHECKBOX_STYLE,
   checkboxStyleFrom,
 } from '../../shared/checkbox/checkbox-host';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown } from '../../shared/field/field.util';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
@@ -485,6 +486,12 @@ export class KawaiMultiSelectComponent<
    */
   readonly size = input<KawaiMultiSelectSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `multiSelect.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the multi-select moves: `none`, `subtle` (default: the list fades, the arrow turns) or
    * `expressive`, where the list also grows from the field, a disabled option shakes when it is
    * pressed, "Loading" breathes, and the checkboxes fade when `multiple` changes. Beats
@@ -567,6 +574,7 @@ export class KawaiMultiSelectComponent<
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_MULTI_SELECT_DEFAULTS,
   });
   protected readonly optionMarkValue = computed<KawaiSelectOptionMark>(() =>

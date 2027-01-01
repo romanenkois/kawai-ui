@@ -99,7 +99,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -146,7 +146,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['hollow', 'normal', 'track'],
+      options: ['locked', 'hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" on each handle.' },
     displayKind: {
@@ -354,20 +354,25 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
+/** `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring. */
 export const ReadOnly: Story = { args: { readonly: true } };
+
+/** `readonlyStyle: 'hollow'`: the fill and handle only outlined. */
+export const ReadOnlyHollow: Story = { args: { readonly: true, readonlyStyle: 'hollow' } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
 export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'normal' } };
 
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
-/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+/** `hollow` with ticks: the marks over the outlined fill take the outline's color. */
 export const ReadOnlyTicks: Story = {
   args: {
     labelText: 'Ranks',
     value: { start: 3, end: 6 },
     ceiling: 8,
     readonly: true,
+    readonlyStyle: 'hollow',
     ticksAt: 'steps',
   },
 };

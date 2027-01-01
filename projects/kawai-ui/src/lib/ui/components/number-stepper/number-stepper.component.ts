@@ -24,6 +24,7 @@ import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
@@ -93,6 +94,7 @@ interface NumberStepperRoll {
     '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
+    '[class.readonly]': 'readonly()',
     '[class.rolling]': 'rolls().length > 0',
     '(focusout)': 'leave($event)',
   },
@@ -174,6 +176,12 @@ export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookNa
    */
   readonly size = input<KawaiNumberStepperSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `numberStepper.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the number stepper moves: `none`, `subtle` (default) or `expressive`. Beats
    * `numberStepper.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
    * {@link KawaiMotion}.
@@ -220,6 +228,7 @@ export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookNa
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
   });
   /** The running roll as a list, so each new one renders anew. */

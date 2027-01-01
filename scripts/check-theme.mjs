@@ -122,6 +122,8 @@ const pairs = [
   ['on-primary', 'switch-off', 3],
   // The mark of a locked box, and the check on a switch's thumb.
   ['text', 'fill-strong', 3],
+  // The value of a read-only slider, under strong contrast.
+  ['border-strong', 'fill-strong', 3],
   ['primary', 'on-primary', 3],
   // The fill of a slider and a progress bar on its track, in each status, under strong contrast.
   // At normal contrast it may be less, as the borders are.

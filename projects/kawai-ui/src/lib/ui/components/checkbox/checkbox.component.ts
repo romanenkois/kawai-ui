@@ -34,6 +34,7 @@ import {
   HOST_CHECKBOX_STYLE,
   withHostStyle,
 } from '../../shared/checkbox/checkbox-host';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
@@ -108,7 +109,7 @@ let nextId = 0;
     '[class.invalid]': 'invalidShown()',
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.filled]': "readonlyStyleValue() === 'filled'",
+    '[class.hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.mark-changed]': 'markChanged()',
     '(focusout)': 'leave($event)',
   },
@@ -185,10 +186,9 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
-   * How a read-only checkbox stands apart: `hollow` (no fill, and a dashed border while empty) or
-   * `filled` (every other empty box gets a faint fill, so only the read-only one is outlined).
-   * Default `hollow`. Best set once for the app with `provideKawaiDefaults()`, so all checkboxes
-   * agree.
+   * How a read-only checkbox stands apart: `locked` (default: flat gray, with no outline) or `hollow`
+   * (no fill, dashed while empty). Best set once for the app with
+   * `provideKawaiDefaults()`, so all checkboxes agree.
    */
   readonly readonlyStyle = input<KawaiCheckboxReadonlyStyle>();
   /** Native `aria-describedby` of the checkbox, read after its own error and hint. */
@@ -208,6 +208,12 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
    * in. See {@link KawaiCheckboxSizeRegistry}.
    */
   readonly size = input<KawaiCheckboxSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `checkbox.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the checkbox moves: `none`, `subtle` (default) or `expressive`. Beats
    * `checkbox.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -268,6 +274,7 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_CHECKBOX_DEFAULTS,
   });
   protected readonly style = computed<CheckboxHostStyle>(() => {

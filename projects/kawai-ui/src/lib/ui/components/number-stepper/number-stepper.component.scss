@@ -5,6 +5,18 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
 
 /* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
+  --_kawai-number-stepper-background: var(--_kawai-number-stepper-variant-background, transparent);
+  --_kawai-number-stepper-border-color: var(--_kawai-number-stepper-variant-border-color);
+  --_kawai-number-stepper-backdrop-filter: var(
+    --_kawai-number-stepper-variant-backdrop-filter,
+    none
+  );
+  --_kawai-number-stepper-shadow: var(--_kawai-number-stepper-variant-shadow, none);
+  --_kawai-number-stepper-border-gradient: var(
+    --_kawai-number-stepper-variant-border-gradient,
+    none
+  );
+
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -27,10 +39,47 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
   color: var(--_kawai-number-stepper-variant-label-color);
 }
 
-/* Disabled, or inside a `<fieldset disabled>`: the label is muted with the field. */
-:host(.disabled) .label,
-:host(:has(input:disabled)) .label {
-  color: var(--_kawai-number-stepper-variant-label-color-disabled);
+/* Read-only: a flat fill with no lines. */
+:host(.readonly) {
+  --_kawai-number-stepper-background: var(
+    --_kawai-number-stepper-variant-background-readonly,
+    transparent
+  );
+  --_kawai-number-stepper-border-color: var(--_kawai-number-stepper-variant-border-color-readonly);
+  --_kawai-number-stepper-backdrop-filter: var(
+    --_kawai-number-stepper-variant-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-number-stepper-shadow: var(--_kawai-number-stepper-variant-shadow-readonly, none);
+  --_kawai-number-stepper-border-gradient: var(
+    --_kawai-number-stepper-variant-border-gradient-readonly,
+    none
+  );
+}
+
+/* Disabled, or inside a `<fieldset disabled>`: the same, with the value faded (below). */
+:host(.disabled),
+:host(:has(input:disabled)) {
+  --_kawai-number-stepper-background: var(
+    --_kawai-number-stepper-variant-background-disabled,
+    transparent
+  );
+  --_kawai-number-stepper-border-color: var(--_kawai-number-stepper-variant-border-color-disabled);
+  --_kawai-number-stepper-backdrop-filter: var(
+    --_kawai-number-stepper-variant-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-number-stepper-shadow: var(--_kawai-number-stepper-variant-shadow-disabled, none);
+  --_kawai-number-stepper-border-gradient: var(
+    --_kawai-number-stepper-variant-border-gradient-disabled,
+    none
+  );
+}
+
+/* `disabledStyle: 'all'`. */
+:host(.kawai-disabled-all.disabled) .label,
+:host(.kawai-disabled-all:has(input:disabled)) .label {
+  opacity: var(--kawai-sys-opacity-disabled);
 }
 
 /*
@@ -41,7 +90,7 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
   display: flex;
   min-inline-size: 0;
   border-radius: var(--kawai-comp-number-stepper-radius, var(--_kawai-number-stepper-size-radius));
-  background: var(--_kawai-number-stepper-variant-background, transparent);
+  background: var(--_kawai-number-stepper-background);
   min-block-size: var(
     --kawai-comp-number-stepper-min-size,
     var(--_kawai-number-stepper-size-min-size)
@@ -52,8 +101,8 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
   );
 
   @include looks.part(
-    var(--_kawai-number-stepper-variant-backdrop-filter, none),
-    var(--_kawai-number-stepper-variant-shadow, none)
+    var(--_kawai-number-stepper-backdrop-filter),
+    var(--_kawai-number-stepper-shadow)
   );
 }
 
@@ -63,7 +112,7 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
     transparent,
     transparent,
     none,
-    var(--_kawai-number-stepper-variant-border-gradient, none),
+    var(--_kawai-number-stepper-border-gradient),
     $duration,
     $easing,
     $fade: false
@@ -76,7 +125,7 @@ input,
 button {
   box-sizing: border-box;
   margin: 0;
-  border: var(--kawai-sys-border-width) solid var(--_kawai-number-stepper-variant-border-color);
+  border: var(--kawai-sys-border-width) solid var(--_kawai-number-stepper-border-color);
   background: none;
   font: inherit;
 }
@@ -113,7 +162,12 @@ input {
 
 :host(.disabled) input,
 input:disabled {
-  color: var(--_kawai-number-stepper-variant-input-color-disabled);
+  /* The color, not the element: its focus ring would fade too. */
+  color: color-mix(
+    in srgb,
+    var(--_kawai-number-stepper-variant-input-color-disabled) var(--kawai-sys-opacity-disabled),
+    transparent
+  );
 }
 
 input::-webkit-inner-spin-button,
@@ -156,7 +210,7 @@ button > .looks {
   @include looks.layer(
     var(--kawai-sys-border-width),
     var(--_kawai-number-stepper-variant-button-background-hover),
-    var(--_kawai-number-stepper-variant-border-color),
+    var(--_kawai-number-stepper-border-color),
     var(--_kawai-number-stepper-variant-button-shadow-hover, none),
     var(--_kawai-number-stepper-button-border-gradient),
     $duration,
@@ -226,6 +280,11 @@ button:disabled {
 
   color: var(--_kawai-number-stepper-variant-button-color-disabled);
   cursor: default;
+}
+
+/* Also a button at its limit, in a stepper that can be used. */
+:is(button[aria-disabled='true'], button:disabled) > .glyph {
+  opacity: var(--kawai-sys-opacity-disabled);
 }
 
 input:focus-visible,
@@ -319,12 +378,19 @@ button:focus-visible {
  * replace the field's transparent text, which would show under the roll: no roll is drawn.
  */
 @media (forced-colors: active) {
+  /* The system's gray says it. */
+  :is(button[aria-disabled='true'], button:disabled) > .glyph,
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(input:disabled)) .label {
+    opacity: 1;
+  }
+
   .roll {
     display: none;
   }
 
-  :host(.disabled) .label,
-  :host(:has(input:disabled)) .label,
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(input:disabled)) .label,
   :host(.disabled) input,
   input:disabled,
   button[aria-disabled='true'],

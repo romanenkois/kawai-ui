@@ -4,9 +4,9 @@ import type {
 } from '../../directives/label/label.model';
 import type {
   KawaiCheckboxBoxValues,
-  KawaiCheckboxFilledBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -19,12 +19,11 @@ import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * How a read-only checkbox stands apart from one that can be used:
- * - `hollow`: no fill, the mark in the checked color; an empty one has a dashed border. Every
- *   other checkbox looks as usual.
- * - `filled`: every other empty box gets a faint fill, so the read-only one is the only outlined
- *   box; its mark is as with `hollow`.
+ * - `locked` (the default): a flat gray box with no outline, its mark in the text color.
+ * - `hollow`: no fill, the mark and the outline in the checked color; an empty one has a dashed
+ *   outline.
  */
-export type KawaiCheckboxReadonlyStyle = 'hollow' | 'filled';
+export type KawaiCheckboxReadonlyStyle = 'locked' | 'hollow';
 
 /** What the box shows a mark for: `value` is on, or "some chosen". */
 export type KawaiCheckboxMarkState = 'checked' | 'indeterminate';
@@ -68,14 +67,9 @@ export type KawaiCheckboxBuiltInVariant = 'primary';
 export interface KawaiCheckboxVariantValues {
   focusRingColor: string;
   box: KawaiCheckboxBoxValues;
-  /** The empty box of `readonlyStyle: 'filled'`. */
-  filledBox: KawaiCheckboxFilledBoxValues;
   mark: KawaiCheckboxMarkValues;
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   hint: {
     color: string;
@@ -135,6 +129,7 @@ export interface KawaiCheckboxDefaults {
   size: KawaiCheckboxSize;
   sizes: Record<KawaiCheckboxBuiltInSize, KawaiCheckboxSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   /** How a read-only checkbox stands apart from one that can be used. */
   readonlyStyle: KawaiCheckboxReadonlyStyle;
@@ -164,6 +159,11 @@ export interface KawaiCheckboxDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /** Beats the shared `label` key, whichever level either is set at; that one moves this label too. */
   label?: KawaiLabelDefaultsConfig;
   readonlyStyle?: KawaiCheckboxReadonlyStyle;

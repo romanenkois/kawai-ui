@@ -45,7 +45,6 @@ export function checkboxStyleFrom(params: {
   return {
     ...Object.fromEntries(boxes),
     [`${to}label-color`]: style[`${from}option-color`],
-    [`${to}label-color-disabled`]: style[`${from}option-color-disabled`],
     [`${to}focus-ring-color`]: style[`${from}focus-ring-color`],
   };
 }

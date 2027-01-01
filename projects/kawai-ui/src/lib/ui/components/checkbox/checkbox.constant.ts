@@ -24,33 +24,31 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
             },
           },
           readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-surface)',
           },
           error: {
             borderColor: 'var(--kawai-sys-color-danger)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-surface-hover)',
-            borderColor: 'var(--kawai-sys-color-surface-hover)',
-          },
-        },
-        filledBox: {
-          background: 'var(--kawai-sys-color-surface-hover)',
-          hover: {
-            background: 'var(--kawai-sys-color-surface-active)',
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
           },
         },
         mark: {
           color: 'var(--kawai-sys-color-on-primary)',
+          readonly: {
+            color: 'var(--kawai-sys-color-text)',
+          },
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         hint: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -78,6 +76,11 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
             },
           },
           readonly: {
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            borderColor: 'transparent',
+            backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-glass)',
             backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
             shadow: 'var(--kawai-sys-shadow-glass)',
@@ -88,28 +91,22 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
             shadow: 'var(--kawai-sys-shadow-glass)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-glass)',
-            borderColor: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            borderColor: 'transparent',
             backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-          },
-        },
-        filledBox: {
-          background: 'var(--kawai-sys-color-glass-hover)',
-          hover: {
-            background: 'var(--kawai-sys-color-surface-hover)',
           },
         },
         mark: {
           color: 'var(--kawai-sys-color-on-primary)',
+          readonly: {
+            color: 'var(--kawai-sys-color-text)',
+          },
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         hint: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -145,6 +142,7 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   // As `KAWAI_LABEL_DEFAULTS`, but after the box; written out, as a spread can't be tree-shaken.
   label: {
@@ -154,5 +152,5 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
     align: 'start',
     position: 'end',
   },
-  readonlyStyle: 'hollow',
+  readonlyStyle: 'locked',
 };

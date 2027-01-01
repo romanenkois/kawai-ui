@@ -18,30 +18,35 @@ export type KawaiCheckboxBoxValues = KawaiVariantLooks & {
       background: string;
     };
   };
-  /** While on, the border and the mark take the `checked` background's color. */
+  /** Read-only, whatever the box shows. */
   readonly: KawaiVariantLooks & {
+    background: string;
+    borderColor: string;
+  };
+  /**
+   * Read-only with `readonlyStyle: 'hollow'`. While on, the border and the mark take the `checked`
+   * background's color.
+   */
+  hollow: KawaiVariantLooks & {
     background: string;
   };
   error: KawaiVariantLooks & {
     borderColor: string;
   };
+  /** The whole box also fades (`--kawai-sys-opacity-disabled`). */
   disabled: KawaiVariantLooks & {
     background: string;
     borderColor: string;
   };
 };
 
-/** The empty box of `readonlyStyle: 'filled'`, when it can be used. */
-export interface KawaiCheckboxFilledBoxValues {
-  background: string;
-  hover: {
-    background: string;
-  };
-}
-
 /** The check or the dash in a checkbox's box. */
 export interface KawaiCheckboxMarkValues {
   color: string;
+  /** Read-only, except with `readonlyStyle: 'hollow'`. */
+  readonly: {
+    color: string;
+  };
   disabled: {
     color: string;
   };

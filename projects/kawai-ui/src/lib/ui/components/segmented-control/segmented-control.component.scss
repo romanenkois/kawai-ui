@@ -3,7 +3,7 @@
 $duration: var(--kawai-comp-segmented-control-motion-duration, var(--kawai-sys-motion-duration-md));
 $easing: var(--kawai-comp-segmented-control-motion-easing, var(--kawai-sys-motion-easing-standard));
 $checked-border: var(--kawai-sys-border-width) solid
-  var(--_kawai-segmented-control-variant-option-border-color-checked, transparent);
+  var(--_kawai-segmented-control-checked-border-color);
 $tray-radius: var(--kawai-comp-segmented-control-radius, var(--kawai-sys-radius-sm));
 $tray-padding: var(--kawai-comp-segmented-control-padding, var(--kawai-sys-space-2xs));
 /* Follows the tray's corner, one step further in. */
@@ -14,6 +14,32 @@ $option-radius: var(
 
 /* `position` anchors a hidden label (`.kawai-label-hidden`). */
 :host {
+  --_kawai-segmented-control-background: var(
+    --_kawai-segmented-control-variant-background,
+    transparent
+  );
+  --_kawai-segmented-control-border-color: var(--_kawai-segmented-control-variant-border-color);
+  --_kawai-segmented-control-backdrop-filter: var(
+    --_kawai-segmented-control-variant-backdrop-filter,
+    none
+  );
+  --_kawai-segmented-control-shadow: var(--_kawai-segmented-control-variant-shadow, none);
+  --_kawai-segmented-control-border-gradient: var(
+    --_kawai-segmented-control-variant-border-gradient,
+    none
+  );
+  --_kawai-segmented-control-checked-background: var(
+    --_kawai-segmented-control-variant-option-background-checked
+  );
+  --_kawai-segmented-control-checked-shadow: var(
+    --_kawai-segmented-control-variant-option-shadow-checked,
+    none
+  );
+  --_kawai-segmented-control-checked-border-color: var(
+    --_kawai-segmented-control-variant-option-border-color-checked,
+    transparent
+  );
+
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -58,10 +84,43 @@ $option-radius: var(
   color: var(--_kawai-segmented-control-variant-label-color);
 }
 
-/* Disabled, or inside a `<fieldset disabled>`: the label is muted with the options. */
-:host(.disabled) .label,
-:host(:has(button:disabled)) .label {
-  color: var(--_kawai-segmented-control-variant-label-color-disabled);
+/* Disabled, or inside a `<fieldset disabled>`: a flat tray; the options fade (below). */
+:host(.disabled),
+:host(:has(button:disabled)) {
+  --_kawai-segmented-control-background: var(
+    --_kawai-segmented-control-variant-background-disabled,
+    transparent
+  );
+  --_kawai-segmented-control-border-color: var(
+    --_kawai-segmented-control-variant-border-color-disabled
+  );
+  --_kawai-segmented-control-backdrop-filter: var(
+    --_kawai-segmented-control-variant-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-segmented-control-shadow: var(--_kawai-segmented-control-variant-shadow-disabled, none);
+  --_kawai-segmented-control-border-gradient: var(
+    --_kawai-segmented-control-variant-border-gradient-disabled,
+    none
+  );
+}
+
+/* The chosen option can't be used, alone or with the rest: no pill, a flat part of the tray. */
+:host(.disabled),
+:host(
+  :has(:is([aria-pressed='true'], [aria-checked='true']):is([aria-disabled='true'], :disabled))
+) {
+  --_kawai-segmented-control-checked-background: var(
+    --_kawai-segmented-control-variant-option-background-checked-disabled
+  );
+  --_kawai-segmented-control-checked-shadow: none;
+  --_kawai-segmented-control-checked-border-color: transparent;
+}
+
+/* `disabledStyle: 'all'`. */
+:host(.kawai-disabled-all.disabled) .label,
+:host(.kawai-disabled-all:has(button:disabled)) .label {
+  opacity: var(--kawai-sys-opacity-disabled);
 }
 
 /* The tray: the variant's optional background and looks (`looks.scss`). */
@@ -69,17 +128,17 @@ $option-radius: var(
   display: flex;
   min-inline-size: 0;
   padding: $tray-padding;
-  border: var(--kawai-sys-border-width) solid var(--_kawai-segmented-control-variant-border-color);
+  border: var(--kawai-sys-border-width) solid var(--_kawai-segmented-control-border-color);
   border-radius: $tray-radius;
-  background: var(--_kawai-segmented-control-variant-background, transparent);
+  background: var(--_kawai-segmented-control-background);
   font-size: var(
     --kawai-comp-segmented-control-font-size,
     var(--_kawai-segmented-control-size-font-size)
   );
 
   @include looks.part(
-    var(--_kawai-segmented-control-variant-backdrop-filter, none),
-    var(--_kawai-segmented-control-variant-shadow, none)
+    var(--_kawai-segmented-control-backdrop-filter),
+    var(--_kawai-segmented-control-shadow)
   );
 }
 
@@ -89,7 +148,7 @@ $option-radius: var(
     transparent,
     transparent,
     none,
-    var(--_kawai-segmented-control-variant-border-gradient, none),
+    var(--_kawai-segmented-control-border-gradient),
     $duration,
     $easing,
     $fade: false
@@ -220,16 +279,13 @@ button[aria-checked='true'] .option {
     --_kawai-segmented-control-variant-option-backdrop-filter-checked,
     none
   );
-  --_kawai-segmented-control-option-shadow: var(
-    --_kawai-segmented-control-variant-option-shadow-checked,
-    none
-  );
+  --_kawai-segmented-control-option-shadow: var(--_kawai-segmented-control-checked-shadow);
   --_kawai-segmented-control-option-border-gradient: var(
     --_kawai-segmented-control-variant-option-border-gradient-checked,
     none
   );
 
-  background: var(--_kawai-segmented-control-variant-option-background-checked);
+  background: var(--_kawai-segmented-control-checked-background);
   color: var(--_kawai-segmented-control-variant-option-color-checked);
   font-weight: var(--_kawai-segmented-control-variant-option-font-weight-checked);
   outline: $checked-border;
@@ -260,7 +316,21 @@ button:disabled .option {
     none
   );
 
-  color: var(--_kawai-segmented-control-variant-option-color-disabled);
+  /* The color, not the element, so the chosen one's background stays. */
+  color: color-mix(
+    in srgb,
+    var(--_kawai-segmented-control-variant-option-color-disabled) var(--kawai-sys-opacity-disabled),
+    transparent
+  );
+}
+
+:is([aria-pressed='true'], [aria-checked='true']):is([aria-disabled='true'], :disabled) .option {
+  color: color-mix(
+    in srgb,
+    var(--_kawai-segmented-control-variant-option-color-checked-disabled)
+      var(--kawai-sys-opacity-disabled),
+    transparent
+  );
 }
 
 button:focus-visible {
@@ -318,8 +388,8 @@ button:focus-visible {
     border-radius: $option-radius;
     outline: $checked-border;
     outline-offset: calc(-1 * var(--kawai-sys-border-width));
-    background: var(--_kawai-segmented-control-variant-option-background-checked);
-    box-shadow: var(--_kawai-segmented-control-variant-option-shadow-checked, none);
+    background: var(--_kawai-segmented-control-checked-background);
+    box-shadow: var(--_kawai-segmented-control-checked-shadow);
     transition-property: inset-block-start, inset-block-end, inset-inline-start, inset-inline-end;
     transition-duration: $duration;
     transition-timing-function: $easing;
@@ -350,8 +420,13 @@ button:focus-visible {
     display: none;
   }
 
-  :host(.disabled) .label,
-  :host(:has(button:disabled)) .label,
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(button:disabled)) .label {
+    opacity: 1;
+  }
+
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(button:disabled)) .label,
   button[aria-disabled='true'] .option,
   button:disabled .option {
     color: GrayText;

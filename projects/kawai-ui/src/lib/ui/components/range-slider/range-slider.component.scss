@@ -24,6 +24,20 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --kawai-comp-range-slider-track-size,
     var(--_kawai-range-slider-size-track-size)
   );
+  --_kawai-range-slider-track-background: var(--_kawai-range-slider-variant-track-background);
+  --_kawai-range-slider-track-border-color: var(
+    --_kawai-range-slider-variant-track-border-color,
+    transparent
+  );
+  --_kawai-range-slider-track-backdrop-filter: var(
+    --_kawai-range-slider-variant-track-backdrop-filter,
+    none
+  );
+  --_kawai-range-slider-track-shadow: var(--_kawai-range-slider-variant-track-shadow, none);
+  --_kawai-range-slider-track-border-gradient: var(
+    --_kawai-range-slider-variant-track-border-gradient,
+    none
+  );
   --_kawai-range-slider-fill-background: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-fill-background);
   --_kawai-range-slider-handle-background: var(--_kawai-range-slider-variant-handle-background);
@@ -91,25 +105,27 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 }
 
 /*
- * `readonlyStyle: 'hollow'` (the default): the fill and handle keep their color only as an
- * outline, so the slider reads as set but not to be moved.
+ * `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring, so the slider
+ * reads as set but not to be moved.
  */
-:host(.readonly-hollow) {
-  --_kawai-range-slider-track-size: var(
-    --kawai-comp-range-slider-track-size,
-    var(--_kawai-range-slider-size-track-size)
+:host(.readonly-locked) {
+  --_kawai-range-slider-track-background: var(
+    --_kawai-range-slider-variant-track-background-readonly
+  );
+  --_kawai-range-slider-track-border-color: var(
+    --_kawai-range-slider-variant-track-border-color-readonly,
+    transparent
   );
   --_kawai-range-slider-fill-background: var(
     --_kawai-range-slider-variant-fill-background-readonly
   );
-  --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-variant-fill-background);
   --_kawai-range-slider-handle-background: var(
     --_kawai-range-slider-variant-handle-background-readonly
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-fill-background);
-  /* The fill is the surface here, so its marks take the outline's color. */
-  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
+  --_kawai-range-slider-handle-border-color: var(
+    --_kawai-range-slider-variant-handle-border-color-readonly
+  );
   --_kawai-range-slider-fill-backdrop-filter: var(
     --_kawai-range-slider-variant-fill-backdrop-filter-readonly,
     none
@@ -131,6 +147,18 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-variant-handle-border-gradient-readonly,
     none
   );
+  --_kawai-range-slider-track-backdrop-filter: var(
+    --_kawai-range-slider-variant-track-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-range-slider-track-shadow: var(
+    --_kawai-range-slider-variant-track-shadow-readonly,
+    none
+  );
+  --_kawai-range-slider-track-border-gradient: var(
+    --_kawai-range-slider-variant-track-border-gradient-readonly,
+    none
+  );
   --_kawai-range-slider-handle-backdrop-filter-hover: var(
     --_kawai-range-slider-handle-backdrop-filter
   );
@@ -140,12 +168,82 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   );
 }
 
-/* Disabled, or inside a `<fieldset disabled>`: muted. Exempt from contrast minimums (1.4.3). */
+/*
+ * `readonlyStyle: 'hollow'`: the fill and handle keep their color only as an
+ * outline, so the slider reads as set but not to be moved.
+ */
+:host(.readonly-hollow) {
+  --_kawai-range-slider-track-size: var(
+    --kawai-comp-range-slider-track-size,
+    var(--_kawai-range-slider-size-track-size)
+  );
+  --_kawai-range-slider-fill-background: var(--_kawai-range-slider-variant-fill-background-hollow);
+  --_kawai-range-slider-fill-border-color: var(--_kawai-range-slider-variant-fill-background);
+  --_kawai-range-slider-handle-background: var(
+    --_kawai-range-slider-variant-handle-background-hollow
+  );
+  --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-fill-background);
+  /* The fill is the surface here, so its marks take the outline's color. */
+  --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
+  --_kawai-range-slider-fill-backdrop-filter: var(
+    --_kawai-range-slider-variant-fill-backdrop-filter-hollow,
+    none
+  );
+  --_kawai-range-slider-fill-shadow: var(--_kawai-range-slider-variant-fill-shadow-hollow, none);
+  --_kawai-range-slider-fill-border-gradient: var(
+    --_kawai-range-slider-variant-fill-border-gradient-hollow,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter: var(
+    --_kawai-range-slider-variant-handle-backdrop-filter-hollow,
+    none
+  );
+  --_kawai-range-slider-handle-shadow: var(
+    --_kawai-range-slider-variant-handle-shadow-hollow,
+    none
+  );
+  --_kawai-range-slider-handle-border-gradient: var(
+    --_kawai-range-slider-variant-handle-border-gradient-hollow,
+    none
+  );
+  --_kawai-range-slider-handle-backdrop-filter-hover: var(
+    --_kawai-range-slider-handle-backdrop-filter
+  );
+  --_kawai-range-slider-handle-shadow-hover: var(--_kawai-range-slider-handle-shadow);
+  --_kawai-range-slider-handle-border-gradient-hover: var(
+    --_kawai-range-slider-handle-border-gradient
+  );
+}
+
+/*
+ * Disabled, or inside a `<fieldset disabled>`: as locked, and faded (below). Exempt from contrast
+ * minimums (1.4.3).
+ */
 :host(.disabled),
 :host(:has(.input:disabled)) {
   --_kawai-range-slider-track-size: var(
     --kawai-comp-range-slider-track-size,
     var(--_kawai-range-slider-size-track-size)
+  );
+  --_kawai-range-slider-track-background: var(
+    --_kawai-range-slider-variant-track-background-disabled
+  );
+  --_kawai-range-slider-track-border-color: var(
+    --_kawai-range-slider-variant-track-border-color-disabled,
+    transparent
+  );
+  --_kawai-range-slider-track-backdrop-filter: var(
+    --_kawai-range-slider-variant-track-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-range-slider-track-shadow: var(
+    --_kawai-range-slider-variant-track-shadow-disabled,
+    none
+  );
+  --_kawai-range-slider-track-border-gradient: var(
+    --_kawai-range-slider-variant-track-border-gradient-disabled,
+    none
   );
   --_kawai-range-slider-fill-background: var(
     --_kawai-range-slider-variant-fill-background-disabled
@@ -155,7 +253,9 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-variant-handle-background-disabled
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-handle-background);
+  --_kawai-range-slider-handle-border-color: var(
+    --_kawai-range-slider-variant-handle-border-color-disabled
+  );
   --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
   --_kawai-range-slider-fill-backdrop-filter: var(
     --_kawai-range-slider-variant-fill-backdrop-filter-disabled,
@@ -192,9 +292,16 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   color: var(--_kawai-range-slider-variant-label-color);
 }
 
-:host(.disabled) .label,
-:host(:has(.input:disabled)) .label {
-  color: var(--_kawai-range-slider-variant-label-color-disabled);
+/* `disabledStyle: 'all'`. */
+:host(.kawai-disabled-all.disabled) .label,
+:host(.kawai-disabled-all:has(.input:disabled)) .label {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+/* Not while it has keyboard focus: the ring would fade with it. */
+:host(.disabled) .body:not(:has(:focus-visible)),
+.body:has(.input:disabled) {
+  opacity: var(--kawai-sys-opacity-disabled);
 }
 
 /* The control and the value display: beside it (`end`), or above or below it. */
@@ -305,11 +412,11 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   overflow: hidden;
   block-size: var(--_kawai-range-slider-track-size);
   border-radius: var(--kawai-comp-range-slider-track-radius, var(--kawai-sys-radius-sm));
-  background: var(--_kawai-range-slider-variant-track-background);
+  background: var(--_kawai-range-slider-track-background);
 
   @include looks.part(
-    var(--_kawai-range-slider-variant-track-backdrop-filter, none),
-    var(--_kawai-range-slider-variant-track-shadow, none)
+    var(--_kawai-range-slider-track-backdrop-filter),
+    var(--_kawai-range-slider-track-shadow)
   );
 }
 
@@ -319,7 +426,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     transparent,
     transparent,
     none,
-    var(--_kawai-range-slider-variant-track-border-gradient, none),
+    var(--_kawai-range-slider-track-border-gradient),
     $duration,
     $easing,
     $fade: false,
@@ -327,7 +434,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   );
 
   box-shadow: inset 0 0 0 var(--kawai-sys-border-width)
-    var(--_kawai-range-slider-variant-track-border-color, transparent);
+    var(--_kawai-range-slider-track-border-color);
 }
 
 .fill {
@@ -976,6 +1083,14 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-handle-border-color: Canvas;
   }
 
+  :host(.readonly-locked) {
+    --_kawai-range-slider-fill-background: CanvasText;
+    --_kawai-range-slider-fill-border-color: CanvasText;
+    --_kawai-range-slider-handle-background: CanvasText;
+    --_kawai-range-slider-handle-background-hover: CanvasText;
+    --_kawai-range-slider-handle-border-color: Canvas;
+  }
+
   :host(.readonly-hollow) {
     --_kawai-range-slider-fill-background: Canvas;
     --_kawai-range-slider-handle-background: Canvas;
@@ -1001,8 +1116,17 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     background: CanvasText;
   }
 
-  :host(.disabled) .label,
-  :host(:has(.input:disabled)) .label,
+  /* The system's gray says it. */
+  :host(.disabled) .body:not(:has(:focus-visible)),
+  .body:has(.input:disabled),
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(.input:disabled)) .label {
+    opacity: 1;
+  }
+
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(.input:disabled)) .label,
+  :host(.disabled) .display,
   :host(.disabled) .field {
     color: GrayText;
   }

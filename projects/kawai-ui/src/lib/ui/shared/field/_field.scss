@@ -11,6 +11,7 @@
  *   `-min-size`, `-padding`, `-font-size`, `-label-font-size`, `-hint-font-size`,
  *   `-error-font-size`, `-border-text-size` (the largest font size in the bottom border) and
  *   `-motion-duration`, `-motion-easing`
+ * - `--_kawai-field-content-opacity`, for everything in the box, and `-label-opacity`
  * - with a counter only: `--_kawai-field-counter-color`, `-counter-color-over` and
  *   `-counter-font-size`
  * - `--_kawai-field-focus-ring`, on while its control has keyboard focus (`focused`)
@@ -35,7 +36,9 @@
     none
   );
 
+  --_kawai-field-content-opacity: 1;
   --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color);
+  --_kawai-field-label-opacity: 1;
   --_kawai-field-hint-color: var(--_kawai-#{$component}-variant-hint-color);
   --_kawai-field-error-text-color: var(--_kawai-#{$component}-variant-error-text-color);
   --_kawai-field-prefix-color: var(--_kawai-#{$component}-variant-prefix-color);
@@ -53,9 +56,11 @@
   --_kawai-field-row: max(1lh, var(--kawai-sys-size-target-min));
 }
 
-/// Read-only: filled, with the text as usual. Nothing happens on a click, so no hover.
+/// Read-only: a flat fill with no outline, the text as usual. Nothing happens on a click, so no
+/// hover.
 @mixin readonly($component) {
   --_kawai-field-background: var(--_kawai-#{$component}-variant-background-readonly);
+  --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color-readonly);
 
   @include _state($component, 'readonly');
 }
@@ -66,20 +71,30 @@
   @include _state($component, 'error');
 }
 
-/// Muted text, no hover. After read-only, whose fill it drops. Exempt from contrast minimums (WCAG
-/// 1.4.3).
+/// As read-only, with what is in the field faded. Exempt from contrast minimums (WCAG 1.4.3).
 @mixin disabled($component) {
-  --_kawai-field-background: var(--_kawai-#{$component}-variant-background);
+  --_kawai-field-background: var(--_kawai-#{$component}-variant-background-disabled);
+  --_kawai-field-border-color: var(--_kawai-#{$component}-variant-border-color-disabled);
   --_kawai-field-color: var(--_kawai-#{$component}-variant-color-disabled);
-  --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color-disabled);
+  --_kawai-field-content-opacity: var(--kawai-sys-opacity-disabled);
   --_kawai-field-cursor: default;
 
   @include _state($component, 'disabled');
 
   @media (forced-colors: active) {
     --_kawai-field-color: GrayText;
-    --_kawai-field-label-color: GrayText;
     --_kawai-field-button-color: GrayText;
+    --_kawai-field-content-opacity: 1; // the system's gray says it
+  }
+}
+
+/// `disabledStyle: 'all'`: the label fades too.
+@mixin disabled-label {
+  --_kawai-field-label-opacity: var(--kawai-sys-opacity-disabled);
+
+  @media (forced-colors: active) {
+    --_kawai-field-label-color: GrayText;
+    --_kawai-field-label-opacity: 1;
   }
 }
 

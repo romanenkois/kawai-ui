@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -22,12 +23,10 @@ export type KawaiSwitchIndicator = 'icons' | 'text' | 'both';
 
 /**
  * How a read-only switch stands apart from one that can be used:
- * - `hollow`: its thumb is a ring with no fill (grey off, the checked color on); every other
- *   switch looks as usual.
- * - `filled`: every other switch's off track gets a faint fill, so the read-only one is the only
- *   outlined track; its thumb stays solid.
+ * - `locked` (the default): a flat gray track with no outline, on or off.
+ * - `hollow`: no fill, an outlined track and a ring for a thumb, in the checked color while on.
  */
-export type KawaiSwitchReadonlyStyle = 'hollow' | 'filled';
+export type KawaiSwitchReadonlyStyle = 'locked' | 'hollow';
 
 /** What screen readers hear about the app's work on the switch. */
 export interface KawaiSwitchStatusStrings {
@@ -89,25 +88,32 @@ export interface KawaiSwitchVariantValues {
         background: string;
       };
     };
+    /** Read-only, on or off. */
     readonly: KawaiVariantLooks & {
       background: string;
-      /** While off, also the thumb's ring and icon. While on, they take `checked.background`. */
       borderColor: string;
     };
+    /**
+     * Read-only with `readonlyStyle: 'hollow'`. The thumb's ring and icon take `borderColor`; while
+     * on, all three take `checked.background`.
+     */
+    hollow: KawaiVariantLooks & {
+      background: string;
+      borderColor: string;
+    };
+    /** The whole track also fades (`--kawai-sys-opacity-disabled`). */
     disabled: KawaiVariantLooks & {
       background: string;
       borderColor: string;
     };
   };
-  filledTrack: {
-    background: string;
-    hover: {
-      background: string;
-    };
-  };
   thumb: KawaiVariantLooks & {
     background: string;
     checked: KawaiVariantLooks & {
+      background: string;
+    };
+    /** Read-only, except with `readonlyStyle: 'hollow'`. */
+    readonly: KawaiVariantLooks & {
       background: string;
     };
     disabled: KawaiVariantLooks & {
@@ -119,15 +125,16 @@ export interface KawaiSwitchVariantValues {
     checked: {
       color: string;
     };
+    /** Read-only, except with `readonlyStyle: 'hollow'`. */
+    readonly: {
+      color: string;
+    };
     disabled: {
       color: string;
     };
   };
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   state: {
     color: string;
@@ -179,6 +186,7 @@ export interface KawaiSwitchDefaults {
   size: KawaiSwitchSize;
   sizes: Record<KawaiSwitchBuiltInSize, KawaiSwitchSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   /**
    * What shows the state besides colour and the thumb's position, or `null` for nothing. Hidden
@@ -219,6 +227,11 @@ export interface KawaiSwitchDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   indicator?: KawaiSwitchIndicator | null;
   readonlyStyle?: KawaiSwitchReadonlyStyle;

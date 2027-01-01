@@ -49,6 +49,7 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-divider',
   '--kawai-ref-light-fill',
   '--kawai-ref-light-fill-strong',
+  '--kawai-ref-light-fill-value',
   '--kawai-ref-light-fill-thumb',
   '--kawai-ref-light-track',
   '--kawai-ref-light-track-strong',
@@ -79,6 +80,7 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-divider',
   '--kawai-ref-dark-fill',
   '--kawai-ref-dark-fill-strong',
+  '--kawai-ref-dark-fill-value',
   '--kawai-ref-dark-fill-thumb',
   '--kawai-ref-dark-track',
   '--kawai-ref-dark-track-strong',
@@ -124,6 +126,8 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-fill',
   /** The same for a small part, which needs more to be seen: a checkbox, a switch, a slider's rail. */
   '--kawai-sys-color-fill-strong',
+  /** What says the value on a `fill-strong`: the fill and handle of a slider that can't be moved. */
+  '--kawai-sys-color-fill-value',
   /** The chosen part on a `fill`: the segmented control's pill. */
   '--kawai-sys-color-fill-thumb',
   /** The empty part of a slider or a progress bar. Under strong contrast the fill is 3:1 on it. */
@@ -187,6 +191,9 @@ export const KAWAI_SYS_TOKENS = [
    * The parts of `glass` that aren't the tint: see-through at normal contrast, and at strong what
    * `plain` has there. The tray of a segmented control is the tint itself then.
    */
+  '--kawai-sys-color-glass-fill',
+  '--kawai-sys-color-glass-fill-strong',
+  '--kawai-sys-color-glass-fill-value',
   '--kawai-sys-color-glass-tray',
   '--kawai-sys-color-glass-thumb',
   '--kawai-sys-color-glass-track',
@@ -218,7 +225,7 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-size-control-sm',
   '--kawai-sys-size-control-md',
   '--kawai-sys-size-control-lg',
-  /** How much of something that can't be used now still shows: a select's disabled options. */
+  /** How much of something that can't be used now still shows: a disabled control's contents. */
   '--kawai-sys-opacity-disabled',
   '--kawai-sys-motion-duration-sm',
   '--kawai-sys-motion-duration-md',

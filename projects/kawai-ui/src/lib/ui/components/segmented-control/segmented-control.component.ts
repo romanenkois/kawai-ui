@@ -22,6 +22,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
@@ -191,6 +192,12 @@ export class KawaiSegmentedControlComponent<
    */
   readonly size = input<KawaiSegmentedControlSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `segmentedControl.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the segmented control moves: `none`, `subtle` (default) or `expressive`. Beats
    * `segmentedControl.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
    * {@link KawaiMotion}.
@@ -231,6 +238,7 @@ export class KawaiSegmentedControlComponent<
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
   protected readonly labelOptions = computed<KawaiLabelOptions>(() =>

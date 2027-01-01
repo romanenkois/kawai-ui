@@ -49,6 +49,7 @@
     --kawai-ref-light-divider: #e2e4e9;
     --kawai-ref-light-fill: #f0f1f4;
     --kawai-ref-light-fill-strong: #dfe2e8;
+    --kawai-ref-light-fill-value: #868c98;
     --kawai-ref-light-fill-thumb: #ffffff;
     --kawai-ref-light-track: #d9dde4;
     --kawai-ref-light-track-strong: #d9dde4;
@@ -82,6 +83,7 @@
     --kawai-ref-dark-divider: #2a2f39;
     --kawai-ref-dark-fill: #1d2028;
     --kawai-ref-dark-fill-strong: #333945;
+    --kawai-ref-dark-fill-value: #7d8594;
     --kawai-ref-dark-fill-thumb: #343a46;
     --kawai-ref-dark-track: #343a46;
     --kawai-ref-dark-track-strong: #282d37;
@@ -161,6 +163,7 @@
     --_kawai-normal-divider: var(--kawai-ref-light-divider);
     --kawai-sys-color-fill: var(--kawai-ref-light-fill);
     --kawai-sys-color-fill-strong: var(--kawai-ref-light-fill-strong);
+    --_kawai-normal-fill-value: var(--kawai-ref-light-fill-value);
     --kawai-sys-color-fill-thumb: var(--kawai-ref-light-fill-thumb);
     --_kawai-normal-track: var(--kawai-ref-light-track);
     --_kawai-strong-track: var(--kawai-ref-light-track-strong);
@@ -174,6 +177,9 @@
     --kawai-sys-shadow-raised: var(--kawai-ref-light-shadow-raised);
     --kawai-sys-shadow-thumb: var(--kawai-ref-light-shadow-thumb);
     --_kawai-normal-glass-tray: rgb(255 255 255 / 0.38);
+    --_kawai-normal-glass-fill: rgb(209 210 216 / 0.65);
+    --_kawai-normal-glass-fill-strong: rgb(199 200 204 / 0.67);
+    --_kawai-normal-glass-fill-value: #7f8794;
     --_kawai-normal-glass-thumb: rgb(255 255 255 / 0.85);
     --_kawai-normal-glass-track: rgb(22 24 29 / 0.2);
     --_kawai-normal-glass-switch-off: rgb(22 24 29 / 0.42);
@@ -216,6 +222,7 @@
     --_kawai-normal-divider: var(--kawai-ref-dark-divider);
     --kawai-sys-color-fill: var(--kawai-ref-dark-fill);
     --kawai-sys-color-fill-strong: var(--kawai-ref-dark-fill-strong);
+    --_kawai-normal-fill-value: var(--kawai-ref-dark-fill-value);
     --kawai-sys-color-fill-thumb: var(--kawai-ref-dark-fill-thumb);
     --_kawai-normal-track: var(--kawai-ref-dark-track);
     --_kawai-strong-track: var(--kawai-ref-dark-track-strong);
@@ -229,6 +236,9 @@
     --kawai-sys-shadow-raised: var(--kawai-ref-dark-shadow-raised);
     --kawai-sys-shadow-thumb: var(--kawai-ref-dark-shadow-thumb);
     --_kawai-normal-glass-tray: rgb(16 18 23 / 0.45);
+    --_kawai-normal-glass-fill: rgb(61 63 70 / 0.65);
+    --_kawai-normal-glass-fill-strong: rgb(80 82 88 / 0.67);
+    --_kawai-normal-glass-fill-value: #a3aab8;
     --_kawai-normal-glass-thumb: rgb(255 255 255 / 0.2);
     --_kawai-normal-glass-track: rgb(255 255 255 / 0.22);
     --_kawai-normal-glass-switch-off: rgb(255 255 255 / 0.3);
@@ -259,6 +269,7 @@
       --_kawai-normal-divider: var(--kawai-ref-dark-divider);
       --kawai-sys-color-fill: var(--kawai-ref-dark-fill);
       --kawai-sys-color-fill-strong: var(--kawai-ref-dark-fill-strong);
+      --_kawai-normal-fill-value: var(--kawai-ref-dark-fill-value);
       --kawai-sys-color-fill-thumb: var(--kawai-ref-dark-fill-thumb);
       --_kawai-normal-track: var(--kawai-ref-dark-track);
       --_kawai-strong-track: var(--kawai-ref-dark-track-strong);
@@ -272,6 +283,9 @@
       --kawai-sys-shadow-raised: var(--kawai-ref-dark-shadow-raised);
       --kawai-sys-shadow-thumb: var(--kawai-ref-dark-shadow-thumb);
       --_kawai-normal-glass-tray: rgb(16 18 23 / 0.45);
+      --_kawai-normal-glass-fill: rgb(61 63 70 / 0.65);
+      --_kawai-normal-glass-fill-strong: rgb(80 82 88 / 0.67);
+      --_kawai-normal-glass-fill-value: #a3aab8;
       --_kawai-normal-glass-thumb: rgb(255 255 255 / 0.2);
       --_kawai-normal-glass-track: rgb(255 255 255 / 0.22);
       --_kawai-normal-glass-switch-off: rgb(255 255 255 / 0.3);
@@ -344,6 +358,11 @@
       var(--kawai-sys-color-border-strong) var(--kawai-sys-border-mix),
       var(--_kawai-normal-divider)
     );
+    --kawai-sys-color-fill-value: color-mix(
+      in srgb,
+      var(--kawai-sys-color-border-strong) var(--kawai-sys-border-mix),
+      var(--_kawai-normal-fill-value)
+    );
     --kawai-sys-color-track: color-mix(
       in srgb,
       var(--_kawai-strong-track) var(--kawai-sys-border-mix),
@@ -373,6 +392,21 @@
       in srgb,
       var(--kawai-sys-color-text-muted) var(--kawai-sys-glass-border-mix),
       var(--kawai-sys-color-glass-edge)
+    );
+    --kawai-sys-color-glass-fill: color-mix(
+      in srgb,
+      var(--kawai-sys-color-fill) var(--kawai-sys-glass-border-mix),
+      var(--_kawai-normal-glass-fill)
+    );
+    --kawai-sys-color-glass-fill-strong: color-mix(
+      in srgb,
+      var(--kawai-sys-color-fill-strong) var(--kawai-sys-glass-border-mix),
+      var(--_kawai-normal-glass-fill-strong)
+    );
+    --kawai-sys-color-glass-fill-value: color-mix(
+      in srgb,
+      var(--kawai-sys-color-fill-value) var(--kawai-sys-glass-border-mix),
+      var(--_kawai-normal-glass-fill-value)
     );
     --kawai-sys-color-glass-tray: color-mix(
       in srgb,

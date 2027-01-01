@@ -20,17 +20,19 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           borderColor: 'var(--kawai-sys-color-text-muted)',
         },
         readonly: {
-          background: 'var(--kawai-sys-color-surface-hover)',
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
         },
         error: {
           borderColor: 'var(--kawai-sys-color-danger)',
         },
         disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },
         prefix: { color: 'var(--kawai-sys-color-text-muted)' },
@@ -63,12 +65,16 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
             background: 'var(--kawai-sys-color-surface-hover)',
             hover: { background: 'var(--kawai-sys-color-surface-hover)' },
           },
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
           color: 'var(--kawai-sys-color-primary-text)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-primary-text)',
+          },
         },
         box: {
           background: 'var(--kawai-sys-color-surface)',
@@ -80,13 +86,15 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           },
           // The fill is an active row's background: only the border shows the box there.
           disabled: {
-            background: 'var(--kawai-sys-color-surface-hover)',
-            borderColor: 'var(--kawai-sys-color-border)',
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
           },
         },
         mark: {
           color: 'var(--kawai-sys-color-on-primary)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
         },
       },
     },
@@ -102,9 +110,9 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           borderColor: 'var(--kawai-sys-color-text)',
         },
         readonly: {
-          background: 'var(--kawai-sys-color-glass-hover)',
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-          shadow: 'var(--kawai-sys-shadow-glass)',
         },
         error: {
           borderColor: 'var(--kawai-sys-color-danger)',
@@ -112,12 +120,13 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           shadow: 'var(--kawai-sys-shadow-glass)',
         },
         disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },
         prefix: { color: 'var(--kawai-sys-color-text-muted)' },
@@ -151,12 +160,16 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
             background: 'transparent',
             hover: { background: 'var(--kawai-sys-color-glass-hover-layer)' },
           },
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
         },
         status: { color: 'var(--kawai-sys-color-text-muted)' },
         check: {
           color: 'var(--kawai-sys-color-primary-text)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-primary-text)',
+          },
         },
         box: {
           background: 'transparent',
@@ -167,13 +180,15 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
             hover: { background: 'var(--kawai-sys-color-primary-hover)' },
           },
           disabled: {
-            background: 'transparent',
-            borderColor: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            borderColor: 'transparent',
           },
         },
         mark: {
           color: 'var(--kawai-sys-color-on-primary)',
-          disabled: { color: 'var(--kawai-sys-color-text-muted)' },
+          disabled: {
+            color: 'var(--kawai-sys-color-text)',
+          },
         },
       },
     },
@@ -224,6 +239,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   hintPosition: 'border',

@@ -87,7 +87,7 @@ const meta: Meta<Args> = {
     invalid: false,
     disabled: false,
     readonly: false,
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     labelWidth: '',
     valueChange: fn(),
     indeterminateChange: fn(),
@@ -113,9 +113,9 @@ const meta: Meta<Args> = {
     },
     readonlyStyle: {
       description:
-        '`readonlyStyle`: how read-only stands apart. `hollow`: no fill, dashed while empty. `filled`: every other empty box gets a faint fill, so only read-only is outlined.',
+        '`readonlyStyle`: how read-only stands apart. `locked`: flat gray, with no outline. `hollow`: no fill, dashed while empty.',
       control: 'inline-radio',
-      options: ['hollow', 'filled'],
+      options: ['locked', 'hollow'],
     },
     labelWidth: {
       description:
@@ -389,8 +389,8 @@ export const InDisabledFieldset: Story = {
 };
 
 /**
- * `readonly`, beside checkboxes that can be used. `readonlyStyle: 'hollow'` (the default): no
- * fill, and a dashed border while empty.
+ * `readonly`, beside checkboxes that can be used. `readonlyStyle: 'locked'` (the
+ * default): a flat gray box with no outline, its mark in the text color.
  */
 export const ReadOnly: Story = {
   tags: ['screenshot'],
@@ -406,21 +406,13 @@ export const ReadOnly: Story = {
   }),
 };
 
-/** `readonlyStyle: 'filled'`: every empty box that can be used gets a faint fill instead. */
-export const ReadOnlyFilled: Story = {
+/** `readonlyStyle: 'hollow'`: no fill, the mark and outline in the checked color, dashed while empty. */
+export const ReadOnlyHollow: Story = {
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 0.5rem 1.5rem">
-        <kawai-checkbox id="filled-off" label="Off" readonlyStyle="filled" />
-        <kawai-checkbox id="filled-on" label="On" readonlyStyle="filled" [value]="true" />
-        <kawai-checkbox id="filled-readonly-off" label="Read-only" readonlyStyle="filled" readonly />
-        <kawai-checkbox
-          id="filled-readonly-on"
-          label="Read-only"
-          readonlyStyle="filled"
-          readonly
-          [value]="true"
-        />
+        <kawai-checkbox id="hollow-off" label="Off" readonlyStyle="hollow" readonly />
+        <kawai-checkbox id="hollow-on" label="On" readonlyStyle="hollow" readonly [value]="true" />
       </div>
     `,
   }),

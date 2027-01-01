@@ -55,7 +55,7 @@ const meta: Meta<Args> = {
     loading: false,
     disabled: false,
     readonly: false,
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     indicator: 'icons',
     stateOn: '',
     stateOff: '',
@@ -81,9 +81,9 @@ const meta: Meta<Args> = {
     },
     readonlyStyle: {
       description:
-        '`readonlyStyle`: how read-only stands apart. `hollow`: its thumb is a ring. `filled`: every other off track gets a faint fill, so only read-only is outlined.',
+        '`readonlyStyle`: how read-only stands apart. `locked`: flat gray, with no outline. `hollow`: outlined, its thumb a ring.',
       control: 'inline-radio',
-      options: ['hollow', 'filled'],
+      options: ['locked', 'hollow'],
     },
     indicator: {
       description:
@@ -279,8 +279,8 @@ export const InDisabledFieldset: Story = {
 };
 
 /**
- * `readonly`, beside switches that can be used. `readonlyStyle: 'hollow'` (the default): the
- * read-only thumb is a ring. Both stay focusable.
+ * `readonly`, beside switches that can be used. `readonlyStyle: 'locked'` (the default): a
+ * flat gray track with no outline, on or off. Both stay focusable.
  */
 export const ReadOnly: Story = {
   render: () => ({
@@ -295,24 +295,13 @@ export const ReadOnly: Story = {
   }),
 };
 
-/**
- * `readonlyStyle: 'filled'`: every off track that can be used gets a faint fill, so the
- * read-only one is the only outlined track; its thumb stays solid.
- */
-export const ReadOnlyFilled: Story = {
+/** `readonlyStyle: 'hollow'`: an outlined track, its thumb a ring, in the checked color while on. */
+export const ReadOnlyHollow: Story = {
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 1rem 2rem">
-        <kawai-switch id="filled-off" label="Off" readonlyStyle="filled" />
-        <kawai-switch id="filled-on" label="On" readonlyStyle="filled" [value]="true" />
-        <kawai-switch id="filled-readonly-off" label="Read-only off" readonlyStyle="filled" readonly />
-        <kawai-switch
-          id="filled-readonly-on"
-          label="Read-only on"
-          readonlyStyle="filled"
-          readonly
-          [value]="true"
-        />
+        <kawai-switch id="hollow-off" label="Off" readonlyStyle="hollow" readonly />
+        <kawai-switch id="hollow-on" label="On" readonlyStyle="hollow" readonly [value]="true" />
       </div>
     `,
   }),

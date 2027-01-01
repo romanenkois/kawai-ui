@@ -49,10 +49,11 @@ export interface KawaiSliderTickOptions {
 export type KawaiSliderEndLabels = 'below' | 'beside';
 
 /**
- * How a read-only slider looks: `hollow` (the handle and fill are outlined, not filled),
- * `normal` (as usual) or `track` (the fill without a handle).
+ * How a read-only slider looks: `locked` (the default: gray, its handle without the ring), `hollow`
+ * (the handle and fill are outlined, not filled), `normal` (as usual) or `track` (the fill without a
+ * handle).
  */
-export type KawaiSliderReadonlyStyle = 'hollow' | 'normal' | 'track';
+export type KawaiSliderReadonlyStyle = 'locked' | 'hollow' | 'normal' | 'track';
 
 /**
  * The built-in handle shapes. `circle`, `square`, `bar` (a narrow upright pill) and `diamond` sit

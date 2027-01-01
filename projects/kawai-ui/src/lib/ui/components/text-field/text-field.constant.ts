@@ -20,19 +20,19 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
           borderColor: 'var(--kawai-sys-color-text-muted)',
         },
         readonly: {
-          background: 'var(--kawai-sys-color-surface-hover)',
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
         },
         error: {
           borderColor: 'var(--kawai-sys-color-danger)',
         },
         disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         placeholder: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -76,9 +76,9 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
           borderColor: 'var(--kawai-sys-color-text)',
         },
         readonly: {
-          background: 'var(--kawai-sys-color-glass-hover)',
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-          shadow: 'var(--kawai-sys-shadow-glass)',
         },
         error: {
           borderColor: 'var(--kawai-sys-color-danger)',
@@ -86,14 +86,13 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
           shadow: 'var(--kawai-sys-shadow-glass)',
         },
         disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         placeholder: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -163,6 +162,7 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   hintPosition: 'border',

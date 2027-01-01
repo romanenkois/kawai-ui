@@ -773,7 +773,7 @@ const CHECKS = [
   },
   {
     story: 'components-checkbox--read-only',
-    name: 'Checkbox: read-only (hollow) is dashed while empty and has no fill when on',
+    name: 'Checkbox: read-only (locked) is a flat box with no outline, the same on or off',
     elements: {
       editable: '#editable-off .box',
       editableOn: '#editable-on .box',
@@ -781,22 +781,28 @@ const CHECKS = [
       on: '#readonly-on .box',
     },
     verify: ({ editable, editableOn, off, on }) =>
-      (editable.borderStyle === 'solid' &&
-        off.borderStyle === 'dashed' &&
-        on.borderStyle === 'solid' &&
+      (alphaOf(editable.borderColor) > 0 &&
+        alphaOf(off.borderColor) === 0 &&
+        alphaOf(on.borderColor) === 0 &&
         on.background === off.background &&
-        on.borderColor === editableOn.background &&
-        on.color === editableOn.background) ||
-      `editable ${editable.borderStyle}; read-only off ${off.borderStyle}, on ${on.borderStyle} ` +
-        `${on.borderColor}, mark ${on.color}, fill ${on.background}`,
+        off.background !== editable.background &&
+        on.background !== editableOn.background) ||
+      `editable ${editable.background}, border ${editable.borderColor}; read-only off ` +
+        `${off.background}, border ${off.borderColor}; on ${on.background}`,
   },
   {
-    story: 'components-checkbox--read-only-filled',
-    name: 'Checkbox: read-only (filled) is the only outlined box',
-    elements: { editable: '#filled-off .box', off: '#filled-readonly-off .box' },
-    verify: ({ editable, off }) =>
-      (editable.background !== off.background && off.borderStyle === 'solid') ||
-      `editable ${editable.background}; read-only ${off.background}, ${off.borderStyle}`,
+    story: 'components-checkbox--read-only-hollow',
+    name: 'Checkbox: read-only (hollow) is dashed while empty and has no fill when on',
+    elements: { off: '#hollow-off .box', on: '#hollow-on .box' },
+    verify: ({ off, on }) =>
+      (off.borderStyle === 'dashed' &&
+        on.borderStyle === 'solid' &&
+        alphaOf(off.background) === 1 &&
+        on.background === off.background &&
+        on.color === on.borderColor &&
+        on.borderColor !== off.borderColor) ||
+      `off ${off.borderStyle}; on ${on.borderStyle} ${on.borderColor}, mark ${on.color}, fill ` +
+        on.background,
   },
   {
     story: 'components-checkbox--combined-states',
@@ -812,7 +818,7 @@ const CHECKS = [
       (on.borderColor === invalid.borderColor &&
         on.background !== invalid.background &&
         readonly.borderColor === invalid.borderColor &&
-        readonly.background === invalid.background &&
+        readonly.background !== invalid.background &&
         all.borderColor === disabled.borderColor &&
         all.borderColor !== invalid.borderColor &&
         all.background === disabled.background &&
@@ -997,45 +1003,44 @@ const CHECKS = [
   },
   {
     story: 'components-switch--read-only',
-    name: 'Switch: read-only (hollow) has a ring thumb, unlike a switch that can be used',
+    name: 'Switch: read-only (locked) is a flat track with no outline, the same on or off',
     elements: {
-      editableTrack: '#editable-off .track',
-      editableThumb: '#editable-off .thumb',
-      offTrack: '#readonly-off .track',
-      offThumb: '#readonly-off .thumb',
-      onTrack: '#readonly-on .track',
-      onThumb: '#readonly-on .thumb',
+      editable: '#editable-off .track',
+      editableOn: '#editable-on .track',
+      off: '#readonly-off .track',
+      on: '#readonly-on .track',
+      thumb: '#readonly-on .thumb',
     },
-    verify: ({ editableTrack, editableThumb, offTrack, offThumb, onTrack, onThumb }) =>
-      (editableThumb.background !== editableTrack.background &&
+    verify: ({ editable, editableOn, off, on, thumb }) =>
+      (on.background === off.background &&
+        off.background !== editable.background &&
+        on.background !== editableOn.background &&
+        alphaOf(on.borderColor) === 0 &&
+        thumb.background !== on.background) ||
+      `editable ${editable.background}, on ${editableOn.background}; read-only off ` +
+        `${off.background}, on ${on.background}, border ${on.borderColor}, thumb ` +
+        thumb.background,
+  },
+  {
+    story: 'components-switch--read-only-hollow',
+    name: 'Switch: read-only (hollow) has a ring for a thumb, in the track’s outline color',
+    elements: {
+      offTrack: '#hollow-off .track',
+      offThumb: '#hollow-off .thumb',
+      onTrack: '#hollow-on .track',
+      onThumb: '#hollow-on .thumb',
+    },
+    verify: ({ offTrack, offThumb, onTrack, onThumb }) =>
+      (alphaOf(offTrack.background) === 1 &&
+        alphaOf(offTrack.borderColor) === 1 &&
         offThumb.background === offTrack.background &&
-        offThumb.borderColor !== offThumb.background &&
+        offThumb.borderColor === offTrack.borderColor &&
         onThumb.background === onTrack.background &&
         onThumb.borderColor === onTrack.borderColor &&
         onTrack.borderColor !== offTrack.borderColor) ||
-      `editable off: thumb ${editableThumb.background} on ${editableTrack.background}; ` +
-        `read-only off: thumb ${offThumb.background}, ring ${offThumb.borderColor} on ` +
+      `off: thumb ${offThumb.background}, ring ${offThumb.borderColor} on ` +
         `${offTrack.background}; on: thumb ${onThumb.background}, ring ${onThumb.borderColor}, ` +
         `border ${onTrack.borderColor}`,
-  },
-  {
-    story: 'components-switch--read-only-filled',
-    name: 'Switch: read-only (filled) is the only outlined track, its checked color on the thumb',
-    elements: {
-      editableTrack: '#filled-off .track',
-      offTrack: '#filled-readonly-off .track',
-      offThumb: '#filled-readonly-off .thumb',
-      onTrack: '#filled-readonly-on .track',
-      onThumb: '#filled-readonly-on .thumb',
-    },
-    verify: ({ editableTrack, offTrack, offThumb, onTrack, onThumb }) =>
-      (editableTrack.background !== offTrack.background &&
-        offThumb.background !== offTrack.background &&
-        onTrack.background === offTrack.background &&
-        onThumb.background === onTrack.borderColor) ||
-      `editable off ${editableTrack.background}; read-only off ${offTrack.background}, thumb ` +
-        `${offThumb.background}; on ${onTrack.background}, border ${onTrack.borderColor}, thumb ` +
-        `${onThumb.background}`,
   },
   {
     story: 'components-switch--in-disabled-fieldset',
@@ -1328,6 +1333,27 @@ const CHECKS = [
     elements: { rail: '.rail' },
     verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
   },
+  ...['slider', 'range-slider'].flatMap((name) => [
+    {
+      story: `components-${name}--read-only`,
+      name: `${name}: read-only (locked) is gray, its handle the fill’s color with no ring`,
+      elements: { fill: '.fill', knob: '.knob' },
+      verify: ({ fill, knob }) =>
+        (fill.background === knob.background && knob.borderColor === knob.background) ||
+        `fill ${fill.background}; handle ${knob.background}, ring ${knob.borderColor}`,
+    },
+    {
+      story: `components-${name}--read-only-hollow`,
+      name: `${name}: read-only (hollow) has no fill, its handle ringed in the usual color`,
+      elements: { fill: '.fill', knob: '.knob', label: '.label' },
+      verify: ({ fill, knob, label }) =>
+        (fill.background === 'rgb(255, 255, 255)' &&
+          knob.background === fill.background &&
+          knob.borderColor !== knob.background &&
+          knob.borderColor !== label.color) ||
+        `fill ${fill.background}; handle ${knob.background}, ring ${knob.borderColor}`,
+    },
+  ]),
   {
     story: 'components-slider--read-only-ticks',
     name: 'Slider: read-only, a mark over the outlined fill stands out from it',
@@ -1954,6 +1980,51 @@ const CHECKS = [
         `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
         `${gradient.borderInlineStartWidth}px`,
   },
+  ...['locked-readonly', 'locked-disabled'].map((id) => ({
+    story: 'foundations-read-only-and-disabled--default',
+    name: `Locked: no field of #${id} has an outline, and all have one fill`,
+    elements: {
+      text: `#${id} kawai-text-field .box`,
+      line: `#${id} kawai-text-field .line`,
+      select: `#${id} kawai-select .box`,
+      selectLine: `#${id} kawai-select .line`,
+      stepper: `#${id} .stepper`,
+      stepperInput: `#${id} .stepper input`,
+      track: `#${id} kawai-slider .track`,
+      box: `#${id} kawai-checkbox .box`,
+    },
+    verify: ({ text, line, select, selectLine, stepper, stepperInput, track, box }) =>
+      (alphaOf(line.borderColor) === 0 &&
+        alphaOf(selectLine.borderColor) === 0 &&
+        alphaOf(stepperInput.borderColor) === 0 &&
+        text.background === select.background &&
+        select.background === stepper.background &&
+        alphaOf(stepper.background) === 1 &&
+        track.background === box.background) ||
+      `borders ${line.borderColor}, ${selectLine.borderColor}, ${stepperInput.borderColor}; ` +
+        `fills ${text.background}, ${select.background}, ${stepper.background}; small parts ` +
+        `${track.background}, ${box.background}`,
+  })),
+  {
+    story: 'foundations-read-only-and-disabled--disabled-style',
+    name: 'Disabled: `control` fades the control and not its label, `all` both',
+    elements: {
+      box: '#disabled-control kawai-checkbox .box',
+      label: '#disabled-control kawai-checkbox .label',
+      text: '#disabled-control kawai-text-field .text',
+      fieldLabel: '#disabled-control kawai-text-field .label',
+      allBox: '#disabled-all kawai-checkbox .box',
+      allLabel: '#disabled-all kawai-checkbox .label',
+      allFieldLabel: '#disabled-all kawai-text-field .label',
+    },
+    verify: ({ box, label, text, fieldLabel, allBox, allLabel, allFieldLabel }) =>
+      ([box, text, allBox, allLabel, allFieldLabel].every(({ opacity }) => opacity < 1) &&
+        label.opacity === 1 &&
+        fieldLabel.opacity === 1) ||
+      `control: box ${box.opacity}, text ${text.opacity}, labels ${label.opacity}, ` +
+        `${fieldLabel.opacity}; all: box ${allBox.opacity}, labels ${allLabel.opacity}, ` +
+        `${allFieldLabel.opacity}`,
+  },
   {
     story: 'foundations-contrast--default',
     name: 'Contrast: strong makes the lines of controls clear, left out they are faint',
@@ -2363,9 +2434,14 @@ const CHECKS = [
       box: '[role="option"].active[aria-disabled] .box',
       other: '[role="option"]:not([aria-disabled]) .box',
     },
+    // Filled, as what can't be used is, where an enabled one is outlined.
     verify: ({ row, box, other }) =>
-      (box.borderColor !== row.background && box.borderColor === other.borderColor) ||
-      `border ${box.borderColor} on ${row.background}, an enabled option's ${other.borderColor}`,
+      (box.background !== row.background &&
+        alphaOf(box.background) === 1 &&
+        alphaOf(box.borderColor) === 0 &&
+        alphaOf(other.borderColor) > 0) ||
+      `box ${box.background}, border ${box.borderColor} on ${row.background}; an enabled ` +
+        `option's border ${other.borderColor}`,
   },
   {
     story: 'components-multi-select--limit',

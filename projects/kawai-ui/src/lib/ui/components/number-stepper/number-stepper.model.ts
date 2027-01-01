@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -59,12 +60,18 @@ export interface KawaiNumberStepperVariantValues extends KawaiVariantLooks {
   /** The box behind the field and the buttons. Left out: transparent. */
   background?: string;
   borderColor: string;
+  readonly: KawaiVariantLooks & {
+    background?: string;
+    borderColor: string;
+  };
+  /** The value and the signs also fade (`--kawai-sys-opacity-disabled`). */
+  disabled: KawaiVariantLooks & {
+    background?: string;
+    borderColor: string;
+  };
   focusRingColor: string;
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   input: {
     color: string;
@@ -134,6 +141,7 @@ export interface KawaiNumberStepperDefaults {
   size: KawaiNumberStepperSize;
   sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   strings: KawaiNumberStepperStrings;
 }
@@ -162,6 +170,11 @@ export interface KawaiNumberStepperDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.numberStepper`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiNumberStepperStrings>;

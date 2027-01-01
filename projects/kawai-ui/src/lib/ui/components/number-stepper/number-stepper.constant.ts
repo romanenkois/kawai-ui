@@ -13,17 +13,22 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
     plain: {
       primary: {
         borderColor: 'var(--kawai-sys-color-border)',
+        readonly: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-fill)',
+          borderColor: 'transparent',
+        },
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         input: {
           color: 'var(--kawai-sys-color-text)',
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
         button: {
@@ -44,17 +49,24 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
         borderColor: 'var(--kawai-sys-color-glass-border)',
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
+        readonly: {
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        },
+        disabled: {
+          background: 'var(--kawai-sys-color-glass-fill)',
+          borderColor: 'transparent',
+          backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        },
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         input: {
           color: 'var(--kawai-sys-color-text)',
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
         button: {
@@ -64,7 +76,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
             color: 'var(--kawai-sys-color-text)',
           },
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
       },
@@ -95,6 +107,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   strings: NUMBER_STEPPER_STRINGS_EN,

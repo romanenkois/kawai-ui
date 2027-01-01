@@ -30,6 +30,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown, joinMessages } from '../../shared/field/field.util';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
@@ -299,6 +300,12 @@ export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> 
    */
   readonly size = input<KawaiTextFieldSize>();
   /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `textField.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
+  /**
    * How much the text field moves: `none`, `subtle` (default) or `expressive`. Beats
    * `textField.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
    * {@link KawaiMotion}.
@@ -370,6 +377,7 @@ export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> 
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this field, app level first. */

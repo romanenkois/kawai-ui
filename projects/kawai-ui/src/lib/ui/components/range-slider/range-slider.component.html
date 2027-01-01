@@ -4,7 +4,12 @@
   [id]="labelId"
   [kawaiLabel]="labelOptions()"
 ></span>
-<div class="body" role="group" [attr.aria-labelledby]="labelId">
+<div
+  class="body"
+  role="group"
+  [attr.aria-labelledby]="labelId"
+  [attr.aria-disabled]="disabled() || null"
+>
   <div class="control">
     @if (endLabelsValue()) {
       <span class="end-label end-label-min" aria-hidden="true">{{ floorText() }}</span>

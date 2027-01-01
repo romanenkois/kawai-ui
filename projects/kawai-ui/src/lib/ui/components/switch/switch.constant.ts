@@ -26,18 +26,16 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
             },
           },
           readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-surface)',
             borderColor: 'var(--kawai-sys-color-switch-off)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-surface-hover)',
-            borderColor: 'var(--kawai-sys-color-surface-hover)',
-          },
-        },
-        filledTrack: {
-          background: 'var(--kawai-sys-color-surface-hover)',
-          hover: {
-            background: 'var(--kawai-sys-color-surface-active)',
+            background: 'var(--kawai-sys-color-fill-strong)',
+            borderColor: 'transparent',
           },
         },
         thumb: {
@@ -45,8 +43,11 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           checked: {
             background: 'var(--kawai-sys-color-on-primary)',
           },
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-surface)',
           },
         },
         icon: {
@@ -54,15 +55,15 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           checked: {
             color: 'var(--kawai-sys-color-primary)',
           },
+          readonly: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
           disabled: {
-            color: 'var(--kawai-sys-color-surface-hover)',
+            color: 'var(--kawai-sys-color-text-muted)',
           },
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         state: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -90,21 +91,20 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
             },
           },
           readonly: {
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            borderColor: 'transparent',
+            backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-glass)',
             borderColor: 'var(--kawai-sys-color-text-muted)',
             backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
             shadow: 'var(--kawai-sys-shadow-glass)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-glass)',
-            borderColor: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            borderColor: 'transparent',
             backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-          },
-        },
-        filledTrack: {
-          background: 'var(--kawai-sys-color-glass-hover)',
-          hover: {
-            background: 'var(--kawai-sys-color-surface-hover)',
           },
         },
         thumb: {
@@ -112,8 +112,11 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           checked: {
             background: 'var(--kawai-sys-color-on-primary)',
           },
+          readonly: {
+            background: 'var(--kawai-sys-color-surface)',
+          },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-surface)',
           },
         },
         icon: {
@@ -121,15 +124,15 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           checked: {
             color: 'var(--kawai-sys-color-primary)',
           },
+          readonly: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
           disabled: {
-            color: 'var(--kawai-sys-color-surface-hover)',
+            color: 'var(--kawai-sys-color-text-muted)',
           },
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         state: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -156,10 +159,11 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   indicator: 'icons',
-  readonlyStyle: 'hollow',
+  readonlyStyle: 'locked',
   strings: SWITCH_STRINGS_EN,
   statusAnnounceDelay: 2000,
 };

@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -131,18 +132,19 @@ export interface KawaiTextFieldVariantValues extends KawaiVariantLooks {
   };
   readonly: KawaiVariantLooks & {
     background: string;
+    borderColor: string;
   };
   error: KawaiVariantLooks & {
     borderColor: string;
   };
+  /** What is in the field also fades (`--kawai-sys-opacity-disabled`). */
   disabled: KawaiVariantLooks & {
     color: string;
+    background: string;
+    borderColor: string;
   };
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   placeholder: {
     color: string;
@@ -233,6 +235,7 @@ export interface KawaiTextFieldDefaults {
   size: KawaiTextFieldSize;
   sizes: Record<KawaiTextFieldBuiltInSize, KawaiTextFieldSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
   hintPosition: KawaiTextFieldMessagePosition;
@@ -276,6 +279,11 @@ export interface KawaiTextFieldDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   hintPosition?: KawaiTextFieldMessagePosition;
   errorPosition?: KawaiTextFieldMessagePosition;

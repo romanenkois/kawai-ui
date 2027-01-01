@@ -17,10 +17,13 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         fill: {
           background: 'var(--kawai-sys-color-primary)',
           readonly: {
+            background: 'var(--kawai-sys-color-fill-value)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-surface)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-fill-value)',
           },
         },
         handle: {
@@ -30,10 +33,15 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
             background: 'var(--kawai-sys-color-on-primary)',
           },
           readonly: {
+            background: 'var(--kawai-sys-color-fill-value)',
+            borderColor: 'var(--kawai-sys-color-fill-value)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-surface)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-fill-value)',
+            borderColor: 'var(--kawai-sys-color-fill-value)',
           },
         },
         tick: {
@@ -44,9 +52,6 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         scaleLabel: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -54,6 +59,12 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         track: {
           background: 'var(--kawai-sys-color-track)',
           borderColor: 'var(--kawai-sys-color-border-contrast)',
+          readonly: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-fill-strong)',
+          },
         },
         tooltip: {
           background: 'var(--kawai-sys-color-surface-raised)',
@@ -67,7 +78,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           borderColor: 'var(--kawai-sys-color-border)',
           color: 'var(--kawai-sys-color-text)',
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
       },
@@ -78,10 +89,13 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         fill: {
           background: 'var(--kawai-sys-color-primary)',
           readonly: {
+            background: 'var(--kawai-sys-color-glass-fill-value)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-glass)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-glass-fill-value)',
           },
         },
         handle: {
@@ -91,10 +105,15 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
             background: 'var(--kawai-sys-color-on-primary)',
           },
           readonly: {
+            background: 'var(--kawai-sys-color-glass-fill-value)',
+            borderColor: 'var(--kawai-sys-color-glass-fill-value)',
+          },
+          hollow: {
             background: 'var(--kawai-sys-color-surface)',
           },
           disabled: {
-            background: 'var(--kawai-sys-color-text-muted)',
+            background: 'var(--kawai-sys-color-glass-fill-value)',
+            borderColor: 'var(--kawai-sys-color-glass-fill-value)',
           },
         },
         tick: {
@@ -105,9 +124,6 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
         },
         label: {
           color: 'var(--kawai-sys-color-text)',
-          disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
-          },
         },
         scaleLabel: {
           color: 'var(--kawai-sys-color-text-muted)',
@@ -117,6 +133,14 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           borderColor: 'var(--kawai-sys-color-border-contrast)',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
           shadow: 'var(--kawai-sys-shadow-glass)',
+          readonly: {
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          },
+          disabled: {
+            background: 'var(--kawai-sys-color-glass-fill-strong)',
+            backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+          },
         },
         tooltip: {
           background: 'var(--kawai-sys-color-glass)',
@@ -131,7 +155,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           borderColor: 'var(--kawai-sys-color-border)',
           color: 'var(--kawai-sys-color-text)',
           disabled: {
-            color: 'var(--kawai-sys-color-text-muted)',
+            color: 'var(--kawai-sys-color-text)',
           },
         },
       },
@@ -159,6 +183,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
     },
   },
   motion: 'subtle',
+  disabledStyle: 'control',
 
   label: KAWAI_LABEL_DEFAULTS,
   strings: RANGE_SLIDER_STRINGS_EN,
@@ -167,7 +192,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
   ticks: null,
   endLabels: null,
   handle: 'circle',
-  readonlyStyle: 'hollow',
+  readonlyStyle: 'locked',
   orientation: 'horizontal',
   format: null,
   collision: 'block',

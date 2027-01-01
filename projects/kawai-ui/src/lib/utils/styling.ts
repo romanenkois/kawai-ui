@@ -1,6 +1,7 @@
 import { Signal, computed, effect, isDevMode } from '@angular/core';
 
 import { injectKawaiDefaults } from '../defaults/kawai-defaults';
+import type { KawaiDisabledStyle } from '../ui/shared/disabled/disabled.model';
 import type { KawaiLook, KawaiLookComponent } from '../ui/shared/look/look.model';
 import type { KawaiMotion } from '../ui/shared/motion/motion.model';
 import { isPlainObject, merge } from './options';
@@ -21,6 +22,7 @@ const STATES: ReadonlySet<string> = new Set<string>([
   'complete',
   'reached',
   'readonly',
+  'hollow',
   'disabled',
   'loading',
   'success',
@@ -31,7 +33,12 @@ const STATES: ReadonlySet<string> = new Set<string>([
  * States a variant's idle look must not stand in for: a disabled, read-only or failed control has
  * to look different from an idle one. Left out, they take the default variant's value instead.
  */
-const DISTINCT_STATES: ReadonlySet<string> = new Set<string>(['readonly', 'disabled', 'error']);
+const DISTINCT_STATES: ReadonlySet<string> = new Set<string>([
+  'readonly',
+  'hollow',
+  'disabled',
+  'error',
+]);
 
 /** Fields of a variant entry that aren't values. */
 const ENTRY_KEYS: ReadonlySet<string> = new Set<string>(['extends', 'class']);
@@ -56,12 +63,15 @@ const MOTION_CLASSES: Readonly<Record<KawaiMotion, string | null>> = {
   expressive: 'kawai-motion-expressive',
 };
 
+/** The host class of `disabledStyle: 'all'`. */
+const DISABLED_ALL_CLASS = 'kawai-disabled-all';
+
 /** Named entries: variants, sizes or looks. */
 type Registry = Readonly<Partial<Record<string, unknown>>>;
 
 /**
  * The part of a component's `provideKawaiDefaults()` key that picks its look, variant and size,
- * defines its sizes and says how much it moves.
+ * defines its sizes and says how much it moves and what fades while it is disabled.
  */
 export interface KawaiStylingLevel {
   look?: string;
@@ -69,6 +79,7 @@ export interface KawaiStylingLevel {
   size?: string;
   sizes?: Registry;
   motion?: KawaiMotion;
+  disabledStyle?: KawaiDisabledStyle;
 }
 
 /** What {@link injectKawaiStyling} gives a component: the resolved looks, ready for the host. */
@@ -97,7 +108,8 @@ export interface KawaiStyling {
   readonly drawsLooks: Signal<boolean>;
   /**
    * Every class the styling adds, for `[class]` on the host, or `null`: the variant's `class`,
-   * and `kawai-motion-none` or `kawai-motion-expressive`, which the stylesheets read.
+   * `kawai-motion-none` or `kawai-motion-expressive`, and `kawai-disabled-all`, which the
+   * stylesheets read.
    */
   readonly hostClass: Signal<string | null>;
 }
@@ -111,7 +123,8 @@ export interface KawaiStyling {
  *   `look` (a component's own key beats the shared one at any level, as with labels), else
  *   `defaults.look`.
  * - Variant name: the input, else the nearest level's `variant`, else `defaults.variant`.
- * - Size and motion: the same way as the look, with the shared `size` and `motion` keys.
+ * - Size, motion and `disabledStyle`: the same way as the look, with the shared keys of those names.
+ *   Only a component with a label has a `disabledStyle`.
  * - A variant's entry is looked up in the look and in the ones that look `extends`, farthest first,
  *   each the library's built-in entry (if any) merged with every level's, nearest last; the
  *   variant then follows its own `extends`. A name none of them has is `plain`'s.
@@ -128,6 +141,7 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
   variant: Signal<string | undefined>;
   size: Signal<string | undefined>;
   motion: Signal<KawaiMotion | undefined>;
+  disabledStyle?: Signal<KawaiDisabledStyle | undefined>;
   defaults: {
     look: string;
     variant: string;
@@ -208,6 +222,15 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
         ...[...own()].reverse().map((level) => level?.motion),
         ...[...levels()].reverse().map((level) => level.motion),
       ].find((value): value is KawaiMotion => value !== undefined) ?? defaults.motion,
+  );
+
+  const fadesLabel = computed<boolean>(
+    () =>
+      [
+        params.disabledStyle?.(),
+        ...[...own()].reverse().map((level) => level?.disabledStyle),
+        ...[...levels()].reverse().map((level) => level.disabledStyle),
+      ].find((value): value is KawaiDisabledStyle => value !== undefined) === 'all',
   );
 
   /** The nearest variant name the look or `plain` has, with its values. */
@@ -342,9 +365,11 @@ export function injectKawaiStyling<V extends object, S extends object>(params: {
     motion: motion,
     drawsLooks: computed<boolean>(() => hasLooks(variantValues())),
     hostClass: computed<string | null>(() => {
-      const classes = [variantClass(), MOTION_CLASSES[motion()]].filter(
-        (value): value is string => value !== null,
-      );
+      const classes = [
+        variantClass(),
+        MOTION_CLASSES[motion()],
+        fadesLabel() ? DISABLED_ALL_CLASS : null,
+      ].filter((value): value is string => value !== null);
       return classes.length ? classes.join(' ') : null;
     }),
   };

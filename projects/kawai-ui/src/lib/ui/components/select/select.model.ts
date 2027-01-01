@@ -7,6 +7,7 @@ import type {
   KawaiCheckboxBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type {
   KawaiAppLookName,
   KawaiLook,
@@ -77,18 +78,19 @@ export interface KawaiSelectVariantValues extends KawaiVariantLooks {
   };
   readonly: KawaiVariantLooks & {
     background: string;
+    borderColor: string;
   };
   error: KawaiVariantLooks & {
     borderColor: string;
   };
+  /** What is in the field also fades (`--kawai-sys-opacity-disabled`). */
   disabled: KawaiVariantLooks & {
     color: string;
+    background: string;
+    borderColor: string;
   };
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   placeholder: {
     color: string;
@@ -160,9 +162,9 @@ export interface KawaiSelectVariantValues extends KawaiVariantLooks {
    * The box of `optionMark="checkbox"`, as the checkbox's; `hover` is the active option's. The list
    * has no read-only or invalid look of its own.
    */
-  box: Omit<KawaiCheckboxBoxValues, 'readonly' | 'error'>;
+  box: Omit<KawaiCheckboxBoxValues, 'readonly' | 'hollow' | 'error'>;
   /** The check in that box. */
-  mark: KawaiCheckboxMarkValues;
+  mark: Omit<KawaiCheckboxMarkValues, 'readonly'>;
 }
 
 /**
@@ -229,6 +231,7 @@ export interface KawaiSelectDefaults {
   size: KawaiSelectSize;
   sizes: Record<KawaiSelectBuiltInSize, KawaiSelectSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
   hintPosition: KawaiSelectMessagePosition;
@@ -277,6 +280,11 @@ export interface KawaiSelectDefaultsConfig {
    * any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   label?: KawaiLabelDefaultsConfig;
   hintPosition?: KawaiSelectMessagePosition;
   errorPosition?: KawaiSelectMessagePosition;
