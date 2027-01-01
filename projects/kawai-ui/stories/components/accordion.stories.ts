@@ -23,6 +23,7 @@ import {
   provideKawaiDefaults,
 } from '../../src/public-api';
 import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
 interface Args {
@@ -389,3 +390,13 @@ export const Sizes: Story = {
     `,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given: `open`
+ * and `close`. With `true` Chrome on Android vibrates for 24 ms. Off by default: switch it on for
+ * every control with the shared `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  template:
+    '<kawai-accordion heading="Details" [haptics]="play"><ng-template kawaiAccordionBody>The body.</ng-template></kawai-accordion>',
+});

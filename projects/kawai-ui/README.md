@@ -492,6 +492,65 @@ pair each for its `fill` and `stripe`). The button's success check and error sha
 its own, since only its link buttons move, and the theme fade of `injectKawaiTheme()` takes
 `--kawai-sys-motion-duration-lg`.
 
+### Haptics
+
+Controls can give a short buzz on a phone when the user presses or changes them. It is off by default;
+switch it on for every control below a level, or per component or instance with `haptics`:
+
+```ts
+provideKawaiDefaults({ haptics: true });
+```
+
+`true` uses the browser's vibration, 24 ms each time. **Only Chrome on Android vibrates**: on an iPhone,
+in Safari and in Firefox it does nothing. An app installed with Capacitor can play the phone's own
+haptics instead, which feel better and work on an iPhone too, with a function:
+
+```ts
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+
+provideKawaiDefaults({ haptics: () => void Haptics.impact({ style: ImpactStyle.Light }) });
+```
+
+The function is given what happened (`KawaiHapticKind`), and an object sets a length in milliseconds
+(`0`: silent) or a function for the kinds it names:
+
+| Kind                 | When                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| `on`, `off`          | a switch or checkbox was toggled                                                   |
+| `select`, `deselect` | an option of a segmented control, select or multi-select was chosen, or taken back |
+| `step`, `limit`      | a number stepper or slider moved, or landed on its lowest or highest value         |
+| `open`, `close`      | an accordion or dropdown was opened or closed                                      |
+| `press`              | a button was pressed                                                               |
+
+```ts
+provideKawaiDefaults({ haptics: { press: 0 } }); // everything but plain button presses
+provideKawaiDefaults({ haptics: true, slider: { haptics: { step: 0 } } }); // sliders at their ends only
+provideKawaiDefaults({ haptics: { limit: () => navigator.vibrate?.([24, 50, 24]) } }); // a double buzz
+```
+
+Only the user's own action plays, never a change from your code or a form, and nothing while a control
+is blocked. At most one plays every 30 ms on the whole page; only `limit` always does.
+
+`true` and `false` only switch haptics on and off, and what plays comes from the nearest number or
+function: `[haptics]="true"` on one control of a page that turned them off still plays your app's
+function. An object or a function also switches them on, so let your users' own setting, which you
+should offer, decide every key and every input you set:
+
+```ts
+const haptics = signal(true); // the user's setting
+
+provideKawaiDefaults(
+  computed(() => ({
+    haptics: haptics(),
+    slider: { haptics: haptics() && { step: 0 } },
+  })),
+);
+```
+
+```html
+<kawai-range-slider label="Price" [haptics]="haptics() && { step: 0 }" />
+```
+
 ### Custom themes
 
 A theme is any selector that sets `sys` tokens. Tokens a theme leaves out are inherited from the

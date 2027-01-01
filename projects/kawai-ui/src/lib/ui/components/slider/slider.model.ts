@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
@@ -148,6 +149,7 @@ export interface KawaiSliderDefaults {
   size: KawaiSliderSize;
   sizes: Record<KawaiSliderBuiltInSize, KawaiSliderSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** The value display. `null` at a level turns it off. */
   display: KawaiSliderDisplayOptions;
@@ -190,6 +192,11 @@ export interface KawaiSliderDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   display?: KawaiSliderDisplayKind | KawaiDeepPartial<KawaiSliderDisplayOptions> | null;
   tooltip?: boolean;

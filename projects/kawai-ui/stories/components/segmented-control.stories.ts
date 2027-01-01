@@ -18,6 +18,7 @@ import {
   provideKawaiDefaults,
 } from '../../src/public-api';
 import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -481,3 +482,21 @@ export const Motion: Story = {
     `,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given:
+ * `select`, and `deselect` when `deselectable`. With `true` Chrome on Android vibrates for 24 ms.
+ * Off by default: switch it on for every control with the shared
+ * `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  props: {
+    options: [
+      { value: 'list', label: 'List' },
+      { value: 'grid', label: 'Grid' },
+      { value: 'map', label: 'Map' },
+    ],
+  },
+  template:
+    '<kawai-segmented-control label="View" deselectable [options]="options" [haptics]="play" />',
+});

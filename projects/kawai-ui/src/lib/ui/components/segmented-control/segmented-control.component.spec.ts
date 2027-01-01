@@ -6,6 +6,7 @@ import { By } from '@angular/platform-browser';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiSegmentedControlComponent } from './segmented-control.component';
 import { KawaiSegmentedControlOption } from './segmented-control.model';
 
@@ -1023,5 +1024,89 @@ describe('KawaiSegmentedControlComponent looks', () => {
     expect(
       style({ id: 'plain', name: '--_kawai-segmented-control-variant-option-backdrop-filter' }),
     ).toBe(''); // never set
+  });
+});
+
+describe('KawaiSegmentedControlComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-segmented-control
+        label="View"
+        [options]="options"
+        [deselectable]="deselectable()"
+        [disabled]="disabled()"
+        [arrowKeys]="arrowKeys()"
+        [(value)]="value"
+      />
+    `,
+    imports: [KawaiSegmentedControlComponent],
+  })
+  class HapticsComponent {
+    readonly options: KawaiSegmentedControlOption<string>[] = [
+      { value: 'list', label: 'List' },
+      { value: 'grid', label: 'Grid' },
+      { value: 'map', label: 'Map', disabled: true },
+    ];
+    readonly value = signal<string | null>('list');
+    readonly deselectable = signal<boolean>(false);
+    readonly disabled = signal<boolean>(false);
+    readonly arrowKeys = signal<'select' | 'focus'>('select');
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let played: string[];
+
+  function option(index: number): HTMLButtonElement {
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('button');
+    return buttons[index];
+  }
+  function press(params: { index: number; key: string }): void {
+    const { index, key } = params;
+    option(index).dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true }));
+  }
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays select for a press and for arrow keys that select', async () => {
+    option(1).click();
+    await fixture.whenStable();
+    press({ index: 1, key: 'ArrowLeft' });
+    expect(fixture.componentInstance.value()).toBe('list');
+    expect(played).toEqual(['select', 'select']);
+  });
+
+  it('plays deselect when a deselectable choice is cleared', async () => {
+    fixture.componentInstance.deselectable.set(true);
+    await fixture.whenStable();
+    option(0).click();
+    expect(fixture.componentInstance.value()).toBeNull();
+    expect(played).toEqual(['deselect']);
+  });
+
+  it('plays nothing for the option chosen, a disabled one, moving focus, or code', async () => {
+    const app = fixture.componentInstance;
+    option(0).click();
+    option(2).click();
+    app.arrowKeys.set('focus');
+    await fixture.whenStable();
+    press({ index: 0, key: 'ArrowRight' });
+    app.value.set('grid');
+    app.disabled.set(true);
+    await fixture.whenStable();
+    option(0).click();
+    expect(app.value()).toBe('grid');
+    expect(played).toEqual([]);
   });
 });

@@ -18,6 +18,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
@@ -26,6 +27,7 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupPositionOptions,
@@ -353,6 +355,13 @@ export class KawaiSelectComponent<
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they change the choice: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `select`, and `deselect` when the choice is cleared;
+   * nothing for opening the list. Beats `select.haptics` and the shared `haptics` key in
+   * `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * The end of the list is near while `hasMore` and not `loading`: load the next options. Once for
    * the options there. If `loading` ended without new ones (the request failed), again only when the
    * user scrolls or moves on down the list, or opens it again.
@@ -417,6 +426,12 @@ export class KawaiSelectComponent<
       defaults: KAWAI_SELECT_DEFAULTS,
     },
   );
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.select,
+    haptics: this.haptics,
+    defaults: KAWAI_SELECT_DEFAULTS,
+  });
   protected readonly optionMarkValue = computed<KawaiSelectOptionMark>(() =>
     this.field.resolve({
       own: (config) => config.optionMark,
@@ -608,6 +623,7 @@ export class KawaiSelectComponent<
     this.hide();
     this.focus({ preventScroll: true });
     this.value.set(null);
+    this._playHaptic('deselect');
   }
 
   // #endregion Template methods
@@ -640,12 +656,14 @@ export class KawaiSelectComponent<
     if (this._isSelected(row.option)) {
       if (this.deselectable()) {
         this.value.set(null);
+        this._playHaptic('deselect');
       }
       return;
     }
     // Which option it was, also when the one chosen before has the same value.
     this._chosen.set({ value: row.value, row: row });
     this.value.set(row.value as KawaiSelectOptionValue<T, K>);
+    this._playHaptic('select');
   }
 
   /** The row of a value: by its id where there is one, else by the value. */

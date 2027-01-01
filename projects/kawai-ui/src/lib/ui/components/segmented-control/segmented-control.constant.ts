@@ -84,6 +84,7 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
     },
   },
   motion: 'subtle',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   /** `toggle` instead on a `deselectable` control, unless a level sets it. */

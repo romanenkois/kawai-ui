@@ -5,6 +5,7 @@ import { FormField, disabled, form, readonly } from '@angular/forms/signals';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiRangeSliderHandleDirective } from './range-slider-templates.directive';
 import { KawaiRangeSliderComponent } from './range-slider.component';
 import { KawaiRangeSliderCollision, KawaiRangeSliderValue } from './range-slider.model';
@@ -855,5 +856,131 @@ describe('KawaiRangeSliderComponent looks', () => {
     expect(
       style({ id: 'plain', name: '--_kawai-range-slider-variant-handle-backdrop-filter' }),
     ).toBe(''); // never set
+  });
+});
+
+describe('KawaiRangeSliderComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-range-slider
+        label="Ranks"
+        display="field"
+        [step]="10"
+        [collision]="collision()"
+        [disabled]="disabled()"
+        [(value)]="value"
+        (valueCommit)="committed()"
+      />
+    `,
+    imports: [KawaiRangeSliderComponent],
+  })
+  class HapticsComponent {
+    readonly value = signal<KawaiRangeSliderValue>({ start: 20, end: 60 });
+    readonly collision = signal<KawaiRangeSliderCollision>('block');
+    readonly disabled = signal<boolean>(false);
+    committed = (): void => undefined;
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let slider: Parts;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+    slider = parts({ root: fixture.nativeElement as HTMLElement });
+    layOut({ rail: slider.rail });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays step for either handle, and limit at the ends of the track', () => {
+    const { zone, startKnob, start, end } = slider;
+    pointer({ target: startKnob, type: 'pointerdown', at: { x: 40 } });
+    pointer({ target: zone, type: 'pointermove', at: { x: 60 } }); // 30
+    pointer({ target: zone, type: 'pointermove', at: { x: 0 } });
+    pointer({ target: zone, type: 'pointerup', at: { x: 0 } });
+    key({ handle: end, name: 'ArrowRight' });
+    key({ handle: end, name: 'End' });
+    key({ handle: start, name: 'ArrowRight' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 10, end: 100 });
+    expect(played).toEqual(['step', 'limit', 'step', 'limit', 'step']);
+  });
+
+  it('plays step where the other handle stops one, and once when both move', async () => {
+    const { start } = slider;
+    key({ handle: start, name: 'End' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 60, end: 60 });
+    expect(played).toEqual(['step']);
+
+    fixture.componentInstance.collision.set('push');
+    await fixture.whenStable();
+    key({ handle: start, name: 'ArrowRight' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 70, end: 70 });
+    expect(played).toEqual(['step', 'step']);
+
+    key({ handle: start, name: 'End' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 100, end: 100 });
+    expect(played).toEqual(['step', 'step', 'limit']);
+  });
+
+  it('plays limit for a value off the scale that goes to the end it is shown at', async () => {
+    fixture.componentInstance.value.set({ start: 3, end: 60 });
+    await fixture.whenStable();
+    key({ handle: slider.start, name: 'Home' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 0, end: 60 });
+    expect(played).toEqual(['limit']);
+  });
+
+  it('comes after valueCommit for a tap on the track and the keys', () => {
+    fixture.componentInstance.committed = (): void => {
+      played.push('commit');
+    };
+    const { zone, end } = slider;
+    const at = { x: 160, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    pointer({ target: zone, type: 'pointerup', at: at });
+    key({ handle: end, name: 'End' });
+    expect(played).toEqual(['commit', 'step', 'commit', 'limit']);
+  });
+
+  it('plays for a tap on the track and a screen reader', () => {
+    const { zone, end } = slider;
+    const at = { x: 160, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    pointer({ target: zone, type: 'pointerup', at: at });
+    end.value = '100';
+    end.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 100 });
+    expect(played).toEqual(['step', 'limit']);
+  });
+
+  it('plays nothing when a drag is cancelled, for a typed value, code, or while disabled', async () => {
+    const { zone, start, host } = slider;
+    pointer({ target: zone, type: 'pointerdown', at: { x: 160 } });
+    pointer({ target: zone, type: 'pointercancel', at: { x: 160 } });
+    expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 60 });
+    expect(played).toEqual(['step']); // the press itself
+
+    const field = host.querySelector<HTMLInputElement>('input.field');
+    if (!field) {
+      throw new Error('field not rendered');
+    }
+    field.value = '40';
+    field.dispatchEvent(new Event('blur'));
+    expect(fixture.componentInstance.value()).toEqual({ start: 40, end: 60 });
+    fixture.componentInstance.value.set({ start: 10, end: 90 });
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+    key({ handle: start, name: 'ArrowRight' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 10, end: 90 });
+    expect(played).toEqual(['step']);
   });
 });

@@ -13,6 +13,7 @@ import {
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { RowLookup, ValueLookup } from '../../shared/select/select-lookup';
 import {
@@ -1831,5 +1832,78 @@ describe('multi-select helpers', () => {
     expect(lookup.find({ value: 'Intro', id: 3 })).toBeNull();
     expect(lookup.find({ value: 'Intro', id: undefined })).toBe(rows[0]);
     expect(lookup.find({ value: 'Intro', id: undefined, taken: new Set([1]) })).toBe(rows[1]);
+  });
+});
+
+describe('KawaiMultiSelectComponent haptics', () => {
+  @Component({
+    template: `
+      <kawai-multi-select
+        #select
+        label="Tracks"
+        optionValue="id"
+        optionLabel="name"
+        optionDisabled="locked"
+        selectAll
+        clearButton
+        [options]="options"
+        [maxLength]="maxLength()"
+        [(value)]="value"
+      />
+      <button id="own" (click)="select.toggleAll()">All</button>
+    `,
+    imports: [KawaiMultiSelectComponent],
+  })
+  class HapticsComponent {
+    readonly options = TRACKS;
+    readonly maxLength = signal<number | undefined>(undefined);
+    readonly value = signal<readonly number[]>([]);
+  }
+
+  let app: HapticsComponent;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    app = await render(HapticsComponent);
+  });
+
+  it('plays select and deselect per option, nothing for opening or past maxLength', async () => {
+    app.maxLength.set(1);
+    await settle();
+    await open();
+    expect(played).toEqual([]);
+    await choose(0);
+    await choose(1); // full
+    await choose(0);
+    expect(app.value()).toEqual([]);
+    expect(played).toEqual(['select', 'deselect']);
+  });
+
+  it('plays once for select all, by a press or Ctrl+A, and for the clear button', async () => {
+    await open();
+    element('.select-all input').click();
+    await settle();
+    expect(app.value()).toHaveLength(3);
+    await key('a', { ctrlKey: true });
+    expect(app.value()).toHaveLength(0);
+    expect(played).toEqual(['select', 'deselect']); // and no `on` or `off` of its checkbox
+
+    await choose(0);
+    element('.clear').click();
+    await settle();
+    expect(app.value()).toEqual([]);
+    expect(played).toEqual(['select', 'deselect', 'select', 'deselect']);
+  });
+
+  it('plays nothing for toggleAll() from code', async () => {
+    element('#own').click();
+    await settle();
+    expect(app.value()).toHaveLength(3);
+    expect(played).toEqual([]);
   });
 });

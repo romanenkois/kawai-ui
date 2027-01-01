@@ -10,6 +10,7 @@ import { fn } from 'storybook/test';
 
 import { KawaiNumberStepperComponent, provideKawaiDefaults } from '../../src/public-api';
 import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -290,3 +291,13 @@ export const Motion: Story = {
     `,
   }),
 };
+
+/**
+ * `haptics`: what the user feels on a phone. Here a function that says what it was given: `step`,
+ * and `limit` at `min` and `max`. Never while typing. With `true` Chrome on Android vibrates for
+ * 24 ms. Off by default: switch it on for every control with the shared
+ * `provideKawaiDefaults({ haptics })` key.
+ */
+export const Haptics: Story = hapticsStory({
+  template: '<kawai-number-stepper label="Rooms" [min]="0" [max]="5" [haptics]="play" />',
+});

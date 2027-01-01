@@ -2,6 +2,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -158,6 +159,7 @@ export interface KawaiSegmentedControlDefaults {
   size: KawaiSegmentedControlSize;
   sizes: Record<KawaiSegmentedControlBuiltInSize, KawaiSegmentedControlSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   semantics: KawaiSegmentedControlSemantics;
   arrowKeys: KawaiSegmentedControlArrowKeys;
@@ -187,6 +189,11 @@ export interface KawaiSegmentedControlDefaultsConfig {
    * `motion` key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   semantics?: KawaiSegmentedControlSemantics;
   arrowKeys?: KawaiSegmentedControlArrowKeys;

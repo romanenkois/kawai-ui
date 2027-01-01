@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
@@ -145,6 +146,7 @@ export interface KawaiAccordionDefaults {
   size: KawaiAccordionSize;
   sizes: Record<KawaiAccordionBuiltInSize, KawaiAccordionSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   heading: KawaiAccordionHeadingOptions;
   indicator: KawaiAccordionIndicatorOptions;
   headingLevel: KawaiHeadingLevel;
@@ -174,6 +176,11 @@ export interface KawaiAccordionDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   heading?: KawaiLabelDefaultsConfig;
   headingLevel?: KawaiHeadingLevel;
   indicator?:

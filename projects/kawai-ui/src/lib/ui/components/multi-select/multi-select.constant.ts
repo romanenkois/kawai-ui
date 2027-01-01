@@ -230,6 +230,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
     },
   },
   motion: 'subtle',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   hintPosition: 'border',
