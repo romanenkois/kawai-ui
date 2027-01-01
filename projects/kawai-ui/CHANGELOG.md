@@ -93,8 +93,9 @@ changes are marked **Breaking**, each with what to change in your app.
     object or a function also switches it on, so let your users' own setting decide every one you
     set, as the README shows.
   - Only the user's own action plays, after the value is set and the outputs have fired: never code
-    or a form, nothing while blocked, and nothing on a link (`<a kawai-button>`). At most one plays
-    every 30 ms on the whole page; `limit` always does.
+    or a form, nothing while blocked, and nothing on a link (`<a kawai-button>`), for a typed value
+    or for opening a select's list. At most one plays every 30 ms on the whole page; `limit` always
+    does.
   - It doesn't follow `motion` or `prefers-reduced-motion`, which are about what is seen.
   - Exported types: `KawaiHaptics`, `KawaiHapticKind`, `KawaiHapticFunction` and `KawaiHapticMap`.
 - **Label**: one more value of `position`, `end`: after the control, in the same line. Only the
