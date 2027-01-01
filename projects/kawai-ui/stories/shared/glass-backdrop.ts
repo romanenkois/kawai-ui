@@ -45,7 +45,9 @@ export function strongGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
 
 /**
  * The `Raised` twin of a `Glass` story: the same controls in `look="raised"`, on the page instead of
- * a busy backdrop, with their ids renamed (`glass-…` to `raised-glass-…`).
+ * a busy backdrop, with their ids renamed (`glass-…` to `raised-glass-…`). Storybook reads tags from
+ * the story file's text, never from a call, so the story adds its own:
+ * `{ ...raisedStory(Glass), tags: ['screenshot'] }`.
  */
 export function raisedStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
   const render = glass.render;
@@ -55,7 +57,7 @@ export function raisedStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
 
   return {
     ...glass,
-    tags: ['screenshot'],
+    tags: [],
     decorators: [raisedPage],
     render: (args, context): IStory => {
       const rendered = render(args, context);

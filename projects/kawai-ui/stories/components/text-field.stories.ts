@@ -245,7 +245,7 @@ export const GlassStrong: Story = strongGlassStory(Glass);
  * `look="raised"`: a soft shadow and no border; the texts in the border sit on a small patch of the
  * field. An error keeps its red border. Read-only and disabled ones lie flat.
  */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The hint sits in the bottom border, on one line. */
 export const Hint: Story = { args: { labelText: 'Go to tile', hint: 'For example 07-mb' } };

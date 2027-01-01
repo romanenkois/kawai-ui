@@ -291,9 +291,12 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
   white-space: nowrap;
 }
 
-/* Before the status rules, which hide the content whatever it is. */
+/*
+ * Before the status rules, which hide the content whatever it is. `:where()` keeps the second
+ * selector from being more specific than they are.
+ */
 :host(.kawai-button-disabled) :is(.content, .status),
-.button:disabled > :is(.content, .status) {
+:where(.button:disabled) > :is(.content, .status) {
   opacity: var(--kawai-sys-opacity-disabled);
 }
 
@@ -363,12 +366,18 @@ $mark-duration: var(--kawai-comp-button-mark-motion-duration, var(--kawai-sys-mo
       .kawai-button-disabled:not(.kawai-button-loading, .kawai-button-success, .kawai-button-error)
     )
     .content,
+  :host(:not(.kawai-button-loading, .kawai-button-success, .kawai-button-error))
+    .button:disabled
+    > .content,
   :host(.kawai-button-disabled) .status,
-  :host(.kawai-disabled-all.kawai-button-disabled) .label {
+  .button:disabled > .status,
+  :host(.kawai-disabled-all.kawai-button-disabled) .label,
+  :host(.kawai-disabled-all:has(.button:disabled)) .label {
     opacity: 1;
   }
 
-  :host(.kawai-disabled-all.kawai-button-disabled) .label {
+  :host(.kawai-disabled-all.kawai-button-disabled) .label,
+  :host(.kawai-disabled-all:has(.button:disabled)) .label {
     color: GrayText;
   }
 }

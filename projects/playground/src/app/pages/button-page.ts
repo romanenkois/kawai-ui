@@ -12,7 +12,6 @@ const NEON = {
   extends: 'glass',
   button: {
     laser: {
-      extends: 'primary',
       background: '#b6ff00',
       color: '#111',
       hover: { background: '#cbff4d' },
@@ -52,8 +51,9 @@ declare module 'kawai-ui' {
         plain: {
           button: {
             brand: {
-              extends: 'primary',
+              color: 'var(--on-brand)',
               background: 'var(--brand)',
+              borderColor: 'transparent',
               hover: { background: 'var(--brand-dark)' },
             },
           },
@@ -140,6 +140,7 @@ declare module 'kawai-ui' {
   styles: `
     :host {
       --brand: #6d28d9;
+      --on-brand: #ffffff;
       --brand-dark: #5b21b6;
     }
 

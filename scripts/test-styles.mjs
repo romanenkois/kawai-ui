@@ -409,6 +409,38 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-button--in-disabled-fieldset',
+    name: 'Button: in a disabled fieldset a status still hides the text, and the rest fades',
+    elements: {
+      text: '#fieldset-primary .content',
+      loading: '#fieldset-loading .content',
+      error: '#fieldset-secondary .content',
+      mark: '#fieldset-secondary .status',
+    },
+    verify: ({ text, loading, error, mark }) =>
+      (near(text.opacity, 0.45) &&
+        text.opacity === mark.opacity &&
+        loading.opacity === 0 &&
+        error.opacity === 0) ||
+      `text ${text.opacity}, under a spinner ${loading.opacity}, under an error ${error.opacity}, ` +
+        `the mark ${mark.opacity}`,
+  },
+  {
+    story: 'components-button--in-disabled-fieldset',
+    forcedColors: true,
+    name: 'Button: under forced colors the system’s gray says disabled, not a fade',
+    elements: {
+      text: '#disabled-primary .content',
+      fieldsetText: '#fieldset-primary .content',
+      hidden: '#fieldset-secondary .content',
+      mark: '#fieldset-secondary .status',
+    },
+    verify: ({ text, fieldsetText, hidden, mark }) =>
+      ([text, fieldsetText, mark].every(({ opacity }) => opacity === 1) && hidden.opacity === 0) ||
+      `text ${text.opacity}, in a fieldset ${fieldsetText.opacity}, under a mark ` +
+        `${hidden.opacity}, the mark ${mark.opacity}`,
+  },
+  {
     story: 'components-button--danger',
     name: 'Button: danger fills, and danger-hollow outlines, with one danger color',
     elements: { filled: '#danger-filled button', hollow: '#danger-hollow button' },
@@ -872,6 +904,17 @@ const CHECKS = [
       `read-only ${readonly.background}, mark ${readonly.color}; all ${all.borderColor}, ` +
         `${all.color} (disabled: ${disabled.borderColor}, ${disabled.color})`,
   },
+  ...[
+    { component: 'checkbox', part: '.box' },
+    { component: 'switch', part: '.track' },
+  ].map(({ component, part }) => ({
+    story: `components-${component}--disabled`,
+    forcedColors: true,
+    name: `Disabled ${component}: under forced colors the system’s gray says it, not a fade`,
+    elements: { off: `#disabled-off ${part}`, on: `#disabled-on ${part}` },
+    verify: ({ off, on }) =>
+      (off.opacity === 1 && on.opacity === 1) || `off ${off.opacity}, on ${on.opacity}`,
+  })),
   ...[false, true].map((reducedMotion) => ({
     story: 'components-checkbox--motion',
     reducedMotion: reducedMotion,
@@ -2120,6 +2163,40 @@ const CHECKS = [
       `primary ${primary.background}, danger ${danger.background}, secondary ` +
         `${secondary.background}; outlined text ${hollow.color} and ${dangerHollow.color}, lines ` +
         `${hollow.borderColor} and ${dangerHollow.borderColor}; disabled ${disabled.boxShadow}`,
+  },
+  ...[
+    { story: 'components-button--glass-variants', prefix: 'glass' },
+    { story: 'components-button--raised', prefix: 'raised-glass' },
+  ].map(({ story, prefix }) => ({
+    story: story,
+    name: `Button: a disabled or failed text button is flat (${story})`,
+    elements: {
+      disabled: `#${prefix}-text-disabled button`,
+      error: `#${prefix}-text-error button`,
+      bareDisabled: `#${prefix}-bare-disabled button`,
+      bareError: `#${prefix}-bare-error button`,
+    },
+    verify: (buttons) =>
+      Object.values(buttons).every(
+        ({ backdropFilter, boxShadow }) => backdropFilter === 'none' && boxShadow === 'none',
+      ) ||
+      Object.entries(buttons)
+        .map(([name, each]) => `${name}: blur ${each.backdropFilter}, shadow ${each.boxShadow}`)
+        .join('; '),
+  })),
+  {
+    story: 'foundations-contrast--custom-theme',
+    name: 'Contrast: an app’s theme keeps its own faint line at normal, and has a clear one at strong',
+    elements: {
+      auto: '#theme-contrast-auto kawai-checkbox .box',
+      normal: '#theme-contrast-normal kawai-checkbox .box',
+      strong: '#theme-contrast-strong kawai-checkbox .box',
+    },
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === 'color(srgb 0.2 0.4 0.6)' && // #336699
+        normal.borderColor === auto.borderColor &&
+        strong.borderColor !== auto.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
   },
   {
     story: 'foundations-contrast--default',

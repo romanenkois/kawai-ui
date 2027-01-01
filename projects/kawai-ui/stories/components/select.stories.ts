@@ -547,7 +547,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: a field and a list with soft shadows and no borders. Read-only and disabled ones lie flat. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The label in the top border, on one line. */
 export const LabelInBorder: Story = { args: { labelPosition: 'border' } };

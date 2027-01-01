@@ -334,10 +334,20 @@ truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate`
 `.kawai-label-hidden`, are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
 
 ```css
-/* Restyle a mode. Applies to `light`/`dark` and to `auto` in that mode. Set ref tokens on :root. */
+/*
+ * Restyle a mode. Applies to `light`/`dark` and to `auto` in that mode. Set ref tokens on :root.
+ * A color comes with its hover, the text on it (`on-`) and the text in it (`-text`): dark's white
+ * `on-primary` couldn't be read on a light pink.
+ */
 :root {
   --kawai-ref-light-primary: #a3195b;
+  --kawai-ref-light-primary-hover: #82144a;
+  --kawai-ref-light-primary-text: #a3195b;
+
   --kawai-ref-dark-primary: #f7a8cb;
+  --kawai-ref-dark-primary-hover: #f58dbb;
+  --kawai-ref-dark-on-primary: #2b0a1a;
+  --kawai-ref-dark-primary-text: #f7a8cb;
 }
 
 /* Change a value for every mode, globally or for one subtree. */
@@ -422,7 +432,9 @@ Add a variant to a look, or change a built-in one value by value. `extends` star
 variant of that look and gives every value you leave out, states included; `class` adds a class to
 the host. Without `extends`, a state you leave out takes your own value without that state (no
 `hover.background`: the `background`), except disabled, read-only and error, which must not look
-idle: those take the component's default variant's colors.
+idle: those take the component's default variant's colors. So a variant in a new color leaves
+`extends` out: with it, the variant would turn back into the other one's color on hover, while
+loading and on success, unless it sets those states too.
 
 ```ts
 provideKawaiDefaults({
@@ -430,8 +442,9 @@ provideKawaiDefaults({
     plain: {
       button: {
         brand: {
-          extends: 'primary',
+          color: 'var(--on-brand)',
           background: 'var(--brand)',
+          borderColor: 'transparent',
           hover: { background: 'var(--brand-dark)' },
         },
       },
@@ -465,11 +478,15 @@ A look is one constant with the components it changes. `extends` names the look 
 from; without it, a component you leave out is drawn as in `plain`.
 
 ```ts
+const LIME = { background: '#b6ff00', color: '#111111' };
+
 export const NEON = {
   extends: 'glass',
   button: {
-    primary: { background: '#b6ff00', color: '#111111' }, // changed
-    laser: { extends: 'primary', background: '#ff00e5' }, // added
+    // Changed. Glass's `primary` has colors of its own in these states, so they change too.
+    primary: { ...LIME, hover: LIME, loading: LIME, success: LIME },
+    // Added. It has no others, so its states follow it.
+    laser: { background: '#ff00e5', color: '#111111' },
   },
 } as const satisfies KawaiLookOptions;
 
@@ -573,8 +590,23 @@ enclosing theme:
   --kawai-sys-color-surface: #f4ecd8;
   --kawai-sys-color-text: #3b2f1e;
   --kawai-sys-color-primary: #8a4b0f;
+  --kawai-sys-color-primary-hover: #6e3b0b;
+  --kawai-sys-color-primary-text: #8a4b0f; /* text in the primary color */
+  --kawai-sys-color-border-normal: #d8caa8; /* not `border`, see below */
+  --kawai-sys-color-border-strong: #7a6748;
 }
 ```
+
+Some colors are calculated, so that they follow the [contrast](#contrast). Set what they come from,
+never the color itself, which would stop following it:
+
+- **With a `-normal` twin** (`border`, `divider`, `track`, `fill-value`, `raised-switch-off`, and of
+  glass `fill`, `fill-strong`, `fill-value`, `tray`, `thumb`, `track` and `switch-off`): the twin,
+  `--kawai-sys-color-border-normal`, is the color at normal contrast. At strong, `border`, `divider`
+  and `fill-value` are `border-strong`, `track` is `track-strong`, and a raised switch that is off
+  is `switch-off`, like in the other looks.
+- **Without one**: `border-contrast`, `glass`, `glass-hover`, `glass-hover-layer`, `glass-border` and
+  the filled glass colors (`glass-primary`, …) come from the surface, text and button colors.
 
 Prefer `kawai-theme` values for custom themes. Tooltips render at `<body>` (in the browser's top
 layer, so they need no z-index) and copy the nearest `kawai-theme` value, but they don't see
@@ -583,8 +615,9 @@ tokens set by other selectors on their host's ancestors.
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
 surface colors, focus rings 3:1, and so does `--kawai-sys-color-border-strong`, which
 [strong contrast](#contrast) draws lines with. The built-in palettes are checked against these
-ratios. Text in the primary color is `primary-text`, not `primary`. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
-(the CHANGELOG lists them): any it leaves out keep their light values.
+ratios. Text in the primary color is `primary-text`, not `primary`. A dark custom theme sets every
+`--kawai-sys-color-*` token that isn't calculated, the ones a release adds too (the CHANGELOG
+lists them): any it leaves out keep their light values.
 
 ## Defaults
 

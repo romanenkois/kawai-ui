@@ -160,4 +160,19 @@ describe('look types', () => {
     } as const satisfies KawaiLookOptions;
     expect(typo).toBeDefined();
   });
+
+  it('rejects a misspelled `extends`, of a look and of a variant', () => {
+    const look = {
+      // @ts-expect-error -- no such look
+      extends: 'glas',
+    } as const satisfies KawaiLookOptions;
+    const defaults: KawaiDefaultsConfig = {
+      looks: {
+        neon: { extends: 'glass', button: { laser: { extends: 'danger' } } }, // from glass
+        // @ts-expect-error -- `plain` has no such variant
+        plain: { button: { primary: { extends: 'laser' } } },
+      },
+    };
+    expect([look, defaults]).toBeDefined();
+  });
 });

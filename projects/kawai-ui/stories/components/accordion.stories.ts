@@ -275,7 +275,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: an item that stands up from the page with a soft shadow and no border. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /**
  * `[layout]="{ border: false }"` removes the outline, which `plain` only draws under strong

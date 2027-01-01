@@ -295,7 +295,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: as in `plain`, with nothing to lift: checkpoints only lose their border. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** A task as an app runs it: unknown while it prepares, then known, then done. */
 export const UnknownThenKnown: Story = {

@@ -71,7 +71,7 @@ function others(params: { id: string; state: string }): string {
         value="grid"
         ${state}
       />
-      <div style="display: flex; gap: 0.5rem; align-items: end">
+      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end">
         <kawai-button label="World" ${state}>Generate</kawai-button>
         <kawai-button variant="primary-hollow" ${state}>Preview</kawai-button>
         <kawai-button variant="tertiary" ${state}>Cancel</kawai-button>

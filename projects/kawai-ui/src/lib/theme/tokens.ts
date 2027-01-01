@@ -128,8 +128,13 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-secondary',
   '--kawai-sys-color-secondary-hover',
   '--kawai-sys-color-on-secondary',
-  /** The edge of a control: faint, below 3:1, until the contrast (`kawai-contrast`) is strong. */
+  /**
+   * The edge of a control: faint, below 3:1, until the contrast (`kawai-contrast`) is strong.
+   * Calculated, like every color with a `-normal` twin: a theme sets the twin, which is the color at
+   * normal contrast, and never the color itself, or it stops following the contrast.
+   */
   '--kawai-sys-color-border',
+  '--kawai-sys-color-border-normal',
   /** The same edge under strong contrast: 3:1 on every surface. */
   '--kawai-sys-color-border-strong',
   /** The edge of a part that has none until the contrast is strong: an accordion, a slider's rail. */
@@ -138,16 +143,21 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-border-mix',
   /** Lines that only separate: a popup's edge, the lines in a list or a table. */
   '--kawai-sys-color-divider',
+  '--kawai-sys-color-divider-normal',
   /** A flat gray part: an accordion, a segmented control's tray, a control that can't be changed. */
   '--kawai-sys-color-fill',
   /** The same for a small part, which needs more to be seen: a checkbox, a switch, a slider's rail. */
   '--kawai-sys-color-fill-strong',
   /** What says the value on a `fill-strong`: the fill and handle of a slider that can't be moved. */
   '--kawai-sys-color-fill-value',
+  '--kawai-sys-color-fill-value-normal',
   /** The chosen part on a `fill`: the segmented control's pill. */
   '--kawai-sys-color-fill-thumb',
   /** The empty part of a slider or a progress bar. Under strong contrast the fill is 3:1 on it. */
   '--kawai-sys-color-track',
+  '--kawai-sys-color-track-normal',
+  /** The same under strong contrast. */
+  '--kawai-sys-color-track-strong',
   /** The track of a switch that is off. */
   '--kawai-sys-color-switch-off',
   '--kawai-sys-color-shadow',
@@ -178,6 +188,7 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-shadow-well',
   /** A raised switch that is off: `switch-off` under strong contrast. */
   '--kawai-sys-color-raised-switch-off',
+  '--kawai-sys-color-raised-switch-off-normal',
   /**
    * What `raised` paints over the color of a filled part, a little darker to the bottom. It goes
    * first in a `background`: `var(--kawai-sys-shade-filled), var(--kawai-sys-color-primary)`.
@@ -243,12 +254,19 @@ export const KAWAI_SYS_TOKENS = [
    * `plain` has there. The tray of a segmented control is the tint itself then.
    */
   '--kawai-sys-color-glass-fill',
+  '--kawai-sys-color-glass-fill-normal',
   '--kawai-sys-color-glass-fill-strong',
+  '--kawai-sys-color-glass-fill-strong-normal',
   '--kawai-sys-color-glass-fill-value',
+  '--kawai-sys-color-glass-fill-value-normal',
   '--kawai-sys-color-glass-tray',
+  '--kawai-sys-color-glass-tray-normal',
   '--kawai-sys-color-glass-thumb',
+  '--kawai-sys-color-glass-thumb-normal',
   '--kawai-sys-color-glass-track',
+  '--kawai-sys-color-glass-track-normal',
   '--kawai-sys-color-glass-switch-off',
+  '--kawai-sys-color-glass-switch-off-normal',
   /** The pill of a glass segmented control: a highlight along its top and a small shadow. */
   '--kawai-sys-shadow-glass-thumb',
   /** Not declared by default, so components inherit the app's font. */

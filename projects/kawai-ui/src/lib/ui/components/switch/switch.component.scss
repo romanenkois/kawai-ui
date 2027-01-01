@@ -509,8 +509,8 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
     --_kawai-switch-icon-color: Canvas;
   }
 
-  /* The system's gray says it. */
-  :host(.disabled) .input + .track,
+  /* The system's gray says it. As specific as the fade it takes back. */
+  :host(.disabled) .input:not(:focus-visible) + .track,
   .input:disabled + .track,
   :host(.disabled) .state,
   :host(:has(.input:disabled)) .state,

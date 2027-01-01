@@ -180,7 +180,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: a pressed-in tray, and a chosen option that stands up from it. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say

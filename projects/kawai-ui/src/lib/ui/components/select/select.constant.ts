@@ -84,7 +84,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
             background: 'var(--kawai-sys-color-primary)',
             hover: { background: 'var(--kawai-sys-color-primary-hover)' },
           },
-          // The fill is an active row's background: only the border shows the box there.
+          // Not `fill`, which is an active row's background: the box would vanish there.
           disabled: {
             background: 'var(--kawai-sys-color-fill-strong)',
             borderColor: 'transparent',

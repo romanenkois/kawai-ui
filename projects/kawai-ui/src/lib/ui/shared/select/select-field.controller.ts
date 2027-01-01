@@ -596,6 +596,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     event.preventDefault();
     if (this._mayOpen()) {
       this._start = start;
+      this._pressed = false; // a press before it may have opened nothing (the app keeps it closed)
       this.popup.press(this._trigger);
     }
   }

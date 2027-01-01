@@ -467,8 +467,8 @@ $label-font-size: var(
     --_kawai-checkbox-mark-color: GrayText;
   }
 
-  /* The system's gray says it. */
-  :host(.disabled) .input + .box,
+  /* The system's gray says it. As specific as the fade it takes back. */
+  :host(.disabled) .input:not(:focus-visible) + .box,
   .input:disabled + .box,
   :host(.kawai-disabled-all.disabled) .label,
   :host(.kawai-disabled-all:has(.input:disabled)) .label {

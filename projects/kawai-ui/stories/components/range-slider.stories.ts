@@ -314,7 +314,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: the handles get a soft shadow; the track stays as in `plain`. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The display above the track, at its start. */
 export const DisplayOnTop: Story = { args: { displayPosition: 'top', displayAlign: 'start' } };

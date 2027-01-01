@@ -298,7 +298,10 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   opacity: var(--kawai-sys-opacity-disabled);
 }
 
-/* Not while it has keyboard focus: the ring would fade with it. */
+/*
+ * As one group, so the track doesn't show through the handle. It costs a glass track its blur,
+ * which sees no further than the group. Not while it has keyboard focus: the ring would fade too.
+ */
 :host(.disabled) .body:not(:has(:focus-visible)),
 .body:has(.input:disabled) {
   opacity: var(--kawai-sys-opacity-disabled);

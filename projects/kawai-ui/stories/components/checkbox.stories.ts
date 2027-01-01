@@ -535,7 +535,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: a box with a soft shadow and no border. Read-only and disabled ones lie flat. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** App-wide defaults with `provideKawaiDefaults()`: large boxes with wrapping labels. */
 export const AppDefaults: Story = {

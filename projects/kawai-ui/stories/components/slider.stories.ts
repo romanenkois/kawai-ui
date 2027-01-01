@@ -309,7 +309,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: the handle gets a soft shadow; the track stays as in `plain`. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** `display: 'field'`: type an exact number; it applies once the field is left or on Enter. */
 export const TypedField: Story = {

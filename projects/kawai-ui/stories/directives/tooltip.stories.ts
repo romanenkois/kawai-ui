@@ -92,7 +92,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: no border, and a deeper shadow. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The shorthand: just the text, every other option at its default. */
 export const Shorthand: Story = {

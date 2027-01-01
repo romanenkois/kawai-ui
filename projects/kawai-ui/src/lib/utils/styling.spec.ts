@@ -143,10 +143,15 @@ describe('the built-in looks', () => {
     );
     expect(buttons).toHaveLength(4);
     for (const { style } of buttons) {
-      expect(style.getPropertyValue('--_kawai-button-variant-shadow')).toBe('none');
-      expect(style.getPropertyValue('--_kawai-button-variant-backdrop-filter')).toMatch(
-        /^(none)?$/,
-      );
+      for (const state of ['', '-hover', '-loading', '-success', '-error', '-disabled']) {
+        expect(style.getPropertyValue(`--_kawai-button-variant-shadow${state}`), state).toBe(
+          'none',
+        );
+        expect(
+          style.getPropertyValue(`--_kawai-button-variant-backdrop-filter${state}`),
+          state,
+        ).toMatch(/^(none)?$/);
+      }
     }
   });
 });
@@ -309,6 +314,26 @@ describe('fillVariant', () => {
         background: 'black',
         shadow: 'raised',
       });
+    });
+
+    it("gives a distinct state none, not the schema's look, once the part sets that look", () => {
+      const raised = {
+        background: 'white',
+        shadow: 'raised',
+        backdropFilter: 'blur(1px)',
+        hover: { background: 'silver', shadow: 'raised', backdropFilter: 'blur(1px)' },
+        error: { background: 'red', shadow: 'red-glow', backdropFilter: 'blur(1px)' },
+      };
+      expect(fillVariant({ values: { shadow: 'none' }, schema: raised })).toEqual({
+        background: 'white',
+        shadow: 'none',
+        backdropFilter: 'blur(1px)',
+        hover: { background: 'silver', shadow: 'none', backdropFilter: 'blur(1px)' },
+        error: { background: 'red', shadow: 'none', backdropFilter: 'blur(1px)' }, // blur not set
+      });
+      expect(
+        fillVariant({ values: { shadow: 'none', error: { shadow: 'own' } }, schema: raised }),
+      ).toMatchObject({ error: { shadow: 'own' } });
     });
   });
 });

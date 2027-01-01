@@ -196,7 +196,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: one box with a soft shadow, and no lines between its parts. A disabled one lies flat. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /**
  * At the start, the label gets its own column. A fixed width (the label width token) lines up

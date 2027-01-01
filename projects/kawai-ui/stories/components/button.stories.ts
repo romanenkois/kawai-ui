@@ -309,7 +309,8 @@ export const GlassStrong: Story = strongGlassStory(Glass);
 
 /**
  * Every variant in `look="glass"`: a filled one keeps its color, a little see-through; an outlined one
- * is clear glass with its text in the text color and only its line in the button's.
+ * is clear glass with its text in the text color and only its line in the button's. A text button is
+ * flat in every state, disabled and failed (the last row) included.
  */
 export const GlassVariants: Story = {
   tags: ['screenshot', 'clear-glass'],
@@ -329,6 +330,10 @@ export const GlassVariants: Story = {
         <kawai-button id="glass-danger-hollow" look="glass" variant="danger-hollow">Remove</kawai-button>
         <kawai-button look="glass" status="success">Generate</kawai-button>
         <kawai-button look="glass" status="error">Generate</kawai-button>
+        <kawai-button id="glass-text-disabled" look="glass" variant="tertiary" disabled>Cancel</kawai-button>
+        <kawai-button id="glass-text-error" look="glass" variant="tertiary" status="error">Cancel</kawai-button>
+        <kawai-button id="glass-bare-disabled" look="glass" variant="bare" disabled>Skip</kawai-button>
+        <kawai-button id="glass-bare-error" look="glass" variant="bare" status="error">Skip</kawai-button>
       </div>
     `,
   }),
@@ -341,13 +346,14 @@ export const GlassVariantsStrong: Story = strongGlassStory(GlassVariants);
  * `look="raised"`: soft shadows in place of borders; a filled button darkens a little to the bottom. Disabled ones lie
  * flat.
  */
-export const Raised: Story = raisedStory(GlassVariants);
+export const Raised: Story = { ...raisedStory(GlassVariants), tags: ['screenshot'] };
 
 /**
- * Apps define their own variants in `provideKawaiDefaults({ looks: { plain: { button } } })`,
- * usually starting from a built-in one with `extends` and changing a few colors; the states they
- * leave out come from that variant. Register the name for type checking: `declare module 'kawai-ui'
- * { interface KawaiButtonVariantRegistry { brand: true } }`.
+ * Apps define their own variants in `provideKawaiDefaults({ looks: { plain: { button } } })`. The
+ * states a variant leaves out (here loading and success) follow its own colors; disabled and error
+ * look as in the default variant. With `extends`, all of them come from the variant it names.
+ * Register the name for type checking: `declare module 'kawai-ui' { interface
+ * KawaiButtonVariantRegistry { brand: true } }`.
  */
 export const CustomVariant: Story = {
   decorators: [
@@ -358,7 +364,6 @@ export const CustomVariant: Story = {
             plain: {
               button: {
                 brand: {
-                  extends: 'primary',
                   background: 'var(--kawai-sys-color-success)',
                   borderColor: 'var(--kawai-sys-color-success)',
                   color: 'var(--kawai-sys-color-on-success)',
@@ -380,6 +385,7 @@ export const CustomVariant: Story = {
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center">
         <kawai-button id="variant-brand" variant="brand" (clicked)="clicked()">Publish</kawai-button>
+        <kawai-button variant="brand" status="loading">Publish</kawai-button>
         <kawai-button variant="brand" status="error">Publish</kawai-button>
       </div>
     `,
@@ -580,6 +586,7 @@ export const InDisabledFieldset: Story = {
           <legend style="padding: 0">Shipping</legend>
           <kawai-button id="fieldset-primary" variant="primary">Save</kawai-button>
           <kawai-button id="fieldset-secondary" status="error">Retry</kawai-button>
+          <kawai-button id="fieldset-loading" status="loading">Send</kawai-button>
         </fieldset>
         <kawai-button id="disabled-primary" variant="primary" disabled>Save</kawai-button>
         <kawai-button id="disabled-secondary" disabled>Retry</kawai-button>

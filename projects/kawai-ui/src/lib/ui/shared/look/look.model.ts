@@ -127,7 +127,7 @@ export type KawaiLookComponent = keyof KawaiLookBuiltInVariants;
  * ```ts
  * export const NEON = {
  *   extends: 'glass',
- *   button: { laser: { extends: 'primary', background: '#b6ff00', color: '#111' } },
+ *   button: { laser: { background: '#b6ff00', color: '#111', hover: { background: '#cbff4d' } } },
  * } as const satisfies KawaiLookOptions;
  *
  * declare module 'kawai-ui' {
@@ -145,6 +145,9 @@ export type KawaiLookComponent = keyof KawaiLookBuiltInVariants;
  * Templates then accept the variants a look has: its own, and those of the look it `extends`, on up
  * the chain. A look that extends none has only its own; a component it leaves out is drawn, and
  * type-checked, as in `plain`.
+ *
+ * A changed `primary` (or a variant that `extends` one) keeps the other's `hover`, `loading` and
+ * `success` colors unless it sets them; a new variant without `extends` follows its own.
  */
 export interface KawaiLookRegistry {
   plain: KawaiLookBuiltInVariants;
@@ -220,8 +223,11 @@ export type KawaiLookAnyVariant<Name extends KawaiLookComponent> = {
  * extends, then as in {@link KawaiVariantConfig}.
  */
 export type KawaiLookOptions = {
-  /** The look everything left out comes from. Without one, only what is left out whole is `plain`'s. */
-  readonly extends?: string;
+  /**
+   * The look everything left out comes from: a built-in one or one registered in
+   * {@link KawaiLookRegistry}. Without one, only what is left out whole is `plain`'s.
+   */
+  readonly extends?: KawaiLook;
 } & {
   readonly [Name in KawaiLookComponent]?: Readonly<Record<string, KawaiLookVariantConfigs[Name]>>;
 };
@@ -229,13 +235,18 @@ export type KawaiLookOptions = {
 /**
  * A look under `looks` in `provideKawaiDefaults()`: its definition, or changes to a built-in one or
  * to a farther level's, merged value by value (a route can change only `primary.hover.background`).
- * It takes the variants registered for the look.
+ * It takes the variants registered for the look, and a variant `extends` only one of those.
  */
 export type KawaiLookConfig<Look extends KawaiLook> = {
   /** The look everything left out comes from. */
-  readonly extends?: string;
+  readonly extends?: KawaiLook;
 } & {
   readonly [Name in KawaiLookComponent]?: Readonly<
-    Partial<Record<VariantInLook<Name, Look>, KawaiLookVariantConfigs[Name]>>
+    Partial<
+      Record<
+        VariantInLook<Name, Look>,
+        KawaiLookVariantConfigs[Name] & { readonly extends?: VariantInLook<Name, Look> }
+      >
+    >
   >;
 };

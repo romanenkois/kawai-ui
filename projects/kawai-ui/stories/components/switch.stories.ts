@@ -252,7 +252,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: a paler track while off, and a thumb with a soft shadow. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** `disabled`: faded, off and on. Both stay focusable, and nothing toggles them. */
 export const Disabled: Story = {

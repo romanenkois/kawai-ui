@@ -537,7 +537,9 @@ export function resolveVariantEntry(params: {
  * `values`: set anywhere on a part, every state the part has in the schema gets one, the value
  * with one state fewer, or `none` once a distinct state or nothing is left. A state with a
  * `borderGradient` draws no `borderColor`: it becomes `transparent`. Where the schema has a look
- * (the tooltip's `shadow`), it is filled like a color.
+ * (the tooltip's `shadow`, and in `raised` and `glass` most parts), it is filled like a color, except
+ * that a distinct state is `none` too once `values` sets that look anywhere on the part: a variant
+ * that is flat (`shadow: 'none'`) stays flat while disabled.
  *
  * Values the schema doesn't have are kept as they are: optional fields the built-ins leave out,
  * whose stylesheet falls back to another part (the progress bar's `checkpoint.reached.background`
@@ -549,6 +551,7 @@ export function fillVariant(params: {
 }): Record<string, unknown> {
   const { values, schema } = params;
 
+  const looks = looksByPart(values);
   const filled: Record<string, unknown> = {};
   const fill = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
     const { path, node } = params;
@@ -564,9 +567,14 @@ export function fillVariant(params: {
         continue;
       }
 
+      const noLook =
+        LOOK_FIELDS.has(field) &&
+        path.some((segment) => DISTINCT_STATES.has(segment)) &&
+        looks.get(partKey(path))?.has(field);
+      const missing = noLook ? 'none' : fallback;
       const value =
         ownValue({ values: values, path: at }) ??
-        (typeof fallback === 'string' ? fallback : undefined);
+        (typeof missing === 'string' ? missing : undefined);
       if (value !== undefined) {
         setAt({ node: filled, path: at, value: value });
       }
@@ -574,7 +582,7 @@ export function fillVariant(params: {
   };
   fill({ path: [], node: schema });
 
-  fillLooks({ values: values, schema: schema, filled: filled });
+  fillLooks({ values: values, looks: looks, schema: schema, filled: filled });
 
   const keep = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
     const { path, node } = params;
@@ -604,16 +612,10 @@ export function fillVariant(params: {
 }
 
 /**
- * Gives every state of a part the looks `values` sets anywhere on that part (see `fillVariant`).
- * A part is a path without its states: `track.checked.hover` is the part `track`.
+ * The looks `values` sets on each part, in any of its states. A part is a path without its states:
+ * `track.checked.hover` is the part `track`.
  */
-function fillLooks(params: {
-  values: Record<string, unknown>;
-  schema: Record<string, unknown>;
-  filled: Record<string, unknown>;
-}): void {
-  const { values, schema, filled } = params;
-
+function looksByPart(values: Record<string, unknown>): ReadonlyMap<string, ReadonlySet<string>> {
   const looks = new Map<string, Set<string>>();
   const collect = (params: { path: readonly string[]; node: Record<string, unknown> }): void => {
     const { path, node } = params;
@@ -628,6 +630,22 @@ function fillLooks(params: {
     }
   };
   collect({ path: [], node: values });
+
+  return looks;
+}
+
+/**
+ * Gives every state of a part the looks `values` sets anywhere on that part (see `fillVariant`),
+ * where the schema has none.
+ */
+function fillLooks(params: {
+  values: Record<string, unknown>;
+  looks: ReadonlyMap<string, ReadonlySet<string>>;
+  schema: Record<string, unknown>;
+  filled: Record<string, unknown>;
+}): void {
+  const { values, looks, schema, filled } = params;
+
   if (!looks.size) {
     return;
   }

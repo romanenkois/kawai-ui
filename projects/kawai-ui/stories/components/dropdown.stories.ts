@@ -552,7 +552,7 @@ export const Glass: Story = {
 export const GlassStrong: Story = strongGlassStory(Glass);
 
 /** `look="raised"`: no border, and a deeper shadow under the box. */
-export const Raised: Story = raisedStory(Glass);
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /**
  * `motion`: `subtle` (the default) fades in and out, `expressive` also grows from its button, and
