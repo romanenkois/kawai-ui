@@ -67,9 +67,9 @@ changes are marked **Breaking**, each with what to change in your app.
     `show({ anchor: { x, y } })` names. `position`: the `side` (default `bottom`) and `align`
     (default `start`). Without room there it takes another side, and when it fits nowhere it scrolls
     inside.
-  - Escape, a click outside, Tab leaving it and a scroll that moves its anchor close it, each turned
-    off with `dismiss` (`{ scroll: false }`). `[dismiss]="false"` makes it stay open and follow its
-    anchor, until Escape or your code closes it. One opened from inside another keeps that one open.
+  - Escape, a click or right-click outside, Tab leaving it and a scroll that moves its anchor close
+    it, each turned off with `dismiss` (`{ scroll: false }`). `[dismiss]="false"` makes it stay open
+    and follow its anchor, until Escape or your code closes it. One opened from inside another keeps that one open.
     A click inside never closes it: call `hide()` in your action.
   - Opening leaves the focus on the trigger, and Tab goes in; `autofocus` on something inside moves
     it there. It has no role of its own. For a window that is more like a dialog, give it
@@ -92,9 +92,9 @@ changes are marked **Breaking**, each with what to change in your app.
     `KawaiDropdownShowOptions`, `KawaiDropdownDefaults`, `KawaiDropdownDefaultsConfig` and the
     variant and size types every component has, with `KAWAI_DROPDOWN_DEFAULTS`.
 - **Haptics**: a short buzz on a phone when the user presses or changes a control, off by default.
-  The accordion, button, checkbox, dropdown, multi-select, number stepper, range slider, segmented
-  control, select, slider and switch take `haptics` (`KawaiHaptics`). Set it on one instance, for
-  one component with `<component>.haptics`, or for everything below a level with the shared
+  The accordion, button, checkbox, dropdown, menu, multi-select, number stepper, range slider,
+  segmented control, select, slider and switch take `haptics` (`KawaiHaptics`). Set it on one
+  instance, for one component with `<component>.haptics`, or for everything below a level with the shared
   `haptics` key: `provideKawaiDefaults({ haptics: true })`. A component's own key beats the shared
   one at any level.
   - `true`: the browser's vibration, 24 ms. Only Chrome on Android vibrates; anywhere else it does
@@ -103,7 +103,7 @@ changes are marked **Breaking**, each with what to change in your app.
     given what happened (`KawaiHapticKind`): `on`, `off`, `select`, `deselect`, `step`, `limit` (a
     stepper or slider lands on its lowest or highest value), `open`, `close` or `press`.
   - An object sets a length in milliseconds (`0`: silent) or a function for the kinds it names:
-    `{ press: 0 }` is everything but plain button presses.
+    `{ press: 0 }` is everything but presses of plain buttons and menu items.
   - `true` and `false` only switch it on and off; what plays is the nearest number or function. An
     object or a function also switches it on, so let your users' own setting decide every one you
     set, as the README shows.
@@ -146,6 +146,38 @@ changes are marked **Breaking**, each with what to change in your app.
     `KawaiAppLookName`, `KawaiLookOptions`, `KawaiLookConfig`, `KawaiLookVariant`,
     `KawaiLookAnyVariant`, `KawaiLookComponent`, `KawaiLookBuiltInVariants`, `KawaiLookVariantConfigs`
     and `KawaiTooltipInput`, what `kawaiTooltip` takes.
+- **Menu**: `kawai-menu`, a ready-made list of actions that opens next to a button or where the user
+  right-clicks. For links to other pages, a form or anything else with controls in it, use the
+  dropdown, which it opens, closes and is placed like: what isn't named here is the same.
+  - `items` are plain strings, or objects with an `actionId` and a `label` (`KawaiMenuItem`), and fields
+    of your own beside them. `disabled` greys one out, still reachable by the keyboard; `danger` puts
+    one in the danger color. `itemKeys` reads objects that keep these elsewhere:
+    `{ actionId: 'id', label: 'title' }`, by name or with a function.
+  - A press closes the menu, gives the focus back, and then emits `action` (the `actionId`, or the
+    string, typed by your items) and `itemClicked` (the whole item). Bind the one you need.
+  - `[kawaiMenuTrigger]="actions"` on a `<button>` or a `<kawai-button>` opens and closes
+    `<kawai-menu #actions>`. Several buttons can share one. From code: `show()`, `hide()`, `toggle()`
+    or `[(open)]`.
+  - `[kawaiMenuContextTrigger]="actions"` on any element opens it on a right-click there, or Shift+F10
+    and the Menu key, in place of the browser's menu; `null` leaves the browser's. `(menuRequested)`
+    says what was asked about, right before it opens: the `element`, and the `point` of the mouse, `null`
+    for the keyboard. iPhones and some keyboards can't ask for it, so keep a button for the same menu
+    beside it, and give the menu an `aria-label`.
+  - The focus moves into the menu. The arrow keys go round, Home and End go to the ends, typing finds
+    an item, Enter and Space press it, Escape closes, Tab closes and moves on. When the items change
+    while it is open, the focus stays on its item.
+  - It is as wide as its longest item, up to a limit; a longer one is cut off, with a tooltip.
+  - `<ng-template [kawaiMenuItem]="items" let-item>` (`KawaiMenuItemDirective`) draws the inside of each
+    item, with an icon, say; it also gets `active`, `disabled` and `danger`. Nothing in it can be pressed.
+  - `look` as on every component. `size`: `sm`, `md` (default) or `lg`, items of 24, 32 and 40px, as tall
+    as a button. `motion`: a fade; `expressive` also grows from the anchor.
+  - `position`, `dismiss`, `render`, `stopClicks`, `look`, `variant`, `size`, `motion` and `haptics` also
+    through `provideKawaiDefaults({ menu: { … } })`. The `dropdown` key doesn't reach it.
+  - Styled by the `--kawai-comp-menu-*` tokens, e.g. `-max-width` and `-item-gap`, the room between the
+    parts of a template. Exported types: `KawaiMenuItem`, `KawaiMenuItemKeys`, `KawaiMenuActionId`,
+    `KawaiMenuItemContext`, `KawaiMenuRequest`, `KawaiMenuShowOptions`, `KawaiMenuDefaults`,
+    `KawaiMenuDefaultsConfig` and the variant and size types every component has, with
+    `KAWAI_MENU_DEFAULTS`.
 - **Multi-select**: `kawai-multi-select`, a field that opens a list to choose any number of options
   from: tags, biomes, map layers. To choose one, use the select, which it looks and works like: what
   isn't named here is the same. It has no search yet.

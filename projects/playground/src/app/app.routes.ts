@@ -44,6 +44,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/label-page').then((m) => m.LabelPage),
   },
   {
+    path: 'menu',
+    title: 'Menu',
+    loadComponent: () => import('./pages/menu-page').then((m) => m.MenuPage),
+  },
+  {
     path: 'multi-select',
     title: 'Multi-select',
     loadComponent: () => import('./pages/multi-select-page').then((m) => m.MultiSelectPage),

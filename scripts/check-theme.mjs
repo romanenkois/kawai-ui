@@ -566,6 +566,7 @@ const SURFACES = [
   'components/button',
   'components/checkbox',
   'components/dropdown',
+  'components/menu',
   'components/multi-select',
   'components/number-stepper',
   'components/progress-bar',

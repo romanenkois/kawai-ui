@@ -21,6 +21,7 @@ import { injectKawaiHaptics } from '../../../utils/haptics';
 import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
+import { plainText } from '../../../utils/read-key';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
@@ -65,7 +66,7 @@ import {
   KawaiSelectUnknownValue,
   KawaiSelectValueContext,
 } from '../../shared/select/select.model';
-import { SelectRow, isSameValue, plainText } from '../../shared/select/select.util';
+import { SelectRow, isSameValue } from '../../shared/select/select.util';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_SELECT_DEFAULTS } from './select.constant';
 import {

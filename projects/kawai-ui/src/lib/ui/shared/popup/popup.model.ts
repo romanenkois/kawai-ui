@@ -45,8 +45,8 @@ export interface KawaiPopupPositionOptions {
  */
 export interface KawaiPopupDismissOptions {
   /**
-   * A click or tap outside it and its nested popups. `false`: it stays open, and other popups
-   * opening don't close it.
+   * A click, tap or right-click outside it and its nested popups. `false`: it stays open, and other
+   * popups opening don't close it.
    */
   outsideClick: boolean;
   /**

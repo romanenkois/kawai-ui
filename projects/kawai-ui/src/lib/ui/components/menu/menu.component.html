@@ -1,0 +1,58 @@
+<div #box class="box" [attr.popover]="renderValue() === 'top-layer' ? 'manual' : null">
+  <div #surface class="surface" aria-hidden="true">
+    <span class="looks" aria-hidden="true"></span>
+  </div>
+  <div
+    #content
+    class="content"
+    role="menu"
+    [id]="popup.boxId"
+    [attr.aria-label]="ariaLabel() ?? null"
+    [attr.aria-labelledby]="labelledBy()"
+    [attr.tabindex]="active() === null ? 0 : -1"
+  >
+    @if (popup.rendered()) {
+      <!-- By place, so the item that has the focus keeps it when the items change. -->
+      @for (row of rows(); track $index) {
+        <!-- No `<button>`: VoiceOver would press it twice. -->
+        <div
+          #element
+          class="item"
+          role="menuitem"
+          [class.active]="$index === active()"
+          [class.danger]="row.danger"
+          [class.disabled]="row.disabled"
+          [attr.data-kawai-menu-item]="$index"
+          [attr.tabindex]="$index === active() ? 0 : -1"
+          [attr.aria-disabled]="row.disabled || null"
+        >
+          @if (itemTemplate(); as custom) {
+            @if (unnamed().has($index)) {
+              <span class="unseen">{{ row.label }}</span>
+            }
+            <div #drawn class="row">
+              <ng-container
+                [ngTemplateOutlet]="custom.template"
+                [ngTemplateOutletContext]="{
+                  $implicit: row.item,
+                  item: row.item,
+                  active: $index === active(),
+                  disabled: row.disabled,
+                  danger: row.danger,
+                }"
+              />
+            </div>
+          } @else if ($index === active()) {
+            <span
+              class="row text"
+              [kawaiOptionText]="row.label"
+              [kawaiOptionTextOwner]="element"
+            ></span>
+          } @else {
+            <span class="row text">{{ row.label }}</span>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

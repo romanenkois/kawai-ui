@@ -6,6 +6,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
 import { recordHaptics } from '../../../testing/haptics';
+import { Typeahead, findByText, foldText } from '../../../utils/typeahead';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiPopupRender, KawaiPopupSide } from '../../shared/popup/popup.model';
 import {
@@ -21,13 +22,7 @@ import {
   KawaiSelectValueDirective,
 } from '../../shared/select/select-templates.directive';
 import { KawaiSelectReadonlyOpen, KawaiSelectUnknownValue } from '../../shared/select/select.model';
-import {
-  SelectTypeahead,
-  findByText,
-  foldText,
-  isSameValue,
-  rowOf,
-} from '../../shared/select/select.util';
+import { isSameValue, rowOf } from '../../shared/select/select.util';
 import { KawaiDropdownTriggerDirective } from '../dropdown/dropdown-trigger.directive';
 import { KawaiDropdownComponent } from '../dropdown/dropdown.component';
 import { KawaiSelectComponent } from './select.component';
@@ -1625,7 +1620,7 @@ describe('select helpers', () => {
   it('starts a new word after a pause', () => {
     vi.useFakeTimers();
     try {
-      const typeahead = new SelectTypeahead();
+      const typeahead = new Typeahead();
       expect(typeahead.add('n')).toBe('n');
       expect(typeahead.add('e')).toBe('ne');
       vi.advanceTimersByTime(800);

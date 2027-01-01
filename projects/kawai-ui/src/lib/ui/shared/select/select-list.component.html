@@ -55,8 +55,8 @@
           } @else if ($index === active() && !wraps() && hint()?.index !== $index) {
             <span
               class="text"
-              [kawaiSelectOptionText]="row.label"
-              [kawaiSelectOptionTextOwner]="element"
+              [kawaiOptionText]="row.label"
+              [kawaiOptionTextOwner]="element"
             ></span>
           } @else {
             <span class="text">{{ row.label }}</span>

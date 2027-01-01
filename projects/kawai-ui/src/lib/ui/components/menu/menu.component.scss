@@ -1,0 +1,225 @@
+@use '../../shared/field/field';
+@use '../../shared/popup/popup';
+@use '../../shared/styling/looks';
+
+$duration: var(--kawai-comp-menu-motion-duration, var(--kawai-sys-motion-duration-sm));
+$easing: var(--kawai-comp-menu-motion-easing, var(--kawai-sys-motion-easing-standard));
+$radius: var(--kawai-comp-menu-radius, var(--kawai-sys-radius-md));
+$border-width: var(--kawai-comp-menu-border-width, var(--kawai-sys-border-width));
+
+/* It takes no room where it sits: only its box shows, placed at the anchor. */
+:host {
+  display: contents;
+}
+
+/* The layers are reached with `>`, as in the dropdown: the app's template may have any class. */
+.box {
+  @include popup.box(
+    $width: var(--kawai-comp-menu-width, max-content),
+    $gap: var(--kawai-comp-menu-gap, var(--kawai-sys-space-sm)),
+    $border-width: $border-width,
+    $radius: $radius,
+    $z-index: var(--kawai-comp-menu-z-index, 1)
+  );
+}
+
+.surface {
+  @include popup.surface(
+    $background: var(--_kawai-menu-variant-background),
+    $border-width: $border-width,
+    $border-color: var(--_kawai-menu-variant-border-color)
+  );
+  @include looks.part(
+    var(--_kawai-menu-variant-backdrop-filter, none),
+    var(--_kawai-menu-variant-shadow, none),
+    $position: null
+  );
+}
+
+.surface > .looks {
+  @include looks.layer(
+    $border-width,
+    transparent,
+    transparent,
+    none,
+    var(--_kawai-menu-variant-border-gradient, none),
+    $duration,
+    $easing,
+    $fade: false
+  );
+}
+
+.content {
+  @include popup.content(
+    $padding: var(
+        --kawai-comp-menu-padding,
+        var(--kawai-comp-menu-padding-y, var(--kawai-sys-space-xs))
+          var(--kawai-comp-menu-padding-x, var(--kawai-sys-space-xs))
+      ),
+    $radius: $radius,
+    $border-width: $border-width
+  );
+
+  max-inline-size: var(--kawai-comp-menu-max-width, calc(10 * var(--kawai-sys-size-control-lg)));
+  outline: none;
+  color: var(--_kawai-menu-variant-item-color);
+  font-family: var(--kawai-sys-font-family);
+  font-size: var(--kawai-comp-menu-font-size, var(--_kawai-menu-size-font-size));
+  line-height: var(--kawai-sys-line-height-normal);
+
+  /* The menu may sit in a table cell, but its text isn't the cell's. */
+  text-align: start;
+  white-space: normal;
+}
+
+.box.capped > .content {
+  @include popup.capped-content;
+}
+
+.item {
+  --_kawai-menu-item-color: var(--_kawai-menu-variant-item-color);
+  --_kawai-menu-item-color-hover: var(--_kawai-menu-variant-item-color-hover);
+  --_kawai-menu-item-background: var(--_kawai-menu-variant-item-background);
+  --_kawai-menu-item-background-hover: var(--_kawai-menu-variant-item-background-hover);
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: var(--kawai-comp-menu-item-min-size, var(--_kawai-menu-size-item-min-size));
+  padding: var(
+    --kawai-comp-menu-item-padding,
+    var(--kawai-comp-menu-item-padding-y, var(--_kawai-menu-size-item-padding-y))
+      var(--kawai-comp-menu-item-padding-x, var(--_kawai-menu-size-item-padding-x))
+  );
+  border-radius: var(--kawai-comp-menu-item-radius, var(--kawai-sys-radius-sm));
+  background: var(--_kawai-menu-item-background);
+  color: var(--_kawai-menu-item-color);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.item.danger {
+  --_kawai-menu-item-color: var(--_kawai-menu-variant-danger-color);
+  --_kawai-menu-item-color-hover: var(--_kawai-menu-variant-danger-color-hover);
+  --_kawai-menu-item-background: var(--_kawai-menu-variant-danger-background);
+  --_kawai-menu-item-background-hover: var(--_kawai-menu-variant-danger-background-hover);
+}
+
+/* Exempt from contrast minimums (WCAG 1.4.3). Reachable, so it has the ring, but nothing to press. */
+.item.disabled {
+  --_kawai-menu-item-color: var(--_kawai-menu-variant-item-color-disabled);
+  --_kawai-menu-item-color-hover: var(--_kawai-menu-variant-item-color-disabled);
+  --_kawai-menu-item-background: var(--_kawai-menu-variant-item-background-disabled);
+  --_kawai-menu-item-background-hover: var(--_kawai-menu-variant-item-background-disabled);
+
+  cursor: default;
+}
+
+.item.active {
+  background: var(--_kawai-menu-item-background-hover);
+  color: var(--_kawai-menu-item-color-hover);
+}
+
+/* What the item shows, the app's own template too. The focus ring doesn't fade with it. */
+.row {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--kawai-comp-menu-item-gap, var(--kawai-sys-space-md));
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.row.text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item.disabled > .row {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+/* Inside: the menu cuts off what reaches out of it. */
+.content:focus-visible,
+.item:focus-visible {
+  outline: var(--kawai-sys-focus-ring-width) solid var(--_kawai-menu-variant-focus-ring-color);
+  outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
+}
+
+.unseen {
+  @include field.unseen;
+}
+
+/*
+ * Opening and closing: as the dropdown's. `@starting-style` counts each time the box is shown;
+ * closing, the box stays until its layers' transitions have ended.
+ */
+.box > :is(.surface, .content) {
+  @include popup.fading($duration, $easing);
+}
+
+.box.closing > :is(.surface, .content) {
+  opacity: 0;
+}
+
+@starting-style {
+  .box.shown > :is(.surface, .content) {
+    opacity: 0;
+  }
+}
+
+:host(.kawai-motion-expressive) > .box > :is(.surface, .content) {
+  @include popup.growing($duration, $easing);
+}
+
+:host(.kawai-motion-expressive) > .box.closing > :is(.surface, .content) {
+  scale: 0.96;
+}
+
+@starting-style {
+  :host(.kawai-motion-expressive) > .box.shown > :is(.surface, .content) {
+    scale: 0.96;
+  }
+}
+
+/* It grows from the side facing the anchor. */
+:host(.side-top) > .box > :is(.surface, .content) {
+  transform-origin: bottom;
+}
+
+:host(.side-right) > .box > :is(.surface, .content) {
+  transform-origin: left;
+}
+
+:host(.side-bottom) > .box > :is(.surface, .content) {
+  transform-origin: top;
+}
+
+:host(.side-left) > .box > :is(.surface, .content) {
+  transform-origin: right;
+}
+
+:host(.kawai-motion-none) > .box > :is(.surface, .content),
+:host > .box.instant > :is(.surface, .content) {
+  transition: none;
+}
+
+/* Forced colors replace every background: the active item gets the system's selection. */
+@media (forced-colors: active) {
+  .item.active {
+    outline: var(--kawai-sys-focus-ring-width) solid Highlight;
+    outline-offset: calc(-1 * var(--kawai-sys-focus-ring-width));
+  }
+
+  .item.disabled {
+    color: GrayText;
+  }
+
+  /* The system's gray says it. */
+  .item.disabled > .row {
+    opacity: 1;
+  }
+}
