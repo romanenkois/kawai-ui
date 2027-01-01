@@ -25,8 +25,8 @@ import { isClipped } from '../../directives/tooltip/tooltip.controller';
 import { joinMessages } from '../field/field.util';
 import type { KawaiLook } from '../look/look.model';
 import type { KawaiMotion } from '../motion/motion.model';
+import { OptionTextDirective } from '../option-text/option-text.directive';
 import { SelectLimitTooltipDirective } from './select-limit-tooltip.directive';
-import { SelectOptionTextDirective } from './select-option-text.directive';
 import type { KawaiSelectOptionMark, KawaiSelectOptionOverflow } from './select.model';
 import type { SelectRow } from './select.util';
 
@@ -78,7 +78,7 @@ interface Hint {
     KawaiSpinnerComponent,
     NgTemplateOutlet,
     SelectLimitTooltipDirective,
-    SelectOptionTextDirective,
+    OptionTextDirective,
   ],
   host: {
     '[class.long]': `rows().length > ${LONG_FROM}`,

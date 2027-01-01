@@ -11,6 +11,7 @@ import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiPopupAnchor,
   KawaiPopupDismissOptions,
+  KawaiPopupPoint,
   KawaiPopupPositionOptions,
   KawaiPopupRender,
   KawaiPopupSide,
@@ -83,6 +84,20 @@ export interface KawaiMenuItemContext<I> {
   active: boolean;
   disabled: boolean;
   danger: boolean;
+}
+
+/** What `menuRequested` of `kawaiMenuContextTrigger` tells: where the user asked for the menu. */
+export interface KawaiMenuRequest {
+  /**
+   * Where the mouse was, or the finger of a long press, in the viewport. `null` for the keyboard,
+   * which has no place: go by `element`, or by what is selected in your app.
+   */
+  point: Pick<KawaiPopupPoint, 'x' | 'y'> | null;
+  /**
+   * What is there: the innermost element under the pointer, or the one that has the focus for the
+   * keyboard. The area itself when nothing in it has. `element.closest('.tile')` finds the tile.
+   */
+  element: Element;
 }
 
 /** For the menu's `show()` and `toggle()`. */

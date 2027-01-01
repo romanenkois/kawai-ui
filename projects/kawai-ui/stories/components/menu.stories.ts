@@ -297,21 +297,24 @@ export const AtAPoint: Story = {
 /**
  * `kawaiMenuContextTrigger`: a right-click in the area opens the menu there, in place of the
  * browser's; Shift+F10 opens it at what has the focus. Never the only way to an action, since
- * iPhones and some keyboards can't ask for it: the "⋯" button shares the same menu.
+ * iPhones and some keyboards can't ask for it: the "⋯" button shares the same menu. `menuRequested`
+ * says where it was asked for, with no `point` for the keyboard.
  */
 export const ContextMenu: Story = {
   render: (args) => ({
-    props: { action: args.action, items: TILE_ACTIONS },
+    props: { action: args.action, items: TILE_ACTIONS, point: undefined },
     template: `
       <div
         id="context-area"
         [kawaiMenuContextTrigger]="tile"
+        (menuRequested)="point = $event.point"
         style="block-size: 16rem; display: flex; gap: 1rem; align-items: center; justify-content: center; border: 1px dashed var(--kawai-sys-color-border); border-radius: var(--kawai-sys-radius-md)"
       >
         Right-click anywhere in here
         <kawai-button variant="primary-hollow" id="context-button" [kawaiMenuTrigger]="tile" aria-label="Tile actions">⋯</kawai-button>
       </div>
       <kawai-menu #tile id="context-menu" aria-label="Tile actions" [items]="items" (action)="action($event)" />
+      <p>Asked for: {{ point ? 'by the mouse at ' + point.x + ', ' + point.y : point === null ? 'by the keyboard' : 'not yet' }}</p>
     `,
   }),
 };

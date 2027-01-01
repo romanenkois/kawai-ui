@@ -7,9 +7,11 @@ import {
   afterRenderEffect,
   computed,
   contentChild,
+  effect,
   inject,
   input,
   isDevMode,
+  linkedSignal,
   model,
   output,
   signal,
@@ -33,6 +35,7 @@ import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
+import { OptionTextDirective } from '../../shared/option-text/option-text.directive';
 import {
   KawaiPopupAnchor,
   KawaiPopupDismissOptions,
@@ -40,7 +43,6 @@ import {
   KawaiPopupRender,
   KawaiPopupSide,
 } from '../../shared/popup/popup.model';
-import { SelectOptionTextDirective } from '../../shared/select/select-option-text.directive';
 import { KawaiMenuItemDirective } from './menu-templates.directive';
 import { KAWAI_MENU_DEFAULTS } from './menu.constant';
 import {
@@ -53,7 +55,7 @@ import {
   KawaiMenuVariant,
   KawaiMenuVariantValues,
 } from './menu.model';
-import { MenuRow, MenuStart, menuRowOf, registerMenu } from './menu.util';
+import { MenuRow, MenuStart, followRow, menuRowOf, registerMenu } from './menu.util';
 
 /** The menu's own attributes among the inputs: a static one also stays on the host otherwise. */
 const NATIVE_ATTRIBUTES = ['aria-label', 'aria-labelledby'];
@@ -73,7 +75,7 @@ let nextId = 0;
  * A press closes the menu first, which gives the focus back, and then emits `action` (the item's
  * `actionId`, or the string) and `itemClicked` (the whole item). Bind the one you need: with both, a
  * press is handled twice. One menu can serve many buttons: remember which row it is about in the
- * button's `(click)`, or in `(contextmenu)` of the area.
+ * button's `(click)`, or in `(menuRequested)` of the area.
  *
  * `kawaiMenuTrigger` on your button opens and closes it, `kawaiMenuContextTrigger` on any element
  * opens it on a right-click there. From code, call `show()`, `hide()` or `toggle()`, or bind
@@ -94,7 +96,7 @@ let nextId = 0;
   selector: 'kawai-menu',
   styleUrl: './menu.component.scss',
   templateUrl: './menu.component.html',
-  imports: [NgTemplateOutlet, SelectOptionTextDirective],
+  imports: [NgTemplateOutlet, OptionTextDirective],
   viewProviders: [
     {
       provide: HOST_STYLING,
@@ -109,7 +111,7 @@ let nextId = 0;
     '[class.side-bottom]': "popup.side() === 'bottom'",
     '[class.side-left]': "popup.side() === 'left'",
     '(click)': 'clicked($event)',
-    '(contextmenu)': '$event.preventDefault()',
+    '(contextmenu)': 'rightClicked($event)',
     '(keydown)': 'keyed($event)',
     '(pointermove)': 'pointed($event)',
   },
@@ -127,7 +129,9 @@ export class KawaiMenuComponent<
 
   /**
    * The actions, top to bottom: strings, or objects like {@link KawaiMenuItem}. Your own fields on
-   * an object reach the template and `itemClicked`. May change while the menu is open.
+   * an object reach the template and `itemClicked`. May change while the menu is open: the focus
+   * stays on its item, known by its `actionId` (or the string, or else the object itself). Once that
+   * is gone, it goes to the one in its place, or the last.
    */
   readonly items = input.required<readonly I[]>();
   /**
@@ -198,8 +202,9 @@ export class KawaiMenuComponent<
    * What the user feels on a phone: `false` (default), `true` for the browser's vibration, or your
    * own. Plays `open` and `close` for a press on its trigger, `open` for a right-click, `close` for
    * Escape and a click outside, and `press` for an item; nothing for `show()`, `hide()` and
-   * `toggle()`. Beats `menu.haptics` and the shared `haptics` key in `provideKawaiDefaults()`. See
-   * {@link KawaiHaptics}.
+   * `toggle()`. A `kawai-button` as the trigger plays its own `press` first, and `open` or `close`
+   * is then dropped, unless it comes more than 30 ms later. Beats `menu.haptics` and the shared
+   * `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
    */
   readonly haptics = input<KawaiHaptics>();
   /**
@@ -236,8 +241,6 @@ export class KawaiMenuComponent<
 
   // #region Internal state
 
-  /** The item the keyboard or the mouse went to last; there may be fewer items since. */
-  private readonly _active = signal<number | null>(null);
   /**
    * The items whose template doesn't show their label (an icon alone): they get it unseen, so they
    * are heard by it. The others are heard as they are shown.
@@ -251,6 +254,8 @@ export class KawaiMenuComponent<
   private _hidesRing = false;
   /** Where the mouse was: a menu that opens under a resting one gets its place too. */
   private _pointer: { x: number; y: number } | null = null;
+  /** The focus was in the menu just before changed items were drawn. */
+  private _hadFocus = false;
 
   // #endregion Internal state
 
@@ -260,10 +265,14 @@ export class KawaiMenuComponent<
     const keys = this.itemKeys();
     return this.items().map((item) => menuRowOf<I>({ item: item, keys: keys }));
   });
-  /** The place of the item that is marked and has the focus; `null` while the menu itself has it. */
-  protected readonly active = computed<number | null>(() => {
-    const active = this._active();
-    return active !== null && active < this.rows().length ? active : null;
+  /**
+   * The place of the item the keyboard or the mouse went to last, which is marked and has the focus
+   * while the menu has it; `null` for none. Follows its item when the items change.
+   */
+  protected readonly active = linkedSignal<readonly MenuRow<I>[], number | null>({
+    source: () => this.rows(),
+    computation: (rows, previous) =>
+      previous ? followRow({ rows: rows, before: previous.source, active: previous.value }) : null,
   });
 
   /** The variant's colors and the size's lengths, as private properties on the host. */
@@ -365,16 +374,26 @@ export class KawaiMenuComponent<
       },
     });
 
-    // The item with the focus may be gone: the focus then goes to the last one left.
-    afterRenderEffect(() => {
-      const last = this.rows().length - 1;
+    // Runs before the new items are drawn: taking the one with the focus away loses it.
+    effect(() => {
+      this.rows();
       untracked(() => {
-        const active = this._active();
-        if (active === null || active <= last) {
+        this._hadFocus = this.popup.state() === 'open' && this._hasFocus();
+      });
+    });
+    afterRenderEffect(() => {
+      this.rows();
+      untracked(() => {
+        if (!this._hadFocus || this.popup.state() !== 'open') {
           return;
         }
-        this._active.set(last < 0 ? null : last);
-        if (this.popup.state() === 'open' && !focusedElement(this._content().nativeElement)) {
+        this._hadFocus = false;
+        const content = this._content().nativeElement;
+        const active = this.active();
+        const target = active === null ? content : this._element(active);
+        const focused = focusedElement(content);
+        // Unless something outside took it meanwhile.
+        if (focused !== target && (!focused || content.contains(focused))) {
           this._focusActive();
         }
       });
@@ -452,8 +471,18 @@ export class KawaiMenuComponent<
 
     const index = this._indexAt(event);
     if (index !== null) {
+      this._point(index);
       this._press(index);
     }
+  }
+
+  /**
+   * On the open menu it does nothing, and an area around it must not take the item for something of
+   * its own. Popups still hear it, in the capture phase.
+   */
+  protected rightClicked(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   protected keyed(event: KeyboardEvent): void {
@@ -513,8 +542,7 @@ export class KawaiMenuComponent<
     if (!moved || event.pointerType !== 'mouse' || index === null || index === this.active()) {
       return;
     }
-    this._active.set(index);
-    this._element(index)?.focus({ preventScroll: true, focusVisible: false });
+    this._point(index);
   }
 
   // #endregion Template methods
@@ -559,12 +587,24 @@ export class KawaiMenuComponent<
   }
 
   private _moveTo(index: number): void {
-    this._active.set(index);
+    this.active.set(index);
     this._focusActive();
   }
 
+  /** The mouse is on an item. The focus follows only within the menu, never from a field elsewhere. */
+  private _point(index: number): void {
+    this.active.set(index);
+    if (this._hasFocus()) {
+      this._element(index)?.focus({ preventScroll: true, focusVisible: false });
+    }
+  }
+
+  private _hasFocus(): boolean {
+    return this._content().nativeElement.matches(':focus-within');
+  }
+
   private _focusActive(): void {
-    const active = this._active();
+    const active = this.active();
     const element = active === null ? null : this._element(active);
     (element ?? this._content().nativeElement).focus({ preventScroll: true });
     if (element) {
@@ -598,7 +638,7 @@ export class KawaiMenuComponent<
     this._pointer = null;
     this._typeahead.clear();
     this._hidesRing = element === null;
-    this._active.set(index);
+    this.active.set(index);
     content.scrollTop = 0;
     if (element) {
       this._scrollTo(element);

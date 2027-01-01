@@ -21,7 +21,7 @@ import { KawaiDropdownComponent } from './dropdown.component';
 @Directive({
   selector: '[kawaiDropdownTrigger]',
   host: {
-    '(click)': 'trigger.clicked($event)',
+    '(click)': 'pressed($event)',
   },
 })
 export class KawaiDropdownTriggerDirective {
@@ -36,10 +36,19 @@ export class KawaiDropdownTriggerDirective {
 
   // #region Internal state
 
-  protected readonly trigger = new PopupTriggerController({
+  private readonly _trigger = new PopupTriggerController({
     name: 'kawaiDropdownTrigger',
     popup: (): PopupController | null => popupOf(this.dropdown()),
   });
 
   // #endregion Internal state
+
+  // #region Template methods
+
+  /** Returns nothing: Angular cancels an event whose listener returns `false`. */
+  protected pressed(event: Event): void {
+    this._trigger.clicked(event);
+  }
+
+  // #endregion Template methods
 }

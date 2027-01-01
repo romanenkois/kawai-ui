@@ -313,6 +313,16 @@ describe('KawaiDropdownComponent dismissal', () => {
     expect(event.defaultPrevented).toBe(false);
   });
 
+  it('neither opens on a click beside the button in its kawai-button nor cancels it', async () => {
+    // Where the button's own label is: a row or a link around it still hears of the click.
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    element('#kawai').dispatchEvent(event);
+    await settle();
+
+    expect(isOpen('actions')).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it('closes on a click on a disabled kawai-button, which stops its click', async () => {
     await press(element('#native'));
     await press(element('#disabled button'));

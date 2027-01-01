@@ -14,28 +14,28 @@ import { TooltipController } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 /**
- * Library internal, not exported: the text of the active option of a select's list, or the active
- * item of a menu, shown in full in a tooltip while it is cut off. Only the active one has a tooltip,
- * as one for each of a thousand options would be slow to make: it is there from the moment the mouse
- * or the keyboard is on the option.
+ * Library internal, not in any barrel: the text of the active option of a select's list, or of the
+ * active item of a menu, shown in full in a tooltip while it is cut off. Only the active one has a
+ * tooltip, as one for each of a thousand options would be slow to make: it is there from the moment
+ * the mouse or the keyboard is on the option.
  */
 @Directive({
-  selector: '[kawaiSelectOptionText]',
+  selector: '[kawaiOptionText]',
   host: {
     '[textContent]': 'text()',
     '(mouseenter)': 'tooltip.scheduleShow()',
     '(mouseleave)': 'tooltip.scheduleHide()',
   },
 })
-export class SelectOptionTextDirective {
+export class OptionTextDirective {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // #region Inputs
 
   /** The option's whole text. */
-  readonly text = input.required<string>({ alias: 'kawaiSelectOptionText' });
+  readonly text = input.required<string>({ alias: 'kawaiOptionText' });
   /** The option: focus on it opens the tooltip. */
-  readonly owner = input.required<HTMLElement>({ alias: 'kawaiSelectOptionTextOwner' });
+  readonly owner = input.required<HTMLElement>({ alias: 'kawaiOptionTextOwner' });
 
   // #endregion Inputs
 

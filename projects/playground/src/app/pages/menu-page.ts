@@ -5,6 +5,7 @@ import {
   KawaiMenuContextTriggerDirective,
   KawaiMenuItem,
   KawaiMenuItemDirective,
+  KawaiMenuRequest,
   KawaiMenuTriggerDirective,
 } from 'kawai-ui';
 
@@ -45,7 +46,11 @@ interface TileMenuItem extends KawaiMenuItem<TileAction> {
       <p class="note">{{ last() || 'Nothing done yet.' }}</p>
 
       <h2>A button and a right-click</h2>
-      <div class="map" [kawaiMenuContextTrigger]="tile">
+      <div
+        class="map"
+        [kawaiMenuContextTrigger]="isLocked() ? null : tile"
+        (menuRequested)="asked($event)"
+      >
         Right-click the map
         <kawai-button [kawaiMenuTrigger]="tile" aria-label="Tile actions">⋯</kawai-button>
       </div>
@@ -54,6 +59,11 @@ interface TileMenuItem extends KawaiMenuItem<TileAction> {
           <span aria-hidden="true">{{ item.icon }}</span> {{ item.label }}
         </ng-template>
       </kawai-menu>
+      <p class="note">{{ place() || 'Not asked yet.' }}</p>
+      <label>
+        <input type="checkbox" [checked]="isLocked()" (change)="isLocked.set(!isLocked())" />
+        Keep the browser's menu
+      </label>
 
       <h2>Glass</h2>
       <div class="glass">
@@ -81,6 +91,8 @@ interface TileMenuItem extends KawaiMenuItem<TileAction> {
 })
 export class MenuPage {
   protected readonly last = signal<string>('');
+  protected readonly place = signal<string>('');
+  protected readonly isLocked = signal<boolean>(false);
 
   protected readonly formats = [
     { extension: 'png', name: 'Image' },
@@ -92,6 +104,10 @@ export class MenuPage {
     { actionId: 'parent', label: 'Go to parent', icon: '↑', disabled: true },
     { actionId: 'delete', label: 'Delete', icon: '✕', danger: true },
   ];
+
+  protected asked({ point }: KawaiMenuRequest): void {
+    this.place.set(point ? `By the mouse at ${point.x}, ${point.y}.` : 'By the keyboard.');
+  }
 
   protected run(action: TileAction): void {
     this.last.set(action);

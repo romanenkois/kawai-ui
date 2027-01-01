@@ -11,7 +11,7 @@ import { KawaiMenuContextTriggerDirective } from './menu-context-trigger.directi
 import { KawaiMenuItemDirective } from './menu-templates.directive';
 import { KawaiMenuTriggerDirective } from './menu-trigger.directive';
 import { KawaiMenuComponent } from './menu.component';
-import type { KawaiMenuActionId, KawaiMenuItem } from './menu.model';
+import type { KawaiMenuActionId, KawaiMenuItem, KawaiMenuRequest } from './menu.model';
 import { menuRowOf } from './menu.util';
 
 // #region Helpers
@@ -79,15 +79,22 @@ async function settle(): Promise<void> {
   await fixture.whenStable();
 }
 
-/** A press of the mouse as a browser reports it. */
-async function press(target: HTMLElement): Promise<void> {
-  target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+/** A mouse button goes down, which moves the focus, as in a browser. */
+function pointerDown(target: HTMLElement, button = 0): void {
+  target.dispatchEvent(
+    new MouseEvent('pointerdown', { bubbles: true, composed: true, button: button }),
+  );
   const taker = target.closest<HTMLElement>('button, [tabindex]');
   if (taker) {
     taker.focus();
   } else if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
+}
+
+/** A press of the mouse as a browser reports it. */
+async function press(target: HTMLElement): Promise<void> {
+  pointerDown(target);
   target.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, composed: true }));
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
   await settle();
@@ -119,7 +126,7 @@ async function rightClick(
   init: MouseEventInit = { button: 2 },
 ): Promise<MouseEvent> {
   if (init.button === 2) {
-    target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    pointerDown(target, 2);
   }
   const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...init });
   target.dispatchEvent(event);
@@ -335,6 +342,23 @@ describe('KawaiMenuComponent', () => {
     expect(document.activeElement).toBe(list());
   });
 
+  it('keeps the focus on the same item when others come and go around it', async () => {
+    await openByKeyboard('more');
+    await pressKey('ArrowDown');
+    expect(focused()).toBe('Copy');
+
+    host.items.set(['New', 'Edit', 'Copy', 'Delete']);
+    await settle();
+    expect(focused()).toBe('Copy');
+    expect(item('Copy').classList).toContain('active');
+
+    host.items.set(['Copy', 'Delete']);
+    await settle();
+    expect(focused()).toBe('Copy');
+    await pressKey('Enter');
+    expect(host.actions).toEqual(['Copy']);
+  });
+
   it('opens from code, closes, and toggles', async () => {
     host.menu().show({ anchor: { x: 10, y: 10 } });
     await settle();
@@ -367,6 +391,131 @@ describe('KawaiMenuComponent', () => {
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
     await openByKeyboard('more');
     await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+@Component({
+  template: `
+    <input id="field" aria-label="Note" />
+    <kawai-menu id="menu" aria-label="Actions" [open]="true" [dismiss]="false" [items]="items()" />
+  `,
+  imports: [KawaiMenuComponent],
+})
+class StaysOpenComponent {
+  readonly items = signal<string[]>(['Edit', 'Delete']);
+}
+
+describe('KawaiMenuComponent that stays open', () => {
+  let host: StaysOpenComponent;
+
+  beforeEach(async () => {
+    await render(StaysOpenComponent);
+    host = fixture.componentInstance as StaysOpenComponent;
+  });
+
+  it('marks the item under the mouse, but leaves the focus in a field elsewhere', async () => {
+    element('#field').focus();
+    moveMouse(item('Delete'), 10);
+    moveMouse(item('Delete'), 11);
+    await settle();
+    expect(item('Delete').classList).toContain('active');
+    expect(document.activeElement).toBe(element('#field'));
+  });
+
+  it('takes no focus when its items change', async () => {
+    moveMouse(item('Delete'), 10);
+    moveMouse(item('Delete'), 11);
+    await settle();
+    host.items.set(['Delete']);
+    await settle();
+    expect(item('Delete').classList).toContain('active');
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+@Component({
+  template: `
+    <div id="row">
+      <button id="more" [kawaiMenuTrigger]="menu">More</button>
+      <kawai-menu
+        #menu
+        id="menu"
+        aria-labelledby="title"
+        [stopClicks]="stopClicks()"
+        [items]="['Edit']"
+      />
+    </div>
+    <h2 id="title">Row actions</h2>
+
+    <button id="card-button" [kawaiDropdownTrigger]="card">Card</button>
+    <kawai-dropdown #card id="card">
+      <button id="nested" [kawaiMenuTrigger]="inner">Inner</button>
+    </kawai-dropdown>
+    <kawai-menu #inner id="inner" [items]="['Copy']" />
+
+    <button id="refused" [kawaiMenuTrigger]="bound">Bound</button>
+    <kawai-menu
+      #bound
+      id="bound"
+      [items]="['Cut']"
+      [open]="false"
+      (openChange)="asked.push($event)"
+    />
+  `,
+  imports: [
+    KawaiDropdownComponent,
+    KawaiDropdownTriggerDirective,
+    KawaiMenuComponent,
+    KawaiMenuTriggerDirective,
+  ],
+})
+class AroundComponent {
+  readonly stopClicks = signal<boolean>(false);
+  readonly asked: boolean[] = [];
+  rowClicks = 0;
+}
+
+describe('KawaiMenuComponent and what is around it', () => {
+  let host: AroundComponent;
+
+  beforeEach(async () => {
+    await render(AroundComponent);
+    host = fixture.componentInstance as AroundComponent;
+    element('#row').addEventListener('click', () => {
+      host.rowClicks++;
+    });
+  });
+
+  it('keeps clicks on its button and items from the row only with stopClicks', async () => {
+    await press(element('#more'));
+    await press(item('Edit'));
+    expect(host.rowClicks).toBe(2);
+
+    host.stopClicks.set(true);
+    await settle();
+    await press(element('#more'));
+    await press(item('Edit'));
+    expect(isOpen()).toBe(false);
+    expect(host.rowClicks).toBe(2);
+  });
+
+  it("is named by the app's aria-labelledby rather than by its button", async () => {
+    await press(element('#more'));
+    expect(list().getAttribute('aria-labelledby')).toBe('title');
+  });
+
+  it('keeps the dropdown open that its button is in', async () => {
+    await press(element('#card-button'));
+    await press(element('#nested'));
+    expect(isOpen('inner')).toBe(true);
+    expect(isOpen('card')).toBe(true);
+  });
+
+  it('stays closed when its parent keeps a bound open at false', async () => {
+    await press(element('#refused'));
+    expect(host.asked[0]).toBe(true);
+    expect(isOpen('bound')).toBe(false);
+    expect(element('#refused').getAttribute('aria-expanded')).toBe('false');
   });
 });
 
@@ -488,6 +637,14 @@ describe('KawaiMenuComponent with objects', () => {
     expect(isOpen()).toBe(true);
   });
 
+  it('marks a disabled item that is pressed, where the focus goes', async () => {
+    await openByKeyboard('open');
+    await press(item('Go to parent'));
+    expect(document.activeElement).toBe(item('Go to parent'));
+    expect(item('Go to parent').classList).toContain('active');
+    expect(item('Inspect').classList).not.toContain('active');
+  });
+
   it('draws the template, with its state, and keeps typing and the name on the label', async () => {
     await openByKeyboard('open');
     expect(item('bin').querySelector('b')).not.toBeNull();
@@ -559,8 +716,14 @@ describe('KawaiMenuComponent with objects', () => {
 
 @Component({
   template: `
-    <div id="area" [kawaiMenuContextTrigger]="menu">
+    <div
+      id="area"
+      [kawaiMenuContextTrigger]="isOff() ? null : menu"
+      (contextmenu)="heard = heard + 1"
+      (menuRequested)="requests.push($event)"
+    >
       <button id="tile">Tile</button>
+      <button id="dots" aria-label="More" [kawaiMenuTrigger]="menu">⋯</button>
       <p id="native" (contextmenu)="$event.stopPropagation()">Text</p>
       <div id="inner" [kawaiMenuContextTrigger]="other">Inner</div>
       <kawai-menu #menu id="menu" aria-label="Tile actions" [items]="['Inspect', 'Copy']" />
@@ -577,14 +740,22 @@ describe('KawaiMenuComponent with objects', () => {
     KawaiDropdownTriggerDirective,
     KawaiMenuComponent,
     KawaiMenuContextTriggerDirective,
+    KawaiMenuTriggerDirective,
   ],
 })
-class AreaComponent {}
+class AreaComponent {
+  readonly isOff = signal<boolean>(false);
+  readonly requests: KawaiMenuRequest[] = [];
+  heard = 0;
+}
 
 describe('kawaiMenuContextTrigger', () => {
+  let host: AreaComponent;
+
   beforeEach(async () => {
     mockLayout();
     await render(AreaComponent);
+    host = fixture.componentInstance as AreaComponent;
   });
 
   it('opens at the pointer in place of the browser menu, with no item marked', async () => {
@@ -626,9 +797,59 @@ describe('kawaiMenuContextTrigger', () => {
     expect(isOpen()).toBe(false);
 
     await rightClick(element('#area'), { button: 2, clientX: 40 });
-    await rightClick(item('Copy'), { button: 2, clientX: 90 });
+    const event = await rightClick(item('Copy'), { button: 2, clientX: 90 });
     expect(isOpen()).toBe(true);
     expect(element('#menu > .box').style.left).toBe('40px');
+    expect(event.defaultPrevented).toBe(true);
+    // The area's own handler doesn't take the item for a tile.
+    expect(host.heard).toBe(1);
+    expect(host.requests).toHaveLength(1);
+  });
+
+  it('says where the menu was asked for: a point for the mouse, none for the keyboard', async () => {
+    const tile = element('#tile');
+    await rightClick(tile, { button: 2, clientX: 40, clientY: 60 });
+    await pressKey('Escape');
+    tile.focus();
+    await pressKey('F10', { shiftKey: true });
+    await rightClick(element('#area'), { button: 0, clientX: 500, clientY: 500 });
+    expect(host.requests).toEqual([
+      { point: { x: 40, y: 60 }, element: tile },
+      { point: null, element: tile },
+    ]);
+  });
+
+  it("leaves the browser's menu while its menu is null", async () => {
+    host.isOff.set(true);
+    await settle();
+    expect((await rightClick(element('#tile'))).defaultPrevented).toBe(false);
+    expect(isOpen()).toBe(false);
+    expect(host.requests).toEqual([]);
+
+    host.isOff.set(false);
+    await settle();
+    await rightClick(element('#tile'));
+    expect(isOpen()).toBe(true);
+  });
+
+  it('takes an open menu over from its button, which then opens it again', async () => {
+    const dots = element('#dots');
+    const tile = element('#tile');
+    await press(dots);
+    expect(dots.getAttribute('aria-expanded')).toBe('true');
+
+    await rightClick(tile, { button: 2, clientX: 40 });
+    expect(isOpen()).toBe(true);
+    expect(dots.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(list());
+
+    await press(dots);
+    expect(isOpen()).toBe(true);
+    expect(dots.getAttribute('aria-expanded')).toBe('true');
+
+    await rightClick(tile, { button: 2, clientX: 40 });
+    await pressKey('Escape');
+    expect(document.activeElement).toBe(tile);
   });
 
   it('opens the inner menu of two areas', async () => {

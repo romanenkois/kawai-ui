@@ -215,8 +215,10 @@ The menu is a ready-made list of actions in such a window. Give it strings, or o
 An item can be `disabled`, or `danger` for what can't be undone. Objects that keep these elsewhere
 need no mapping: `[itemKeys]="{ actionId: 'id', label: 'title' }"`. An `<ng-template [kawaiMenuItem]>`
 draws the inside of each item, an icon say; the keyboard and the press stay the menu's.
-`[kawaiMenuContextTrigger]="actions"` on any element opens it on a right-click there. iPhones and
-some keyboards can't ask for that, so keep a button for the same menu beside it.
+`[kawaiMenuContextTrigger]="actions"` on any element opens it on a right-click there, and `null`
+leaves the browser's own menu. Its `(menuRequested)` says what was asked about, before the menu
+opens: `element`, and the `point` of the mouse, `null` for the keyboard. iPhones and some keyboards
+can't ask for it at all, so keep a button for the same menu beside it.
 
 The sliders are form controls like the number stepper, without `required` (a slider always has a
 value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow

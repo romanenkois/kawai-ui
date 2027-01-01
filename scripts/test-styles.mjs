@@ -2817,14 +2817,43 @@ const CHECKS = [
       `area at ${area.left}, ${area.top}; box at ${box.left}, ${box.top}`,
   },
   {
+    story: 'components-menu--context-menu',
+    name: 'Menu: a right-click takes it over from its button, and the focus goes into it',
+    act: async (page) => {
+      await openDropdown(page, '#context-button button');
+      await page.click('#storybook-root #context-area', {
+        button: 'right',
+        position: { x: 60, y: 30 },
+      });
+      await settlePopups(page);
+    },
+    // Otherwise `button` or `menu` isn't found and the check fails.
+    elements: {
+      area: '#context-area',
+      box: '#context-menu .box',
+      button: '#context-button button[aria-expanded="false"]',
+      menu: '#context-menu .content:focus',
+    },
+    verify: ({ area, box }) =>
+      (box.display !== 'none' && near(box.left, area.left + 61)) ||
+      `box ${box.display} at ${box.left}, area at ${area.left}`,
+  },
+  {
     story: 'components-menu--open',
     name: 'Menu: Tab closes it and moves on from its button, past its items',
     act: async (page) => {
+      await page.evaluate(() => {
+        const next = document.createElement('button');
+        next.id = 'after-menu';
+        next.textContent = 'Next';
+        document.querySelector('#storybook-root #menu').after(next);
+      });
       await openDropdown(page, '#trigger button');
       await page.keyboard.press('Tab');
       await settlePopups(page);
     },
-    elements: { box: '#menu .box' },
+    // Not focused, `next` isn't found and the check fails.
+    elements: { box: '#menu .box', next: '#after-menu:focus' },
     verify: ({ box }) => box.display === 'none' || `box ${box.display}`,
   },
   {

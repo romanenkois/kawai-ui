@@ -409,18 +409,21 @@ export class PopupController implements StackedPopup {
   }
 
   /**
-   * The user asked for it at a place, by a right-click: opens it there, or moves it. `parent` is the
-   * popup that place is inside of, if any.
+   * The user asked for it at a place, by a right-click: opens it there, or moves it, away from the
+   * trigger it was open at. `parent` is the popup that place is inside of, if any.
    */
   summon(params: { anchor: KawaiPopupAnchor; parent: PopupController | null }): void {
     const { anchor, parent } = params;
 
-    this.show(anchor);
-    if (this._request) {
+    untracked(() => {
+      if (this._open() && this._state() === 'open' && !this._request) {
+        this._changes++;
+        this._moveToPlace({ anchor: anchor, parent: parent });
+        return;
+      }
+      this.show(anchor);
       this._request = { ...this._request, parent: parent };
-    } else {
-      this._adoptParent(parent ?? this._outerPopup);
-    }
+    });
     this._userToggled?.(true);
   }
 
@@ -819,8 +822,12 @@ export class PopupController implements StackedPopup {
 
   /** An open one goes where it would have opened. With an anchor, its trigger stays the same. */
   private _moveTo(request: PopupRequest): void {
-    const { anchor, trigger = anchor ? null : this._triggerFor(anchor) } = request;
+    const { anchor, parent, trigger = anchor ? null : this._triggerFor(anchor) } = request;
 
+    if (anchor && parent !== undefined) {
+      this._moveToPlace({ anchor: anchor, parent: parent });
+      return;
+    }
     if (trigger && trigger !== this._trigger()) {
       this._moveToTrigger(trigger);
       return;
@@ -841,6 +848,26 @@ export class PopupController implements StackedPopup {
     this._attach();
     this._syncTriggers();
     this._warnAboutPlace();
+  }
+
+  /** A right-click takes over: from here on it is as if that had opened it, with no trigger. */
+  private _moveToPlace(params: { anchor: KawaiPopupAnchor; parent: PopupController | null }): void {
+    const { anchor, parent } = params;
+
+    const box = this._box().nativeElement;
+    const focused = focusedElement(box);
+    // Still in the box if the press moved no focus: then it goes back where it would have.
+    const opener = focused && box.contains(focused) ? this._source() : focused;
+    const trigger = this._triggerFor(anchor);
+
+    this._setTrigger(trigger);
+    this._adoptParent(trigger?.parent ?? parent ?? this._outerPopup);
+    this._opener = trigger ? null : opener;
+    this._shownAt = anchor;
+
+    this._display();
+    this._attach();
+    this._syncTriggers();
   }
 
   /** `parent`, unless this popup is around it: a trigger may sit in the popup it opens. */
