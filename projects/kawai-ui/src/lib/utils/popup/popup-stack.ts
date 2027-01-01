@@ -22,7 +22,7 @@ export interface StackedPopup {
   dismiss(reason: PopupCloseReason): void;
   /** Its parent closed: it closes now, whatever is bound to it. */
   closeWithParent(): void;
-  /** A click outside; `changes` is the popup's count as the click began. */
+  /** A click or right-click outside; `changes` is the popup's count as the click began. */
   clickedOutside(changes: number): void;
   focusMoved(path: readonly EventTarget[]): void;
   /** Focus went somewhere, or nowhere. */
@@ -142,6 +142,7 @@ export class PopupStack {
     target.addEventListener('pointerup', this._onPointerend, { capture: true });
     target.addEventListener('pointercancel', this._onPointerend, { capture: true });
     target.addEventListener('click', this._onClick, { capture: true });
+    target.addEventListener('contextmenu', this._onClick, { capture: true });
     target.addEventListener('keydown', this._onKeydown, { capture: true });
     target.addEventListener('keydown', this._onEscape);
     target.addEventListener('focusin', this._onFocusin, { capture: true });
@@ -156,6 +157,7 @@ export class PopupStack {
     target.removeEventListener('pointerup', this._onPointerend, { capture: true });
     target.removeEventListener('pointercancel', this._onPointerend, { capture: true });
     target.removeEventListener('click', this._onClick, { capture: true });
+    target.removeEventListener('contextmenu', this._onClick, { capture: true });
     target.removeEventListener('keydown', this._onKeydown, { capture: true });
     target.removeEventListener('keydown', this._onEscape);
     target.removeEventListener('focusin', this._onFocusin, { capture: true });
@@ -193,7 +195,8 @@ export class PopupStack {
   /**
    * A press and its click both outside, so neither a drag-scroll nor the click that opened a popup
    * counts. It closes only once the click has reached everything, and only if nothing the click
-   * did opened, moved or closed the popup: an app's own button can then `toggle()` it.
+   * did opened, moved or closed the popup: an app's own button can then `toggle()` it. A right-click
+   * counts as well, or the browser's menu, or another of ours, would open over the popup.
    */
   private readonly _onClick = (event: Event): void => {
     const pressed = this._pressedOutside;

@@ -148,6 +148,7 @@ protected save(next: boolean): void {
 | Checkbox          | `kawai-checkbox`                  | [Labelled checkbox: on, off or some chosen, with hint and error][checkbox] |
 | Dropdown          | `kawai-dropdown`                  | [Small window for any content, next to a button or a point][dropdown]      |
 | Info panel        | `kawai-info-panel`                | [Titles, text, label/value fields, tables and buttons from data][info]     |
+| Menu              | `kawai-menu`                      | [List of actions, by a button or a right-click][menu]                      |
 | Multi-select      | `kawai-multi-select`              | [Field that opens a list to choose any number of options from][multi]      |
 | Number stepper    | `kawai-number-stepper`            | [Labelled whole-number field with − and + buttons][stepper]                |
 | Progress bar      | `kawai-progress-bar`              | [Labelled bar for a long task, with known or unknown progress][progress]   |
@@ -167,6 +168,7 @@ protected save(next: boolean): void {
 [checkbox]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-checkbox--docs
 [dropdown]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs
 [info]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs
+[menu]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-menu--docs
 [multi]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-multi-select--docs
 [stepper]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs
 [progress]: https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs
@@ -201,6 +203,20 @@ should cover it, set `provideKawaiDefaults({ dropdown: { render: 'inline' } })`;
 A click in the dropdown or on its button also reaches the elements around it, as clicks do. In a
 table row that opens on click, `[stopClicks]="true"` keeps it from the row, or for the whole app
 `provideKawaiDefaults({ dropdown: { stopClicks: true } })`.
+
+The menu is a ready-made list of actions in such a window. Give it strings, or objects with an
+`actionId` and a `label`, and `action` tells you which was pressed, after the menu has closed:
+
+```html
+<kawai-button [kawaiMenuTrigger]="actions" aria-label="More actions">⋯</kawai-button>
+<kawai-menu #actions [items]="['Edit', 'Copy', 'Delete']" (action)="run($event)" />
+```
+
+An item can be `disabled`, or `danger` for what can't be undone. Objects that keep these elsewhere
+need no mapping: `[itemKeys]="{ actionId: 'id', label: 'title' }"`. An `<ng-template [kawaiMenuItem]>`
+draws the inside of each item, an icon say; the keyboard and the press stay the menu's.
+`[kawaiMenuContextTrigger]="actions"` on any element opens it on a right-click there. iPhones and
+some keyboards can't ask for that, so keep a button for the same menu beside it.
 
 The sliders are form controls like the number stepper, without `required` (a slider always has a
 value). `value` changes live while dragging; `valueCommit` fires once the user lets go, for slow
@@ -550,8 +566,8 @@ had), `expressive` or `none`.
 - **`expressive`** adds press feedback (a small shrink), entrances (the tooltip fades in and out,
   the text field's and the selects' hint and error fade in, the breadcrumbs' hidden crumbs grow in), the segmented
   control's highlight sliding to the chosen option (in browsers with CSS anchor positioning), the
-  dropdown growing from its button and the selects' lists from their field, the button's success check
-  drawing itself and a shake on error, and the number stepper's value rolling after − and +.
+  dropdown and the menu growing from their button and the selects' lists from their field, the
+  button's success check drawing itself and a shake on error, and the number stepper's value rolling after − and +.
 - **`none`** stops everything, the spinner and the progress bar's running stripe included.
 
 ```ts
@@ -606,8 +622,8 @@ The function is given what happened (`KawaiHapticKind`), and an object sets a le
 | `on`, `off`          | a switch or checkbox was toggled                                                   |
 | `select`, `deselect` | an option of a segmented control, select or multi-select was chosen, or taken back |
 | `step`, `limit`      | a number stepper or slider moved, or landed on its lowest or highest value         |
-| `open`, `close`      | an accordion or dropdown was opened or closed                                      |
-| `press`              | a button was pressed                                                               |
+| `open`, `close`      | an accordion, dropdown or menu was opened or closed                                |
+| `press`              | a button or an item of a menu was pressed                                          |
 
 ```ts
 provideKawaiDefaults({ haptics: { press: 0 } }); // everything but plain button presses

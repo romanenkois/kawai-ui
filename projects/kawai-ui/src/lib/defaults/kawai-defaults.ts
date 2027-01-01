@@ -32,6 +32,7 @@ import type {
   KawaiInfoPanelDefaultsConfig,
   KawaiInfoPanelSize,
 } from '../ui/components/info-panel/info-panel.model';
+import type { KawaiMenuDefaultsConfig, KawaiMenuSize } from '../ui/components/menu/menu.model';
 import type {
   KawaiMultiSelectDefaultsConfig,
   KawaiMultiSelectSize,
@@ -96,6 +97,7 @@ export type KawaiSharedSize =
   | KawaiCheckboxSize
   | KawaiDropdownSize
   | KawaiInfoPanelSize
+  | KawaiMenuSize
   | KawaiMultiSelectSize
   | KawaiNumberStepperSize
   | KawaiProgressBarSize
@@ -151,6 +153,7 @@ export interface KawaiDefaultsConfig {
    * `plain.button.primary.hover.background`. See {@link KawaiLookRegistry}.
    */
   looks?: { readonly [Look in KawaiLook]?: KawaiLookConfig<Look> };
+  menu?: KawaiMenuDefaultsConfig;
   /**
    * How much every component and tooltip below this level moves: `none`, `subtle` (the default)
    * or `expressive` (see {@link KawaiMotion}). A component's own key (`button.motion`) beats this

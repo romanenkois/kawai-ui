@@ -13,6 +13,8 @@ import { KAWAI_CHECKBOX_DEFAULTS } from '../ui/components/checkbox/checkbox.cons
 import { KawaiDropdownComponent } from '../ui/components/dropdown/dropdown.component';
 import { KAWAI_DROPDOWN_DEFAULTS } from '../ui/components/dropdown/dropdown.constant';
 import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
+import { KawaiMenuComponent } from '../ui/components/menu/menu.component';
+import { KAWAI_MENU_DEFAULTS } from '../ui/components/menu/menu.constant';
 import { KawaiMultiSelectComponent } from '../ui/components/multi-select/multi-select.component';
 import { KAWAI_MULTI_SELECT_DEFAULTS } from '../ui/components/multi-select/multi-select.constant';
 import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
@@ -102,6 +104,7 @@ describe('the built-in looks', () => {
     button: KAWAI_BUTTON_DEFAULTS.looks,
     checkbox: KAWAI_CHECKBOX_DEFAULTS.looks,
     dropdown: KAWAI_DROPDOWN_DEFAULTS.looks,
+    menu: KAWAI_MENU_DEFAULTS.looks,
     multiSelect: KAWAI_MULTI_SELECT_DEFAULTS.looks,
     numberStepper: KAWAI_NUMBER_STEPPER_DEFAULTS.looks,
     progressBar: KAWAI_PROGRESS_BAR_DEFAULTS.looks,
@@ -379,6 +382,7 @@ describe('styleProperties', () => {
     <kawai-checkbox label="Terms" [value]="false" />
     <kawai-dropdown>Card</kawai-dropdown>
     <kawai-info-panel [items]="[{ type: 'title', text: 'Tile' }]" />
+    <kawai-menu [items]="['Edit']" />
     <kawai-multi-select label="Biomes" [options]="['Ocean']" />
     <kawai-number-stepper label="Count" [value]="1" />
     <kawai-progress-bar label="Upload" [value]="40" />
@@ -398,6 +402,7 @@ describe('styleProperties', () => {
     KawaiCheckboxComponent,
     KawaiDropdownComponent,
     KawaiInfoPanelComponent,
+    KawaiMenuComponent,
     KawaiMultiSelectComponent,
     KawaiNumberStepperComponent,
     KawaiProgressBarComponent,
@@ -422,6 +427,7 @@ describe('every component', () => {
     'kawai-checkbox',
     'kawai-dropdown',
     'kawai-info-panel',
+    'kawai-menu',
     'kawai-multi-select',
     'kawai-number-stepper',
     'kawai-progress-bar',

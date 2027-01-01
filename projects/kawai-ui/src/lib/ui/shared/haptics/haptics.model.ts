@@ -6,8 +6,8 @@
  * - `deselect`: a chosen option was taken back, or the choice cleared.
  * - `step`: the value of a number stepper, slider or range slider moved.
  * - `limit`: the move that lands on the lowest or highest value, in place of `step`.
- * - `open`, `close`: an accordion or dropdown was opened or closed.
- * - `press`: a button was pressed.
+ * - `open`, `close`: an accordion, dropdown or menu was opened or closed.
+ * - `press`: a button or an item of a menu was pressed.
  *
  * Later releases may add kinds: a function that tells them apart needs a fallback.
  */

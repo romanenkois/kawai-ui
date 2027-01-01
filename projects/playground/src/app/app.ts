@@ -37,6 +37,7 @@ export class App {
     { path: 'haptics', label: 'Haptics' },
     { path: 'info-panel', label: 'Info panel' },
     { path: 'label', label: 'Label' },
+    { path: 'menu', label: 'Menu' },
     { path: 'multi-select', label: 'Multi-select' },
     { path: 'number-stepper', label: 'Number stepper' },
     { path: 'progress-bar', label: 'Progress bar' },

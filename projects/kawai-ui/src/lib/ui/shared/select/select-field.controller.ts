@@ -18,7 +18,9 @@ import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../
 import { firstTabStop, focusedElement } from '../../../utils/popup/popup-dom';
 import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
 import { PARENT_POPUP, PopupController, PopupTrigger } from '../../../utils/popup/popup.controller';
+import { readKey } from '../../../utils/read-key';
 import type { KawaiStyling } from '../../../utils/styling';
+import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
@@ -43,15 +45,7 @@ import type {
   KawaiSelectReadonlyOpen,
   KawaiSelectUnknownValue,
 } from './select.model';
-import {
-  SelectKeys,
-  SelectRow,
-  SelectTypeahead,
-  findByText,
-  isTyping,
-  readKey,
-  rowOf,
-} from './select.util';
+import { SelectKeys, SelectRow, rowOf } from './select.util';
 
 /** Stands for the label text in `strings.clear`. */
 const LABEL_PLACEHOLDER = '{label}';
@@ -192,7 +186,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
   readonly readonlyId: string;
 
   /** The word being typed, on the closed field and on into the list. */
-  readonly typeahead = new SelectTypeahead();
+  readonly typeahead = new Typeahead();
   private _start: Start = 'chosen';
   /** A press on the field is opening the list: what gets the focus shows no ring. */
   private _pressed = false;
@@ -555,7 +549,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     if (key === undefined || !this.valuesHaveIds() || value === null || value === undefined) {
       return undefined;
     }
-    return readKey({ option: value as T, key: key });
+    return readKey({ item: value as T, key: key });
   }
 
   // #endregion Public methods
@@ -867,7 +861,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
         for (const [input, key] of Object.entries(keys)) {
           const isMissing =
             key !== undefined &&
-            rows.every(({ option }) => readKey({ option: option, key: key }) === undefined);
+            rows.every(({ option }) => readKey({ item: option, key: key }) === undefined);
           if (isMissing) {
             console.warn(`${untracked(name)}: no option has what \`${input}\` reads.`);
           }

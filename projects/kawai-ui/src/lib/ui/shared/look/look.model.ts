@@ -23,6 +23,10 @@ import type {
   KawaiInfoPanelVariantRegistry,
 } from '../../components/info-panel/info-panel.model';
 import type {
+  KawaiMenuVariantConfig,
+  KawaiMenuVariantRegistry,
+} from '../../components/menu/menu.model';
+import type {
   KawaiMultiSelectVariantConfig,
   KawaiMultiSelectVariantRegistry,
 } from '../../components/multi-select/multi-select.model';
@@ -79,6 +83,7 @@ export interface KawaiLookBuiltInVariants {
   checkbox: KawaiCheckboxVariantRegistry;
   dropdown: KawaiDropdownVariantRegistry;
   infoPanel: KawaiInfoPanelVariantRegistry;
+  menu: KawaiMenuVariantRegistry;
   multiSelect: KawaiMultiSelectVariantRegistry;
   numberStepper: KawaiNumberStepperVariantRegistry;
   progressBar: KawaiProgressBarVariantRegistry;
@@ -100,6 +105,7 @@ export interface KawaiLookVariantConfigs {
   checkbox: KawaiCheckboxVariantConfig;
   dropdown: KawaiDropdownVariantConfig;
   infoPanel: KawaiInfoPanelVariantConfig;
+  menu: KawaiMenuVariantConfig;
   multiSelect: KawaiMultiSelectVariantConfig;
   numberStepper: KawaiNumberStepperVariantConfig;
   progressBar: KawaiProgressBarVariantConfig;

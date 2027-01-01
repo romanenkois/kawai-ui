@@ -19,6 +19,7 @@ import {
 } from '@angular/core';
 
 import { hasTabStop } from '../../../utils/popup/popup-dom';
+import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
 import { KawaiSpinnerComponent } from '../../components/spinner/spinner.component';
 import { isClipped } from '../../directives/tooltip/tooltip.controller';
 import { joinMessages } from '../field/field.util';
@@ -27,7 +28,7 @@ import type { KawaiMotion } from '../motion/motion.model';
 import { SelectLimitTooltipDirective } from './select-limit-tooltip.directive';
 import { SelectOptionTextDirective } from './select-option-text.directive';
 import type { KawaiSelectOptionMark, KawaiSelectOptionOverflow } from './select.model';
-import { SelectRow, SelectTypeahead, findByText, isTyping } from './select.util';
+import type { SelectRow } from './select.util';
 
 /** How many options Page Up and Page Down move by. */
 const PAGE = 10;
@@ -134,7 +135,7 @@ export class SelectListComponent {
   readonly emptyTemplate = input<TemplateRef<unknown> | null>(null);
   readonly loadingTemplate = input<TemplateRef<unknown> | null>(null);
   /** Shared with the closed field, where a word may have started. */
-  readonly typeahead = input.required<SelectTypeahead>();
+  readonly typeahead = input.required<Typeahead>();
 
   /** An option that can be chosen was: its place. */
   readonly picked = output<number>();

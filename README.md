@@ -25,6 +25,7 @@ Accessible, themable Angular components. Signals and CSS tokens.
 | [Checkbox](https://romanenkois.github.io/kawai-ui/?path=/docs/components-checkbox--docs)                   | on, off or some chosen, with hint and error |
 | [Dropdown](https://romanenkois.github.io/kawai-ui/?path=/docs/components-dropdown--docs)                   | small window for any content, by a button   |
 | [Info panel](https://romanenkois.github.io/kawai-ui/?path=/docs/components-info-panel--docs)               | fields, tables and buttons from data        |
+| [Menu](https://romanenkois.github.io/kawai-ui/?path=/docs/components-menu--docs)                           | list of actions, by a button or right-click |
 | [Multi-select](https://romanenkois.github.io/kawai-ui/?path=/docs/components-multi-select--docs)           | field that opens a list to choose several   |
 | [Number stepper](https://romanenkois.github.io/kawai-ui/?path=/docs/components-number-stepper--docs)       | number field with − and +                   |
 | [Progress bar](https://romanenkois.github.io/kawai-ui/?path=/docs/components-progress-bar--docs)           | known or unknown progress                   |

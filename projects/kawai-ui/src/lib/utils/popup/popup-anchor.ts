@@ -130,7 +130,7 @@ export function nameAnchor(params: { element: Element; name: string }): () => vo
 }
 
 /** A point rather than an element: SVG elements have an `x` and `y` too, so elements go first. */
-function isPoint(anchor: KawaiPopupAnchor): anchor is KawaiPopupPoint {
+export function isPoint(anchor: KawaiPopupAnchor): anchor is KawaiPopupPoint {
   return !(anchor instanceof Element) && !(anchor instanceof ElementRef) && 'x' in anchor;
 }
 

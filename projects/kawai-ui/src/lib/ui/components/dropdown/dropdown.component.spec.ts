@@ -301,6 +301,18 @@ describe('KawaiDropdownComponent dismissal', () => {
     expect(document.activeElement).toBe(element('#after'));
   });
 
+  it("closes on a right-click outside, which keeps the browser's menu", async () => {
+    await press(element('#kawai button'));
+    const after = element('#after');
+    after.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }));
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 });
+    after.dispatchEvent(event);
+    await settle();
+
+    expect(isOpen('actions')).toBe(false);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it('closes on a click on a disabled kawai-button, which stops its click', async () => {
     await press(element('#native'));
     await press(element('#disabled button'));

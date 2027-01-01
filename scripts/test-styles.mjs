@@ -2759,6 +2759,75 @@ const CHECKS = [
       `${sm.paddingLeft}, ${md.paddingLeft}, ${lg.paddingLeft}`,
   },
   {
+    story: 'components-menu--sizes',
+    name: 'Menu: an item is as tall as a button of its size (24, 32, 40px)',
+    elements: {
+      sm: '#size-sm-menu .item',
+      md: '#size-md-menu .item',
+      lg: '#size-lg-menu .item',
+    },
+    verify: ({ sm, md, lg }) =>
+      [sm, md, lg].map(({ top, bottom }) => Math.round(bottom - top)).join() === '24,32,40' ||
+      [sm, md, lg].map(({ top, bottom }) => bottom - top).join(', '),
+  },
+  {
+    story: 'components-menu--long-labels',
+    name: 'Menu: a long label stays on one line, in a menu no wider than its limit (400px)',
+    elements: {
+      content: '#long-menu .content',
+      short: '#long-menu .item:first-child',
+      long: '#long-menu .item:last-child',
+    },
+    verify: ({ content, short, long }) =>
+      (near(content.right - content.left, 400) &&
+        near(long.bottom - long.top, short.bottom - short.top)) ||
+      `menu ${content.right - content.left}px wide, items ${short.bottom - short.top}px and ` +
+        `${long.bottom - long.top}px tall`,
+  },
+  {
+    story: 'components-menu--many-items',
+    name: 'Menu: taller than the screen it scrolls, and End brings its last item in whole',
+    act: async (page) => {
+      await openDropdown(page, '#many button');
+      await page.keyboard.press('End');
+      await settlePopups(page);
+    },
+    elements: { content: '#many-menu .content', last: '#many-menu .item:last-child' },
+    verify: ({ content, last }) =>
+      (content.bottom <= WINDOW_HEIGHT &&
+        last.bottom <= content.bottom &&
+        last.top > content.top) ||
+      `menu to ${content.bottom}px, last item ${last.top} to ${last.bottom}px`,
+  },
+  {
+    story: 'components-menu--context-menu',
+    name: 'Menu: a right-click opens it at the pointer, and another one moves it there',
+    act: async (page) => {
+      for (const x of [60, 120]) {
+        await page.click('#storybook-root #context-area', {
+          button: 'right',
+          position: { x: x, y: 30 },
+        });
+        await settlePopups(page);
+      }
+    },
+    elements: { area: '#context-area', box: '#context-menu .box' },
+    verify: ({ area, box }) =>
+      (near(box.left, area.left + 121) && near(box.top, area.top + 31 + DROPDOWN_GAP)) ||
+      `area at ${area.left}, ${area.top}; box at ${box.left}, ${box.top}`,
+  },
+  {
+    story: 'components-menu--open',
+    name: 'Menu: Tab closes it and moves on from its button, past its items',
+    act: async (page) => {
+      await openDropdown(page, '#trigger button');
+      await page.keyboard.press('Tab');
+      await settlePopups(page);
+    },
+    elements: { box: '#menu .box' },
+    verify: ({ box }) => box.display === 'none' || `box ${box.display}`,
+  },
+  {
     story: 'components-dropdown--open',
     name: 'Dropdown: once its closing animation is over, the box is gone',
     act: async (page) => {

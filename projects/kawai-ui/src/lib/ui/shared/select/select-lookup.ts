@@ -1,6 +1,7 @@
 import { isPlainObject } from '../../../utils/options';
+import { plainText } from '../../../utils/read-key';
 import type { KawaiSelectCompare } from './select.model';
-import { SelectRow, isSameValue, plainText } from './select.util';
+import { SelectRow, isSameValue } from './select.util';
 
 /** An entry that isn't found by its value alone. */
 interface Keyed<E> {
