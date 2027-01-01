@@ -5,6 +5,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { KawaiSwitchComponent } from './switch.component';
 
 /** The parts of the first switch under `root`. */
@@ -761,5 +762,48 @@ describe('KawaiSwitchComponent looks', () => {
       'none',
     ); // a distinct state
     expect(style({ id: 'plain', name: '--_kawai-switch-variant-track-backdrop-filter' })).toBe(''); // never set
+  });
+});
+
+describe('KawaiSwitchComponent haptics', () => {
+  let fixture: ComponentFixture<ToggleComponent>;
+  let played: string[];
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(ToggleComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays on and off for a click of the switch or its label, and Enter', () => {
+    const { input, label } = parts({ root: fixture.nativeElement as HTMLElement });
+    input.click();
+    label.click();
+    press({ input: input, key: 'Enter' });
+    expect(played).toEqual(['on', 'off', 'on']);
+  });
+
+  it('plays nothing for a change from code, or while blocked', async () => {
+    const app = fixture.componentInstance;
+    const { input } = parts({ root: fixture.nativeElement as HTMLElement });
+    app.on.set(true);
+    await fixture.whenStable();
+    for (const blocked of [app.disabled, app.locked, app.loading]) {
+      blocked.set(true);
+      await fixture.whenStable();
+      input.click();
+      blocked.set(false);
+      await fixture.whenStable();
+    }
+    expect(app.on()).toBe(true);
+    expect(played).toEqual([]);
   });
 });

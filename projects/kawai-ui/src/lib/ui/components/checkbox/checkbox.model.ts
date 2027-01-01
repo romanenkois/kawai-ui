@@ -7,6 +7,7 @@ import type {
   KawaiCheckboxFilledBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
@@ -132,6 +133,7 @@ export interface KawaiCheckboxDefaults {
   size: KawaiCheckboxSize;
   sizes: Record<KawaiCheckboxBuiltInSize, KawaiCheckboxSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** How a read-only checkbox stands apart from one that can be used. */
   readonlyStyle: KawaiCheckboxReadonlyStyle;
@@ -158,6 +160,11 @@ export interface KawaiCheckboxDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   /** Beats the shared `label` key, whichever level either is set at; that one moves this label too. */
   label?: KawaiLabelDefaultsConfig;
   readonlyStyle?: KawaiCheckboxReadonlyStyle;

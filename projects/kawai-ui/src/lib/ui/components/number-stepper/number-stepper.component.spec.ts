@@ -5,6 +5,7 @@ import { FormField, disabled, form, max, min, readonly, required } from '@angula
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiNumberStepperComponent } from './number-stepper.component';
 
@@ -762,5 +763,88 @@ describe('KawaiNumberStepperComponent looks', () => {
     expect(
       style({ id: 'plain', name: '--_kawai-number-stepper-variant-button-backdrop-filter' }),
     ).toBe(''); // never set
+  });
+});
+
+describe('KawaiNumberStepperComponent haptics', () => {
+  @Component({
+    template: `<kawai-number-stepper
+      label="Rooms"
+      [min]="1"
+      [max]="4"
+      [readonly]="readonly()"
+      [(value)]="rooms"
+    />`,
+    imports: [KawaiNumberStepperComponent],
+  })
+  class HapticsComponent {
+    readonly rooms = signal<number | null>(2);
+    readonly readonly = signal<boolean>(false);
+  }
+
+  let fixture: ComponentFixture<HapticsComponent>;
+  let played: string[];
+
+  function button(name: 'decrease' | 'increase'): HTMLButtonElement {
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('button');
+    return buttons[name === 'decrease' ? 0 : 1];
+  }
+  /** What the browser does to the field: an arrow key steps it, typing writes it. */
+  async function edit(params: { text: string; arrowKey?: string }): Promise<void> {
+    const { text, arrowKey } = params;
+
+    const field = (fixture.nativeElement as HTMLElement).querySelector('input');
+    if (!field) {
+      throw new Error('field not rendered');
+    }
+    if (arrowKey) {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: arrowKey, bubbles: true }));
+    }
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  beforeEach(async () => {
+    const recorded = recordHaptics();
+    played = recorded.played;
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ haptics: recorded.haptics })],
+    });
+    fixture = TestBed.createComponent(HapticsComponent);
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('plays step for − and +, limit for the one that lands on min or max, nothing past it', async () => {
+    for (const name of ['increase', 'increase', 'increase'] as const) {
+      button(name).click();
+      await fixture.whenStable();
+    }
+    expect(played).toEqual(['step', 'limit']); // 3, 4, and no further
+
+    fixture.componentInstance.rooms.set(2);
+    await fixture.whenStable();
+    button('decrease').click();
+    expect(played).toEqual(['step', 'limit', 'limit']);
+  });
+
+  it('plays for the arrow keys, never for typing, code or while read-only', async () => {
+    await edit({ text: '3', arrowKey: 'ArrowUp' });
+    await edit({ text: '4', arrowKey: 'ArrowUp' });
+    expect(played).toEqual(['step', 'limit']);
+
+    await edit({ text: '2' });
+    await edit({ text: '1' });
+    await edit({ text: '' });
+    fixture.componentInstance.rooms.set(3);
+    fixture.componentInstance.readonly.set(true);
+    await fixture.whenStable();
+    button('increase').click();
+    expect(fixture.componentInstance.rooms()).toBe(3);
+    expect(played).toEqual(['step', 'limit']);
   });
 });

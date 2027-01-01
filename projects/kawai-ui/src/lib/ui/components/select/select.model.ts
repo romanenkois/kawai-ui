@@ -7,6 +7,7 @@ import type {
   KawaiCheckboxBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiPopupPositionOptions,
@@ -224,6 +225,7 @@ export interface KawaiSelectDefaults {
   size: KawaiSelectSize;
   sizes: Record<KawaiSelectBuiltInSize, KawaiSelectSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** Where the hint goes. */
   hintPosition: KawaiSelectMessagePosition;
@@ -269,6 +271,11 @@ export interface KawaiSelectDefaultsConfig {
    * any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   hintPosition?: KawaiSelectMessagePosition;
   errorPosition?: KawaiSelectMessagePosition;

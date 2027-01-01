@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
@@ -181,6 +182,7 @@ export interface KawaiRangeSliderDefaults {
   size: KawaiRangeSliderSize;
   sizes: Record<KawaiRangeSliderBuiltInSize, KawaiRangeSliderSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   strings: KawaiRangeSliderStrings;
   /** The value display. `null` at a level turns it off. */
@@ -226,6 +228,11 @@ export interface KawaiRangeSliderDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   label?: KawaiLabelDefaultsConfig;
   /** Beats the shared `strings.rangeSlider`, whichever level either is set at. */
   strings?: KawaiDeepPartial<KawaiRangeSliderStrings>;

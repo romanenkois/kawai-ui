@@ -19,12 +19,14 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
 import { PARENT_POPUP, PopupController, popupOf } from '../../../utils/popup/popup.controller';
 import { injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupAnchor,
@@ -187,6 +189,15 @@ export class KawaiDropdownComponent implements OnChanges {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they open or close it: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `open` and `close` for a press on its trigger, and
+   * `close` for Escape and a click outside; nothing for `show()`, `hide()` and `toggle()`. A
+   * `kawai-button` as the trigger plays its own `press`, which then takes the place of both. Beats
+   * `dropdown.haptics` and the shared `haptics` key in `provideKawaiDefaults()`. See
+   * {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * Native `role` of the box: none by default. `dialog`, with a name, for a window with a task of
    * its own, such as a date picker.
    */
@@ -224,6 +235,12 @@ export class KawaiDropdownComponent implements OnChanges {
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    defaults: KAWAI_DROPDOWN_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.dropdown,
+    haptics: this.haptics,
     defaults: KAWAI_DROPDOWN_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this dropdown, app level first. */
@@ -274,6 +291,9 @@ export class KawaiDropdownComponent implements OnChanges {
       this._surface().nativeElement,
       this._content().nativeElement,
     ],
+    userToggled: (open): void => {
+      this._playHaptic(open ? 'open' : 'close');
+    },
   });
   /** As a tab stop, the box needs a role that takes a name. */
   protected readonly roleValue = computed<string | null>(

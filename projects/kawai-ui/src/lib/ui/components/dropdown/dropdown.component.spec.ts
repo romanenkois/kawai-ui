@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import { recordHaptics } from '../../../testing/haptics';
 import { followZone } from '../../../testing/zone';
 import { KawaiDeepPartial } from '../../../utils/options';
 import {
@@ -1389,5 +1390,81 @@ describe('KawaiDropdownComponent defaults chain', () => {
 
     await press(document.body);
     expect(isOpen('plain')).toBe(false);
+  });
+});
+
+describe('KawaiDropdownComponent haptics', () => {
+  let played: string[];
+
+  async function renderWith(params: {
+    host: typeof HostComponent | typeof SharedComponent;
+    defaults?: KawaiDefaultsConfig;
+  }): Promise<void> {
+    const { host, defaults = {} } = params;
+
+    const recorded = recordHaptics();
+    played = recorded.played;
+    await render<unknown>(host, { haptics: recorded.haptics, ...defaults });
+  }
+
+  it('plays open and close for its trigger, Escape and a click outside', async () => {
+    await renderWith({ host: HostComponent });
+    await press(element('#native'));
+    await press(element('#native'));
+    expect(played).toEqual(['open', 'close']);
+    await press(element('#native'));
+    await pressKey('Escape');
+    await press(element('#native'));
+    await press(element('#after'));
+    expect(isOpen('other')).toBe(false);
+    expect(played).toEqual(['open', 'close', 'open', 'close', 'open', 'close']);
+  });
+
+  it('plays open for another trigger it moves to', async () => {
+    await renderWith({ host: SharedComponent });
+    // `outer`, which stays open, takes each press for a click outside: within the rate limit.
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1e6);
+    await press(element('#row-a'));
+    clock.mockReturnValue(2e6);
+    await press(element('#row-b'));
+    expect(isOpen('shared')).toBe(true);
+    expect(played).toEqual(['open', 'open']);
+  });
+
+  it('plays nothing for code, a scroll or focus moving on', async () => {
+    await renderWith({ host: HostComponent });
+    await press(element('#toggle'));
+    expect(isOpen('other')).toBe(true);
+    await press(element('#toggle'));
+    expect(isOpen('other')).toBe(false);
+    expect(played).toEqual([]);
+
+    boxes.set('native', { left: 10, top: 100, width: 80, height: 30 });
+    await press(element('#native'));
+    boxes.set('native', { left: 10, top: 60, width: 80, height: 30 });
+    await scroll(document);
+    expect(isOpen('other')).toBe(false);
+    expect(played).toEqual(['open']);
+    await press(element('#native'));
+    await tabTo(element('#before'));
+    expect(isOpen('other')).toBe(false);
+    expect(played).toEqual(['open', 'open']);
+  });
+
+  it("gives way to a button trigger's own press, unless that is silent", async () => {
+    await renderWith({ host: HostComponent });
+    const trigger = element('#kawai button');
+
+    vi.spyOn(performance, 'now').mockReturnValue(1e6);
+    await press(trigger);
+    expect(isOpen('actions')).toBe(true);
+    expect(played).toEqual(['press']);
+  });
+
+  it('plays open for a button trigger whose press is silent', async () => {
+    await renderWith({ host: HostComponent, defaults: { button: { haptics: { press: 0 } } } });
+    vi.spyOn(performance, 'now').mockReturnValue(1e6);
+    await press(element('#kawai button'));
+    expect(played).toEqual(['open']);
   });
 });

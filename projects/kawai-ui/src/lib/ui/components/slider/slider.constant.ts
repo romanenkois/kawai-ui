@@ -152,6 +152,7 @@ export const KAWAI_SLIDER_DEFAULTS: Readonly<KawaiSliderDefaults> = {
     },
   },
   motion: 'subtle',
+  haptics: false,
 
   label: KAWAI_LABEL_DEFAULTS,
   display: { kind: 'text', position: 'end', align: 'end' },

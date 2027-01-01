@@ -42,6 +42,7 @@ export const KAWAI_DROPDOWN_DEFAULTS: Readonly<KawaiDropdownDefaults> = {
     },
   },
   motion: 'subtle',
+  haptics: false,
 
   position: {
     side: 'bottom',

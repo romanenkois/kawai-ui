@@ -18,6 +18,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
@@ -25,6 +26,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
@@ -307,6 +309,14 @@ export class KawaiRangeSliderComponent {
    * {@link KawaiMotion}.
    */
   readonly motion = input<KawaiMotion>();
+  /**
+   * What the user feels on a phone when they move a handle: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `step` on every step, and `limit` at the ends of the
+   * track: `{ step: 0 }` keeps only the ends. Nothing for a typed value. Beats
+   * `rangeSlider.haptics` and the shared `haptics` key in `provideKawaiDefaults()`. See
+   * {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
   /** Focus has left the whole control. Forms listen to it to mark the control touched. */
   readonly touch = output<void>();
 
@@ -357,6 +367,12 @@ export class KawaiRangeSliderComponent {
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.rangeSlider,
+    haptics: this.haptics,
     defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
   });
   /** `disabled` or `readonly`: nothing may change the value. */
@@ -671,7 +687,7 @@ export class KawaiRangeSliderComponent {
     this.dragging.set(handle ?? 'both');
     if (!grabbed && handle && value !== null) {
       this.jumping.set(true);
-      this._move({ handle: handle, target: value });
+      this._moveAndPlay({ handle: handle, target: value });
     }
   }
 
@@ -719,7 +735,7 @@ export class KawaiRangeSliderComponent {
 
     this.dragging.set(gesture.handle);
     this.jumping.set(false);
-    this._move({ handle: gesture.handle, target: value });
+    this._moveAndPlay({ handle: gesture.handle, target: value });
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
@@ -742,7 +758,7 @@ export class KawaiRangeSliderComponent {
         this._inputOf(handle)?.focus({ preventScroll: true });
         this.pointerFocus.set(true);
         this.jumping.set(true);
-        this._move({ handle: handle, target: value });
+        this._moveAndPlay({ handle: handle, target: value });
       }
     }
 
@@ -833,9 +849,11 @@ export class KawaiRangeSliderComponent {
       return;
     }
 
+    const from = this.shown();
     const placed = this._move({ handle: handle, target: next });
     if (placed) {
       this.valueCommit.emit(placed);
+      this._playMove({ from: from, to: placed });
     }
   }
 
@@ -851,7 +869,7 @@ export class KawaiRangeSliderComponent {
       return;
     }
     this._assistStart ??= { value: this.value() };
-    this._move({ handle: handle, target: input.valueAsNumber });
+    this._moveAndPlay({ handle: handle, target: input.valueAsNumber });
   }
 
   /** The end of a screen reader's adjustment. */
@@ -949,6 +967,30 @@ export class KawaiRangeSliderComponent {
 
     this.value.set(next);
     return next;
+  }
+
+  /** Moves one handle, like {@link _move}, and plays its haptic. */
+  private _moveAndPlay(params: { handle: Handle; target: number }): void {
+    const from = this.shown();
+    const placed = this._move(params);
+    if (placed) {
+      this._playMove({ from: from, to: placed });
+    }
+  }
+
+  /**
+   * The haptic of a move: `limit` when a handle that moved is at either end of the track. Stopped by
+   * the other handle it is a `step`, and a handle that pushed the other one along plays once.
+   */
+  private _playMove(params: { from: KawaiRangeSliderValue; to: KawaiRangeSliderValue }): void {
+    const { from, to } = params;
+
+    const moved = [
+      ...(to.start !== from.start ? [to.start] : []),
+      ...(to.end !== from.end ? [to.end] : []),
+    ];
+    const atEnd = moved.some((value) => value <= this.scale().floor || value >= this.top());
+    this._playHaptic(atEnd ? 'limit' : 'step');
   }
 
   /** The handle nearer to `value`; past either end, that end's handle. */

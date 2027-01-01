@@ -3,6 +3,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -204,6 +205,7 @@ export interface KawaiButtonDefaults {
   size: KawaiButtonSize;
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
   motion: KawaiMotion;
+  haptics: KawaiHaptics;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
   strings: KawaiButtonStrings;
@@ -238,6 +240,11 @@ export interface KawaiButtonDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
+   * level. See {@link KawaiHaptics}.
+   */
+  haptics?: KawaiHaptics;
   /** E.g. `full` for every button of a section; an instance's own `width` still wins. */
   width?: KawaiButtonWidth;
   /** E.g. `truncate` for the buttons of a dense toolbar; an instance's own `overflow` still wins. */

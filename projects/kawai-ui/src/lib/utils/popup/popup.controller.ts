@@ -131,6 +131,7 @@ export class PopupController implements StackedPopup {
   private readonly _layers: () => readonly HTMLElement[];
   private readonly _initialFocus: (() => HTMLElement | null) | undefined;
   private readonly _givesAnchorWidth: boolean;
+  private readonly _userToggled?: (open: boolean) => void;
 
   private readonly _state = signal<PopupState>('closed');
   readonly state: Signal<PopupState> = this._state.asReadonly();
@@ -234,6 +235,10 @@ export class PopupController implements StackedPopup {
    * inside has `autofocus` or the popup was open from the start. `givesAnchorWidth` writes the
    * anchor's width on the box, as `--_kawai-popup-anchor-width`.
    *
+   * `userToggled` is told when the user opens or closes it: a press on a trigger (also one it moves
+   * to), Escape and a click outside. Not for code, nor where closing is only a side effect (a scroll,
+   * focus moving on, another popup opening).
+   *
    * While `mayOpen` is false (a disabled control) nothing shows, whatever `open` says: a bound
    * `open` may stay `true`, and then shows once it may.
    */
@@ -255,6 +260,7 @@ export class PopupController implements StackedPopup {
     scroller?: Signal<ElementRef<HTMLElement> | undefined>;
     initialFocus?: () => HTMLElement | null;
     givesAnchorWidth?: boolean;
+    userToggled?: (open: boolean) => void;
   }) {
     this.boxId = params.boxId;
     this._name = params.name;
@@ -271,6 +277,7 @@ export class PopupController implements StackedPopup {
     this._scroller = params.scroller ?? params.content;
     this._initialFocus = params.initialFocus;
     this._givesAnchorWidth = params.givesAnchorWidth ?? false;
+    this._userToggled = params.userToggled;
     popups.set(params.component, this);
 
     // Opening waits for a render, so what is made on opening is there to be measured.
@@ -383,13 +390,16 @@ export class PopupController implements StackedPopup {
     if (!this._open()) {
       this._request = { trigger: trigger };
       this._setOpen(true);
+      this._userToggled?.(true);
       return;
     }
     if (this._state() !== 'open' || this._trigger() === trigger) {
       this.dismiss('code');
+      this._userToggled?.(false);
       return;
     }
     this._moveToTrigger(trigger);
+    this._userToggled?.(true);
   }
 
   dismiss(reason: PopupCloseReason): void {
@@ -399,6 +409,9 @@ export class PopupController implements StackedPopup {
     this._changes++;
     this._closeReason = reason;
     this._setOpen(false);
+    if (reason === 'escape' || reason === 'outside-click') {
+      this._userToggled?.(false);
+    }
   }
 
   /**

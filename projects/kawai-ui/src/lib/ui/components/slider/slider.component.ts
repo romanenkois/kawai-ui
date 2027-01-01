@@ -18,6 +18,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
@@ -25,6 +26,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
@@ -292,6 +294,13 @@ export class KawaiSliderComponent {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they move the handle: `false` (default), `true` for the
+   * browser's vibration, or your own. Plays `step` on every step, and `limit` at the ends of the
+   * track: `{ step: 0 }` keeps only the ends. Nothing for a typed value. Beats `slider.haptics`
+   * and the shared `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
@@ -343,6 +352,12 @@ export class KawaiSliderComponent {
       defaults: KAWAI_SLIDER_DEFAULTS,
     },
   );
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.slider,
+    haptics: this.haptics,
+    defaults: KAWAI_SLIDER_DEFAULTS,
+  });
   /** `disabled` or `readonly`: nothing may change the value. */
   private readonly _blocked = computed<boolean>(() => this.disabled() || this.readonly());
   /** What screen readers hear: `invalid`, once `touched`. */
@@ -712,6 +727,7 @@ export class KawaiSliderComponent {
     const snapped = snapToScale({ value: next, scale: this.scale() });
     if (this._change(snapped)) {
       this.valueCommit.emit(snapped);
+      this._playMove(snapped);
     }
   }
 
@@ -725,7 +741,10 @@ export class KawaiSliderComponent {
       return;
     }
     this._assistStart ??= { value: this.value() };
-    this._change(snapToScale({ value: handle.valueAsNumber, scale: this.scale() }));
+    const next = snapToScale({ value: handle.valueAsNumber, scale: this.scale() });
+    if (this._change(next)) {
+      this._playMove(next);
+    }
   }
 
   /** The end of a screen reader's adjustment. */
@@ -776,8 +795,13 @@ export class KawaiSliderComponent {
     const { event, rail, gesture } = params;
 
     const place = this._placeOf({ event: event, rail: rail });
-    if (place) {
-      this._change(valueAt({ fraction: place.at - gesture.offset, scale: this.scale() }));
+    if (!place) {
+      return;
+    }
+
+    const next = valueAt({ fraction: place.at - gesture.offset, scale: this.scale() });
+    if (this._change(next)) {
+      this._playMove(next);
     }
   }
 
@@ -842,6 +866,12 @@ export class KawaiSliderComponent {
     }
     this.value.set(next);
     return true;
+  }
+
+  /** The haptic of a move to `value`: `limit` at either end of the track. */
+  private _playMove(value: number): void {
+    const atEnd = value <= this.scale().min || value >= this.top();
+    this._playHaptic(atEnd ? 'limit' : 'step');
   }
 
   // #endregion Private methods

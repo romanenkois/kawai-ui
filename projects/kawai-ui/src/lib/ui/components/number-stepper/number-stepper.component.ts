@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
+import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
 import { HOST_MOTION } from '../../../utils/motion';
 import { KawaiDeepPartial } from '../../../utils/options';
@@ -25,6 +26,7 @@ import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
@@ -175,6 +177,13 @@ export class KawaiNumberStepperComponent {
    */
   readonly motion = input<KawaiMotion>();
   /**
+   * What the user feels on a phone when they step it: `false` (default), `true` for the browser's
+   * vibration, or your own. Plays `step`, and `limit` for the step that lands on `min` or `max`;
+   * nothing while typing or past a limit. Beats `numberStepper.haptics` and the shared `haptics`
+   * key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
+   */
+  readonly haptics = input<KawaiHaptics>();
+  /**
    * Focus has left the whole control (not just moved between its parts). Forms listen to it to
    * mark the control touched.
    */
@@ -214,6 +223,12 @@ export class KawaiNumberStepperComponent {
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
+  });
+  /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */
+  private readonly _playHaptic = injectKawaiHaptics({
+    key: (level) => level.numberStepper,
+    haptics: this.haptics,
     defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
   });
   /** The running roll as a list, so each new one renders anew. */
@@ -341,8 +356,11 @@ export class KawaiNumberStepperComponent {
       next = delta > 0 ? Math.ceil(value) : Math.floor(value);
     }
 
-    this._commit(this._clamp(next));
+    const changed = this._commit(this._clamp(next));
     this._roll({ from: value, to: this.value() });
+    if (changed) {
+      this._playStep();
+    }
   }
 
   /** Arrow keys step the native field; see {@link typed}. */
@@ -360,9 +378,13 @@ export class KawaiNumberStepperComponent {
     }
 
     const previous = this.value();
-    this._commit(field.value === '' ? null : field.valueAsNumber);
-    if (arrowKey) {
-      this._roll({ from: previous, to: this.value() });
+    const changed = this._commit(field.value === '' ? null : field.valueAsNumber);
+    if (!arrowKey) {
+      return;
+    }
+    this._roll({ from: previous, to: this.value() });
+    if (changed) {
+      this._playStep();
     }
   }
 
@@ -423,17 +445,27 @@ export class KawaiNumberStepperComponent {
     return Math.min(Math.max(value, Math.ceil(this._lower())), Math.floor(this._upper()));
   }
 
-  private _commit(value: number | null): void {
+  /** Sets the value, when it may be set; whether it changed. */
+  private _commit(value: number | null): boolean {
     if (this.blocked() || value === this.value()) {
-      return;
+      return false;
     }
     if (
       value !== null &&
       !(Number.isInteger(value) && value >= this._lower() && value <= this._upper())
     ) {
-      return;
+      return false;
     }
     this.value.set(value);
+    return true;
+  }
+
+  /** The haptic of a step, by the buttons or the arrow keys: `limit` where it can't go on. */
+  private _playStep(): void {
+    const value = this.value();
+    const atLimit =
+      value !== null && (value === this._clamp(-Infinity) || value === this._clamp(Infinity));
+    this._playHaptic(atLimit ? 'limit' : 'step');
   }
 
   // #endregion Private methods

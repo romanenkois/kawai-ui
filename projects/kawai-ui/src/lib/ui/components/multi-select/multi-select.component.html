@@ -122,6 +122,7 @@
             [indeterminate]="allChosen() === 'mixed'"
             [disabled]="!canToggleAll()"
             [motion]="styling.motion()"
+            [haptics]="false"
             [aria-describedby]="allLimitId() ?? undefined"
             [kawaiSelectLimitTooltip]="allLimitId() && limitTooltipValue() ? allLimitText() : null"
             (valueChange)="pressAll($event)"
