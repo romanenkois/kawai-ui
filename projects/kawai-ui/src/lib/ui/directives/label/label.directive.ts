@@ -120,6 +120,10 @@ export class KawaiLabelDirective {
   // #region Lifecycle
 
   constructor() {
+    // A static `required` is already on the host here; the input keeps its value. It belongs on the
+    // field: HTML doesn't allow it on a label.
+    this._host.removeAttribute('required');
+
     effect(() => {
       const beside = this.besideMark();
       const text = this._text();

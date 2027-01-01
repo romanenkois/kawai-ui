@@ -102,7 +102,9 @@ const meta: Meta<Args> = {
     },
     hint: { description: '`hint`: short help under the label.' },
     error: { description: "`error`: the app's error text. Makes the checkbox invalid." },
-    required: { description: '`required`: screen readers say "required".' },
+    required: {
+      description: '`required`: `*` after the label, and screen readers say "required".',
+    },
     invalid: { description: '`invalid`: the box gets the error border, once `touched`.' },
     disabled: {
       description:

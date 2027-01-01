@@ -199,8 +199,8 @@ export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> 
    */
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
-   * The field must be filled in: screen readers say "required". There is no visible mark, so say
-   * it in the label too. Forms set it from their required validator.
+   * The field must be filled in: the label shows its `requiredMark` (`*`), and screen readers say
+   * "required". Forms set it from their required validator.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**

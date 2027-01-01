@@ -330,8 +330,9 @@ The full list is exported as `KAWAI_TOKENS` with the `KawaiToken` type.
 
 The tokens sit in `@layer kawai`, so any normal rule in your app wins, whatever its selector
 or order. The only style rules in the stylesheet, `.kawai-tooltip`, the focus ring of
-truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate` and
-`.kawai-label-hidden`, and the required mark (`[data-kawai-required-mark]::after`), are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
+truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate` (a grid while the label
+has a required mark) with `.kawai-label-text` in it, `.kawai-label-hidden`, and the required mark
+(`[data-kawai-required-mark]::after`), are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
 
 ```css
 /*
@@ -735,9 +736,11 @@ label after the box, `position: 'end'`, unless you set another for the whole app
 `border` or `end` treat them as `top`, so you can set any for the whole app. `position` has no effect on a bare
 `kawaiLabel`, which sits where you put it.
 
-A required control has a `*` after its label. It follows the control's own `required`, so a form sets
-it for you, and a label too long for its place is cut off before it. Screen readers skip it, since
-they already say "required". `requiredMark` changes or removes it, and `requiredMarkWhen: 'editable'`
+A required control has a `*` after its label. It follows the control's own `required`, so a form with a
+required validator sets it for you. Reactive forms' `Validators.requiredTrue` doesn't: give a checkbox
+or switch that must be on `[Validators.required, Validators.requiredTrue]`. A label too long for its
+place is cut off before the mark. Screen readers skip it, since they already say "required". For everyone else, say once what it
+means, such as "* required" above the form. `requiredMark` changes or removes it, and `requiredMarkWhen: 'editable'`
 hides it while the control is disabled or read-only:
 
 ```ts

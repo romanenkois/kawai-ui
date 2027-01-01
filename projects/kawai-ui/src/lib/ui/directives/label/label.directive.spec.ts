@@ -244,6 +244,7 @@ describe('label positions in every control', () => {
     <input id="email" [required]="required()" />
     <label id="static" for="name" kawaiLabel="Name" required></label>
     <input id="name" required />
+    <span id="loose" kawaiLabel="Delivery notes" [required]="required()"></span>
   `,
   imports: [KawaiLabelDirective],
 })
@@ -284,6 +285,12 @@ describe('the required mark of kawaiLabel', () => {
     expect(mark('bare')).toBeNull();
     expect(label('bare').textContent).toBe('Email');
     expect(label('bare').children).toHaveLength(0);
+  });
+
+  it('leaves a static `required` to the field', () => {
+    expect(mark('static')).toBe('*');
+    expect(label('static').hasAttribute('required')).toBe(false);
+    expect(label('name').hasAttribute('required')).toBe(true);
   });
 
   it('takes its text from the defaults, and null turns it off', async () => {
@@ -328,6 +335,25 @@ describe('the required mark of kawaiLabel', () => {
     label('bare').dispatchEvent(new MouseEvent('mouseenter'));
     expect(document.body.querySelector('.kawai-tooltip')?.textContent).toBe('Email');
     label('bare').dispatchEvent(new FocusEvent('focusout'));
+    vi.restoreAllMocks();
+  });
+
+  it('is a tab stop while the text beside the mark is cut off and no control is named', async () => {
+    expect(label('loose').hasAttribute('tabindex')).toBe(false);
+
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('kawai-label-text') ? 200 : 0;
+    });
+    fixture.componentInstance.required.set(false);
+    await fixture.whenStable();
+    expect(label('loose').hasAttribute('tabindex')).toBe(false);
+
+    fixture.componentInstance.required.set(true);
+    await fixture.whenStable();
+    expect(label('loose').getAttribute('tabindex')).toBe('0');
+    expect(label('bare').hasAttribute('tabindex')).toBe(false); // its field opens the tooltip
     vi.restoreAllMocks();
   });
 

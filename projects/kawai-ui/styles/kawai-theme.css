@@ -682,8 +682,18 @@
   color: var(--_kawai-label-required-mark-color, currentcolor);
 }
 
-/* One line: the text is cut off, never the mark. `kawaiLabel` aligns the two. */
-.kawai-label-truncate[data-kawai-required-mark] {
+/* A mark with a color of its own follows the label: gray while that is, in the system's colors. */
+@media (forced-colors: active) {
+  [data-kawai-required-mark]::after {
+    color: currentcolor;
+  }
+}
+
+/*
+ * One line: the text is cut off, never the mark. `kawaiLabel` aligns the two. `:where()`, so the
+ * mark doesn't make the rule outweigh an app's own `display` on its label.
+ */
+.kawai-label-truncate:where([data-kawai-required-mark]) {
   display: grid;
   grid-template-columns: minmax(0, max-content) max-content;
 }

@@ -282,6 +282,18 @@ const LABELLED_CONTROLS = [
   ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
 ];
 
+/** The label of every control in the story of colored required marks. */
+const REQUIRED_MARKS = {
+  checkbox: '#color-checkbox .label',
+  multiSelect: '#color-multi-select .label',
+  numberStepper: '#color-number-stepper .label',
+  segmentedControl: '#color-segmented-control .label',
+  select: '#color-select .label',
+  switch: '#color-switch .label',
+  textField: '#color-text-field .label',
+  border: '#color-border .label',
+};
+
 /**
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
@@ -2920,6 +2932,35 @@ const CHECKS = [
       `short label to ${short.right}px, its text to ${shortText.right}px; long label from ` +
         `${long.left}px, its text from ${longText.left}px`,
   },
+  {
+    story: 'directives-label--required-mark-color',
+    name: 'Label: `requiredMarkColor` colors the mark of every control, and not its label',
+    elements: REQUIRED_MARKS,
+    verify: (labels) => {
+      const wrong = Object.entries(labels).filter(
+        ([, { color, afterColor }]) =>
+          afterColor === color || afterColor !== labels.checkbox.afterColor,
+      );
+      return (
+        wrong.length === 0 ||
+        wrong
+          .map(([name, { color, afterColor }]) => `${name}: label ${color}, mark ${afterColor}`)
+          .join('; ')
+      );
+    },
+  },
+  {
+    story: 'directives-label--required-mark-color',
+    forcedColors: true,
+    name: 'Label: under forced colors a colored required mark has its label’s color, gray too',
+    elements: { usable: '#color-text-field .label', disabled: '#color-disabled .label' },
+    verify: ({ usable, disabled }) =>
+      (usable.afterColor === usable.color &&
+        disabled.afterColor === disabled.color &&
+        disabled.color !== usable.color) ||
+      `usable: label ${usable.color}, mark ${usable.afterColor}; disabled: label ${disabled.color}, ` +
+        `mark ${disabled.afterColor}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -2969,6 +3010,7 @@ function measure(elements) {
           overflowClipMargin: style.overflowClipMargin,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          afterColor: getComputedStyle(element, '::after').color,
           opacity: Number(style.opacity),
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           beforeContent: getComputedStyle(element, '::before').content,

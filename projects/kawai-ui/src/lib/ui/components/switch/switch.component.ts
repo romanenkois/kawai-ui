@@ -148,10 +148,11 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * The switch must be on: screen readers say "required". Signal Forms sets it from the schema's
-   * `required()`, which counts `false` as empty. Reactive forms set it only from
-   * `Validators.required`, which a switch always passes; their `Validators.requiredTrue`
-   * validates without setting it. It doesn't validate by itself.
+   * The switch must be on: the label shows its `requiredMark` (`*`), and screen readers say
+   * "required". Signal Forms sets it from the schema's `required()`, which counts `false` as
+   * empty. Reactive forms set it only from `Validators.required`, which a switch always passes, and
+   * overwrite what you bind; `Validators.requiredTrue` validates without setting it, so give the
+   * control both. It doesn't validate by itself.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**

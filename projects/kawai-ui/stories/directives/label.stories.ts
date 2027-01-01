@@ -1,6 +1,16 @@
 import { type Meta, type StoryObj, applicationConfig, moduleMetadata } from '@storybook/angular';
 
-import { KawaiLabelDirective, provideKawaiDefaults } from '../../src/public-api';
+import {
+  KawaiCheckboxComponent,
+  KawaiLabelDirective,
+  KawaiMultiSelectComponent,
+  KawaiNumberStepperComponent,
+  KawaiSegmentedControlComponent,
+  KawaiSelectComponent,
+  KawaiSwitchComponent,
+  KawaiTextFieldComponent,
+  provideKawaiDefaults,
+} from '../../src/public-api';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -104,6 +114,86 @@ export const Required: Story = {
         <input id="end" required />
         <label id="required-own" for="own" [kawaiLabel]="{ text: 'Address', requiredMark: '(required)' }" required></label>
         <input id="own" required />
+      </div>
+    `,
+  }),
+};
+
+const COLORED_MARK = { label: { requiredMarkColor: 'var(--kawai-sys-color-danger)' } };
+
+/**
+ * A variant's `label.requiredMarkColor` colors the mark in every control that has one; without it the
+ * mark has the label's color.
+ */
+export const RequiredMarkColor: Story = {
+  decorators: [
+    moduleMetadata({
+      imports: [
+        KawaiCheckboxComponent,
+        KawaiMultiSelectComponent,
+        KawaiNumberStepperComponent,
+        KawaiSegmentedControlComponent,
+        KawaiSelectComponent,
+        KawaiSwitchComponent,
+        KawaiTextFieldComponent,
+      ],
+    }),
+    applicationConfig({
+      providers: [
+        provideKawaiDefaults({
+          looks: {
+            plain: {
+              checkbox: { primary: COLORED_MARK },
+              multiSelect: { primary: COLORED_MARK },
+              numberStepper: { primary: COLORED_MARK },
+              segmentedControl: { primary: COLORED_MARK },
+              select: { primary: COLORED_MARK },
+              switch: { primary: COLORED_MARK },
+              textField: { primary: COLORED_MARK },
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+  render: () => ({
+    props: {
+      planets: ['Ocean', 'Desert'],
+      sizes: [
+        { value: 'small', label: 'Small' },
+        { value: 'large', label: 'Large' },
+      ],
+    },
+    template: `
+      <div style="display: grid; gap: 1rem; max-inline-size: 20rem">
+        <kawai-checkbox id="color-checkbox" label="I accept" required />
+        <kawai-multi-select id="color-multi-select" label="Planets" [options]="planets" required />
+        <kawai-number-stepper id="color-number-stepper" label="Guests" required />
+        <kawai-segmented-control id="color-segmented-control" label="Size" [options]="sizes" required />
+        <kawai-select id="color-select" label="Planet" [options]="planets" required />
+        <kawai-switch id="color-switch" label="Atmosphere" required />
+        <kawai-text-field id="color-text-field" label="Name" required />
+        <kawai-text-field id="color-border" [label]="{ text: 'Name', position: 'border' }" required />
+        <kawai-text-field id="color-disabled" label="Name" required disabled disabledStyle="all" />
+      </div>
+    `,
+  }),
+};
+
+/** `requiredMarkWhen: 'editable'` hides the mark while the control is disabled or read-only. */
+export const RequiredMarkWhenEditable: Story = {
+  decorators: [
+    moduleMetadata({ imports: [KawaiTextFieldComponent] }),
+    applicationConfig({
+      providers: [provideKawaiDefaults({ label: { requiredMarkWhen: 'editable' } })],
+    }),
+  ],
+  render: () => ({
+    template: `
+      <div style="display: grid; gap: 1rem; max-inline-size: 20rem">
+        <kawai-text-field label="Editable" required />
+        <kawai-text-field label="Read-only" value="Kepler" required readonly />
+        <kawai-text-field label="Disabled" required disabled />
       </div>
     `,
   }),

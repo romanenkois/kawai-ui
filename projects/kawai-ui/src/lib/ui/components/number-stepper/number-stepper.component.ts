@@ -132,8 +132,8 @@ export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookNa
   /** The largest value; none when left out. Signal Forms sets it from the schema's `max()`. */
   readonly max = input<number | undefined>();
   /**
-   * The field must have a value: screen readers say "required". Forms set it from their
-   * required validator. It doesn't validate by itself.
+   * The field must have a value: the label shows its `requiredMark` (`*`), and screen readers say
+   * "required". Forms set it from their required validator. It doesn't validate by itself.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
