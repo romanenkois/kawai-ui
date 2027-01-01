@@ -145,7 +145,7 @@ describe('KawaiInfoPanelComponent', () => {
         'transparent',
       );
       expect(button.style.getPropertyValue('--_kawai-button-variant-color')).toBe(
-        'var(--kawai-sys-color-primary)',
+        'var(--kawai-sys-color-primary-text)',
       );
     }
   });

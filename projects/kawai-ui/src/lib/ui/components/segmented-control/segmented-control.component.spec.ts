@@ -955,7 +955,7 @@ describe('KawaiSegmentedControlComponent looks', () => {
     template: `
       <kawai-segmented-control
         id="glass"
-        variant="glass"
+        look="glass"
         label="View"
         [options]="options"
         value="map"
@@ -990,9 +990,11 @@ describe('KawaiSegmentedControlComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          segmentedControl: {
-            variants: {
-              tertiary: { option: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              segmentedControl: {
+                primary: { option: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),
@@ -1005,7 +1007,7 @@ describe('KawaiSegmentedControlComponent looks', () => {
   it('has the built-in glass', () => {
     expect(
       style({ id: 'glass', name: '--_kawai-segmented-control-variant-option-background-checked' }),
-    ).toBe('var(--kawai-sys-color-surface-hover)');
+    ).toBe('var(--kawai-sys-color-glass-thumb)');
     expect(style({ id: 'glass', name: '--_kawai-segmented-control-variant-backdrop-filter' })).toBe(
       'var(--kawai-sys-glass-backdrop-filter)',
     );

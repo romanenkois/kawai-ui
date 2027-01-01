@@ -4,22 +4,42 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
 import { KawaiAccordionBodyDirective } from '../ui/components/accordion/accordion-templates.directive';
 import { KawaiAccordionComponent } from '../ui/components/accordion/accordion.component';
+import { KAWAI_ACCORDION_DEFAULTS } from '../ui/components/accordion/accordion.constant';
 import { KawaiBreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
 import { KawaiButtonComponent } from '../ui/components/button/button.component';
+import { KAWAI_BUTTON_DEFAULTS } from '../ui/components/button/button.constant';
 import { KawaiCheckboxComponent } from '../ui/components/checkbox/checkbox.component';
+import { KAWAI_CHECKBOX_DEFAULTS } from '../ui/components/checkbox/checkbox.constant';
 import { KawaiDropdownComponent } from '../ui/components/dropdown/dropdown.component';
+import { KAWAI_DROPDOWN_DEFAULTS } from '../ui/components/dropdown/dropdown.constant';
 import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
 import { KawaiMultiSelectComponent } from '../ui/components/multi-select/multi-select.component';
+import { KAWAI_MULTI_SELECT_DEFAULTS } from '../ui/components/multi-select/multi-select.constant';
 import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
+import { KAWAI_NUMBER_STEPPER_DEFAULTS } from '../ui/components/number-stepper/number-stepper.constant';
 import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
+import { KAWAI_PROGRESS_BAR_DEFAULTS } from '../ui/components/progress-bar/progress-bar.constant';
 import { KawaiRangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
+import { KAWAI_RANGE_SLIDER_DEFAULTS } from '../ui/components/range-slider/range-slider.constant';
 import { KawaiSegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
+import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from '../ui/components/segmented-control/segmented-control.constant';
 import { KawaiSelectComponent } from '../ui/components/select/select.component';
+import { KAWAI_SELECT_DEFAULTS } from '../ui/components/select/select.constant';
 import { KawaiSliderComponent } from '../ui/components/slider/slider.component';
+import { KAWAI_SLIDER_DEFAULTS } from '../ui/components/slider/slider.constant';
 import { KawaiSpinnerComponent } from '../ui/components/spinner/spinner.component';
 import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
+import { KAWAI_SWITCH_DEFAULTS } from '../ui/components/switch/switch.constant';
 import { KawaiTextFieldComponent } from '../ui/components/text-field/text-field.component';
-import { fillVariant, registryEntry, resolveVariantEntry, styleProperties } from './styling';
+import { KAWAI_TEXT_FIELD_DEFAULTS } from '../ui/components/text-field/text-field.constant';
+import { KAWAI_TOOLTIP_STYLE_DEFAULTS } from '../ui/directives/tooltip/tooltip.constant';
+import {
+  fillVariant,
+  registryEntry,
+  resolveLookChain,
+  resolveVariantEntry,
+  styleProperties,
+} from './styling';
 
 describe('registryEntry', () => {
   const builtIns = { md: { size: '1rem', gap: '2px' } };
@@ -41,13 +61,20 @@ describe('registryEntry', () => {
 });
 
 describe('resolveVariantEntry', () => {
-  const builtIns = { base: { color: 'red', hover: { color: 'darkred' } } };
+  /** Looks a name up in the built-in `base` and the entries of one level. */
+  const findIn =
+    (level: Readonly<Record<string, object>>): ((name: string) => Record<string, unknown> | null) =>
+    (name: string): Record<string, unknown> | null =>
+      registryEntry({
+        name: name,
+        builtIns: { base: { color: 'red', hover: { color: 'darkred' } } },
+        levels: [level],
+      });
 
   it('follows extends, the variant winning over its ancestors', () => {
     const { values, problems } = resolveVariantEntry({
       name: 'child',
-      builtIns: builtIns,
-      levels: [{ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }],
+      find: findIn({ child: { extends: 'middle', color: 'blue' }, middle: { extends: 'base' } }),
     });
     expect(values).toEqual({ color: 'blue', hover: { color: 'darkred' } });
     expect(problems).toEqual([]);
@@ -56,18 +83,103 @@ describe('resolveVariantEntry', () => {
   it('stops at a loop or an unknown name and says so', () => {
     const loop = resolveVariantEntry({
       name: 'a',
-      builtIns: builtIns,
-      levels: [{ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }],
+      find: findIn({ a: { extends: 'b', color: 'blue' }, b: { extends: 'a' } }),
     });
     expect(loop.values).toEqual({ color: 'blue' });
     expect(loop.problems[0]).toContain('loops back');
     const unknown = resolveVariantEntry({
       name: 'a',
-      builtIns: builtIns,
-      levels: [{ a: { extends: 'nowhere' } }],
+      find: findIn({ a: { extends: 'nowhere' } }),
     });
+    expect(unknown.problems[0]).toContain('its look does not have');
+    expect(resolveVariantEntry({ name: 'none', find: findIn({}) }).values).toBeNull();
+  });
+});
+
+describe('the built-in looks', () => {
+  const surfaces = {
+    accordion: KAWAI_ACCORDION_DEFAULTS.looks,
+    button: KAWAI_BUTTON_DEFAULTS.looks,
+    checkbox: KAWAI_CHECKBOX_DEFAULTS.looks,
+    dropdown: KAWAI_DROPDOWN_DEFAULTS.looks,
+    multiSelect: KAWAI_MULTI_SELECT_DEFAULTS.looks,
+    numberStepper: KAWAI_NUMBER_STEPPER_DEFAULTS.looks,
+    progressBar: KAWAI_PROGRESS_BAR_DEFAULTS.looks,
+    rangeSlider: KAWAI_RANGE_SLIDER_DEFAULTS.looks,
+    segmentedControl: KAWAI_SEGMENTED_CONTROL_DEFAULTS.looks,
+    select: KAWAI_SELECT_DEFAULTS.looks,
+    slider: KAWAI_SLIDER_DEFAULTS.looks,
+    switch: KAWAI_SWITCH_DEFAULTS.looks,
+    textField: KAWAI_TEXT_FIELD_DEFAULTS.looks,
+    tooltip: KAWAI_TOOLTIP_STYLE_DEFAULTS.looks,
+  };
+
+  it('have the same variants', () => {
+    for (const [component, looks] of Object.entries(surfaces)) {
+      const variants = Object.keys(looks.plain);
+      expect(Object.keys(looks.raised), `${component}, raised`).toEqual(variants);
+      expect(Object.keys(looks.glass), `${component}, glass`).toEqual(variants);
+    }
+  });
+
+  it('leave a text button flat, whatever the default variant has', async () => {
+    @Component({
+      template: `
+        @for (look of looks; track look) {
+          <kawai-button [look]="look" variant="tertiary">Cancel</kawai-button>
+          <kawai-button [look]="look" variant="bare">Skip</kawai-button>
+        }
+      `,
+      imports: [KawaiButtonComponent],
+    })
+    class ButtonsComponent {
+      protected readonly looks = ['raised', 'glass'] as const;
+    }
+    const fixture = TestBed.createComponent(ButtonsComponent);
+    await fixture.whenStable();
+
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+      'kawai-button',
+    );
+    expect(buttons).toHaveLength(4);
+    for (const { style } of buttons) {
+      for (const state of ['', '-hover', '-loading', '-success', '-error', '-disabled']) {
+        expect(style.getPropertyValue(`--_kawai-button-variant-shadow${state}`), state).toBe(
+          'none',
+        );
+        expect(
+          style.getPropertyValue(`--_kawai-button-variant-backdrop-filter${state}`),
+          state,
+        ).toMatch(/^(none)?$/);
+      }
+    }
+  });
+});
+
+describe('resolveLookChain', () => {
+  it('follows extends from look to look, the nearest level winning', () => {
+    const { chain, problems } = resolveLookChain({
+      name: 'night',
+      levels: [
+        { night: { extends: 'plain' }, neon: { extends: 'glass' } },
+        { night: { extends: 'neon' } },
+      ],
+    });
+    expect(chain).toEqual(['night', 'neon', 'glass']);
+    expect(problems).toEqual([]);
+  });
+
+  it('stops at a loop or an unknown look and says so', () => {
+    const loop = resolveLookChain({
+      name: 'a',
+      levels: [{ a: { extends: 'b' }, b: { extends: 'a' } }],
+    });
+    expect(loop.chain).toEqual(['a', 'b']);
+    expect(loop.problems[0]).toContain('loops back');
+
+    const unknown = resolveLookChain({ name: 'a', levels: [{ a: { extends: 'nowhere' } }] });
+    expect(unknown.chain).toEqual(['a']);
     expect(unknown.problems[0]).toContain('no level defines');
-    expect(resolveVariantEntry({ name: 'none', builtIns: builtIns, levels: [] }).values).toBeNull();
   });
 });
 
@@ -202,6 +314,26 @@ describe('fillVariant', () => {
         background: 'black',
         shadow: 'raised',
       });
+    });
+
+    it("gives a distinct state none, not the schema's look, once the part sets that look", () => {
+      const raised = {
+        background: 'white',
+        shadow: 'raised',
+        backdropFilter: 'blur(1px)',
+        hover: { background: 'silver', shadow: 'raised', backdropFilter: 'blur(1px)' },
+        error: { background: 'red', shadow: 'red-glow', backdropFilter: 'blur(1px)' },
+      };
+      expect(fillVariant({ values: { shadow: 'none' }, schema: raised })).toEqual({
+        background: 'white',
+        shadow: 'none',
+        backdropFilter: 'blur(1px)',
+        hover: { background: 'silver', shadow: 'none', backdropFilter: 'blur(1px)' },
+        error: { background: 'red', shadow: 'none', backdropFilter: 'blur(1px)' }, // blur not set
+      });
+      expect(
+        fillVariant({ values: { shadow: 'none', error: { shadow: 'own' } }, schema: raised }),
+      ).toMatchObject({ error: { shadow: 'own' } });
     });
   });
 });
@@ -397,6 +529,35 @@ describe('every component', () => {
     }
   });
 
+  it('fades only the control by default, and the label too with the shared key, live', async () => {
+    const withLabel = [
+      'kawai-button',
+      'kawai-checkbox',
+      'kawai-multi-select',
+      'kawai-number-stepper',
+      'kawai-range-slider',
+      'kawai-segmented-control',
+      'kawai-select',
+      'kawai-slider',
+      'kawai-switch',
+      'kawai-text-field',
+    ];
+    for (const selector of withLabel) {
+      expect(hostOf(selector).classList, selector).not.toContain('kawai-disabled-all');
+    }
+
+    appDefaults.set({ disabledStyle: 'all' });
+    await fixture.whenStable();
+    for (const selector of withLabel) {
+      expect(hostOf(selector).classList, selector).toContain('kawai-disabled-all');
+    }
+
+    appDefaults.set({ disabledStyle: 'all', textField: { disabledStyle: 'control' } });
+    await fixture.whenStable();
+    expect(hostOf('kawai-text-field').classList).not.toContain('kawai-disabled-all');
+    expect(hostOf('kawai-select').classList).toContain('kawai-disabled-all');
+  });
+
   it("lets a component's own motion key beat the shared one", async () => {
     appDefaults.set({ motion: 'none', button: { motion: 'expressive' } });
     await fixture.whenStable();
@@ -406,7 +567,8 @@ describe('every component', () => {
 
   it("adds a variant's class from the app level", async () => {
     appDefaults.set({
-      switch: { variant: 'quiet', variants: { quiet: { extends: 'primary', class: 'quiet' } } },
+      switch: { variant: 'quiet' },
+      looks: { plain: { switch: { quiet: { extends: 'primary', class: 'quiet' } } } },
     });
     await fixture.whenStable();
     expect(hostOf('kawai-switch').classList).toContain('quiet');
@@ -435,11 +597,8 @@ describe('a name no level defines', () => {
     TestBed.configureTestingModule({
       providers: [
         provideKawaiDefaults({
-          switch: {
-            variant: 'quiet',
-            variants: { quiet: { extends: 'primary', class: 'quiet' } },
-            size: 'lg',
-          },
+          switch: { variant: 'quiet', size: 'lg' },
+          looks: { plain: { switch: { quiet: { extends: 'primary', class: 'quiet' } } } },
         }),
       ],
     });

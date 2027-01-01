@@ -3,7 +3,15 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -21,22 +29,23 @@ export interface KawaiNumberStepperStrings {
 }
 
 /**
- * The number stepper variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ numberStepper: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary-hollow` (the
- * default), bordered, with primary-colored − and + buttons, and `glass`, a frosted, see-through
- * box in the text color, for a stepper over an image or a busy background.
+ * The number stepper variants every built-in look has, for declaration merging. An app that adds
+ * one to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, one box around the value and its − and + buttons.
  */
 export interface KawaiNumberStepperVariantRegistry {
-  'primary-hollow': true;
-  glass: true;
+  primary: true;
 }
 
-/** A number stepper variant name: a built-in one or one an app registered in {@link KawaiNumberStepperVariantRegistry}. */
-export type KawaiNumberStepperVariant = Extract<keyof KawaiNumberStepperVariantRegistry, string>;
+/** A number stepper variant's name: one the look has, the app's own look unless given. */
+export type KawaiNumberStepperVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'numberStepper',
+  Look
+>;
 
-/** The variants the library defines. */
-export type KawaiNumberStepperBuiltInVariant = 'primary-hollow' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiNumberStepperBuiltInVariant = 'primary';
 
 /** The − and + buttons in one state: their colors, and optional looks beyond them. */
 export interface KawaiNumberStepperButtonColors extends KawaiVariantLooks {
@@ -52,12 +61,18 @@ export interface KawaiNumberStepperVariantValues extends KawaiVariantLooks {
   /** The box behind the field and the buttons. Left out: transparent. */
   background?: string;
   borderColor: string;
+  readonly: KawaiVariantLooks & {
+    background?: string;
+    borderColor: string;
+  };
+  /** The value and the signs also fade (`--kawai-sys-opacity-disabled`). */
+  disabled: KawaiVariantLooks & {
+    background?: string;
+    borderColor: string;
+  };
   focusRingColor: string;
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   input: {
     color: string;
@@ -74,14 +89,11 @@ export interface KawaiNumberStepperVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A number stepper variant as `provideKawaiDefaults({ numberStepper: { variants } })` takes it: any values,
+ * A number stepper variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiNumberStepperVariantConfig = KawaiVariantConfig<
-  KawaiNumberStepperVariantValues,
-  KawaiNumberStepperVariant
->;
+export type KawaiNumberStepperVariantConfig = KawaiVariantConfig<KawaiNumberStepperVariantValues>;
 
 /**
  * The number stepper sizes, for declaration merging (see {@link KawaiNumberStepperVariantRegistry}).
@@ -120,11 +132,17 @@ export interface KawaiNumberStepperSizeOptions {
 
 /** The stepper's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiNumberStepperDefaults {
-  variant: KawaiNumberStepperVariant;
-  variants: Record<KawaiNumberStepperBuiltInVariant, KawaiNumberStepperVariantValues>;
+  look: KawaiLook;
+  variant: KawaiNumberStepperBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiNumberStepperBuiltInVariant, KawaiNumberStepperVariantValues>
+  >;
   size: KawaiNumberStepperSize;
   sizes: Record<KawaiNumberStepperBuiltInSize, KawaiNumberStepperSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   strings: KawaiNumberStepperStrings;
@@ -135,10 +153,13 @@ export interface KawaiNumberStepperDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiNumberStepperDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiNumberStepperVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiNumberStepperVariantConfig}. */
-  variants?: Partial<Record<KawaiNumberStepperVariant, KawaiNumberStepperVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'numberStepper'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
@@ -151,6 +172,11 @@ export interface KawaiNumberStepperDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /**
    * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
    * level. See {@link KawaiHaptics}.

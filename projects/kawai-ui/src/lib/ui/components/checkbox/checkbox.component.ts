@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   Injector,
-  Signal,
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
@@ -24,7 +23,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -36,7 +35,9 @@ import {
   HOST_CHECKBOX_STYLE,
   withHostStyle,
 } from '../../shared/checkbox/checkbox-host';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiCheckboxMarkDirective } from './checkbox-templates.directive';
 import { KAWAI_CHECKBOX_DEFAULTS } from './checkbox.constant';
@@ -97,8 +98,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiCheckboxComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiCheckboxComponent),
     },
   ],
   host: {
@@ -110,12 +111,12 @@ let nextId = 0;
     '[class.invalid]': 'invalidShown()',
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
-    '[class.filled]': "readonlyStyleValue() === 'filled'",
+    '[class.hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.mark-changed]': 'markChanged()',
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiCheckboxComponent {
+export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _injector = inject(Injector);
 
@@ -158,7 +159,7 @@ export class KawaiCheckboxComponent {
    */
   readonly errors = input<readonly KawaiCheckboxError[]>([]);
   /**
-   * Nothing changes the value, and it looks muted. It stays focusable (`aria-disabled`), so
+   * Nothing changes the value, and it looks faded. It stays focusable (`aria-disabled`), so
    * screen reader users still find it and hear its state. Forms set it from the control's
    * disabled state.
    */
@@ -187,24 +188,34 @@ export class KawaiCheckboxComponent {
    */
   readonly touched = input<boolean, unknown>(true, { transform: booleanAttribute });
   /**
-   * How a read-only checkbox stands apart: `hollow` (no fill, and a dashed border while empty) or
-   * `filled` (every other empty box gets a faint fill, so only the read-only one is outlined).
-   * Default `hollow`. Best set once for the app with `provideKawaiDefaults()`, so all checkboxes
-   * agree.
+   * How a read-only checkbox stands apart: `locked` (default: flat gray, with no outline) or `hollow`
+   * (no fill, dashed while empty). Best set once for the app with
+   * `provideKawaiDefaults()`, so all checkboxes agree.
    */
   readonly readonlyStyle = input<KawaiCheckboxReadonlyStyle>();
   /** Native `aria-describedby` of the checkbox, read after its own error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `checkbox.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the checkbox is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiCheckboxVariantRegistry}.
    */
-  readonly variant = input<KawaiCheckboxVariant>();
+  readonly variant = input<KawaiCheckboxVariant<Look>>();
   /**
    * A name from `checkbox.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built
    * in. See {@link KawaiCheckboxSizeRegistry}.
    */
   readonly size = input<KawaiCheckboxSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `checkbox.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the checkbox moves: `none`, `subtle` (default) or `expressive`. Beats
    * `checkbox.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -266,10 +277,12 @@ export class KawaiCheckboxComponent {
     KawaiCheckboxSizeOptions
   >({
     component: 'checkbox',
-    key: (level) => level.checkbox,
+    key: 'checkbox',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_CHECKBOX_DEFAULTS,
   });
   /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */

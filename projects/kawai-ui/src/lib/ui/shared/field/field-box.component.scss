@@ -235,6 +235,7 @@ $easing: var(--_kawai-field-motion-easing);
 
 /* The texts in the border, centred on its line. */
 .edge > .label {
+  opacity: var(--_kawai-field-label-opacity);
   @include field.border-text(top);
 
   flex: 0 1 auto;
@@ -263,6 +264,11 @@ $easing: var(--_kawai-field-motion-easing);
 /* A blurred box: each text in the border on the box's background and blur, not the page's. */
 :host(.frosted) .edge > :is(.label, .message, .counter) {
   @include field.frosted-text;
+}
+
+/* A box with a shadow (`raised`): on a patch of the box's background. */
+:host(.lifted) .edge > :is(.label, .message, .counter) {
+  @include field.lifted-text;
 }
 
 .message {
@@ -342,6 +348,11 @@ $easing: var(--_kawai-field-motion-easing);
   gap: var(--kawai-sys-space-xs);
   align-items: center;
   min-block-size: var(--_kawai-field-row);
+}
+
+.prefix,
+.after {
+  opacity: var(--_kawai-field-content-opacity);
 }
 
 .prefix {

@@ -3,7 +3,6 @@ import {
   Component,
   ElementRef,
   OnChanges,
-  Signal,
   SimpleChanges,
   TemplateRef,
   afterRenderEffect,
@@ -21,12 +20,13 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
 import { PARENT_POPUP, PopupController, popupOf } from '../../../utils/popup/popup.controller';
 import { injectKawaiStyling } from '../../../utils/styling';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiPopupAnchor,
@@ -103,8 +103,8 @@ let nextId = 0;
   ],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiDropdownComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiDropdownComponent),
     },
   ],
   host: {
@@ -119,7 +119,9 @@ let nextId = 0;
     '(click)': 'popup.clicked($event)',
   },
 })
-export class KawaiDropdownComponent implements OnChanges {
+export class KawaiDropdownComponent<
+  Look extends KawaiLook = KawaiAppLookName,
+> implements OnChanges {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -172,10 +174,15 @@ export class KawaiDropdownComponent implements OnChanges {
     transform: optionalBooleanAttribute,
   });
   /**
-   * The look: a name from `dropdown.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * What the dropdown is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiDropdownVariantRegistry}.
    */
-  readonly variant = input<KawaiDropdownVariant>();
+  readonly variant = input<KawaiDropdownVariant<Look>>();
   /**
    * A name from `dropdown.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * It sets the padding; the box is as wide as its content (`--kawai-comp-dropdown-width`). See
@@ -231,7 +238,8 @@ export class KawaiDropdownComponent implements OnChanges {
     KawaiDropdownSizeOptions
   >({
     component: 'dropdown',
-    key: (level) => level.dropdown,
+    key: 'dropdown',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

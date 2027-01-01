@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -20,13 +19,15 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
@@ -118,7 +119,7 @@ let nextId = 0;
  * `focusBoundControl()` does.
  *
  * `disabled` and `readonly` keep the handle focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` as `readonlyStyle` says.
+ * value: `disabled` looks faded, `readonly` as `readonlyStyle` says.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the slider, or beside it
  * with `position: 'start'`. `format` writes every value shown or heard; `display` shows the value
@@ -134,8 +135,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSliderComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSliderComponent),
     },
   ],
   host: {
@@ -145,6 +146,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
+    '[class.readonly-locked]': "readonly() && readonlyStyleValue() === 'locked'",
     '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging()',
@@ -165,7 +167,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiSliderComponent {
+export class KawaiSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -201,7 +203,7 @@ export class KawaiSliderComponent {
    */
   readonly largeStep = input<number | undefined>();
   /**
-   * Nothing changes the value, and it looks muted. The handle stays focusable (`aria-disabled`),
+   * Nothing changes the value, and it looks faded. The handle stays focusable (`aria-disabled`),
    * so screen reader users still find it and hear its value. Forms set it from the control's
    * disabled state.
    */
@@ -260,7 +262,8 @@ export class KawaiSliderComponent {
    */
   readonly handle = input<KawaiSliderHandleShape>();
   /**
-   * How a read-only slider looks: `hollow` (default), `normal` or `track` (no handle). Best set
+   * How a read-only slider looks: `locked` (default: gray), `hollow`,
+   * `normal` or `track` (no handle). Best set
    * once for the app with `provideKawaiDefaults()`, so all sliders agree.
    */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
@@ -278,15 +281,26 @@ export class KawaiSliderComponent {
    */
   readonly valueCommit = output<number>();
   /**
-   * The look: a name from `slider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the slider is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiSliderVariantRegistry}.
    */
-  readonly variant = input<KawaiSliderVariant>();
+  readonly variant = input<KawaiSliderVariant<Look>>();
   /**
    * A name from `slider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSliderSizeRegistry}.
    */
   readonly size = input<KawaiSliderSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `slider.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the slider moves: `none`, `subtle` (default) or `expressive`. Beats
    * `slider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -345,10 +359,12 @@ export class KawaiSliderComponent {
   protected readonly styling = injectKawaiStyling<KawaiSliderVariantValues, KawaiSliderSizeOptions>(
     {
       component: 'slider',
-      key: (level) => level.slider,
+      key: 'slider',
+      look: this.look,
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_SLIDER_DEFAULTS,
     },
   );

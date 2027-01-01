@@ -3,6 +3,13 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -144,22 +151,23 @@ export interface KawaiProgressBarStrings {
 export type KawaiProgressBarFormat = (value: number, min: number, max: number) => string;
 
 /**
- * The progress bar variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ progressBar: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
- * a primary fill on a neutral track, green when done and red on an error, and `glass`, the same
- * fills on a frosted, see-through track, for a bar over an image or a busy background.
+ * The progress bar variants every built-in look has, for declaration merging. An app that adds one
+ * to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a primary fill on a neutral track, green when done and red on an error.
  */
 export interface KawaiProgressBarVariantRegistry {
   primary: true;
-  glass: true;
 }
 
-/** A progress bar variant name: a built-in one or one an app registered in {@link KawaiProgressBarVariantRegistry}. */
-export type KawaiProgressBarVariant = Extract<keyof KawaiProgressBarVariantRegistry, string>;
+/** A progress bar variant's name: one the look has, the app's own look unless given. */
+export type KawaiProgressBarVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'progressBar',
+  Look
+>;
 
-/** The variants the library defines. */
-export type KawaiProgressBarBuiltInVariant = 'primary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiProgressBarBuiltInVariant = 'primary';
 
 /**
  * Every color of a progress bar variant, by part and state, and the optional looks (blur, shadow,
@@ -238,14 +246,11 @@ export interface KawaiProgressBarVariantValues {
 }
 
 /**
- * A progress bar variant as `provideKawaiDefaults({ progressBar: { variants } })` takes it: any values,
+ * A progress bar variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiProgressBarVariantConfig = KawaiVariantConfig<
-  KawaiProgressBarVariantValues,
-  KawaiProgressBarVariant
->;
+export type KawaiProgressBarVariantConfig = KawaiVariantConfig<KawaiProgressBarVariantValues>;
 
 /**
  * The progress bar sizes, for declaration merging (see {@link KawaiProgressBarVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`. Checkpoints keep their 24px pointer targets at every size.
@@ -283,8 +288,13 @@ export interface KawaiProgressBarSizeOptions {
 
 /** The progress bar's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiProgressBarDefaults {
-  variant: KawaiProgressBarVariant;
-  variants: Record<KawaiProgressBarBuiltInVariant, KawaiProgressBarVariantValues>;
+  look: KawaiLook;
+  variant: KawaiProgressBarBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Record<KawaiProgressBarBuiltInVariant, KawaiProgressBarVariantValues>
+  >;
   size: KawaiProgressBarSize;
   sizes: Record<KawaiProgressBarBuiltInSize, KawaiProgressBarSizeOptions>;
   motion: KawaiMotion;
@@ -306,10 +316,13 @@ export interface KawaiProgressBarDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiProgressBarDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiProgressBarVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiProgressBarVariantConfig}. */
-  variants?: Partial<Record<KawaiProgressBarVariant, KawaiProgressBarVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'progressBar'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

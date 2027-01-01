@@ -1,4 +1,10 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
@@ -73,19 +79,23 @@ export interface KawaiBreadcrumbsIconTemplateContext {
 }
 
 /**
- * The breadcrumbs variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ breadcrumbs: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default), text only: muted links, the current item in the text color and bold.
+ * The breadcrumbs variants every built-in look has, for declaration merging. An app that adds one
+ * to those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, text only: muted links, the current item bold.
  */
 export interface KawaiBreadcrumbsVariantRegistry {
-  tertiary: true;
+  primary: true;
 }
 
-/** A breadcrumbs variant name: a built-in one or one an app registered in {@link KawaiBreadcrumbsVariantRegistry}. */
-export type KawaiBreadcrumbsVariant = Extract<keyof KawaiBreadcrumbsVariantRegistry, string>;
+/** A breadcrumbs variant's name: one the look has, the app's own look unless given. */
+export type KawaiBreadcrumbsVariant<Look = KawaiAppLookName> = KawaiLookVariant<
+  'breadcrumbs',
+  Look
+>;
 
-/** The variants the library defines. */
-export type KawaiBreadcrumbsBuiltInVariant = 'tertiary';
+/** The variants the library defines, in each of its looks. */
+export type KawaiBreadcrumbsBuiltInVariant = 'primary';
 
 /**
  * Every color of a breadcrumbs variant, by part and state. Values are CSS values, normally
@@ -112,14 +122,11 @@ export interface KawaiBreadcrumbsVariantValues {
 }
 
 /**
- * A breadcrumbs variant as `provideKawaiDefaults({ breadcrumbs: { variants } })` takes it: any values,
+ * A breadcrumbs variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiBreadcrumbsVariantConfig = KawaiVariantConfig<
-  KawaiBreadcrumbsVariantValues,
-  KawaiBreadcrumbsVariant
->;
+export type KawaiBreadcrumbsVariantConfig = KawaiVariantConfig<KawaiBreadcrumbsVariantValues>;
 
 /**
  * The breadcrumbs sizes, for declaration merging (see {@link KawaiBreadcrumbsVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`.
@@ -151,8 +158,10 @@ export interface KawaiBreadcrumbsSizeOptions {
 
 /** The breadcrumbs' configuration with every value filled in: the shape of their library defaults. */
 export interface KawaiBreadcrumbsDefaults {
-  variant: KawaiBreadcrumbsVariant;
-  variants: Record<KawaiBreadcrumbsBuiltInVariant, KawaiBreadcrumbsVariantValues>;
+  look: KawaiLook;
+  variant: KawaiBreadcrumbsBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: { plain: Record<KawaiBreadcrumbsBuiltInVariant, KawaiBreadcrumbsVariantValues> };
   size: KawaiBreadcrumbsSize;
   sizes: Record<KawaiBreadcrumbsBuiltInSize, KawaiBreadcrumbsSizeOptions>;
   motion: KawaiMotion;
@@ -166,10 +175,13 @@ export interface KawaiBreadcrumbsDefaults {
  * (`items`). Anything left out comes from the level above.
  */
 export interface KawaiBreadcrumbsDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiBreadcrumbsVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiBreadcrumbsVariantConfig}. */
-  variants?: Partial<Record<KawaiBreadcrumbsVariant, KawaiBreadcrumbsVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'breadcrumbs'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

@@ -7,6 +7,7 @@
 header {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--kawai-sys-space-lg);
   padding: var(--kawai-sys-space-lg) var(--kawai-sys-space-xl);
@@ -22,6 +23,8 @@ header {
 }
 
 .theme,
+.contrast,
+.look,
 .motion {
   flex: none;
   inline-size: 18rem;

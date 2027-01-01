@@ -194,6 +194,8 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
   /** The word being typed, on the closed field and on into the list. */
   readonly typeahead = new SelectTypeahead();
   private _start: Start = 'chosen';
+  /** A press on the field is opening the list: what gets the focus shows no ring. */
+  private _pressed = false;
   /**
    * Space was pressed in the list: when choosing closed it, the key's release lands on the field,
    * which must not open again.
@@ -478,6 +480,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
       ],
       scroller: this._parts.listRef,
       initialFocus: (): HTMLElement => this._firstFocus(),
+      hidesFirstRing: (): boolean => this._openedByMouse(),
       givesAnchorWidth: true,
     });
     this._trigger = this._popupTrigger();
@@ -569,6 +572,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     }
     if (this.isOpen() || this._mayOpen()) {
       this._start = 'chosen';
+      this._pressed = !this.isOpen();
       this.popup.press(this._trigger);
     }
   }
@@ -592,6 +596,7 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     event.preventDefault();
     if (this._mayOpen()) {
       this._start = start;
+      this._pressed = false; // a press before it may have opened nothing (the app keeps it closed)
       this.popup.press(this._trigger);
     }
   }
@@ -780,6 +785,13 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
       event.preventDefault();
       this._parts.list()?.current()?.focus({ preventScroll: true });
     }
+  }
+
+  /** Whether the opening that is under way came from a press on the field. */
+  private _openedByMouse(): boolean {
+    const pressed = this._pressed;
+    this._pressed = false;
+    return pressed;
   }
 
   /** Brings the list to where it starts. Returns what gets the focus when it opens. */

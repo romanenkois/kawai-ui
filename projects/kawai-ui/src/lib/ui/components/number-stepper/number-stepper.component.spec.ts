@@ -701,7 +701,7 @@ describe("KawaiNumberStepperComponent with motion 'expressive'", () => {
 describe('KawaiNumberStepperComponent looks', () => {
   @Component({
     template: `
-      <kawai-number-stepper id="glass" variant="glass" label="Guests" />
+      <kawai-number-stepper id="glass" look="glass" label="Guests" />
       <kawai-number-stepper id="plain" label="Guests" />
     `,
     imports: [KawaiNumberStepperComponent],
@@ -727,10 +727,12 @@ describe('KawaiNumberStepperComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          numberStepper: {
-            variants: {
-              'primary-hollow': {
-                button: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+          looks: {
+            plain: {
+              numberStepper: {
+                primary: {
+                  button: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+                },
               },
             },
           },

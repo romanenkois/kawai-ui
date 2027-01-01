@@ -22,6 +22,7 @@ import { hasTabStop } from '../../../utils/popup/popup-dom';
 import { KawaiSpinnerComponent } from '../../components/spinner/spinner.component';
 import { isClipped } from '../../directives/tooltip/tooltip.controller';
 import { joinMessages } from '../field/field.util';
+import type { KawaiLook } from '../look/look.model';
 import type { KawaiMotion } from '../motion/motion.model';
 import { SelectLimitTooltipDirective } from './select-limit-tooltip.directive';
 import { SelectOptionTextDirective } from './select-option-text.directive';
@@ -115,6 +116,8 @@ export class SelectListComponent {
   readonly loadingText = input.required<string>();
   readonly emptyText = input.required<string>();
   readonly hasMore = input.required<boolean>();
+  /** Its component's look, for the spinner. */
+  readonly look = input.required<KawaiLook>();
   /** How much its component moves. */
   readonly motion = input.required<KawaiMotion>();
   /** `motion: 'expressive'`, where `mark` may change: the checkboxes fade, and the content slides. */
@@ -350,7 +353,7 @@ export class SelectListComponent {
     this._active.set(index);
     // Not from a control in the header the user is typing in.
     if (this._elementRef.nativeElement.matches(':focus-within')) {
-      this._element(index)?.focus({ preventScroll: true });
+      this._element(index)?.focus({ preventScroll: true, focusVisible: false });
     }
   }
 

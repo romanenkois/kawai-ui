@@ -10,10 +10,11 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { KAWAI_GLASS_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
-import { HOST_MOTION } from '../../../utils/motion';
+import { KAWAI_CONTRAST_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { HOST_STYLING } from '../../../utils/host-styling';
 import { KawaiDeepPartial, isPlainObject, resolveOptionsChain } from '../../../utils/options';
 import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiLook, KawaiLookAnyVariant } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_TOOLTIP_DEFAULTS, KAWAI_TOOLTIP_STYLE_DEFAULTS } from './tooltip.constant';
 import {
@@ -21,7 +22,6 @@ import {
   KawaiTooltipPosition,
   KawaiTooltipSize,
   KawaiTooltipSizeOptions,
-  KawaiTooltipVariant,
   KawaiTooltipVariantValues,
 } from './tooltip.model';
 
@@ -155,7 +155,7 @@ export class TooltipController {
 
   private readonly _defaultLevels = injectKawaiDefaults();
   /** The motion input of the component whose template renders this tooltip, if any. */
-  private readonly _hostMotion = inject(HOST_MOTION, { optional: true });
+  private readonly _host = inject(HOST_STYLING, { optional: true });
 
   // #region Internal state
 
@@ -216,13 +216,18 @@ export class TooltipController {
       }),
     );
 
-    // Only this tooltip's own `variant`, `size` and `motion` count as the input: the levels are
-    // read by the styling itself, so the shared `size` and `motion` keys apply to tooltips too.
-    // Inside a component's template, its instance `motion` stands in for a missing own one.
+    // Only this tooltip's own `look`, `variant`, `size` and `motion` count as the input: the levels
+    // are read by the styling itself, so the shared `look`, `size` and `motion` keys apply to
+    // tooltips too. Inside a component's template, its instance `look` and `motion` stand in for
+    // missing own ones.
     this._styling = injectKawaiStyling<KawaiTooltipVariantValues, KawaiTooltipSizeOptions>({
       component: 'tooltip',
-      key: (level) => level.tooltip,
-      variant: computed<KawaiTooltipVariant | undefined>(() => {
+      key: 'tooltip',
+      look: computed<KawaiLook | undefined>(() => {
+        const own = options();
+        return (isPlainObject(own) ? own.look : undefined) ?? this._host?.look();
+      }),
+      variant: computed<KawaiLookAnyVariant<'tooltip'> | undefined>(() => {
         const own = options();
         return isPlainObject(own) ? own.variant : undefined;
       }),
@@ -232,7 +237,7 @@ export class TooltipController {
       }),
       motion: computed<KawaiMotion | undefined>(() => {
         const own = options();
-        return (isPlainObject(own) ? own.motion : undefined) ?? this._hostMotion?.();
+        return (isPlainObject(own) ? own.motion : undefined) ?? this._host?.motion();
       }),
       defaults: KAWAI_TOOLTIP_STYLE_DEFAULTS,
     });
@@ -429,8 +434,8 @@ export class TooltipController {
     tooltip.setAttribute('popover', 'manual');
     this._write({ tooltip: tooltip, text: text });
 
-    // In <body>, it takes the theme and glass level of the subtree it came from.
-    for (const attribute of [KAWAI_THEME_ATTRIBUTE, KAWAI_GLASS_ATTRIBUTE]) {
+    // In <body>, it takes the theme and contrast of the subtree it came from.
+    for (const attribute of [KAWAI_THEME_ATTRIBUTE, KAWAI_CONTRAST_ATTRIBUTE]) {
       const value = host.closest(`[${attribute}]`)?.getAttribute(attribute);
       if (value) {
         tooltip.setAttribute(attribute, value);

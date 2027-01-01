@@ -4,7 +4,6 @@ import {
   ElementRef,
   OnChanges,
   PLATFORM_ID,
-  Signal,
   SimpleChanges,
   booleanAttribute,
   computed,
@@ -21,7 +20,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -30,7 +29,9 @@ import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiSpinnerComponent } from '../spinner/spinner.component';
@@ -70,7 +71,7 @@ let nextId = 0;
  * does.
  *
  * `disabled`, `readonly` and `loading` keep it focusable and announced, but nothing changes the
- * value: `disabled` looks muted, `readonly` as `readonlyStyle` says (a hollow thumb by default),
+ * value: `disabled` looks faded, `readonly` as `readonlyStyle` says (a gray track by default),
  * and `loading` (set by the app while it applies a slow change) puts a spinner on the thumb and
  * says `strings.status.loading` once it has lasted `statusAnnounceDelay`. When `loading` ends, a
  * switch whose bound `value` was never set to the user's toggle goes back to it (a failed apply).
@@ -90,8 +91,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, KawaiSpinnerComponent, KawaiTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSwitchComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSwitchComponent),
     },
   ],
   host: {
@@ -102,11 +103,11 @@ let nextId = 0;
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
     '[class.loading]': 'loading()',
-    '[class.filled]': "readonlyStyleValue() === 'filled'",
+    '[class.hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiSwitchComponent implements OnChanges {
+export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> implements OnChanges {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _platformId = inject(PLATFORM_ID);
 
@@ -136,7 +137,7 @@ export class KawaiSwitchComponent implements OnChanges {
    */
   readonly loading = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * Nothing changes the value, and it looks muted. It stays focusable (`aria-disabled`), so
+   * Nothing changes the value, and it looks faded. It stays focusable (`aria-disabled`), so
    * screen reader users still find it and hear its state. Forms set it from the control's
    * disabled state.
    */
@@ -170,9 +171,9 @@ export class KawaiSwitchComponent implements OnChanges {
    */
   readonly indicator = input<KawaiSwitchIndicator | null>();
   /**
-   * How a read-only switch stands apart: `hollow` (its thumb is a ring) or `filled` (every other
-   * off track gets a faint fill, so only the read-only one is outlined). Default `hollow`. Best
-   * set once for the app with `provideKawaiDefaults()`, so all switches agree.
+   * How a read-only switch stands apart: `locked` (default: flat gray, with no outline) or `hollow`
+   * (outlined, its thumb a ring). Best set once for the app with
+   * `provideKawaiDefaults()`, so all switches agree.
    */
   readonly readonlyStyle = input<KawaiSwitchReadonlyStyle>();
   /**
@@ -190,15 +191,26 @@ export class KawaiSwitchComponent implements OnChanges {
   /** Native `aria-describedby` of the switch, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `switch.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the switch is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiSwitchVariantRegistry}.
    */
-  readonly variant = input<KawaiSwitchVariant>();
+  readonly variant = input<KawaiSwitchVariant<Look>>();
   /**
    * A name from `switch.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSwitchSizeRegistry}.
    */
   readonly size = input<KawaiSwitchSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `switch.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the switch moves: `none`, `subtle` (default) or `expressive`. Beats
    * `switch.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -246,10 +258,12 @@ export class KawaiSwitchComponent implements OnChanges {
   protected readonly styling = injectKawaiStyling<KawaiSwitchVariantValues, KawaiSwitchSizeOptions>(
     {
       component: 'switch',
-      key: (level) => level.switch,
+      key: 'switch',
+      look: this.look,
       variant: this.variant,
       size: this.size,
       motion: this.motion,
+      disabledStyle: this.disabledStyle,
       defaults: KAWAI_SWITCH_DEFAULTS,
     },
   );

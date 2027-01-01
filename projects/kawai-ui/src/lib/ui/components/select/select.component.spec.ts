@@ -940,6 +940,33 @@ describe('KawaiSelectComponent states', () => {
     expect(isOpen()).toBe(false);
   });
 
+  it('shows the focus ring when a key opens it, after a press the app turned down', async () => {
+    @Component({
+      template: `<kawai-select
+        label="Biome"
+        [options]="['Ocean']"
+        [open]="open()"
+        (openChange)="open.set($event && allowed)"
+      />`,
+      imports: [KawaiSelectComponent],
+    })
+    class RefusingComponent {
+      readonly open = signal<boolean>(false);
+      allowed = false;
+    }
+    const app = await render(RefusingComponent);
+    trigger().click();
+    await settle();
+    expect(isOpen()).toBe(false);
+
+    app.allowed = true;
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await key('ArrowDown');
+    await settle();
+    expect(focused()).toBe('Ocean');
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: undefined });
+  });
+
   it.each(['disabled', 'readonly'] as const)(
     'shows nothing while a bound open meets %s, and opens after',
     async (state) => {

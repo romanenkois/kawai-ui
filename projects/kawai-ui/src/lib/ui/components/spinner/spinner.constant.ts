@@ -5,18 +5,21 @@ import type { KawaiSpinnerDefaults } from './spinner.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_SPINNER_DEFAULTS: Readonly<KawaiSpinnerDefaults> = {
+  look: 'plain',
   variant: 'current',
-  variants: {
-    current: {
-      color: 'currentColor',
-      ghost: {
-        color: 'color-mix(in srgb, currentColor 20%, transparent)',
+  looks: {
+    plain: {
+      current: {
+        color: 'currentColor',
+        ghost: {
+          color: 'color-mix(in srgb, currentColor 20%, transparent)',
+        },
       },
-    },
-    primary: {
-      color: 'var(--kawai-sys-color-primary)',
-      ghost: {
-        color: 'color-mix(in srgb, var(--kawai-sys-color-primary) 20%, transparent)',
+      primary: {
+        color: 'var(--kawai-sys-color-primary)',
+        ghost: {
+          color: 'color-mix(in srgb, var(--kawai-sys-color-primary) 20%, transparent)',
+        },
       },
     },
   },

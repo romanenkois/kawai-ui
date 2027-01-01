@@ -116,11 +116,12 @@
         @if (hasSelectAll()) {
           <kawai-checkbox
             class="select-all"
-            [class.off]="!canToggleAll()"
+            disabledStyle="all"
             [label]="{ text: stringsValue().selectAll, position: 'end', truncate: true }"
             [value]="allBox()"
             [indeterminate]="allChosen() === 'mixed'"
             [disabled]="!canToggleAll()"
+            [look]="styling.look()"
             [motion]="styling.motion()"
             [haptics]="false"
             [aria-describedby]="allLimitId() ?? undefined"
@@ -153,6 +154,7 @@
           [loadingText]="stringsValue().loading"
           [emptyText]="stringsValue().empty"
           [hasMore]="hasMore()"
+          [look]="styling.look()"
           [motion]="styling.motion()"
           [slides]="styling.motion() === 'expressive'"
           [shown]="field.isOpen()"

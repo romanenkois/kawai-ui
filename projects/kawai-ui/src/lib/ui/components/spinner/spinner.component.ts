@@ -12,9 +12,10 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SPINNER_DEFAULTS } from './spinner.constant';
 import {
@@ -79,8 +80,8 @@ export const KAWAI_SPINNER_MOTION = new InjectionToken<Signal<KawaiMotion>>('KAW
   imports: [NgComponentOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiSpinnerComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSpinnerComponent),
     },
   ],
   host: {
@@ -93,7 +94,7 @@ export const KAWAI_SPINNER_MOTION = new InjectionToken<Signal<KawaiMotion>>('KAW
     '[class.comet]': "builtIn() === 'comet'",
   },
 })
-export class KawaiSpinnerComponent {
+export class KawaiSpinnerComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _injector = inject(Injector);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -121,10 +122,15 @@ export class KawaiSpinnerComponent {
     transform: optionalBooleanAttribute,
   });
   /**
-   * The look: a name from `spinner.variants` in `provideKawaiDefaults()`. Default `current`. See
+   * What the spinner is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `current`. See
    * {@link KawaiSpinnerVariantRegistry}.
    */
-  readonly variant = input<KawaiSpinnerVariant>();
+  readonly variant = input<KawaiSpinnerVariant<Look>>();
   /**
    * A name from `spinner.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSpinnerSizeRegistry}.
@@ -171,7 +177,8 @@ export class KawaiSpinnerComponent {
     KawaiSpinnerSizeOptions
   >({
     component: 'spinner',
-    key: (level) => level.spinner,
+    key: 'spinner',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

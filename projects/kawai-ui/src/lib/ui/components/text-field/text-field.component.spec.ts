@@ -948,7 +948,7 @@ describe('KawaiTextFieldComponent in forms', () => {
 describe('KawaiTextFieldComponent looks', () => {
   @Component({
     template: `
-      <kawai-text-field id="glass" variant="glass" label="Tile" hint="For example 07-mb" />
+      <kawai-text-field id="glass" look="glass" label="Tile" hint="For example 07-mb" />
       <kawai-text-field
         id="plain"
         [label]="{ text: 'Tile', position: 'border' }"
@@ -990,12 +990,14 @@ describe('KawaiTextFieldComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          textField: {
-            variants: {
-              'primary-hollow': {
-                shadow: '0 0 4px red',
-                hover: { shadow: '0 0 8px red' },
-                borderGradient: 'linear-gradient(red, blue)',
+          looks: {
+            plain: {
+              textField: {
+                primary: {
+                  shadow: '0 0 4px red',
+                  hover: { shadow: '0 0 8px red' },
+                  borderGradient: 'linear-gradient(red, blue)',
+                },
               },
             },
           },
@@ -1051,7 +1053,7 @@ describe('KawaiTextFieldComponent looks', () => {
 describe('KawaiTextFieldComponent has-looks', () => {
   @Component({
     template: `
-      <kawai-text-field id="glass" variant="glass" label="Tile" />
+      <kawai-text-field id="glass" look="glass" label="Tile" />
       <kawai-text-field id="plain" label="Tile" />
     `,
     imports: [KawaiTextFieldComponent],

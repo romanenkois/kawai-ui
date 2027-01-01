@@ -36,7 +36,7 @@ const DELAY_MS = 600;
 /**
  * planetka's generator presets with their own rows and a footer, a dense debug panel, a list loaded
  * page by page from a pretended server, a form, and a select inside a dropdown. Last, the `glass`
- * variant on a busy backdrop.
+ * look on a busy backdrop.
  */
 @Component({
   selector: 'app-select-page',
@@ -112,7 +112,9 @@ const DELAY_MS = 600;
       <p class="note" aria-live="polite">Valid: {{ planet().valid() }}</p>
 
       <h2>In a dropdown</h2>
-      <kawai-button [kawaiDropdownTrigger]="filter">Filter: {{ filterText() }}</kawai-button>
+      <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="filter"
+        >Filter: {{ filterText() }}</kawai-button
+      >
       <kawai-dropdown #filter>
         <kawai-select label="Biome" clearButton [options]="biomes" [(value)]="filterBiome" />
       </kawai-dropdown>
@@ -120,7 +122,7 @@ const DELAY_MS = 600;
       <h2>Glass</h2>
       <div class="glass">
         <kawai-select
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Map mode', position: 'border' }"
           [options]="['Terrain', 'Climate', 'Political']"
           value="Terrain"

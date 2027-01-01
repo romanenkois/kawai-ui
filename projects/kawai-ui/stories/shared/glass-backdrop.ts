@@ -7,31 +7,66 @@ import { type IStory, type StoryObj, componentWrapperDecorator } from '@storyboo
  */
 export const glassBackdrop = componentWrapperDecorator((story) => glassBackdropAround(story));
 
-/** `glassBackdrop` inside `kawai-glass="solid"`, for the opaque glass level. */
-export const solidGlassBackdrop = componentWrapperDecorator(
-  (story) => `<div kawai-glass="solid">${glassBackdropAround(story)}</div>`,
+/** The space around a `raised` story, so its shadows aren't cut off. */
+const raisedPage = componentWrapperDecorator(
+  (story) =>
+    `<div style="display: grid; gap: 1rem; justify-items: start; padding: 1rem">${story}</div>`,
+);
+
+/** `glassBackdrop` inside `kawai-contrast="strong"`, for glass at strong contrast. */
+export const strongGlassBackdrop = componentWrapperDecorator(
+  (story) => `<div kawai-contrast="strong">${glassBackdropAround(story)}</div>`,
 );
 
 /**
- * The `GlassSolid` twin of a `Glass` story: the same story inside `kawai-glass="solid"`, with its
- * ids renamed (`glass-…` to `solid-glass-…`) so the two never share one on the docs page. It keeps
- * every axe rule, and takes no `screenshot` tag: `test-styles` measures the solid level instead.
+ * The `GlassStrong` twin of a `Glass` story: the same story inside `kawai-contrast="strong"`, with its
+ * ids renamed (`glass-…` to `strong-glass-…`) so the two never share one on the docs page. It keeps
+ * every axe rule, and takes no `screenshot` tag: `test-styles` measures strong contrast instead.
  */
-export function solidGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
+export function strongGlassStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
   const render = glass.render;
   if (!render) {
-    throw new Error('solidGlassStory: the Glass story has no render');
+    throw new Error('strongGlassStory: the Glass story has no render');
   }
 
   return {
     ...glass,
     tags: [],
-    decorators: [solidGlassBackdrop],
+    decorators: [strongGlassBackdrop],
     render: (args, context): IStory => {
       const rendered = render(args, context);
       return {
         ...rendered,
-        template: rendered.template?.replaceAll('id="glass-', 'id="solid-glass-'),
+        template: rendered.template?.replaceAll('id="glass-', 'id="strong-glass-'),
+      };
+    },
+  };
+}
+
+/**
+ * The `Raised` twin of a `Glass` story: the same controls in `look="raised"`, on the page instead of
+ * a busy backdrop, with their ids renamed (`glass-…` to `raised-glass-…`). Storybook reads tags from
+ * the story file's text, never from a call, so the story adds its own:
+ * `{ ...raisedStory(Glass), tags: ['screenshot'] }`.
+ */
+export function raisedStory<Args>(glass: StoryObj<Args>): StoryObj<Args> {
+  const render = glass.render;
+  if (!render) {
+    throw new Error('raisedStory: the Glass story has no render');
+  }
+
+  return {
+    ...glass,
+    tags: [],
+    decorators: [raisedPage],
+    render: (args, context): IStory => {
+      const rendered = render(args, context);
+      return {
+        ...rendered,
+        template: rendered.template
+          ?.replaceAll('look="glass"', 'look="raised"')
+          .replaceAll("look: 'glass'", "look: 'raised'")
+          .replaceAll('id="glass-', 'id="raised-glass-'),
       };
     },
   };

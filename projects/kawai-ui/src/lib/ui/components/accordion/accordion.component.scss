@@ -42,9 +42,12 @@ $border-gradient: var(--_kawai-accordion-variant-border-gradient, none);
   border: $border;
 }
 
-/* The line between header and body takes the gradient border too, as a border image. */
+/*
+ * The line between header and body: only in a variant that has one. It takes the gradient border
+ * too, as a border image.
+ */
 :host(.bordered:not(.separated)) .body {
-  border-block-start: $border;
+  border-block-start: $border-width solid var(--_kawai-accordion-variant-divider-color, transparent);
   border-image: $border-gradient 1;
 }
 
@@ -227,10 +230,21 @@ button:focus-visible {
   overflow: hidden;
 }
 
-/* The separated body's layer is positioned in the clip (above). */
+/*
+ * The separated body's layer is positioned in the clip (above). The clip leaves room for the body's
+ * shadow, but only once it is open: until then the content would show in it. Not with `clip-path`,
+ * which would leave the body's blur nothing to blur.
+ */
 :host(.has-looks.separated) .clip {
   position: relative;
   isolation: isolate;
+  overflow: clip;
+}
+
+:host(.has-looks.separated) .panel.expanded .clip {
+  overflow-clip-margin: 1.5rem;
+  transition: overflow-clip-margin 0s linear $duration;
+  transition-behavior: allow-discrete;
 }
 
 .body {
@@ -261,6 +275,7 @@ button:focus-visible {
 
 /* `motion: 'none'`: opens and closes at once. */
 :host(.kawai-motion-none) .panel,
+:host(.kawai-motion-none.has-looks.separated) .panel.expanded .clip,
 :host(.kawai-motion-none) .indicator,
 :host(.kawai-motion-none.separated) .heading {
   transition: none;
@@ -270,6 +285,7 @@ button:focus-visible {
   .panel,
   .panel.expanded,
   .indicator,
+  :host(.has-looks.separated) .panel.expanded .clip,
   :host(.separated) .heading {
     transition: none;
   }

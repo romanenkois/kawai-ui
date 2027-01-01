@@ -6,36 +6,58 @@ import type { KawaiAccordionDefaults } from './accordion.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
-  variant: 'tertiary',
-  variants: {
-    tertiary: {
-      color: 'var(--kawai-sys-color-text)',
-      background: 'var(--kawai-sys-color-surface)',
-      borderColor: 'var(--kawai-sys-color-border)',
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-      header: {
-        disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+  look: 'plain',
+  variant: 'primary',
+  looks: {
+    plain: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-fill)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        header: {
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        indicator: {
+          color: 'currentColor',
         },
       },
-      indicator: {
-        color: 'currentColor',
+    },
+    raised: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-tile)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-tile)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        header: {
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
+        },
+        indicator: {
+          color: 'currentColor',
+        },
       },
     },
     glass: {
-      color: 'var(--kawai-sys-color-text)',
-      background: 'var(--kawai-sys-color-glass)',
-      borderColor: 'var(--kawai-sys-color-glass-edge)',
-      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-      shadow: 'var(--kawai-sys-shadow-glass)',
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-      header: {
-        disabled: {
-          color: 'var(--kawai-sys-color-text-muted)',
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+        header: {
+          disabled: {
+            color: 'var(--kawai-sys-color-text-muted)',
+          },
         },
-      },
-      indicator: {
-        color: 'currentColor',
+        indicator: {
+          color: 'currentColor',
+        },
       },
     },
   },
@@ -49,15 +71,15 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
       bodyPaddingX: 'var(--kawai-sys-space-md)',
     },
     md: {
-      fontSize: 'var(--kawai-sys-font-size-sm)',
-      headerPaddingY: 'var(--kawai-sys-space-sm)',
+      fontSize: 'var(--kawai-sys-font-size-md)',
+      headerPaddingY: 'var(--kawai-sys-space-md)',
       headerPaddingX: 'var(--kawai-sys-space-lg)',
       bodyPaddingY: 'var(--kawai-sys-space-md)',
       bodyPaddingX: 'var(--kawai-sys-space-lg)',
     },
     lg: {
-      fontSize: 'var(--kawai-sys-font-size-md)',
-      headerPaddingY: 'var(--kawai-sys-space-md)',
+      fontSize: 'var(--kawai-sys-font-size-lg)',
+      headerPaddingY: 'var(--kawai-sys-space-lg)',
       headerPaddingX: 'var(--kawai-sys-space-xl)',
       bodyPaddingY: 'var(--kawai-sys-space-lg)',
       bodyPaddingX: 'var(--kawai-sys-space-xl)',

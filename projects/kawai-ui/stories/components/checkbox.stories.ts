@@ -13,7 +13,7 @@ import {
   type KawaiCheckboxReadonlyStyle,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -88,7 +88,7 @@ const meta: Meta<Args> = {
     invalid: false,
     disabled: false,
     readonly: false,
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     labelWidth: '',
     valueChange: fn(),
     indeterminateChange: fn(),
@@ -106,7 +106,7 @@ const meta: Meta<Args> = {
     invalid: { description: '`invalid`: the box gets the error border, once `touched`.' },
     disabled: {
       description:
-        '`disabled`: muted; nothing toggles it, but it stays focusable (`aria-disabled`).',
+        '`disabled`: faded; nothing toggles it, but it stays focusable (`aria-disabled`).',
     },
     readonly: {
       description:
@@ -114,9 +114,9 @@ const meta: Meta<Args> = {
     },
     readonlyStyle: {
       description:
-        '`readonlyStyle`: how read-only stands apart. `hollow`: no fill, dashed while empty. `filled`: every other empty box gets a faint fill, so only read-only is outlined.',
+        '`readonlyStyle`: how read-only stands apart. `locked`: flat gray, with no outline. `hollow`: no fill, dashed while empty.',
       control: 'inline-radio',
-      options: ['hollow', 'filled'],
+      options: ['locked', 'hollow'],
     },
     labelWidth: {
       description:
@@ -199,12 +199,14 @@ export const ErrorLooks: Story = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          checkbox: {
-            variants: {
-              primary: {
-                box: {
-                  shadow: 'var(--kawai-sys-shadow-raised)',
-                  error: { shadow: '0 0 0 3px var(--kawai-sys-color-danger)' },
+          looks: {
+            plain: {
+              checkbox: {
+                primary: {
+                  box: {
+                    shadow: 'var(--kawai-sys-shadow-raised)',
+                    error: { shadow: '0 0 0 3px var(--kawai-sys-color-danger)' },
+                  },
                 },
               },
             },
@@ -288,7 +290,7 @@ export const LinkBeside: Story = {
         <kawai-checkbox label="I accept the terms of use" />
         <a
           href="#terms"
-          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary); font-family: sans-serif;
+          style="padding-inline-start: 1.75rem; color: var(--kawai-sys-color-primary-text);
             font-size: var(--kawai-sys-font-size-md)"
         >Read the terms of use</a>
       </div>
@@ -319,7 +321,7 @@ export const InTable: Story = {
       />
       <table
         style="margin-block-start: 0.5rem; border-spacing: 0 0.25rem; color: var(--kawai-sys-color-text);
-          font-family: sans-serif; font-size: var(--kawai-sys-font-size-md); text-align: start"
+          font-size: var(--kawai-sys-font-size-md); text-align: start"
       >
         <thead>
           <tr><td></td><th scope="col">Biome</th></tr>
@@ -359,7 +361,7 @@ export const WithError: Story = {
   },
 };
 
-/** `disabled`: muted, in every state. They stay focusable, and nothing toggles them. */
+/** `disabled`: faded, in every state. They stay focusable, and nothing toggles them. */
 export const Disabled: Story = {
   render: () => ({
     template: `
@@ -388,8 +390,8 @@ export const InDisabledFieldset: Story = {
 };
 
 /**
- * `readonly`, beside checkboxes that can be used. `readonlyStyle: 'hollow'` (the default): no
- * fill, and a dashed border while empty.
+ * `readonly`, beside checkboxes that can be used. `readonlyStyle: 'locked'` (the
+ * default): a flat gray box with no outline, its mark in the text color.
  */
 export const ReadOnly: Story = {
   tags: ['screenshot'],
@@ -405,21 +407,15 @@ export const ReadOnly: Story = {
   }),
 };
 
-/** `readonlyStyle: 'filled'`: every empty box that can be used gets a faint fill instead. */
-export const ReadOnlyFilled: Story = {
+/** `readonlyStyle: 'hollow'`: no fill, the mark and outline in the checked color, dashed while empty. */
+export const ReadOnlyHollow: Story = {
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(2, max-content); gap: 0.5rem 1.5rem">
-        <kawai-checkbox id="filled-off" label="Off" readonlyStyle="filled" />
-        <kawai-checkbox id="filled-on" label="On" readonlyStyle="filled" [value]="true" />
-        <kawai-checkbox id="filled-readonly-off" label="Read-only" readonlyStyle="filled" readonly />
-        <kawai-checkbox
-          id="filled-readonly-on"
-          label="Read-only"
-          readonlyStyle="filled"
-          readonly
-          [value]="true"
-        />
+        <kawai-checkbox id="hollow-off" label="Off" readonlyStyle="hollow" readonly />
+        <kawai-checkbox id="hollow-on" label="On" readonlyStyle="hollow" readonly [value]="true" />
+        <kawai-checkbox id="hollow-raised-off" look="raised" label="Off, raised" readonlyStyle="hollow" readonly />
+        <kawai-checkbox id="hollow-raised-on" look="raised" label="On, raised" readonlyStyle="hollow" readonly [value]="true" />
       </div>
     `,
   }),
@@ -491,39 +487,39 @@ export const LabelAtStartAligned: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through box over an image or a busy background. On, it keeps its solid
- * primary fill. Visible labels would sit on the backdrop itself, so they are hidden here.
+ * `look="glass"`: a frosted, see-through box over an image or a busy background. On, it keeps its
+ * solid primary fill. Visible labels would sit on the backdrop itself, so they are hidden here.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
     template: `
       <div style="display: grid; grid-template-columns: repeat(5, max-content); gap: 1rem">
-        <kawai-checkbox id="glass-off" variant="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
+        <kawai-checkbox id="glass-off" look="glass" [label]="{ text: 'Grid', position: 'hidden' }" />
         <kawai-checkbox
           id="glass-on"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Snap', position: 'hidden' }"
           [value]="true"
         />
         <kawai-checkbox
           id="glass-invalid"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Terms', position: 'hidden' }"
           invalid
         />
         <kawai-checkbox
           id="glass-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Rulers', position: 'hidden' }"
           readonly
           [value]="true"
         />
         <kawai-checkbox
           id="glass-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Guides', position: 'hidden' }"
           disabled
           [value]="true"
@@ -534,10 +530,13 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): the opaque glass level, whose
  * control borders keep 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a box with a soft shadow and no border. Read-only and disabled ones lie flat. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** App-wide defaults with `provideKawaiDefaults()`: large boxes with wrapping labels. */
 export const AppDefaults: Story = {

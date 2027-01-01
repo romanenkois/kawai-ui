@@ -143,7 +143,9 @@ describe('KawaiProgressBarComponent defaults', () => {
     expect(style('--_kawai-progress-bar-variant-checkpoint-background-reached')).toBe('');
     expect(style('--_kawai-progress-bar-variant-buffer-background')).toBe('');
     appDefaults.set({
-      progressBar: { variants: { primary: { checkpoint: { reached: { color: 'black' } } } } },
+      looks: {
+        plain: { progressBar: { primary: { checkpoint: { reached: { color: 'black' } } } } },
+      },
     });
     await fixture.whenStable();
     expect(style('--_kawai-progress-bar-variant-checkpoint-color-reached')).toBe('black');
@@ -896,7 +898,7 @@ describe('KawaiProgressBarComponent', () => {
 describe('KawaiProgressBarComponent looks', () => {
   @Component({
     template: `
-      <kawai-progress-bar id="glass" variant="glass" label="Generating" [value]="40" />
+      <kawai-progress-bar id="glass" look="glass" label="Generating" [value]="40" />
       <kawai-progress-bar id="plain" label="Generating" [value]="40" />
     `,
     imports: [KawaiProgressBarComponent],
@@ -922,7 +924,7 @@ describe('KawaiProgressBarComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          progressBar: { variants: { primary: { fill: { shadow: '0 0 4px red' } } } },
+          looks: { plain: { progressBar: { primary: { fill: { shadow: '0 0 4px red' } } } } },
         }),
       ],
     });
@@ -932,7 +934,7 @@ describe('KawaiProgressBarComponent looks', () => {
 
   it('has the built-in glass', () => {
     expect(style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-background' })).toBe(
-      'var(--kawai-sys-color-glass)',
+      'var(--kawai-sys-color-glass-track)',
     );
     expect(
       style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-backdrop-filter' }),

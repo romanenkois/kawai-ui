@@ -17,7 +17,7 @@ import {
   type KawaiSegmentedControlSemantics,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -150,12 +150,12 @@ type Story = StoryObj<Args>;
 export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /**
- * `glass`: a frosted, see-through track with options in the text color, for a control over an
- * image or a busy background; the checked option keeps its solid fill. A visible label would sit
+ * `look="glass"`: a frosted, see-through track with options in the text color, for a control over
+ * an image or a busy background; the checked option keeps its solid fill. A visible label would sit
  * on the backdrop itself, so it is hidden here.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: (args) => ({
@@ -163,7 +163,7 @@ export const Glass: Story = {
     template: `
       <kawai-segmented-control
         id="glass-segmented"
-        variant="glass"
+        look="glass"
         style="justify-self: stretch"
         [label]="{ text: 'View', position: 'hidden' }"
         [options]="options"
@@ -175,10 +175,13 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a pressed-in tray, and a chosen option that stands up from it. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /**
  * `semantics: 'toggle'`: one toggle button per option, each a Tab stop. Screen readers say

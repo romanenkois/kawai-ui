@@ -138,7 +138,12 @@
           Not announced as it changes: the handle says the value. The two hidden copies keep the
           wider of the ends' space, so nothing moves while dragging.
         -->
-        <output class="readout" [for]="inputId" aria-live="off">
+        <output
+          class="readout"
+          [for]="inputId"
+          [attr.aria-disabled]="disabled() || null"
+          aria-live="off"
+        >
           <span class="readout-text">{{ valueText() }}</span>
           <span class="readout-space" aria-hidden="true">{{ minText() }}</span>
           <span class="readout-space" aria-hidden="true">{{ maxText() }}</span>

@@ -26,7 +26,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -100,7 +100,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -127,7 +127,7 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['block', 'push'],
     },
-    disabled: { description: '`disabled`: muted; focusable, but nothing changes the value.' },
+    disabled: { description: '`disabled`: faded; focusable, but nothing changes the value.' },
     readonly: { description: '`readonly`: focusable, nothing changes the value.' },
     handle: {
       description:
@@ -147,7 +147,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['hollow', 'normal', 'track'],
+      options: ['locked', 'hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" on each handle.' },
     displayKind: {
@@ -267,13 +267,13 @@ export const DecimalsWithFormat: Story = {
 };
 
 /**
- * `glass`: the primary fill and handles on a frosted, see-through track, for a range slider over
- * an image or a busy background; the value tooltips are glass too (focus a handle with Tab to see
- * one). Usable, read-only and disabled. The label and display would sit on the backdrop itself,
+ * `look="glass"`: the primary fill and handles on a frosted, see-through track, for a range slider
+ * over an image or a busy background; the value tooltips are glass too (focus a handle with Tab to
+ * see one). Usable, read-only and disabled. The label and display would sit on the backdrop itself,
  * so they are left out here.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
@@ -281,7 +281,7 @@ export const Glass: Story = {
       <div style="display: grid; gap: 1rem; inline-size: 20rem">
         <kawai-range-slider
           id="glass-range"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Price', position: 'hidden' }"
           [value]="{ start: 20, end: 60 }"
           [display]="null"
@@ -289,7 +289,7 @@ export const Glass: Story = {
         />
         <kawai-range-slider
           id="glass-range-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Weight', position: 'hidden' }"
           [value]="{ start: 30, end: 70 }"
           [display]="null"
@@ -297,7 +297,7 @@ export const Glass: Story = {
         />
         <kawai-range-slider
           id="glass-range-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Height', position: 'hidden' }"
           [value]="{ start: 10, end: 50 }"
           [display]="null"
@@ -309,10 +309,13 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: the handles get a soft shadow; the track stays as in `plain`. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The display above the track, at its start. */
 export const DisplayOnTop: Story = { args: { displayPosition: 'top', displayAlign: 'start' } };
@@ -355,20 +358,25 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
+/** `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring. */
 export const ReadOnly: Story = { args: { readonly: true } };
+
+/** `readonlyStyle: 'hollow'`: the fill and handle only outlined. */
+export const ReadOnlyHollow: Story = { args: { readonly: true, readonlyStyle: 'hollow' } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
 export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'normal' } };
 
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
-/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+/** `hollow` with ticks: the marks over the outlined fill take the outline's color. */
 export const ReadOnlyTicks: Story = {
   args: {
     labelText: 'Ranks',
     value: { start: 3, end: 6 },
     ceiling: 8,
     readonly: true,
+    readonlyStyle: 'hollow',
     ticksAt: 'steps',
   },
 };
@@ -504,7 +512,7 @@ export const CustomHandle: Story = {
         (valueChange)="value = $event; valueChange($event)"
       >
         <ng-template kawaiRangeSliderHandle let-text="text" let-handle="handle">
-          <span style="white-space: nowrap; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span>
+          <span style="white-space: nowrap; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem"><span style="color: var(--kawai-sys-color-text)">{{ handle === 'start' ? 'from' : 'to' }} {{ text }}</span></span>
         </ng-template>
       </kawai-range-slider>
     `,

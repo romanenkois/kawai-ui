@@ -93,6 +93,11 @@ $counter-font-size: var(
   @include field.disabled('text-field');
 }
 
+:host(.kawai-disabled-all.disabled),
+:host(.kawai-disabled-all:has(.native:disabled)) {
+  @include field.disabled-label;
+}
+
 :host(:has(.native:focus-visible)) {
   @include field.focused;
 }
@@ -101,6 +106,7 @@ $counter-font-size: var(
 .label {
   min-inline-size: 0;
   color: var(--_kawai-field-label-color);
+  opacity: var(--_kawai-field-label-opacity);
 }
 
 /* The native element, over the copy that gives a growing one its height. */
@@ -110,6 +116,7 @@ $counter-font-size: var(
   grid-template-columns: minmax(0, 1fr);
   align-self: baseline;
   padding-block: calc((var(--_kawai-field-row) - 1lh) / 2);
+  opacity: var(--_kawai-field-content-opacity);
 }
 
 /*

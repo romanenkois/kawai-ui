@@ -4,7 +4,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  Signal,
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
@@ -25,14 +24,16 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown, joinMessages } from '../../shared/field/field.util';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { TextFieldFadeDirective } from './text-field-fade.directive';
@@ -130,8 +131,8 @@ let nextId = 0;
   imports: [FieldBoxComponent, KawaiLabelDirective, TextFieldFadeDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiTextFieldComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiTextFieldComponent),
     },
   ],
   host: {
@@ -148,7 +149,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiTextFieldComponent {
+export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
   private readonly _changeDetectorRef = inject(ChangeDetectorRef);
@@ -208,7 +209,7 @@ export class KawaiTextFieldComponent {
    */
   readonly readonly = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
-   * Nothing changes the text, and it looks muted. It stays focusable (`aria-disabled`), so screen
+   * Nothing changes the text, and it looks faded. It stays focusable (`aria-disabled`), so screen
    * reader users still find it and hear its text. Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
@@ -284,15 +285,26 @@ export class KawaiTextFieldComponent {
   /** Native `aria-describedby`: ids of the app's own texts, read after the error and hint. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `textField.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * What the text field is made of: `plain`, `raised`, `glass` or a look of the app's own, defined
+   * under `looks` in `provideKawaiDefaults()`. Default `plain`. See {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiTextFieldVariantRegistry}.
    */
-  readonly variant = input<KawaiTextFieldVariant>();
+  readonly variant = input<KawaiTextFieldVariant<Look>>();
   /**
    * A name from `textField.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiTextFieldSizeRegistry}.
    */
   readonly size = input<KawaiTextFieldSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `textField.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the text field moves: `none`, `subtle` (default) or `expressive`. Beats
    * `textField.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -360,10 +372,12 @@ export class KawaiTextFieldComponent {
     KawaiTextFieldSizeOptions
   >({
     component: 'text-field',
-    key: (level) => level.textField,
+    key: 'textField',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_TEXT_FIELD_DEFAULTS,
   });
   /** `provideKawaiDefaults()` levels above this field, app level first. */

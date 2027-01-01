@@ -6,9 +6,10 @@
 //  5. component stylesheets follow component-guide.md §7 and §8: comp tokens with a fallback,
 //     logical properties, no literal colors or values, `:focus-visible`, reduced motion;
 //  6. every component and directive folder is registered (component-guide.md §11): its barrels,
-//     defaults key, axe check, story and playground page, and each component gives its `motion`
-//     to the tooltips in its template (`HOST_MOTION` in its `viewProviders`); every component with
-//     a surface, and the tooltip, has a built-in `glass` variant and draws the variant's looks;
+//     defaults key, axe check, story and playground page, and each component gives its `look`
+//     and `motion` to the tooltips in its template (`HOST_STYLING` in its `viewProviders`); every
+//     component with a surface, and the tooltip, has values for every built-in look and draws the
+//     variant's looks;
 //  7. every public name starts with `Kawai` and its folder's name (component-guide.md §2).
 // Run with `npm run check:theme`. Exits 1 on any failure.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -89,21 +90,28 @@ const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const backgrounds = ['surface', 'surface-hover', 'surface-raised'];
+const backgrounds = [
+  'surface',
+  'surface-hover',
+  'surface-raised',
+  'fill',
+  'tile',
+  'tile-hover',
+  'raised-tray',
+];
 const pairs = [
   // Text: 4.5:1 (WCAG 1.4.3).
   ...[
     'text',
     'text-muted',
-    'primary-hover',
+    'primary-text',
     'secondary',
     'success',
     'danger',
     'danger-hover',
   ].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 4.5])),
-  // Primary text, but not on `surface-hover`: components switch to `primary-hover` there.
-  ['primary', 'surface', 4.5],
-  ['primary', 'surface-raised', 4.5],
+  // The chosen segment.
+  ['text', 'fill-thumb', 4.5],
   // Text on filled backgrounds (a primary, success or error button): 4.5:1.
   ['on-primary', 'primary', 4.5],
   ['on-primary', 'primary-hover', 4.5],
@@ -112,20 +120,24 @@ const pairs = [
   ['on-success', 'success', 4.5],
   ['on-danger', 'danger', 4.5],
   ['on-danger', 'danger-hover', 4.5],
-  // Control borders and focus rings: 3:1 (WCAG 1.4.11).
-  ['border', 'surface', 3],
-  ['border', 'surface-hover', 3],
-  ['primary', 'surface', 3],
-  ['primary', 'surface-hover', 3],
-  // Switch icons on its thumb: a dash on the off thumb, a check on the on thumb (1.4.11).
-  ['surface', 'text-muted', 3],
+  // Focus rings, and control borders under strong contrast: 3:1 (WCAG 1.4.11). The default `border`
+  // is fainter on purpose (project-rules.md, "Accessibility") and not checked.
+  ...['border-strong', 'primary'].flatMap((fg) => backgrounds.map((bg) => [fg, bg, 3])),
+  // A switch that is off, on the page and hovered, and its thumb on it.
+  ['switch-off', 'surface', 3],
+  ['switch-off', 'surface-hover', 3],
+  ['switch-off', 'surface-raised', 3],
+  ['on-primary', 'switch-off', 3],
+  // The mark of a locked box, and the check on a switch's thumb.
+  ['text', 'fill-strong', 3],
+  // The value of a read-only slider, under strong contrast.
+  ['border-strong', 'fill-strong', 3],
   ['primary', 'on-primary', 3],
-  // The switch's off thumb on its hovered filled track (`readonlyStyle: 'filled'`).
-  ['text-muted', 'surface-active', 3],
-  // The progress bar's fill on its track, in each status.
-  ['primary', 'surface-active', 3],
-  ['success', 'surface-active', 3],
-  ['danger', 'surface-active', 3],
+  // The fill of a slider and a progress bar on its track, in each status, under strong contrast.
+  // At normal contrast it may be less, as the borders are.
+  ['primary', 'track-strong', 3],
+  ['success', 'track-strong', 3],
+  ['danger', 'track-strong', 3],
 ];
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {
@@ -136,26 +148,76 @@ for (const mode of ['light', 'dark']) {
   }
 }
 
-// The `solid` glass level's tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
+// A filled part of `raised` darkens to the bottom (`--kawai-sys-shade-filled`, black at some alpha):
+// the text on it keeps 4.5:1 where it is darkest.
+const shadeAlpha = Number(
+  css.match(
+    /--kawai-sys-shade-filled: linear-gradient\(transparent, rgb\(0 0 0 \/ ([\d.]+)\)\)/,
+  )?.[1],
+);
+if (!(shadeAlpha > 0)) {
+  failures.push('kawai-theme.css: no black alpha in --kawai-sys-shade-filled');
+}
+const shaded = (hex) =>
+  '#' +
+  hex
+    .slice(1)
+    .match(/../g)
+    .map((h) =>
+      Math.round(parseInt(h, 16) * (1 - shadeAlpha))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+for (const mode of ['light', 'dark']) {
+  for (const [fg, bg] of pairs.filter(([fg, , min]) => fg.startsWith('on-') && min === 4.5)) {
+    const ratio = contrast(ref(mode, fg), shaded(ref(mode, bg)));
+    if (ratio < 4.5) {
+      failures.push(`${mode}: ${fg} on a shaded ${bg} is ${ratio.toFixed(2)}:1, needs 4.5:1`);
+    }
+  }
+}
+
+// Strong contrast is written twice: under `[kawai-contrast='strong']`, and for `auto` in the
+// `prefers-contrast: more` media query.
+const declarationsOf = (block) =>
+  (block ?? '')
+    .split(';')
+    .map((declaration) => declaration.trim())
+    .filter(Boolean)
+    .join('; ');
+const strongContrast = css.match(/\[kawai-contrast='strong'\] \{([^}]*)\}/)?.[1];
+const autoStrongContrast = css.match(
+  /@media \(prefers-contrast: more\) \{[^{]*\[kawai-contrast='auto'\] \{([^}]*)\}/,
+)?.[1];
+if (!strongContrast) {
+  failures.push("kawai-theme.css: no [kawai-contrast='strong'] block");
+}
+if (declarationsOf(strongContrast) !== declarationsOf(autoStrongContrast)) {
+  failures.push(
+    "kawai-theme.css: [kawai-contrast='strong'] and its `prefers-contrast: more` copy for `auto` " +
+      'differ; change both together',
+  );
+}
+
+// Glass at strong contrast: its tints (`surface` at `--kawai-sys-glass-opacity`, `surface-hover` at
 // `--kawai-sys-glass-hover-opacity`, and the hover layer, `surface-hover` at
 // `--kawai-sys-glass-hover-layer-opacity`, over the first) over pure black and pure white: text on
 // glass 4.5:1 and the border of glass controls 3:1 (all `text-muted` there, so the text check
 // covers it), whatever lies behind it. Text on glass is only ever `text`, `text-muted`, or
-// `danger` for error text. The default `clear` level is see-through on purpose and not checked.
-const solidGlass = css.match(/\[kawai-glass='solid'\] \{([^}]*)\}/)?.[1];
-if (!solidGlass) {
-  failures.push("kawai-theme.css: no [kawai-glass='solid'] block");
-}
-const glassPercentage = (name) => {
-  const match = solidGlass?.match(new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`));
+// `danger` for error text. At normal contrast glass is see-through on purpose and not checked.
+const strongPercentage = (name) => {
+  const match = strongContrast?.match(
+    new RegExp(`--kawai-sys-${name}:\\s*(\\d+(?:\\.\\d+)?)%\\s*;`),
+  );
   if (!match) {
-    failures.push(`kawai-theme.css: solid --kawai-sys-${name} is not a percentage`);
+    failures.push(`kawai-theme.css: --kawai-sys-${name} at strong contrast is not a percentage`);
   }
   return match ? Number(match[1]) : null;
 };
-const glassOpacity = glassPercentage('glass-opacity');
-const glassHoverOpacity = glassPercentage('glass-hover-opacity');
-const glassHoverLayerOpacity = glassPercentage('glass-hover-layer-opacity');
+const glassOpacity = strongPercentage('glass-opacity');
+const glassHoverOpacity = strongPercentage('glass-hover-opacity');
+const glassHoverLayerOpacity = strongPercentage('glass-hover-layer-opacity');
 /** Each glass as its tints, bottom first, painted over the backdrop. */
 const glassStacks = [
   [['surface', glassOpacity]],
@@ -165,11 +227,11 @@ const glassStacks = [
     ['surface-hover', glassHoverLayerOpacity],
   ],
 ];
-const solidBorderMix = glassPercentage('glass-border-mix');
-if (solidBorderMix !== null && solidBorderMix !== 100) {
-  failures.push(
-    `kawai-theme.css: solid --kawai-sys-glass-border-mix is ${solidBorderMix}%, needs 100%`,
-  );
+for (const name of ['border-mix', 'glass-border-mix']) {
+  const mix = strongPercentage(name);
+  if (mix !== null && mix !== 100) {
+    failures.push(`kawai-theme.css: --kawai-sys-${name} at strong contrast is ${mix}%, needs 100%`);
+  }
 }
 /** `hex` at `alpha` over the opaque `under`, as a browser composites it. */
 const composite = (hex, under, alpha) =>
@@ -458,12 +520,12 @@ for (const kind of ['components', 'directives']) {
       );
     }
     const source = read(join(dir, `${name}.${type}.ts`)) ?? '';
-    const hostMotion =
-      /viewProviders:\s*\[\s*\{\s*provide: HOST_MOTION,\s*useFactory:\s*\(\): Signal<KawaiMotion \| undefined> =>\s*inject\(Kawai\w+Component\)\.motion,?\s*\}/;
-    if (type === 'component' && !hostMotion.test(source)) {
+    const hostStyling =
+      /viewProviders:\s*\[\s*\{\s*provide: HOST_STYLING,\s*useFactory:\s*\(\): HostStyling =>\s*inject\(Kawai\w+Component\),?\s*\}/;
+    if (type === 'component' && !hostStyling.test(source)) {
       failures.push(
-        `${where}: no \`viewProviders: [{ provide: HOST_MOTION, … }]\`, so the tooltips in its ` +
-          'template ignore its `motion`',
+        `${where}: no \`viewProviders: [{ provide: HOST_STYLING, … }]\`, so the tooltips in its ` +
+          'template ignore its `look` and `motion`',
       );
     }
     const spec = read(join(dir, `${name}.${type}.spec.ts`));
@@ -487,9 +549,9 @@ for (const kind of ['components', 'directives']) {
   }
 }
 
-// Looks (component-guide.md §7): every component with a surface, and the tooltip, has a built-in
-// `glass` variant, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and holds
-// the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
+// Looks (component-guide.md §7): every component with a surface, and the tooltip, has values for
+// every built-in look, reads the variant's `backdropFilter`, `shadow` and `borderGradient`, and
+// holds the `.looks` layer they are drawn on. Breadcrumbs, info panel and spinner have no surface.
 // A component that draws its box with `<kawai-field-box>` (`shared/field/`) has them there: its
 // stylesheet and markup count together with the box's, for the variant its own stylesheet names.
 const FIELD_BOX = join(UI, 'shared/field');
@@ -498,6 +560,7 @@ const fieldBoxStyles = (name) =>
     .map((file) => read(join(FIELD_BOX, file)) ?? '')
     .join('\n')
     .replaceAll('#{$component}', name);
+const LOOKS = ['plain', 'raised', 'glass'];
 const SURFACES = [
   'components/accordion',
   'components/button',
@@ -532,8 +595,10 @@ for (const where of SURFACES) {
     ? ownMarkup + (read(join(FIELD_BOX, 'field-box.component.html')) ?? '')
     : ownMarkup;
 
-  if (!/^ {4}glass: \{$/m.test(constant)) {
-    failures.push(`${where}: no built-in \`glass\` variant in ${name}.constant.ts`);
+  for (const look of LOOKS) {
+    if (!new RegExp(`^ {4}${look}: \\{$`, 'm').test(constant)) {
+      failures.push(`${where}: no \`${look}\` look in ${name}.constant.ts`);
+    }
   }
   for (const look of ['backdrop-filter', 'shadow', 'border-gradient']) {
     if (!new RegExp(`--_kawai-${name}-variant-[a-z-]*${look}\\b`).test(styles)) {

@@ -2,7 +2,6 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   booleanAttribute,
   computed,
   contentChild,
@@ -20,13 +19,15 @@ import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import {
   KawaiSliderDisplayKind,
@@ -166,8 +167,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, NgTemplateOutlet],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiRangeSliderComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiRangeSliderComponent),
     },
   ],
   host: {
@@ -177,6 +178,7 @@ let nextId = 0;
     '[class.vertical]': "orientationValue() === 'vertical'",
     '[class.disabled]': 'disabled()',
     '[class.readonly]': 'readonly()',
+    '[class.readonly-locked]': "readonly() && readonlyStyleValue() === 'locked'",
     '[class.readonly-hollow]': "readonly() && readonlyStyleValue() === 'hollow'",
     '[class.readonly-track]': "readonly() && readonlyStyleValue() === 'track'",
     '[class.dragging]': 'dragging() !== null',
@@ -197,7 +199,7 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiRangeSliderComponent {
+export class KawaiRangeSliderComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -237,7 +239,7 @@ export class KawaiRangeSliderComponent {
   /** The smallest distance between `start` and `end`. Default `0`: they may meet. */
   readonly minGap = input<number | undefined>();
   /**
-   * Nothing changes the value, and it looks muted. The handles stay focusable (`aria-disabled`).
+   * Nothing changes the value, and it looks faded. The handles stay focusable (`aria-disabled`).
    * Forms set it from the control's disabled state.
    */
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
@@ -287,7 +289,7 @@ export class KawaiRangeSliderComponent {
    * (`triangle-opposite`, `pin-opposite`: from below). A `kawaiRangeSliderHandle` template replaces it.
    */
   readonly handle = input<KawaiSliderHandleShape>();
-  /** How a read-only range slider looks: `hollow` (default), `normal` or `track` (no handles). */
+  /** How a read-only range slider looks: `locked` (default: gray), `hollow`, `normal` or `track`. */
   readonly readonlyStyle = input<KawaiSliderReadonlyStyle>();
   /**
    * `horizontal` (default) or `vertical`: a column with `floor` at the bottom, its track as long
@@ -302,15 +304,27 @@ export class KawaiRangeSliderComponent {
    */
   readonly valueCommit = output<KawaiRangeSliderValue>();
   /**
-   * The look: a name from `rangeSlider.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the range slider is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiRangeSliderVariantRegistry}.
    */
-  readonly variant = input<KawaiRangeSliderVariant>();
+  readonly variant = input<KawaiRangeSliderVariant<Look>>();
   /**
    * A name from `rangeSlider.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiRangeSliderSizeRegistry}.
    */
   readonly size = input<KawaiRangeSliderSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `rangeSlider.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the range slider moves: `none`, `subtle` (default) or `expressive`. Beats
    * `rangeSlider.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -371,10 +385,12 @@ export class KawaiRangeSliderComponent {
     KawaiRangeSliderSizeOptions
   >({
     component: 'range-slider',
-    key: (level) => level.rangeSlider,
+    key: 'rangeSlider',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_RANGE_SLIDER_DEFAULTS,
   });
   /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */

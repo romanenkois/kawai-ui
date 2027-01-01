@@ -20,7 +20,7 @@ import {
   type KawaiTextFieldType,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import {
   LABEL_ARGS,
   LABEL_ARG_TYPES,
@@ -187,7 +187,7 @@ const meta: Meta<Args> = {
     passwordButton: { description: '`passwordButton`: show/hide, with `type="password"`.' },
     autocomplete: { description: '`autocomplete`: set it on passwords.' },
     readonly: { description: "`readonly`: can't be edited, but doesn't look disabled." },
-    disabled: { description: "`disabled`: can't be edited, looks muted, stays focusable." },
+    disabled: { description: "`disabled`: can't be edited, looks faded, stays focusable." },
     labelWidth: {
       description:
         'Story only: `--kawai-comp-text-field-label-width`, e.g. `6rem`, for `label.position: start`. Empty keeps the default (fits the text).',
@@ -201,13 +201,13 @@ type Story = StoryObj<Args>;
 export const Default: Story = { tags: ['screenshot'] };
 
 /**
- * `glass`: a frosted, see-through field for a form over an image or a busy background. The texts
- * in its border (label, hint, counter, error) get the same tint and blur, so they read as inside
- * the field; the labels here sit in the border too. Usable with a hint and counter, with an
+ * `look="glass"`: a frosted, see-through field for a form over an image or a busy background. The
+ * texts in its border (label, hint, counter, error) get the same tint and blur, so they read as
+ * inside the field; the labels here sit in the border too. Usable with a hint and counter, with an
  * error, read-only and disabled.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
@@ -215,7 +215,7 @@ export const Glass: Story = {
       <div style="display: grid; gap: 1.5rem; justify-self: stretch">
         <kawai-text-field
           id="glass-field"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Tile', position: 'border' }"
           value="07-mb"
           hint="For example 07-mb"
@@ -223,23 +223,29 @@ export const Glass: Story = {
         />
         <kawai-text-field
           id="glass-field-error"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Go to tile', position: 'border' }"
           value="99-xx"
           error="No tile 99-xx on this map"
         />
-        <kawai-text-field id="glass-field-readonly" variant="glass" [label]="{ text: 'Map', position: 'border' }" value="Harbour" readonly />
-        <kawai-text-field id="glass-field-disabled" variant="glass" [label]="{ text: 'Seed', position: 'border' }" value="4127" disabled />
+        <kawai-text-field id="glass-field-readonly" look="glass" [label]="{ text: 'Map', position: 'border' }" value="Harbour" readonly />
+        <kawai-text-field id="glass-field-disabled" look="glass" [label]="{ text: 'Seed', position: 'border' }" value="4127" disabled />
       </div>
     `,
   }),
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/**
+ * `look="raised"`: a soft shadow and no border; the texts in the border sit on a small patch of the
+ * field. An error keeps its red border. Read-only and disabled ones lie flat.
+ */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The hint sits in the bottom border, on one line. */
 export const Hint: Story = { args: { labelText: 'Go to tile', hint: 'For example 07-mb' } };

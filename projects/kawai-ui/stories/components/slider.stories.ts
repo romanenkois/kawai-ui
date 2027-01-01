@@ -24,7 +24,7 @@ import {
   type KawaiSliderTickOptions,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -96,7 +96,7 @@ const meta: Meta<Args> = {
     disabled: false,
     readonly: false,
     handle: 'circle',
-    readonlyStyle: 'hollow',
+    readonlyStyle: 'locked',
     invalid: false,
     displayKind: 'text',
     displayPosition: 'end',
@@ -122,7 +122,7 @@ const meta: Meta<Args> = {
       description:
         '`largeStep`: Page Up / Down and Shift+arrow. `0` here leaves it out: a tenth of the range.',
     },
-    disabled: { description: '`disabled`: muted; focusable, but nothing changes the value.' },
+    disabled: { description: '`disabled`: faded; focusable, but nothing changes the value.' },
     readonly: {
       description:
         '`readonly`: focusable, nothing changes the value; looks as `readonlyStyle` says.',
@@ -145,7 +145,7 @@ const meta: Meta<Args> = {
     readonlyStyle: {
       description: '`readonlyStyle`: the read-only look.',
       control: 'inline-radio',
-      options: ['hollow', 'normal', 'track'],
+      options: ['locked', 'hollow', 'normal', 'track'],
     },
     invalid: { description: '`invalid`: screen readers say "invalid" (it is touched here).' },
     displayKind: {
@@ -262,13 +262,13 @@ export const DecimalsWithFormat: Story = {
 };
 
 /**
- * `glass`: the primary fill and handle on a frosted, see-through track, for a slider over an image
- * or a busy background; the value tooltip is glass too (focus a handle with Tab to see it). Usable,
- * read-only and disabled. The label and display would sit on the backdrop itself, so they are left
- * out here.
+ * `look="glass"`: the primary fill and handle on a frosted, see-through track, for a slider over an
+ * image or a busy background; the value tooltip is glass too (focus a handle with Tab to see it).
+ * Usable, read-only and disabled. The label and display would sit on the backdrop itself, so they
+ * are left out here.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
@@ -276,7 +276,7 @@ export const Glass: Story = {
       <div style="display: grid; gap: 1rem; inline-size: 20rem">
         <kawai-slider
           id="glass-slider"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Volume', position: 'hidden' }"
           [value]="40"
           [display]="null"
@@ -284,7 +284,7 @@ export const Glass: Story = {
         />
         <kawai-slider
           id="glass-slider-readonly"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Balance', position: 'hidden' }"
           [value]="60"
           [display]="null"
@@ -292,7 +292,7 @@ export const Glass: Story = {
         />
         <kawai-slider
           id="glass-slider-disabled"
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Bass', position: 'hidden' }"
           [value]="30"
           [display]="null"
@@ -304,10 +304,13 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: the handle gets a soft shadow; the track stays as in `plain`. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** `display: 'field'`: type an exact number; it applies once the field is left or on Enter. */
 export const TypedField: Story = {
@@ -366,8 +369,11 @@ export const EndLabelsBelow: Story = { args: { endLabels: 'below' } };
 /** `endLabels: 'beside'`: `min` and `max` before and after the track. */
 export const EndLabelsBeside: Story = { args: { endLabels: 'beside' } };
 
-/** `readonlyStyle: 'hollow'` (the default): the fill and handle only outlined. */
+/** `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring. */
 export const ReadOnly: Story = { args: { readonly: true } };
+
+/** `readonlyStyle: 'hollow'`: the fill and handle only outlined. */
+export const ReadOnlyHollow: Story = { args: { readonly: true, readonlyStyle: 'hollow' } };
 
 /** `readonlyStyle: 'normal'`: read-only, with the usual look. */
 export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'normal' } };
@@ -375,9 +381,16 @@ export const ReadOnlyNormal: Story = { args: { readonly: true, readonlyStyle: 'n
 /** `readonlyStyle: 'track'`: the fill without a handle. */
 export const ReadOnlyTrack: Story = { args: { readonly: true, readonlyStyle: 'track' } };
 
-/** Read-only with ticks: the marks over the outlined fill take the outline's color. */
+/** `hollow` with ticks: the marks over the outlined fill take the outline's color. */
 export const ReadOnlyTicks: Story = {
-  args: { labelText: 'Rank', value: 3, max: 8, readonly: true, ticksAt: 'steps' },
+  args: {
+    labelText: 'Rank',
+    value: 3,
+    max: 8,
+    readonly: true,
+    readonlyStyle: 'hollow',
+    ticksAt: 'steps',
+  },
 };
 
 export const Disabled: Story = { args: { disabled: true } };
@@ -547,7 +560,7 @@ export const CustomHandle: Story = {
         (valueChange)="value = $event; valueChange($event)"
       >
         <ng-template kawaiSliderHandle let-text="text">
-          <span style="display: grid; place-items: center; min-inline-size: 2rem; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem">{{ text }}</span>
+          <span style="display: grid; place-items: center; min-inline-size: 2rem; padding: 0 0.25rem; border: 2px solid currentColor; border-radius: 0.375rem; background: var(--kawai-sys-color-surface); font-size: 0.75rem"><span style="color: var(--kawai-sys-color-text)">{{ text }}</span></span>
         </ng-template>
       </kawai-slider>
     `,

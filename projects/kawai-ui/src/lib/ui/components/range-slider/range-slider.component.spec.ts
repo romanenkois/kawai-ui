@@ -586,7 +586,7 @@ describe('KawaiRangeSliderComponent states and scale', () => {
     readonly minGap = signal<number>(0);
     readonly fieldsetDisabled = signal<boolean>(false);
     readonly readonly = signal<boolean>(false);
-    readonly readonlyStyle = signal<'hollow' | 'normal' | 'track'>('hollow');
+    readonly readonlyStyle = signal<'locked' | 'hollow' | 'normal' | 'track'>('locked');
     readonly invalid = signal<boolean>(false);
     readonly touched = signal<boolean>(false);
   }
@@ -618,13 +618,13 @@ describe('KawaiRangeSliderComponent states and scale', () => {
     fixture.componentInstance.readonly.set(true);
     await fixture.whenStable();
     expect(slider.start.getAttribute('aria-readonly')).toBe('true');
-    expect(slider.host.classList).toContain('readonly-hollow');
+    expect(slider.host.classList).toContain('readonly-locked');
     drag();
     expect(fixture.componentInstance.value()).toEqual({ start: 20, end: 60 });
     fixture.componentInstance.readonlyStyle.set('track');
     await fixture.whenStable();
     expect(slider.host.classList).toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-hollow');
+    expect(slider.host.classList).not.toContain('readonly-locked');
   });
 
   it('says "invalid" on each handle only once touched', async () => {
@@ -796,7 +796,7 @@ describe('KawaiRangeSliderComponent handle', () => {
 describe('KawaiRangeSliderComponent looks', () => {
   @Component({
     template: `
-      <kawai-range-slider id="glass" variant="glass" label="Price" />
+      <kawai-range-slider id="glass" look="glass" label="Price" />
       <kawai-range-slider id="plain" label="Price" />
     `,
     imports: [KawaiRangeSliderComponent],
@@ -822,9 +822,11 @@ describe('KawaiRangeSliderComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          rangeSlider: {
-            variants: {
-              primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              rangeSlider: {
+                primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),
@@ -836,7 +838,7 @@ describe('KawaiRangeSliderComponent looks', () => {
 
   it('has the built-in glass', () => {
     expect(style({ id: 'glass', name: '--_kawai-range-slider-variant-track-border-color' })).toBe(
-      'var(--kawai-sys-color-glass-border)',
+      'var(--kawai-sys-color-border-contrast)',
     );
     expect(
       style({ id: 'glass', name: '--_kawai-range-slider-variant-track-backdrop-filter' }),

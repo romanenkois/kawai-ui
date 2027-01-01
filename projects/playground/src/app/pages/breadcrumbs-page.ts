@@ -49,7 +49,7 @@ function tilePath(id: string): KawaiBreadcrumbsItem<string>[] {
           (itemClicked)="stepTo($event)"
         />
       </div>
-      <kawai-button (click)="tile.set(deepest)">Deepest tile</kawai-button>
+      <kawai-button variant="primary-hollow" (click)="tile.set(deepest)">Deepest tile</kawai-button>
     </section>
   `,
 })

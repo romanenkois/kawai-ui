@@ -5,22 +5,36 @@ import type { KawaiDropdownDefaults } from './dropdown.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_DROPDOWN_DEFAULTS: Readonly<KawaiDropdownDefaults> = {
-  variant: 'tertiary',
-  variants: {
-    tertiary: {
-      color: 'var(--kawai-sys-color-text)',
-      background: 'var(--kawai-sys-color-surface-raised)',
-      borderColor: 'var(--kawai-sys-color-border)',
-      shadow: 'var(--kawai-sys-shadow-raised)',
-      focusRingColor: 'var(--kawai-sys-color-primary)',
+  look: 'plain',
+  variant: 'primary',
+  looks: {
+    plain: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-surface-raised)',
+        borderColor: 'var(--kawai-sys-color-divider)',
+        shadow: 'var(--kawai-sys-shadow-raised)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
+    },
+    raised: {
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-surface-raised)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
+        shadow: 'var(--kawai-sys-shadow-tile-popup)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
     },
     glass: {
-      color: 'var(--kawai-sys-color-text)',
-      background: 'var(--kawai-sys-color-glass)',
-      borderColor: 'var(--kawai-sys-color-glass-border)',
-      backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
-      shadow: 'var(--kawai-sys-shadow-glass)',
-      focusRingColor: 'var(--kawai-sys-color-primary)',
+      primary: {
+        color: 'var(--kawai-sys-color-text)',
+        background: 'var(--kawai-sys-color-glass)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
+        backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
+        shadow: 'var(--kawai-sys-shadow-glass)',
+        focusRingColor: 'var(--kawai-sys-color-primary)',
+      },
     },
   },
   size: 'md',

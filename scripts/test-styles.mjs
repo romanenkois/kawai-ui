@@ -72,6 +72,12 @@ const settlePopups = async (page) => {
 };
 /** The gap between a dropdown and its anchor, and the viewport's edge (`space-sm`). */
 const DROPDOWN_GAP = 6;
+/** The checkboxes in the contrast story, one per setting. */
+const CONTRAST_BOXES = {
+  auto: '#contrast-auto kawai-checkbox .box',
+  normal: '#contrast-normal kawai-checkbox .box',
+  strong: '#contrast-strong kawai-checkbox .box',
+};
 /** Of the window every story is measured in: Playwright's default. */
 const WINDOW_HEIGHT = 720;
 /** Whether two measured elements overlap: only then does it matter which is on top (`overlap`). */
@@ -280,6 +286,7 @@ const LABELLED_CONTROLS = [
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
  * story with `dir="rtl"` on `<html>`, so any story can be checked right to left.
+ * `moreContrast: true` measures with `prefers-contrast: more`.
  * `reducedMotion: true` measures with `prefers-reduced-motion: reduce`, `forcedColors: true`
  * with `forced-colors: active`, `scriptPlacement: true` in a browser that says it has no CSS anchor
  * positioning. `overlap: ['a', 'b']` also gives `verify`, as its second argument, which of those two
@@ -402,6 +409,38 @@ const CHECKS = [
     },
   },
   {
+    story: 'components-button--in-disabled-fieldset',
+    name: 'Button: in a disabled fieldset a status still hides the text, and the rest fades',
+    elements: {
+      text: '#fieldset-primary .content',
+      loading: '#fieldset-loading .content',
+      error: '#fieldset-secondary .content',
+      mark: '#fieldset-secondary .status',
+    },
+    verify: ({ text, loading, error, mark }) =>
+      (near(text.opacity, 0.45) &&
+        text.opacity === mark.opacity &&
+        loading.opacity === 0 &&
+        error.opacity === 0) ||
+      `text ${text.opacity}, under a spinner ${loading.opacity}, under an error ${error.opacity}, ` +
+        `the mark ${mark.opacity}`,
+  },
+  {
+    story: 'components-button--in-disabled-fieldset',
+    forcedColors: true,
+    name: 'Button: under forced colors the system’s gray says disabled, not a fade',
+    elements: {
+      text: '#disabled-primary .content',
+      fieldsetText: '#fieldset-primary .content',
+      hidden: '#fieldset-secondary .content',
+      mark: '#fieldset-secondary .status',
+    },
+    verify: ({ text, fieldsetText, hidden, mark }) =>
+      ([text, fieldsetText, mark].every(({ opacity }) => opacity === 1) && hidden.opacity === 0) ||
+      `text ${text.opacity}, in a fieldset ${fieldsetText.opacity}, under a mark ` +
+        `${hidden.opacity}, the mark ${mark.opacity}`,
+  },
+  {
     story: 'components-button--danger',
     name: 'Button: danger fills, and danger-hollow outlines, with one danger color',
     elements: { filled: '#danger-filled button', hollow: '#danger-hollow button' },
@@ -493,7 +532,7 @@ const CHECKS = [
   })),
   {
     story: 'components-segmented-control--default',
-    // The span is what is seen; options after the first also carry the 1px divider.
+    // The span is what is seen.
     name: 'Segmented control: options share the width equally, whatever their text',
     elements: {
       list: '.options button:nth-child(1) span',
@@ -505,8 +544,30 @@ const CHECKS = [
       `options ${list.width}px, ${grid.width}px, ${map.width}px`,
   },
   {
+    story: 'components-segmented-control--default',
+    name: 'Segmented control: the chosen option floats in the tray, its corner inside the tray’s',
+    elements: { box: '.options', chosen: '.options button[aria-checked="true"] span' },
+    verify: ({ box, chosen }) =>
+      (chosen.top > box.top + 1 &&
+        chosen.boxShadow !== 'none' &&
+        chosen.background !== box.background &&
+        parseFloat(chosen.radius) > 0 &&
+        parseFloat(chosen.radius) < parseFloat(box.radius)) ||
+      `tray ${box.background} from ${box.top}px, corner ${box.radius}; option ` +
+        `${chosen.background} from ${chosen.top}px, corner ${chosen.radius}, ${chosen.boxShadow}`,
+  },
+  {
+    story: 'components-segmented-control--default',
+    moreContrast: true,
+    name: 'Segmented control: strong contrast outlines the tray and the chosen option',
+    elements: { box: '.options', chosen: '.options button[aria-checked="true"] span' },
+    verify: ({ box, chosen }) =>
+      (alphaOf(box.borderColor) === 1 && alphaOf(chosen.outlineColor) === 1) ||
+      `tray ${box.borderColor}, option ${chosen.outlineColor}`,
+  },
+  {
     story: 'components-segmented-control--vertical',
-    // Options after the first carry the divider on top instead of at the start.
+    // `contentWidth`: inside the tray's padding.
     name: 'Segmented control: vertical stacks the options, each as wide as the control and 24px tall',
     elements: {
       box: '.options',
@@ -517,15 +578,12 @@ const CHECKS = [
     verify: ({ box, first, second, last }) =>
       (first.height >= 24 &&
         last.height >= 24 &&
-        near(first.width, box.clientWidth) &&
-        near(last.width, box.clientWidth) &&
-        second.top >= first.bottom - 0.5 &&
-        second.borderBlockStartWidth > 0 &&
-        second.borderInlineStartWidth === 0) ||
-      `box ${box.clientWidth}px, options ${first.width}x${first.height}px and ` +
+        near(first.width, box.contentWidth) &&
+        near(last.width, box.contentWidth) &&
+        second.top >= first.bottom - 0.5) ||
+      `box ${box.contentWidth}px, options ${first.width}x${first.height}px and ` +
         `${last.width}x${last.height}px; second at ` +
-        `${second.top}px under ${first.bottom}px; second borders: top ` +
-        `${second.borderBlockStartWidth}px, start ${second.borderInlineStartWidth}px`,
+        `${second.top}px under ${first.bottom}px`,
   },
   {
     story: 'components-segmented-control--vertical-label-at-start',
@@ -556,8 +614,8 @@ const CHECKS = [
       text: '.options button:nth-child(2) span',
     },
     verify: ({ box, long, text }) =>
-      (near(long.width, box.clientWidth) && text.scrollWidth > text.clientWidth) ||
-      `box ${box.clientWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
+      (near(long.width, box.contentWidth) && text.scrollWidth > text.clientWidth) ||
+      `box ${box.contentWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
         `${text.clientWidth}px`,
   },
   {
@@ -712,6 +770,14 @@ const CHECKS = [
         await input.click();
         await settleAnimations(page);
       }
+      // It comes back once the app has rendered. Never: `verify` says so.
+      await page
+        .waitForFunction(
+          () => document.querySelector('#storybook-root #all .input').indeterminate,
+          null,
+          { timeout: 2000 },
+        )
+        .catch(() => undefined);
     },
     elements: { input: '#all .input' },
     verify: ({ input }) =>
@@ -747,7 +813,7 @@ const CHECKS = [
   },
   {
     story: 'components-checkbox--read-only',
-    name: 'Checkbox: read-only (hollow) is dashed while empty and has no fill when on',
+    name: 'Checkbox: read-only (locked) is a flat box with no outline, the same on or off',
     elements: {
       editable: '#editable-off .box',
       editableOn: '#editable-on .box',
@@ -755,22 +821,28 @@ const CHECKS = [
       on: '#readonly-on .box',
     },
     verify: ({ editable, editableOn, off, on }) =>
-      (editable.borderStyle === 'solid' &&
-        off.borderStyle === 'dashed' &&
-        on.borderStyle === 'solid' &&
+      (alphaOf(editable.borderColor) > 0 &&
+        alphaOf(off.borderColor) === 0 &&
+        alphaOf(on.borderColor) === 0 &&
         on.background === off.background &&
-        on.borderColor === editableOn.background &&
-        on.color === editableOn.background) ||
-      `editable ${editable.borderStyle}; read-only off ${off.borderStyle}, on ${on.borderStyle} ` +
-        `${on.borderColor}, mark ${on.color}, fill ${on.background}`,
+        off.background !== editable.background &&
+        on.background !== editableOn.background) ||
+      `editable ${editable.background}, border ${editable.borderColor}; read-only off ` +
+        `${off.background}, border ${off.borderColor}; on ${on.background}`,
   },
   {
-    story: 'components-checkbox--read-only-filled',
-    name: 'Checkbox: read-only (filled) is the only outlined box',
-    elements: { editable: '#filled-off .box', off: '#filled-readonly-off .box' },
-    verify: ({ editable, off }) =>
-      (editable.background !== off.background && off.borderStyle === 'solid') ||
-      `editable ${editable.background}; read-only ${off.background}, ${off.borderStyle}`,
+    story: 'components-checkbox--read-only-hollow',
+    name: 'Checkbox: read-only (hollow) is dashed while empty and has no fill when on',
+    elements: { off: '#hollow-off .box', on: '#hollow-on .box' },
+    verify: ({ off, on }) =>
+      (off.borderStyle === 'dashed' &&
+        on.borderStyle === 'solid' &&
+        alphaOf(off.background) === 1 &&
+        on.background === off.background &&
+        on.color === on.borderColor &&
+        on.borderColor !== off.borderColor) ||
+      `off ${off.borderStyle}; on ${on.borderStyle} ${on.borderColor}, mark ${on.color}, fill ` +
+        on.background,
   },
   {
     story: 'components-checkbox--combined-states',
@@ -786,7 +858,7 @@ const CHECKS = [
       (on.borderColor === invalid.borderColor &&
         on.background !== invalid.background &&
         readonly.borderColor === invalid.borderColor &&
-        readonly.background === invalid.background &&
+        readonly.background !== invalid.background &&
         all.borderColor === disabled.borderColor &&
         all.borderColor !== invalid.borderColor &&
         all.background === disabled.background &&
@@ -840,6 +912,17 @@ const CHECKS = [
       `read-only ${readonly.background}, mark ${readonly.color}; all ${all.borderColor}, ` +
         `${all.color} (disabled: ${disabled.borderColor}, ${disabled.color})`,
   },
+  ...[
+    { component: 'checkbox', part: '.box' },
+    { component: 'switch', part: '.track' },
+  ].map(({ component, part }) => ({
+    story: `components-${component}--disabled`,
+    forcedColors: true,
+    name: `Disabled ${component}: under forced colors the system’s gray says it, not a fade`,
+    elements: { off: `#disabled-off ${part}`, on: `#disabled-on ${part}` },
+    verify: ({ off, on }) =>
+      (off.opacity === 1 && on.opacity === 1) || `off ${off.opacity}, on ${on.opacity}`,
+  })),
   ...[false, true].map((reducedMotion) => ({
     story: 'components-checkbox--motion',
     reducedMotion: reducedMotion,
@@ -860,9 +943,9 @@ const CHECKS = [
         : path.animationName.includes('kawai-checkbox-draw')) || `animation ${path.animationName}`,
   })),
   {
-    story: 'components-checkbox--glass-solid',
-    name: 'Checkbox: solid glass is the opaque tint with a solid border, the error border on top',
-    elements: { off: '#solid-glass-off .box', invalid: '#solid-glass-invalid .box' },
+    story: 'components-checkbox--glass-strong',
+    name: 'Checkbox: strong glass is the opaque tint with a solid border, the error border on top',
+    elements: { off: '#strong-glass-off .box', invalid: '#strong-glass-invalid .box' },
     verify: ({ off, invalid }) =>
       (near(alphaOf(off.background) * 100, 90) &&
         alphaOf(off.borderColor) === 1 &&
@@ -971,45 +1054,44 @@ const CHECKS = [
   },
   {
     story: 'components-switch--read-only',
-    name: 'Switch: read-only (hollow) has a ring thumb, unlike a switch that can be used',
+    name: 'Switch: read-only (locked) is a flat track with no outline, the same on or off',
     elements: {
-      editableTrack: '#editable-off .track',
-      editableThumb: '#editable-off .thumb',
-      offTrack: '#readonly-off .track',
-      offThumb: '#readonly-off .thumb',
-      onTrack: '#readonly-on .track',
-      onThumb: '#readonly-on .thumb',
+      editable: '#editable-off .track',
+      editableOn: '#editable-on .track',
+      off: '#readonly-off .track',
+      on: '#readonly-on .track',
+      thumb: '#readonly-on .thumb',
     },
-    verify: ({ editableTrack, editableThumb, offTrack, offThumb, onTrack, onThumb }) =>
-      (editableThumb.background !== editableTrack.background &&
+    verify: ({ editable, editableOn, off, on, thumb }) =>
+      (on.background === off.background &&
+        off.background !== editable.background &&
+        on.background !== editableOn.background &&
+        alphaOf(on.borderColor) === 0 &&
+        thumb.background !== on.background) ||
+      `editable ${editable.background}, on ${editableOn.background}; read-only off ` +
+        `${off.background}, on ${on.background}, border ${on.borderColor}, thumb ` +
+        thumb.background,
+  },
+  {
+    story: 'components-switch--read-only-hollow',
+    name: 'Switch: read-only (hollow) has a ring for a thumb, in the track’s outline color',
+    elements: {
+      offTrack: '#hollow-off .track',
+      offThumb: '#hollow-off .thumb',
+      onTrack: '#hollow-on .track',
+      onThumb: '#hollow-on .thumb',
+    },
+    verify: ({ offTrack, offThumb, onTrack, onThumb }) =>
+      (alphaOf(offTrack.background) === 1 &&
+        alphaOf(offTrack.borderColor) === 1 &&
         offThumb.background === offTrack.background &&
-        offThumb.borderColor !== offThumb.background &&
+        offThumb.borderColor === offTrack.borderColor &&
         onThumb.background === onTrack.background &&
         onThumb.borderColor === onTrack.borderColor &&
         onTrack.borderColor !== offTrack.borderColor) ||
-      `editable off: thumb ${editableThumb.background} on ${editableTrack.background}; ` +
-        `read-only off: thumb ${offThumb.background}, ring ${offThumb.borderColor} on ` +
+      `off: thumb ${offThumb.background}, ring ${offThumb.borderColor} on ` +
         `${offTrack.background}; on: thumb ${onThumb.background}, ring ${onThumb.borderColor}, ` +
         `border ${onTrack.borderColor}`,
-  },
-  {
-    story: 'components-switch--read-only-filled',
-    name: 'Switch: read-only (filled) is the only outlined track, its checked color on the thumb',
-    elements: {
-      editableTrack: '#filled-off .track',
-      offTrack: '#filled-readonly-off .track',
-      offThumb: '#filled-readonly-off .thumb',
-      onTrack: '#filled-readonly-on .track',
-      onThumb: '#filled-readonly-on .thumb',
-    },
-    verify: ({ editableTrack, offTrack, offThumb, onTrack, onThumb }) =>
-      (editableTrack.background !== offTrack.background &&
-        offThumb.background !== offTrack.background &&
-        onTrack.background === offTrack.background &&
-        onThumb.background === onTrack.borderColor) ||
-      `editable off ${editableTrack.background}; read-only off ${offTrack.background}, thumb ` +
-        `${offThumb.background}; on ${onTrack.background}, border ${onTrack.borderColor}, thumb ` +
-        `${onThumb.background}`,
   },
   {
     story: 'components-switch--in-disabled-fieldset',
@@ -1302,6 +1384,27 @@ const CHECKS = [
     elements: { rail: '.rail' },
     verify: ({ rail }) => near(rail.height, 192) || `track ${rail.height}px`,
   },
+  ...['slider', 'range-slider'].flatMap((name) => [
+    {
+      story: `components-${name}--read-only`,
+      name: `${name}: read-only (locked) is gray, its handle the fill’s color with no ring`,
+      elements: { fill: '.fill', knob: '.knob' },
+      verify: ({ fill, knob }) =>
+        (fill.background === knob.background && knob.borderColor === knob.background) ||
+        `fill ${fill.background}; handle ${knob.background}, ring ${knob.borderColor}`,
+    },
+    {
+      story: `components-${name}--read-only-hollow`,
+      name: `${name}: read-only (hollow) has no fill, its handle ringed in the usual color`,
+      elements: { fill: '.fill', knob: '.knob', label: '.label' },
+      verify: ({ fill, knob, label }) =>
+        (fill.background === 'rgb(255, 255, 255)' &&
+          knob.background === fill.background &&
+          knob.borderColor !== knob.background &&
+          knob.borderColor !== label.color) ||
+        `fill ${fill.background}; handle ${knob.background}, ring ${knob.borderColor}`,
+    },
+  ]),
   {
     story: 'components-slider--read-only-ticks',
     name: 'Slider: read-only, a mark over the outlined fill stands out from it',
@@ -1928,9 +2031,208 @@ const CHECKS = [
         `layer ${glassLooks.display}; gradient border ${gradient.borderColor} ` +
         `${gradient.borderInlineStartWidth}px`,
   },
+  ...['locked-readonly', 'locked-disabled'].map((id) => ({
+    story: 'foundations-read-only-and-disabled--default',
+    name: `Locked: no field of #${id} has an outline, and all have one fill`,
+    elements: {
+      text: `#${id} kawai-text-field .box`,
+      line: `#${id} kawai-text-field .line`,
+      select: `#${id} kawai-select .box`,
+      selectLine: `#${id} kawai-select .line`,
+      stepper: `#${id} .stepper`,
+      stepperInput: `#${id} .stepper input`,
+      track: `#${id} kawai-slider .track`,
+      box: `#${id} kawai-checkbox .box`,
+    },
+    verify: ({ text, line, select, selectLine, stepper, stepperInput, track, box }) =>
+      (alphaOf(line.borderColor) === 0 &&
+        alphaOf(selectLine.borderColor) === 0 &&
+        alphaOf(stepperInput.borderColor) === 0 &&
+        text.background === select.background &&
+        select.background === stepper.background &&
+        alphaOf(stepper.background) === 1 &&
+        track.background === box.background) ||
+      `borders ${line.borderColor}, ${selectLine.borderColor}, ${stepperInput.borderColor}; ` +
+        `fills ${text.background}, ${select.background}, ${stepper.background}; small parts ` +
+        `${track.background}, ${box.background}`,
+  })),
+  {
+    story: 'foundations-read-only-and-disabled--disabled-style',
+    name: 'Disabled: `control` fades the control and not its label, `all` both',
+    elements: {
+      box: '#disabled-control kawai-checkbox .box',
+      label: '#disabled-control kawai-checkbox .label',
+      text: '#disabled-control kawai-text-field .text',
+      fieldLabel: '#disabled-control kawai-text-field .label',
+      allBox: '#disabled-all kawai-checkbox .box',
+      allLabel: '#disabled-all kawai-checkbox .label',
+      allFieldLabel: '#disabled-all kawai-text-field .label',
+    },
+    verify: ({ box, label, text, fieldLabel, allBox, allLabel, allFieldLabel }) =>
+      ([box, text, allBox, allLabel, allFieldLabel].every(({ opacity }) => opacity < 1) &&
+        label.opacity === 1 &&
+        fieldLabel.opacity === 1) ||
+      `control: box ${box.opacity}, text ${text.opacity}, labels ${label.opacity}, ` +
+        `${fieldLabel.opacity}; all: box ${allBox.opacity}, labels ${allLabel.opacity}, ` +
+        `${allFieldLabel.opacity}`,
+  },
+  ...[false, true].map((moreContrast) => ({
+    story: 'foundations-looks--default',
+    moreContrast: moreContrast,
+    name: `Looks: raised has shadows and ${moreContrast ? 'clear lines under strong contrast' : 'no lines, but an error keeps its own'}`,
+    elements: {
+      frame: '#look-raised kawai-text-field .frame',
+      line: '#look-raised kawai-text-field .line',
+      invalid: '#look-raised kawai-text-field:nth-of-type(2) .line',
+      hint: '#look-raised kawai-text-field .message',
+      stepper: '#look-raised .stepper',
+      count: '#look-raised .stepper input',
+      box: '#look-raised kawai-checkbox:nth-of-type(2) .box',
+      tray: '#look-raised kawai-segmented-control .options',
+      hollow: '#look-raised kawai-button:nth-of-type(2) button',
+      text: '#look-raised kawai-button:nth-of-type(3) button',
+      locked: '#look-raised kawai-text-field.readonly .frame',
+    },
+    verify: ({ frame, line, invalid, hint, stepper, count, box, tray, hollow, text, locked }) => {
+      const lines = [line, count, box, tray, hollow].map(({ borderColor }) => alphaOf(borderColor));
+      return (
+        (lines.every((alpha) => alpha === (moreContrast ? 1 : 0)) &&
+          alphaOf(invalid.borderColor) === 1 &&
+          [frame, stepper, box, tray, hollow, hint].every(
+            ({ boxShadow }) => boxShadow !== 'none',
+          ) &&
+          hint.background === 'rgb(255, 255, 255)' &&
+          text.boxShadow === 'none' &&
+          locked.boxShadow === 'none') ||
+        `line alphas ${lines.join(', ')}; error ${invalid.borderColor}; shadows: field ` +
+          `${frame.boxShadow}, hint ${hint.boxShadow} on ${hint.background}, text button ` +
+          `${text.boxShadow}, read-only ${locked.boxShadow}`
+      );
+    },
+  })),
+  {
+    story: 'components-checkbox--read-only-hollow',
+    name: 'Checkbox: a raised read-only (hollow) box, whose fill is a gradient, still shows its color',
+    elements: {
+      off: '#hollow-raised-off .box',
+      on: '#hollow-raised-on .box',
+      plain: '#hollow-on .box',
+    },
+    verify: ({ off, on, plain }) =>
+      (on.borderColor === plain.borderColor &&
+        on.color === plain.borderColor &&
+        alphaOf(off.borderColor) === 1 &&
+        off.borderStyle === 'dashed') ||
+      `on ${on.borderColor}, mark ${on.color}, in plain ${plain.borderColor}; off ` +
+        `${off.borderStyle} ${off.borderColor}`,
+  },
+  {
+    story: 'foundations-looks--default',
+    moreContrast: true,
+    name: 'Looks: under strong contrast the accordion has a clear line in every look',
+    elements: {
+      plain: '#look-plain kawai-accordion',
+      raised: '#look-raised kawai-accordion',
+      glass: '#look-glass kawai-accordion',
+    },
+    verify: (looks) =>
+      Object.values(looks).every(({ borderColor }) => alphaOf(borderColor) === 1) ||
+      Object.entries(looks)
+        .map(([look, { borderColor }]) => `${look} ${borderColor}`)
+        .join('; '),
+  },
+  {
+    story: 'components-accordion--raised',
+    name: 'Accordion: a separated body is not clipped to its box once open, so its shadow shows',
+    elements: { clip: 'kawai-accordion.separated .clip' },
+    // Without `clip-path`: under one, the glass body would have nothing to blur.
+    verify: ({ clip }) =>
+      (clip.overflowClipMargin === '24px' && clip.clipPath === 'none') ||
+      `margin ${clip.overflowClipMargin}, clip-path ${clip.clipPath}`,
+  },
+  {
+    story: 'components-button--glass-variants',
+    name: 'Button: glass keeps each variant’s color, and an outlined one only in its line',
+    elements: {
+      primary: '#glass-primary button',
+      danger: '#glass-danger button',
+      hollow: '#glass-primary-hollow button',
+      dangerHollow: '#glass-danger-hollow button',
+      secondary: '#glass-secondary button',
+      disabled: '#glass-disabled button',
+    },
+    verify: ({ primary, danger, hollow, dangerHollow, secondary, disabled }) =>
+      (new Set([primary.background, danger.background, secondary.background]).size === 3 &&
+        [primary, danger, secondary].every(({ background }) => alphaOf(background) === 0.82) &&
+        hollow.color === dangerHollow.color &&
+        hollow.borderColor !== dangerHollow.borderColor &&
+        hollow.backdropFilter !== 'none' &&
+        disabled.boxShadow === 'none') ||
+      `primary ${primary.background}, danger ${danger.background}, secondary ` +
+        `${secondary.background}; outlined text ${hollow.color} and ${dangerHollow.color}, lines ` +
+        `${hollow.borderColor} and ${dangerHollow.borderColor}; disabled ${disabled.boxShadow}`,
+  },
+  ...[
+    { story: 'components-button--glass-variants', prefix: 'glass' },
+    { story: 'components-button--raised', prefix: 'raised-glass' },
+  ].map(({ story, prefix }) => ({
+    story: story,
+    name: `Button: a disabled or failed text button is flat (${story})`,
+    elements: {
+      disabled: `#${prefix}-text-disabled button`,
+      error: `#${prefix}-text-error button`,
+      bareDisabled: `#${prefix}-bare-disabled button`,
+      bareError: `#${prefix}-bare-error button`,
+    },
+    verify: (buttons) =>
+      Object.values(buttons).every(
+        ({ backdropFilter, boxShadow }) => backdropFilter === 'none' && boxShadow === 'none',
+      ) ||
+      Object.entries(buttons)
+        .map(([name, each]) => `${name}: blur ${each.backdropFilter}, shadow ${each.boxShadow}`)
+        .join('; '),
+  })),
+  {
+    story: 'foundations-contrast--custom-theme',
+    name: 'Contrast: an app’s theme keeps its own faint line at normal, and has a clear one at strong',
+    elements: {
+      auto: '#theme-contrast-auto kawai-checkbox .box',
+      normal: '#theme-contrast-normal kawai-checkbox .box',
+      strong: '#theme-contrast-strong kawai-checkbox .box',
+    },
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === 'color(srgb 0.2 0.4 0.6)' && // #336699
+        normal.borderColor === auto.borderColor &&
+        strong.borderColor !== auto.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
+  },
+  {
+    story: 'foundations-contrast--default',
+    name: 'Contrast: strong makes the lines of controls clear, left out they are faint',
+    elements: CONTRAST_BOXES,
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === normal.borderColor && normal.borderColor !== strong.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
+  },
+  {
+    story: 'foundations-contrast--default',
+    moreContrast: true,
+    name: 'Contrast: left out it follows prefers-contrast: more, `normal` does not',
+    elements: CONTRAST_BOXES,
+    verify: ({ auto, normal, strong }) =>
+      (auto.borderColor === strong.borderColor && normal.borderColor !== strong.borderColor) ||
+      `left out ${auto.borderColor}, normal ${normal.borderColor}, strong ${strong.borderColor}`,
+  },
   {
     story: 'components-number-stepper--glass',
-    name: 'Glass: clear by default, a see-through tint with a faint border',
+    moreContrast: true,
+    name: 'Contrast: glass is nearly opaque under prefers-contrast: more',
+    elements: { box: '#glass-stepper .stepper' },
+    verify: ({ box }) => near(alphaOf(box.background) * 100, 90) || `tint ${box.background}`,
+  },
+  {
+    story: 'components-number-stepper--glass',
+    name: 'Glass: see-through by default, with a faint border',
     elements: { box: '#glass-stepper .stepper', field: '#glass-stepper input' },
     verify: ({ box, field }) =>
       (near(alphaOf(box.background) * 100, 60) &&
@@ -1939,9 +2241,9 @@ const CHECKS = [
       `tint ${box.background}, border ${field.borderColor}, blur ${box.backdropFilter}`,
   },
   {
-    story: 'components-number-stepper--glass-solid',
-    name: 'Glass: kawai-glass="solid" on an ancestor, the opaque tint with a solid border',
-    elements: { box: '#solid-glass-stepper .stepper', field: '#solid-glass-stepper input' },
+    story: 'components-number-stepper--glass-strong',
+    name: 'Glass: kawai-contrast="strong" on an ancestor, the opaque tint with a solid border',
+    elements: { box: '#strong-glass-stepper .stepper', field: '#strong-glass-stepper input' },
     verify: ({ box, field }) =>
       (near(alphaOf(box.background) * 100, 90) &&
         alphaOf(field.borderColor) === 1 &&
@@ -2172,6 +2474,28 @@ const CHECKS = [
   },
   {
     story: 'components-select--default',
+    name: 'Select: opened with the mouse, the option with the focus shows no ring',
+    act: async (page) => {
+      await page.click('#storybook-root .trigger');
+      await settlePopups(page);
+    },
+    elements: { option: '[role="option"]:focus' },
+    verify: ({ option }) => option.outlineStyle === 'none' || `ring ${option.outlineStyle}`,
+  },
+  {
+    story: 'components-select--default',
+    dir: 'rtl', // a page of its own: the check before leaves the list open
+    name: 'Select: opened with the keyboard, the option with the focus shows its ring',
+    act: async (page) => {
+      await page.focus('#storybook-root .trigger');
+      await page.keyboard.press('ArrowDown');
+      await settlePopups(page);
+    },
+    elements: { option: '[role="option"]:focus' },
+    verify: ({ option }) => option.outlineStyle === 'solid' || `ring ${option.outlineStyle}`,
+  },
+  {
+    story: 'components-select--default',
     name: 'Looks: a select whose field draws none makes no stacking context for it',
     elements: { frame: '.frame' },
     verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
@@ -2291,9 +2615,14 @@ const CHECKS = [
       box: '[role="option"].active[aria-disabled] .box',
       other: '[role="option"]:not([aria-disabled]) .box',
     },
+    // Filled, as what can't be used is, where an enabled one is outlined.
     verify: ({ row, box, other }) =>
-      (box.borderColor !== row.background && box.borderColor === other.borderColor) ||
-      `border ${box.borderColor} on ${row.background}, an enabled option's ${other.borderColor}`,
+      (box.background !== row.background &&
+        alphaOf(box.background) === 1 &&
+        alphaOf(box.borderColor) === 0 &&
+        alphaOf(other.borderColor) > 0) ||
+      `box ${box.background}, border ${box.borderColor} on ${row.background}; an enabled ` +
+        `option's border ${other.borderColor}`,
   },
   {
     story: 'components-multi-select--limit',
@@ -2411,9 +2740,9 @@ const CHECKS = [
         `${content.backdropFilter}, button ${button.backdropFilter}`,
   },
   {
-    story: 'components-dropdown--glass-solid',
-    name: 'Glass: kawai-glass="solid" around the page makes a dropdown in the top layer solid too',
-    elements: { surface: '#solid-glass-dropdown .surface' },
+    story: 'components-dropdown--glass-strong',
+    name: 'Glass: kawai-contrast="strong" around the page makes a dropdown in the top layer opaque too',
+    elements: { surface: '#strong-glass-dropdown .surface' },
     verify: ({ surface }) =>
       near(alphaOf(surface.background) * 100, 90) || `tint ${surface.background}`,
   },
@@ -2520,8 +2849,8 @@ const CHECKS = [
         tooltip.firstChildClass,
   },
   {
-    story: 'directives-tooltip--glass-solid',
-    name: 'Glass: the tooltip copies kawai-glass="solid" from its host',
+    story: 'directives-tooltip--glass-strong',
+    name: 'Glass: the tooltip copies kawai-contrast="strong" from its host',
     elements: { tooltip: 'body > .kawai-tooltip:popover-open' },
     verify: ({ tooltip }) =>
       (near(alphaOf(tooltip.background) * 100, 90) &&
@@ -2583,6 +2912,8 @@ function measure(elements) {
           maskImage: style.maskImage,
           display: style.display,
           backdropFilter: style.backdropFilter,
+          clipPath: style.clipPath,
+          overflowClipMargin: style.overflowClipMargin,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
           opacity: Number(style.opacity),
@@ -2607,6 +2938,8 @@ function measure(elements) {
           whiteSpace: style.whiteSpace,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
         },
       ];
     }),
@@ -2636,13 +2969,15 @@ const checksByStory = new Map();
 CHECKS.forEach((check, index) => {
   const reducedMotion = check.reducedMotion ?? false;
   const forcedColors = check.forcedColors ?? false;
+  const moreContrast = check.moreContrast ?? false;
   const scriptPlacement = check.scriptPlacement ?? false;
-  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors} ${scriptPlacement}`;
+  const key = `${check.story} ${check.dir ?? 'ltr'} ${reducedMotion} ${forcedColors} ${moreContrast} ${scriptPlacement}`;
   const group = checksByStory.get(key) ?? {
     story: check.story,
     dir: check.dir,
     reducedMotion: reducedMotion,
     forcedColors: forcedColors,
+    moreContrast: moreContrast,
     scriptPlacement: scriptPlacement,
     checks: [],
   };
@@ -2736,8 +3071,11 @@ try {
       let emulatedReducedMotion = false;
       /** Whether the page emulates `forced-colors: active`. */
       let emulatedForcedColors = false;
+      /** Whether the page emulates `prefers-contrast: more`. */
+      let emulatedMoreContrast = false;
       while (next < groups.length) {
-        const { story, dir, reducedMotion, forcedColors, scriptPlacement, checks } = groups[next++];
+        const { story, dir, reducedMotion, forcedColors, moreContrast, scriptPlacement, checks } =
+          groups[next++];
         if (scriptPlacement && !placesByScript) {
           await page.close();
           page = await scriptPlacementPage();
@@ -2745,6 +3083,7 @@ try {
           loaded = false;
           emulatedReducedMotion = false;
           emulatedForcedColors = false;
+          emulatedMoreContrast = false;
         }
         if (dir !== loadedDir) {
           loaded = false;
@@ -2757,6 +3096,10 @@ try {
         if (forcedColors !== emulatedForcedColors) {
           await page.emulateMedia({ forcedColors: forcedColors ? 'active' : 'none' });
           emulatedForcedColors = forcedColors;
+        }
+        if (moreContrast !== emulatedMoreContrast) {
+          await page.emulateMedia({ contrast: moreContrast ? 'more' : 'no-preference' });
+          emulatedMoreContrast = moreContrast;
         }
         if (!known.has(story)) {
           for (const { check, index } of checks) {

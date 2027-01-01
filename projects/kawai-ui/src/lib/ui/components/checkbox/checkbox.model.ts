@@ -4,21 +4,27 @@ import type {
 } from '../../directives/label/label.model';
 import type {
   KawaiCheckboxBoxValues,
-  KawaiCheckboxFilledBoxValues,
   KawaiCheckboxMarkValues,
 } from '../../shared/checkbox/checkbox.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig } from '../../shared/styling/styling.model';
 
 /**
  * How a read-only checkbox stands apart from one that can be used:
- * - `hollow`: no fill, the mark in the checked color; an empty one has a dashed border. Every
- *   other checkbox looks as usual.
- * - `filled`: every other empty box gets a faint fill, so the read-only one is the only outlined
- *   box; its mark is as with `hollow`.
+ * - `locked` (the default): a flat gray box with no outline, its mark in the text color.
+ * - `hollow`: no fill, the mark and the outline in the checked color; an empty one has a dashed
+ *   outline.
  */
-export type KawaiCheckboxReadonlyStyle = 'hollow' | 'filled';
+export type KawaiCheckboxReadonlyStyle = 'locked' | 'hollow';
 
 /** What the box shows a mark for: `value` is on, or "some chosen". */
 export type KawaiCheckboxMarkState = 'checked' | 'indeterminate';
@@ -39,23 +45,20 @@ export interface KawaiCheckboxError {
 }
 
 /**
- * The checkbox variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ checkbox: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
- * an outlined box that fills with the primary color when on, and `glass`, a frosted, see-through
- * box that still fills with the primary color when on, for a checkbox over an image or a busy
- * background.
+ * The checkbox variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a box that fills with the primary color when on.
  */
 export interface KawaiCheckboxVariantRegistry {
   primary: true;
-  glass: true;
 }
 
-/** A checkbox variant name: a built-in one or one an app registered in {@link KawaiCheckboxVariantRegistry}. */
-export type KawaiCheckboxVariant = Extract<keyof KawaiCheckboxVariantRegistry, string>;
+/** A checkbox variant's name: one the look has, the app's own look unless given. */
+export type KawaiCheckboxVariant<Look = KawaiAppLookName> = KawaiLookVariant<'checkbox', Look>;
 
-/** The variants the library defines. */
-export type KawaiCheckboxBuiltInVariant = 'primary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiCheckboxBuiltInVariant = 'primary';
 
 /**
  * Every color of a checkbox variant, by part and state, and the optional looks (blur, shadow,
@@ -65,14 +68,9 @@ export type KawaiCheckboxBuiltInVariant = 'primary' | 'glass';
 export interface KawaiCheckboxVariantValues {
   focusRingColor: string;
   box: KawaiCheckboxBoxValues;
-  /** The empty box of `readonlyStyle: 'filled'`. */
-  filledBox: KawaiCheckboxFilledBoxValues;
   mark: KawaiCheckboxMarkValues;
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   hint: {
     color: string;
@@ -83,14 +81,11 @@ export interface KawaiCheckboxVariantValues {
 }
 
 /**
- * A checkbox variant as `provideKawaiDefaults({ checkbox: { variants } })` takes it: any values,
+ * A checkbox variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiCheckboxVariantConfig = KawaiVariantConfig<
-  KawaiCheckboxVariantValues,
-  KawaiCheckboxVariant
->;
+export type KawaiCheckboxVariantConfig = KawaiVariantConfig<KawaiCheckboxVariantValues>;
 
 /**
  * The checkbox sizes, for declaration merging (see {@link KawaiCheckboxVariantRegistry}). Built in:
@@ -128,11 +123,14 @@ export interface KawaiCheckboxSizeOptions {
 
 /** The checkbox's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiCheckboxDefaults {
-  variant: KawaiCheckboxVariant;
-  variants: Record<KawaiCheckboxBuiltInVariant, KawaiCheckboxVariantValues>;
+  look: KawaiLook;
+  variant: KawaiCheckboxBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiCheckboxBuiltInVariant, KawaiCheckboxVariantValues>>;
   size: KawaiCheckboxSize;
   sizes: Record<KawaiCheckboxBuiltInSize, KawaiCheckboxSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** How a read-only checkbox stands apart from one that can be used. */
@@ -144,10 +142,13 @@ export interface KawaiCheckboxDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiCheckboxDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiCheckboxVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiCheckboxVariantConfig}. */
-  variants?: Partial<Record<KawaiCheckboxVariant, KawaiCheckboxVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'checkbox'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
@@ -160,6 +161,11 @@ export interface KawaiCheckboxDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /**
    * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
    * level. See {@link KawaiHaptics}.

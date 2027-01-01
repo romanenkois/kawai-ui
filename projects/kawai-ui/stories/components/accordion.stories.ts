@@ -22,7 +22,7 @@ import {
   type KawaiTooltipPosition,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 
 /** The `heading`, `indicator` and `layout` options flattened into separate controls. */
@@ -246,22 +246,22 @@ export const SeparatedSquareCorners: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through item in the text color, for an accordion over an image or a
- * busy background, attached and separated. In the separated layout the body's drop shadow stops
+ * `look="glass"`: a frosted, see-through item in the text color, for an accordion over an image or
+ * a busy background, attached and separated. In the separated layout the body's drop shadow stops
  * at the collapse clip.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: (args) => ({
     props: args,
     template: `
       <div style="display: grid; gap: 1rem; justify-self: stretch">
-        <kawai-accordion id="glass-accordion" variant="glass" heading="Shipping" [(expanded)]="expanded">
+        <kawai-accordion id="glass-accordion" look="glass" heading="Shipping" [(expanded)]="expanded">
           ${BODY}
         </kawai-accordion>
-        <kawai-accordion variant="glass" heading="Returns" layout="separated" [expanded]="true">
+        <kawai-accordion look="glass" heading="Returns" layout="separated" [expanded]="true">
           ${BODY}
         </kawai-accordion>
       </div>
@@ -270,12 +270,18 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
 
-/** `[layout]="{ border: false }"` removes the outline and the line between header and body. */
+/** `look="raised"`: an item that stands up from the page with a soft shadow and no border. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
+
+/**
+ * `[layout]="{ border: false }"` removes the outline, which `plain` only draws under strong
+ * contrast and `glass` always, and the line between header and body of a variant that has one.
+ */
 export const NoBorder: Story = { args: { layoutBorder: false } };
 
 /** A heading too long for the header is truncated; the full text shows in a tooltip. */

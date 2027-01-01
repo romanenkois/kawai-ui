@@ -25,7 +25,7 @@ import {
   KawaiTooltipDirective,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -100,7 +100,7 @@ const meta: Meta<Args> = {
     ...LABEL_ARGS,
     labelText: '',
     buttonText: 'Save',
-    variant: 'primary-hollow',
+    variant: 'primary',
     size: 'md',
     width: 'content',
     overflow: 'wrap',
@@ -123,7 +123,7 @@ const meta: Meta<Args> = {
     buttonText: { description: 'Story only: the projected content of the button.' },
     variant: {
       description:
-        '`variant`: a name from `button.variants`. At most one `primary` per view; `danger` and `danger-hollow` for destructive actions.',
+        '`variant`: what the button is for; every built-in look has the same ones. At most one `primary` per view; `danger` and `danger-hollow` for destructive actions.',
       control: 'select',
       options: [
         'primary',
@@ -211,7 +211,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** The default variant is `primary-hollow`: outlined, for most actions. */
+/** The default variant is `primary`: filled, for the main action. */
 export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** Filled: the one main action of a view. */
@@ -279,57 +279,100 @@ export const Bare: Story = {
 };
 
 /**
- * `glass`: a frosted, see-through face in the text color, for buttons over an image or a busy
- * background: `success` and `error` turn into the solid status fill, and disabled stays glass,
+ * `look="glass"`: a frosted, see-through face in the text color, for buttons over an image or a
+ * busy background: `success` and `error` turn into the solid status fill, and disabled stays glass,
  * dimmed.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: (args) => ({
     props: args,
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
-        <kawai-button id="glass-button" variant="glass" (clicked)="clicked()">Save</kawai-button>
-        <a kawai-button id="glass-link" variant="glass" href="#glass">Open</a>
-        <kawai-button variant="glass" status="loading">Save</kawai-button>
-        <kawai-button variant="glass" status="success">Save</kawai-button>
-        <kawai-button variant="glass" status="error">Save</kawai-button>
-        <kawai-button variant="glass" disabled>Save</kawai-button>
+        <kawai-button id="glass-button" look="glass" variant="secondary-hollow" (clicked)="clicked()">Save</kawai-button>
+        <a kawai-button id="glass-link" look="glass" variant="secondary-hollow" href="#glass">Open</a>
+        <kawai-button look="glass" variant="secondary-hollow" status="loading">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" status="success">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" status="error">Save</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow" disabled>Save</kawai-button>
       </div>
     `,
   }),
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
 
 /**
- * Apps define their own variants in `provideKawaiDefaults({ button: { variants } })`, usually
- * starting from a built-in one with `extends` and changing a few colors; the states they leave
- * out come from that variant. Register the name for type checking:
- * `declare module 'kawai-ui' { interface KawaiButtonVariantRegistry { brand: true } }`.
+ * Every variant in `look="glass"`: a filled one keeps its color, a little see-through; an outlined one
+ * is clear glass with its text in the text color and only its line in the button's. A text button is
+ * flat in every state, disabled and failed (the last row) included.
+ */
+export const GlassVariants: Story = {
+  tags: ['screenshot', 'clear-glass'],
+  decorators: [glassBackdrop],
+  render: () => ({
+    template: `
+      <div style="display: grid; grid-template-columns: repeat(4, max-content); gap: 0.75rem">
+        <kawai-button id="glass-primary" look="glass">Generate</kawai-button>
+        <kawai-button id="glass-primary-hollow" look="glass" variant="primary-hollow">Preview</kawai-button>
+        <kawai-button look="glass" variant="tertiary">Cancel</kawai-button>
+        <kawai-button id="glass-disabled" look="glass" disabled>Generate</kawai-button>
+        <kawai-button id="glass-secondary" look="glass" variant="secondary">Duplicate</kawai-button>
+        <kawai-button look="glass" variant="secondary-hollow">Rename</kawai-button>
+        <kawai-button look="glass" variant="bare">Skip</kawai-button>
+        <kawai-button look="glass" status="loading">Generate</kawai-button>
+        <kawai-button id="glass-danger" look="glass" variant="danger">Delete</kawai-button>
+        <kawai-button id="glass-danger-hollow" look="glass" variant="danger-hollow">Remove</kawai-button>
+        <kawai-button look="glass" status="success">Generate</kawai-button>
+        <kawai-button look="glass" status="error">Generate</kawai-button>
+        <kawai-button id="glass-text-disabled" look="glass" variant="tertiary" disabled>Cancel</kawai-button>
+        <kawai-button id="glass-text-error" look="glass" variant="tertiary" status="error">Cancel</kawai-button>
+        <kawai-button id="glass-bare-disabled" look="glass" variant="bare" disabled>Skip</kawai-button>
+        <kawai-button id="glass-bare-error" look="glass" variant="bare" status="error">Skip</kawai-button>
+      </div>
+    `,
+  }),
+};
+
+/** The same under strong contrast: filled buttons turn opaque, and every outline is clear. */
+export const GlassVariantsStrong: Story = strongGlassStory(GlassVariants);
+
+/**
+ * `look="raised"`: soft shadows in place of borders; a filled button darkens a little to the bottom. Disabled ones lie
+ * flat.
+ */
+export const Raised: Story = { ...raisedStory(GlassVariants), tags: ['screenshot'] };
+
+/**
+ * Apps define their own variants in `provideKawaiDefaults({ looks: { plain: { button } } })`. The
+ * states a variant leaves out (here loading and success) follow its own colors; disabled and error
+ * look as in the default variant. With `extends`, all of them come from the variant it names.
+ * Register the name for type checking: `declare module 'kawai-ui' { interface
+ * KawaiButtonVariantRegistry { brand: true } }`.
  */
 export const CustomVariant: Story = {
   decorators: [
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          button: {
-            variants: {
-              brand: {
-                extends: 'primary',
-                background: 'var(--kawai-sys-color-success)',
-                borderColor: 'var(--kawai-sys-color-success)',
-                color: 'var(--kawai-sys-color-on-success)',
-                hover: {
-                  background: 'var(--kawai-sys-color-text)',
-                  borderColor: 'var(--kawai-sys-color-text)',
-                  color: 'var(--kawai-sys-color-surface)',
+          looks: {
+            plain: {
+              button: {
+                brand: {
+                  background: 'var(--kawai-sys-color-success)',
+                  borderColor: 'var(--kawai-sys-color-success)',
+                  color: 'var(--kawai-sys-color-on-success)',
+                  hover: {
+                    background: 'var(--kawai-sys-color-text)',
+                    borderColor: 'var(--kawai-sys-color-text)',
+                    color: 'var(--kawai-sys-color-surface)',
+                  },
                 },
               },
             },
@@ -343,6 +386,7 @@ export const CustomVariant: Story = {
     template: `
       <div style="display: flex; gap: 0.5rem; align-items: center">
         <kawai-button id="variant-brand" variant="brand" (clicked)="clicked()">Publish</kawai-button>
+        <kawai-button variant="brand" status="loading">Publish</kawai-button>
         <kawai-button variant="brand" status="error">Publish</kawai-button>
       </div>
     `,
@@ -543,6 +587,7 @@ export const InDisabledFieldset: Story = {
           <legend style="padding: 0">Shipping</legend>
           <kawai-button id="fieldset-primary" variant="primary">Save</kawai-button>
           <kawai-button id="fieldset-secondary" status="error">Retry</kawai-button>
+          <kawai-button id="fieldset-loading" status="loading">Send</kawai-button>
         </fieldset>
         <kawai-button id="disabled-primary" variant="primary" disabled>Save</kawai-button>
         <kawai-button id="disabled-secondary" disabled>Retry</kawai-button>

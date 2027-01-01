@@ -4,7 +4,6 @@ import {
   Component,
   ElementRef,
   PLATFORM_ID,
-  Signal,
   TemplateRef,
   afterRenderEffect,
   computed,
@@ -24,9 +23,10 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import {
@@ -99,8 +99,8 @@ interface Crumb<T> {
   imports: [NgTemplateOutlet, BreadcrumbsTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiBreadcrumbsComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiBreadcrumbsComponent),
     },
   ],
   host: {
@@ -108,7 +108,10 @@ interface Crumb<T> {
     '[class]': 'styling.hostClass()',
   },
 })
-export class KawaiBreadcrumbsComponent<T = string | null> {
+export class KawaiBreadcrumbsComponent<
+  T = string | null,
+  Look extends KawaiLook = KawaiAppLookName,
+> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
   private readonly _changeDetectorRef = inject(ChangeDetectorRef);
@@ -139,10 +142,16 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
   /** Accessible name of this path. Left out or empty: `strings.path`. */
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' });
   /**
-   * The look: a name from `breadcrumbs.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * What the breadcrumbs are made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiBreadcrumbsVariantRegistry}.
    */
-  readonly variant = input<KawaiBreadcrumbsVariant>();
+  readonly variant = input<KawaiBreadcrumbsVariant<Look>>();
   /**
    * A name from `breadcrumbs.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiBreadcrumbsSizeRegistry}.
@@ -204,7 +213,8 @@ export class KawaiBreadcrumbsComponent<T = string | null> {
     KawaiBreadcrumbsSizeOptions
   >({
     component: 'breadcrumbs',
-    key: (level) => level.breadcrumbs,
+    key: 'breadcrumbs',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

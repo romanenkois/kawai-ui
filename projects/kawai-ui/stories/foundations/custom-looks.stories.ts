@@ -54,26 +54,32 @@ const OPTIONS: KawaiSegmentedControlOption<string>[] = [
   { value: 'month', label: 'Month' },
 ];
 
-/** One row of the showcase: the four components in one variant. */
-function row(params: { variant: string; labels: 'visible' | 'hidden' }): string {
-  const { variant, labels } = params;
+/** One row of the showcase: the four components in one look and variant. */
+function row(params: {
+  id: string;
+  labels: 'visible' | 'hidden';
+  /** The styling of the button, then of the others. */
+  button: string;
+  others: string;
+}): string {
+  const { id, labels, button, others } = params;
   const label = (text: string): string =>
     labels === 'hidden' ? `{ text: '${text}', position: 'hidden' }` : `'${text}'`;
   return `
     <div style="display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap">
-      <kawai-button id="${variant}-button" variant="${variant}">Publish</kawai-button>
-      <kawai-switch id="${variant}-switch" variant="${variant}" [label]="${label('Sync')}" [value]="true" />
+      <kawai-button id="${id}-button" ${button}>Publish</kawai-button>
+      <kawai-switch id="${id}-switch" ${others} [label]="${label('Sync')}" [value]="true" />
       <kawai-segmented-control
-        id="${variant}-segmented-control"
-        variant="${variant}"
+        id="${id}-segmented-control"
+        ${others}
         [label]="${label('Range')}"
         [options]="options"
         value="week"
         style="inline-size: 14rem"
       />
       <kawai-progress-bar
-        id="${variant}-progress-bar"
-        variant="${variant}"
+        id="${id}-progress-bar"
+        ${others}
         [label]="${label('Upload')}"
         [value]="60"
         [display]="null"
@@ -115,67 +121,67 @@ export const Default: StoryObj = {
     applicationConfig({
       providers: [
         provideKawaiDefaults({
-          button: {
-            variants: {
-              'gradient-fill': {
-                extends: 'primary',
-                background: FILL,
-                borderColor: 'transparent',
-                shadow: SHADOW,
-                hover: { background: FILL_HOVER, borderColor: 'transparent', shadow: SHADOW_HOVER },
-              },
-              'gradient-border': {
-                extends: 'primary-hollow',
-                background: 'transparent',
-                borderGradient: BORDER,
-              },
-            },
-          },
-          switch: {
-            variants: {
-              'gradient-fill': {
-                extends: 'primary',
-                track: {
-                  checked: {
-                    background: FILL,
-                    shadow: SHADOW,
-                    hover: { background: FILL_HOVER, shadow: SHADOW_HOVER },
+          looks: {
+            plain: {
+              button: {
+                'gradient-fill': {
+                  extends: 'primary',
+                  background: FILL,
+                  borderColor: 'transparent',
+                  shadow: SHADOW,
+                  hover: {
+                    background: FILL_HOVER,
+                    borderColor: 'transparent',
+                    shadow: SHADOW_HOVER,
                   },
                 },
-              },
-              'gradient-border': {
-                extends: 'primary',
-                track: { borderGradient: BORDER },
-              },
-            },
-          },
-          segmentedControl: {
-            variants: {
-              'gradient-fill': {
-                extends: 'tertiary',
-                option: {
-                  checked: {
-                    background: FILL,
-                    color: 'var(--kawai-sys-color-on-primary)',
-                    shadow: SHADOW,
-                  },
+                'gradient-border': {
+                  extends: 'primary-hollow',
+                  background: 'transparent',
+                  borderGradient: BORDER,
                 },
               },
-              'gradient-border': {
-                extends: 'tertiary',
-                borderGradient: BORDER,
+              switch: {
+                'gradient-fill': {
+                  extends: 'primary',
+                  track: {
+                    checked: {
+                      background: FILL,
+                      shadow: SHADOW,
+                      hover: { background: FILL_HOVER, shadow: SHADOW_HOVER },
+                    },
+                  },
+                },
+                'gradient-border': {
+                  extends: 'primary',
+                  track: { borderGradient: BORDER },
+                },
               },
-            },
-          },
-          progressBar: {
-            variants: {
-              'gradient-fill': {
-                extends: 'primary',
-                fill: { background: FILL, shadow: SHADOW },
+              segmentedControl: {
+                'gradient-fill': {
+                  extends: 'primary',
+                  option: {
+                    checked: {
+                      background: FILL,
+                      color: 'var(--kawai-sys-color-on-primary)',
+                      shadow: SHADOW,
+                    },
+                  },
+                },
+                'gradient-border': {
+                  extends: 'primary',
+                  borderGradient: BORDER,
+                },
               },
-              'gradient-border': {
-                extends: 'primary',
-                track: { borderGradient: BORDER },
+              progressBar: {
+                'gradient-fill': {
+                  extends: 'primary',
+                  fill: { background: FILL, shadow: SHADOW },
+                },
+                'gradient-border': {
+                  extends: 'primary',
+                  track: { borderGradient: BORDER },
+                },
               },
             },
           },
@@ -187,9 +193,9 @@ export const Default: StoryObj = {
     props: { options: OPTIONS },
     template: `
       <div style="display: grid; gap: 1.5rem">
-        ${row({ variant: 'gradient-fill', labels: 'visible' })}
-        ${row({ variant: 'gradient-border', labels: 'visible' })}
-        ${glassBackdropAround(row({ variant: 'glass', labels: 'hidden' }))}
+        ${row({ id: 'gradient-fill', labels: 'visible', button: 'variant="gradient-fill"', others: 'variant="gradient-fill"' })}
+        ${row({ id: 'gradient-border', labels: 'visible', button: 'variant="gradient-border"', others: 'variant="gradient-border"' })}
+        ${glassBackdropAround(row({ id: 'glass', labels: 'hidden', button: 'look="glass" variant="secondary-hollow"', others: 'look="glass"' }))}
       </div>
     `,
   }),

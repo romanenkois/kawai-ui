@@ -1,5 +1,12 @@
 import type { KawaiDeepPartial } from '../../../utils/options';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiPopupAnchor,
@@ -17,22 +24,20 @@ export interface KawaiDropdownShowOptions {
 }
 
 /**
- * The dropdown variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ dropdown: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `tertiary` (the default),
- * a raised, bordered surface, and `glass`, a frosted, see-through one for a dropdown over an image
- * or a busy background.
+ * The dropdown variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a surface above the page.
  */
 export interface KawaiDropdownVariantRegistry {
-  tertiary: true;
-  glass: true;
+  primary: true;
 }
 
-/** A dropdown variant name: a built-in one or one an app registered in {@link KawaiDropdownVariantRegistry}. */
-export type KawaiDropdownVariant = Extract<keyof KawaiDropdownVariantRegistry, string>;
+/** A dropdown variant's name: one the look has, the app's own look unless given. */
+export type KawaiDropdownVariant<Look = KawaiAppLookName> = KawaiLookVariant<'dropdown', Look>;
 
-/** The variants the library defines. */
-export type KawaiDropdownBuiltInVariant = 'tertiary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiDropdownBuiltInVariant = 'primary';
 
 /**
  * Every color of a dropdown variant and its box's optional looks (blur, shadow, gradient border).
@@ -48,14 +53,11 @@ export interface KawaiDropdownVariantValues extends KawaiVariantLooks {
 }
 
 /**
- * A dropdown variant as `provideKawaiDefaults({ dropdown: { variants } })` takes it: any values,
+ * A dropdown variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiDropdownVariantConfig = KawaiVariantConfig<
-  KawaiDropdownVariantValues,
-  KawaiDropdownVariant
->;
+export type KawaiDropdownVariantConfig = KawaiVariantConfig<KawaiDropdownVariantValues>;
 
 /**
  * The dropdown sizes, for declaration merging (see {@link KawaiDropdownVariantRegistry}). Built in:
@@ -88,8 +90,10 @@ export interface KawaiDropdownSizeOptions {
 
 /** The dropdown's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiDropdownDefaults {
-  variant: KawaiDropdownVariant;
-  variants: Record<KawaiDropdownBuiltInVariant, KawaiDropdownVariantValues>;
+  look: KawaiLook;
+  variant: KawaiDropdownBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiDropdownBuiltInVariant, KawaiDropdownVariantValues>>;
   size: KawaiDropdownSize;
   sizes: Record<KawaiDropdownBuiltInSize, KawaiDropdownSizeOptions>;
   motion: KawaiMotion;
@@ -105,10 +109,13 @@ export interface KawaiDropdownDefaults {
  * content (`open`, `anchor`). Anything left out comes from the level above.
  */
 export interface KawaiDropdownDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiDropdownVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiDropdownVariantConfig}. */
-  variants?: Partial<Record<KawaiDropdownVariant, KawaiDropdownVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'dropdown'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.

@@ -47,8 +47,10 @@ export class KawaiDropdownTriggerDirective {
 
   // #region Inputs
 
-  /** The dropdown it opens. */
-  readonly dropdown = input.required<KawaiDropdownComponent>({ alias: 'kawaiDropdownTrigger' });
+  /** The dropdown it opens, in any look. */
+  readonly dropdown = input.required<Omit<KawaiDropdownComponent, 'look' | 'variant'>>({
+    alias: 'kawaiDropdownTrigger',
+  });
 
   // #endregion Inputs
 

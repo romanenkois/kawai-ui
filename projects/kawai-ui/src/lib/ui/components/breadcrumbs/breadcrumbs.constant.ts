@@ -6,25 +6,28 @@ import type { KawaiBreadcrumbsDefaults } from './breadcrumbs.model';
  * input → `provideKawaiDefaults()` levels (nearest first) → these.
  */
 export const KAWAI_BREADCRUMBS_DEFAULTS: Readonly<KawaiBreadcrumbsDefaults> = {
-  variant: 'tertiary',
-  variants: {
-    tertiary: {
-      color: 'var(--kawai-sys-color-text-muted)',
-      focusRingColor: 'var(--kawai-sys-color-primary)',
-      hover: {
+  look: 'plain',
+  variant: 'primary',
+  looks: {
+    plain: {
+      primary: {
         color: 'var(--kawai-sys-color-text-muted)',
-      },
-      icon: {
+        focusRingColor: 'var(--kawai-sys-color-primary)',
         hover: {
-          color: 'var(--kawai-sys-color-text)',
+          color: 'var(--kawai-sys-color-text-muted)',
         },
-      },
-      current: {
-        color: 'var(--kawai-sys-color-text)',
-        fontWeight: 'var(--kawai-sys-font-weight-bold)',
-      },
-      separator: {
-        color: 'var(--kawai-sys-color-text-muted)',
+        icon: {
+          hover: {
+            color: 'var(--kawai-sys-color-text)',
+          },
+        },
+        current: {
+          color: 'var(--kawai-sys-color-text)',
+          fontWeight: 'var(--kawai-sys-font-weight-bold)',
+        },
+        separator: {
+          color: 'var(--kawai-sys-color-text-muted)',
+        },
       },
     },
   },

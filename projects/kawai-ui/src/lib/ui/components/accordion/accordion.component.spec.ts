@@ -343,7 +343,7 @@ describe('KawaiAccordionComponent disabled', () => {
 describe('KawaiAccordionComponent looks', () => {
   @Component({
     template: `
-      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="glass" look="glass" heading="Details">Body</kawai-accordion>
       <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
     `,
     imports: [KawaiAccordionComponent],
@@ -369,7 +369,7 @@ describe('KawaiAccordionComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          accordion: { variants: { tertiary: { shadow: '0 0 4px red' } } },
+          looks: { plain: { accordion: { primary: { shadow: '0 0 4px red' } } } },
         }),
       ],
     });
@@ -395,7 +395,7 @@ describe('KawaiAccordionComponent looks', () => {
 describe('KawaiAccordionComponent has-looks', () => {
   @Component({
     template: `
-      <kawai-accordion id="glass" variant="glass" heading="Details">Body</kawai-accordion>
+      <kawai-accordion id="glass" look="glass" heading="Details">Body</kawai-accordion>
       <kawai-accordion id="plain" heading="Details">Body</kawai-accordion>
     `,
     imports: [KawaiAccordionComponent],
@@ -416,7 +416,7 @@ describe('KawaiAccordionComponent has-looks', () => {
     TestBed.configureTestingModule({
       // A look of `none` draws nothing.
       providers: [
-        provideKawaiDefaults({ accordion: { variants: { tertiary: { shadow: 'none' } } } }),
+        provideKawaiDefaults({ looks: { plain: { accordion: { primary: { shadow: 'none' } } } } }),
       ],
     });
     fixture = TestBed.createComponent(HasLooksHostComponent);

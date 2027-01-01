@@ -1,9 +1,10 @@
-import { Component, Signal, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
+import type { KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiTooltipDirective } from './tooltip.directive';
 
@@ -202,7 +203,7 @@ describe('KawaiTooltipDirective', () => {
       template: `<button
         id="glass"
         type="button"
-        [kawaiTooltip]="{ text: 'Frosted', showDelay: 0, hideDelay: 0, variant: 'glass' }"
+        [kawaiTooltip]="{ text: 'Frosted', showDelay: 0, hideDelay: 0, look: 'glass' }"
       >
         Save
       </button>`,
@@ -225,9 +226,9 @@ describe('KawaiTooltipDirective', () => {
     expect(openTooltip().textContent).toBe('Frosted');
   });
 
-  it('takes the theme and glass level of the nearest ancestors that set them', async () => {
+  it('takes the theme and contrast of the nearest ancestors that set them', async () => {
     @Component({
-      template: `<div kawai-glass="solid">
+      template: `<div kawai-contrast="strong">
         <div kawai-theme="dark">
           <button id="themed" type="button" [kawaiTooltip]="{ text: 'Saved', showDelay: 0 }">
             Save
@@ -247,15 +248,15 @@ describe('KawaiTooltipDirective', () => {
     hover(button);
 
     expect(openTooltip().getAttribute('kawai-theme')).toBe('dark');
-    expect(openTooltip().getAttribute('kawai-glass')).toBe('solid');
+    expect(openTooltip().getAttribute('kawai-contrast')).toBe('strong');
   });
 
-  it('copies no theme or glass level when no ancestor sets one', () => {
+  it('copies no theme or contrast when no ancestor sets one', () => {
     vi.useFakeTimers();
     hover(element('plain'));
     vi.advanceTimersByTime(300);
     expect(openTooltip().hasAttribute('kawai-theme')).toBe(false);
-    expect(openTooltip().hasAttribute('kawai-glass')).toBe(false);
+    expect(openTooltip().hasAttribute('kawai-contrast')).toBe(false);
   });
 
   it('puts its variant and size on the tooltip: the defaults, or its own', async () => {
@@ -623,24 +624,29 @@ describe('KawaiTooltipDirective', () => {
 
 /** Stands in for a library component: gives the tooltips in its template its `motion`. */
 @Component({
-  selector: 'kawai-test-motion-host',
+  selector: 'kawai-test-styling-host',
   template: `
     <button id="inherits" type="button" kawaiTooltip="Inherits">Inherits</button>
-    <button id="own" type="button" [kawaiTooltip]="{ text: 'Own', motion: 'expressive' }">
+    <button
+      id="own"
+      type="button"
+      [kawaiTooltip]="{ text: 'Own', look: 'plain', motion: 'expressive' }"
+    >
       Own
     </button>
   `,
   imports: [KawaiTooltipDirective],
-  viewProviders: [
-    { provide: HOST_MOTION, useFactory: (): Signal<KawaiMotion | undefined> => HOST_MOTION_INPUT },
-  ],
+  viewProviders: [{ provide: HOST_STYLING, useFactory: (): HostStyling => HOST_INPUTS }],
 })
-class MotionHostComponent {}
+class StylingHostComponent {}
 
-/** The stand-in component's `motion` input. */
-const HOST_MOTION_INPUT = signal<KawaiMotion | undefined>('none');
+/** The stand-in component's `look` and `motion` inputs. */
+const HOST_INPUTS = {
+  look: signal<KawaiLook | undefined>(undefined),
+  motion: signal<KawaiMotion | undefined>('none'),
+};
 
-describe('KawaiTooltipDirective in a component with a motion input', () => {
+describe('KawaiTooltipDirective in a component with look and motion inputs', () => {
   beforeAll(() => {
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   });
@@ -653,8 +659,8 @@ describe('KawaiTooltipDirective in a component with a motion input', () => {
     TestBed.configureTestingModule({
       providers: [provideKawaiDefaults({ tooltip: { motion: 'subtle' } })],
     });
-    HOST_MOTION_INPUT.set('none');
-    const fixture = TestBed.createComponent(MotionHostComponent);
+    HOST_INPUTS.motion.set('none');
+    const fixture = TestBed.createComponent(StylingHostComponent);
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
 
@@ -675,8 +681,35 @@ describe('KawaiTooltipDirective in a component with a motion input', () => {
     expect(classes('own')).toEqual(['kawai-motion-expressive']);
 
     // Left out on the component, the tooltip chain decides: `subtle` has no class.
-    HOST_MOTION_INPUT.set(undefined);
+    HOST_INPUTS.motion.set(undefined);
     await fixture.whenStable();
     expect(classes('inherits')).toEqual([]);
+  });
+
+  it("takes the component's look when set, after its own and before the tooltip chain", async () => {
+    TestBed.configureTestingModule({
+      providers: [provideKawaiDefaults({ look: 'plain', tooltip: { look: 'plain' } })],
+    });
+    HOST_INPUTS.look.set('glass');
+    const fixture = TestBed.createComponent(StylingHostComponent);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    /** The background of the tooltip that opens on keyboard focus of `id`. */
+    const background = (id: string): string => {
+      const target = root.querySelector<HTMLElement>(`#${id}`);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      target?.focus();
+      const open = document.body.querySelector<HTMLElement>('.kawai-tooltip');
+      const value = open?.style.getPropertyValue('--_kawai-tooltip-variant-background') ?? '';
+      target?.blur();
+      return value;
+    };
+    expect(background('inherits')).toBe('var(--kawai-sys-color-glass)');
+    expect(background('own')).toBe('var(--kawai-sys-color-surface-raised)');
+
+    HOST_INPUTS.look.set(undefined);
+    await fixture.whenStable();
+    expect(background('inherits')).toBe('var(--kawai-sys-color-surface-raised)');
   });
 });

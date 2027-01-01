@@ -242,8 +242,9 @@ before your own styles:
 
 or `@import 'kawai-ui/styles/kawai-theme.css';` at the top of your global stylesheet.
 
-Components assume they sit on `--kawai-sys-color-surface`; the built-in palettes meet WCAG AA
-contrast against it.
+Components assume they sit on `--kawai-sys-color-surface`. On it, all text meets WCAG AA; the
+lines around controls are fainter than WCAG asks for, unless you turn on
+[strong contrast](#contrast).
 
 ### Choosing a theme
 
@@ -284,6 +285,37 @@ toggle(event: MouseEvent): void {
 `target` sets it on another element than `<html>`. Which theme, and remembering it, stays your
 app's job.
 
+### Contrast
+
+By default the library draws for looks: faint lines around controls, and see-through glass. For
+people who need more, the `kawai-contrast` attribute on `<html>` or any element turns on clear
+lines (3:1) in every look, and glass opaque enough to read over anything:
+
+| Value                 | Result                                                                    |
+| --------------------- | ------------------------------------------------------------------------- |
+| `auto` (or _not set_) | strong while the system asks for more contrast (`prefers-contrast: more`) |
+| `strong`              | always strong                                                             |
+| `normal`              | never strong                                                              |
+
+```html
+<html kawai-contrast="strong">
+  …
+</html>
+```
+
+For a switch in your app's settings, `injectKawaiContrast()` works like `injectKawaiTheme()`: it
+writes the attribute with a fade and remembers nothing.
+
+```ts
+private readonly _contrast = injectKawaiContrast(); // in a field initializer
+
+protected setContrast(contrast: KawaiContrast): void {
+  void this._contrast.set(contrast);
+}
+```
+
+Faint and strong are about lines and glass. Text on the page meets 4.5:1 at both.
+
 ### Tokens
 
 All tokens are prefixed by tier, so names never collide:
@@ -302,10 +334,20 @@ truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate`
 `.kawai-label-hidden`, are unlayered so global resets don't strip them; override them with a rule at least as specific, loaded after the theme.
 
 ```css
-/* Restyle a mode. Applies to `light`/`dark` and to `auto` in that mode. Set ref tokens on :root. */
+/*
+ * Restyle a mode. Applies to `light`/`dark` and to `auto` in that mode. Set ref tokens on :root.
+ * A color comes with its hover, the text on it (`on-`) and the text in it (`-text`): dark's white
+ * `on-primary` couldn't be read on a light pink.
+ */
 :root {
   --kawai-ref-light-primary: #a3195b;
+  --kawai-ref-light-primary-hover: #82144a;
+  --kawai-ref-light-primary-text: #a3195b;
+
   --kawai-ref-dark-primary: #f7a8cb;
+  --kawai-ref-dark-primary-hover: #f58dbb;
+  --kawai-ref-dark-on-primary: #2b0a1a;
+  --kawai-ref-dark-primary-text: #f7a8cb;
 }
 
 /* Change a value for every mode, globally or for one subtree. */
@@ -321,30 +363,60 @@ truncated text (`[data-kawai-truncated]:focus-visible`), `.kawai-label-truncate`
 ```
 
 Comp tokens cover lengths: padding, sizes, radii, font sizes, gaps, motion. A component's colors
-come from its variant (see below), which reads `sys` colors, so a theme or a subtree that changes
-the `sys` colors recolors every component in it.
+come from its look and variant (see below), which read `sys` colors, so a theme or a subtree that
+changes the `sys` colors recolors every component in it.
+
+`--kawai-sys-color-primary` is for fills, and `--kawai-sys-color-primary-text` for text in the
+primary color: one red can't do both in the dark.
+
+### Looks
+
+`look` says what the controls are made of, for one component or the whole app:
+
+| Look     | What it is                                                                   |
+| -------- | ---------------------------------------------------------------------------- |
+| `plain`  | The default: flat, with faint lines                                          |
+| `raised` | Soft shadows in place of lines, so controls stand up from the page           |
+| `glass`  | Frosted and see-through, for controls over an image, a map or a colored page |
+| your own | See [Looks of your own](#looks-of-your-own)                                  |
+
+```html
+<kawai-button look="glass">Play</kawai-button>
+```
+
+```ts
+provideKawaiDefaults({ look: 'raised' }); // every component below
+provideKawaiDefaults({ button: { look: 'raised' } }); // only buttons; beats the shared key at any level
+```
+
+The breadcrumbs, the info panel and the spinner have no surface of their own, so they look the same
+in all three; only the info panel's buttons follow the look.
+
+**Glass** shows what is behind it, so over a busy backdrop its text and lines can miss WCAG AA.
+[Strong contrast](#contrast) makes it nearly opaque, and `prefers-reduced-transparency: reduce` and
+forced colors fully. The blur costs frames over a moving backdrop (a canvas, a video): set
+`--kawai-sys-glass-backdrop-filter: none` there. A part with a shadow or a blur is its own stacking
+context: a popup of yours in the prefix or suffix of a raised or glass field, or in the body of such
+an accordion, stays under what follows it unless it opens as a popover or in an overlay. The
+library's own popups do.
 
 ### Variants and sizes
 
-Every component (and `kawaiTooltip`) takes a `variant` (its colors) and a `size` (its lengths),
-both names from a registry in `provideKawaiDefaults()`:
+Every component (and `kawaiTooltip`) takes a `variant` (what the control is for) and a `size` (its
+lengths):
 
 ```html
-<kawai-button variant="primary">Save</kawai-button>
+<kawai-button>Save</kawai-button>
 <kawai-button variant="danger-hollow" size="sm">Remove</kawai-button>
 <kawai-switch label="Wireframe" size="lg" [(value)]="wireframe" />
 ```
 
-- **Variants.** Names say the look: `primary`, `secondary` and `danger` are the color, `-hollow`
-  outlined instead of filled, `tertiary` the quiet look (text only, or a neutral fill), `bare` a
-  button that looks like the text it sits in. Each component ships its own: the button all eight,
-  the text field and stepper `primary-hollow`, the spinner `current` (the text color) and
-  `primary`, the tooltip `tertiary` and `danger`; ten components also have `glass` (below). A
-  variant holds every state (hover, checked, disabled, error, …), so statuses work in any of them.
-  Variants hold colors and looks (blur, shadow, gradient border: below); font weight is in a
-  variant only where a state changes it (the breadcrumbs' `current.fontWeight`, the segmented
-  control's `option.checked.fontWeight`), and a comp token elsewhere
-  (`--kawai-comp-button-font-weight`, `--kawai-comp-accordion-header-font-weight`).
+- **Variants.** Every built-in look has the same ones, so switching the look changes no variant.
+  The button has eight: `primary` (the default), `secondary` and `danger`, each also as `-hollow`,
+  outlined instead of filled; `tertiary`, text only; and `bare`, which looks like the text it sits
+  in. The tooltip has `primary` and `danger`, the spinner `current` (the text color, its default) and
+  `primary`. All others have only `primary`. A variant holds every state (hover, checked, disabled,
+  error, …), so statuses work in any of them.
 - **Sizes.** `sm`, `md` (the default) and `lg`. Controls share one scale, 24, 32 and 40px tall
   (`--kawai-sys-size-control-sm/md/lg`), so a button and a text field of one size line up. A
   size's values are fallbacks of the comp tokens, so a token still wins. `sm` may be smaller than
@@ -356,29 +428,34 @@ both names from a registry in `provideKawaiDefaults()`:
 provideKawaiDefaults({ size: 'sm' }); // a dense panel
 ```
 
-Add your own, or change a built-in one value by value. `extends` starts from another variant and
-gives every value you leave out, states included; `class` adds a class to the host. Without
-`extends`, a state you leave out takes your own value without that state (no `hover.background`:
-the `background`), except disabled, read-only and error, which must not look idle: those take the
-component's default variant's colors.
+Add a variant to a look, or change a built-in one value by value. `extends` starts from another
+variant of that look and gives every value you leave out, states included; `class` adds a class to
+the host. Without `extends`, a state you leave out takes your own value without that state (no
+`hover.background`: the `background`), except disabled, read-only and error, which must not look
+idle: those take the component's default variant's colors. So a variant in a new color leaves
+`extends` out: with it, the variant would turn back into the other one's color on hover, while
+loading and on success, unless it sets those states too.
 
 ```ts
 provideKawaiDefaults({
-  button: {
-    variants: {
-      brand: {
-        extends: 'primary',
-        background: 'var(--brand)',
-        hover: { background: 'var(--brand-dark)' },
+  looks: {
+    plain: {
+      button: {
+        brand: {
+          color: 'var(--on-brand)',
+          background: 'var(--brand)',
+          borderColor: 'transparent',
+          hover: { background: 'var(--brand-dark)' },
+        },
       },
     },
-    sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } },
   },
+  button: { sizes: { xl: { minSize: '3rem', paddingX: '1.5rem' } } },
 });
 ```
 
 Values are CSS values; use `var(…)` references so a variant follows light and dark mode. Register
-the new names so templates and the registry type-check them, and a typo doesn't compile:
+the new names so templates and the defaults type-check them, and a typo doesn't compile:
 
 ```ts
 declare module 'kawai-ui' {
@@ -395,65 +472,75 @@ A name that is registered but given no values at any level warns in dev mode and
 the name a farther level chose, then to the component's default. The shared `size` key takes any
 name one component has registered; the components you didn't define it for fall back the same way.
 
-### Glass and looks
+### Looks of your own
 
-The `glass` variant is a frosted, see-through surface for controls over an image or a busy
-background, on the accordion, button, checkbox, dropdown, multi-select, number stepper, progress bar, range slider,
-segmented control, select, slider, switch, text field and tooltip. Filled parts keep their colors on
-it: an on checkbox or switch, the sliders' and the progress bar's fill, and a button's `success` and
-`error`.
-
-```html
-<kawai-button variant="glass">Play</kawai-button>
-```
-
-Glass comes in two levels, set with the `kawai-glass` attribute on `<html>` or any element, like
-`kawai-theme`:
-
-| Value                      | Result                                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `clear` (default, not set) | a 60% tint with faint hairline borders. The most see-through, but over a busy or matching backdrop text and borders can miss WCAG AA |
-| `solid`                    | a 90% tint with real control borders. Keeps 4.5:1 for text and 3:1 for control borders over any backdrop                             |
-
-```html
-<html kawai-glass="solid">
-  …
-</html>
-```
-
-`KAWAI_GLASS_ATTRIBUTE` and `KawaiGlassLevel` are exported for this. A tooltip takes the level
-of the element it belongs to. Under `prefers-reduced-transparency: reduce` and forced colors both
-levels turn opaque, with real borders and no blur. The blur costs frames over a moving backdrop
-(a canvas, a video): set `--kawai-sys-glass-backdrop-filter: none` there.
-
-Your own variants can use the same looks. Every surface part of a variant (a button's face, a
-switch's track and thumb, a slider's track, fill, handle and tooltip, …) takes, next to its
-colors, `backdropFilter` (a blur behind the part), `shadow` (`box-shadow`) and `borderGradient`
-(any CSS gradient drawn as the border, also around a see-through background), in any state. A
-look set in one state reaches the part's other states, except disabled, read-only and error,
-which have none unless you set it there. The glass tokens (`--kawai-sys-color-glass`,
-`--kawai-sys-color-glass-hover-layer`, `--kawai-sys-color-glass-edge`,
-`--kawai-sys-shadow-glass`, …) are there to build on:
+A look is one constant with the components it changes. `extends` names the look everything else comes
+from; without it, a component you leave out is drawn as in `plain`.
 
 ```ts
-provideKawaiDefaults({
+const LIME = { background: '#b6ff00', color: '#111111' };
+
+export const NEON = {
+  extends: 'glass',
   button: {
-    variants: {
-      aurora: {
-        extends: 'glass',
-        borderGradient:
-          'linear-gradient(135deg, var(--kawai-sys-color-primary), var(--kawai-sys-color-secondary))',
-      },
-    },
+    // Changed. Glass's `primary` has colors of its own in these states, so they change too.
+    primary: { ...LIME, hover: LIME, loading: LIME, success: LIME },
+    // Added. It has no others, so its states follow it.
+    laser: { background: '#ff00e5', color: '#111111' },
   },
-});
+} as const satisfies KawaiLookOptions;
+
+declare module 'kawai-ui' {
+  interface KawaiLookRegistry {
+    neon: typeof NEON;
+  }
+}
+
+provideKawaiDefaults({ looks: { neon: NEON } });
 ```
+
+Templates then accept `look="neon"`, and with it the variants the look has: `laser`, and all of
+glass's. If it is the look of the whole app, say so too, and every `variant` is checked against it
+without a `look` on each component:
+
+```ts
+declare module 'kawai-ui' {
+  interface KawaiAppLook {
+    look: 'neon';
+  }
+}
+
+provideKawaiDefaults({ look: 'neon', looks: { neon: NEON } });
+```
+
+Every surface part of a variant (a button's face, a switch's track and thumb, a slider's track,
+fill, handle and tooltip, …) takes, next to its colors, `backdropFilter` (a blur behind the part),
+`shadow` (`box-shadow`) and `borderGradient` (any CSS gradient drawn as the border, also around a
+see-through background), in any state. One set in one state reaches the part's other states, except
+disabled, read-only and error, which have none unless you set it there. The tokens the built-in
+looks are made of are there to build on: `--kawai-sys-color-tile`, `--kawai-sys-shadow-tile` and
+`--kawai-sys-shade-filled` of `raised`, `--kawai-sys-color-glass`, `--kawai-sys-color-glass-hover-layer`
+and `--kawai-sys-shadow-glass` of `glass`, and more in `KAWAI_TOKENS`.
 
 Hover paints its background and border over the idle ones and fades them in, so two gradients
 fade into each other; a see-through hover color stacks on the idle background. Contrast over your
-own blur or gradient is yours to check. A part that draws looks is its own stacking context: a
-popup of yours in a glass text field's prefix or suffix, or in a glass accordion's body, stays
-under what follows it unless it opens as a popover or in an overlay.
+own blur or gradient is yours to check.
+
+### Read-only and disabled
+
+Outlined means a control can be used, filled means it can't. A read-only one is a flat gray fill
+with its text as usual; a disabled one is the same, faded.
+
+- **`readonlyStyle`**, on the checkbox, the switch and the sliders: `locked` (the default) is that gray
+  fill. `hollow` keeps the color in the outline and the mark instead. The sliders also take
+  `normal` and `track`.
+- **`disabledStyle`**, on every component with a label: `control` (the default) fades the control and
+  leaves its label readable, `all` fades the label too. A shared key sets it for the app. How much
+  still shows is `--kawai-sys-opacity-disabled`.
+
+```ts
+provideKawaiDefaults({ disabledStyle: 'all', switch: { readonlyStyle: 'hollow' } });
+```
 
 ### Motion
 
@@ -562,18 +649,34 @@ enclosing theme:
   --kawai-sys-color-surface: #f4ecd8;
   --kawai-sys-color-text: #3b2f1e;
   --kawai-sys-color-primary: #8a4b0f;
+  --kawai-sys-color-primary-hover: #6e3b0b;
+  --kawai-sys-color-primary-text: #8a4b0f; /* text in the primary color */
+  --kawai-sys-color-border-normal: #d8caa8; /* not `border`, see below */
+  --kawai-sys-color-border-strong: #7a6748;
 }
 ```
+
+Some colors are calculated, so that they follow the [contrast](#contrast). Set what they come from,
+never the color itself, which would stop following it:
+
+- **With a `-normal` twin** (`border`, `divider`, `track`, `fill-value`, `raised-switch-off`, and of
+  glass `fill`, `fill-strong`, `fill-value`, `tray`, `thumb`, `track` and `switch-off`): the twin,
+  `--kawai-sys-color-border-normal`, is the color at normal contrast. At strong, `border`, `divider`
+  and `fill-value` are `border-strong`, `track` is `track-strong`, and a raised switch that is off
+  is `switch-off`, like in the other looks.
+- **Without one**: `border-contrast`, `glass`, `glass-hover`, `glass-hover-layer`, `glass-border` and
+  the filled glass colors (`glass-primary`, …) come from the surface, text and button colors.
 
 Prefer `kawai-theme` values for custom themes. Tooltips render at `<body>` (in the browser's top
 layer, so they need no z-index) and copy the nearest `kawai-theme` value, but they don't see
 tokens set by other selectors on their host's ancestors.
 
 Custom themes are responsible for their own contrast: text colors need 4.5:1 against the
-surface colors, borders and focus rings 3:1. The built-in palettes are checked against these
-ratios, with one exception: on `surface-hover`, text uses `primary-hover`, not `primary`, as the
-components do. A dark custom theme sets every `--kawai-sys-color-*` token, the ones a release adds too
-(the CHANGELOG lists them): any it leaves out keep their light values.
+surface colors, focus rings 3:1, and so does `--kawai-sys-color-border-strong`, which
+[strong contrast](#contrast) draws lines with. The built-in palettes are checked against these
+ratios. Text in the primary color is `primary-text`, not `primary`. A dark custom theme sets every
+`--kawai-sys-color-*` token that isn't calculated, the ones a release adds too (the CHANGELOG
+lists them): any it leaves out keep their light values.
 
 ## Defaults
 
@@ -721,15 +824,15 @@ change a component whose own key is set at the app level.
   `strings` (above) and `format`. Each checkpoint is
   a tab stop, so keep them few; `checkpointStyle` and the `kawaiProgressBarCheckpoint` template
   only change how they look.
-- **Glass**: the default `clear` glass level is chosen for its look, and over a busy backdrop or
-  one close to its tint, text (1.4.3) and control borders (1.4.11) can miss WCAG AA contrast.
-  Where you need AA, set `kawai-glass="solid"` ([Glass and looks](#glass-and-looks)).
-- **Read-only checkboxes** have no fill, and a dashed border while empty; `readonlyStyle: 'filled'`
-  works as on the switch (next).
-- **Read-only switches**: a read-only switch stands apart from one that can be used by its
-  `readonlyStyle`: `hollow` (the default) draws its thumb as a ring, and `filled` gives every other
-  switch's off track a faint fill, so only the read-only one is outlined. Set it once for the app,
-  so all switches agree: `provideKawaiDefaults({ switch: { readonlyStyle: 'filled' } })`.
+- **Contrast**: text on the page meets 4.5:1 (1.4.3). By default the lines around controls don't reach
+  the 3:1 of 1.4.11, `raised` has none, and over a busy backdrop text on `glass` can miss 1.4.3: these
+  defaults are chosen for their looks. Strong contrast meets both in every look. People who ask their
+  system for more contrast get it without your doing anything; where everyone needs AA, set
+  `kawai-contrast="strong"` ([Contrast](#contrast)).
+- **Read-only and disabled** are told apart from usable by shape, not by color alone: filled, with no
+  outline ([Read-only and disabled](#read-only-and-disabled)). Both states are also attributes, so
+  screen readers say them. A disabled control is exempt from the contrast minimums and fades, but by
+  default its label stays readable; hints and errors never fade.
 
 ## License
 

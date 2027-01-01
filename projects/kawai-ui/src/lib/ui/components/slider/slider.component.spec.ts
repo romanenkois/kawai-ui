@@ -697,7 +697,7 @@ describe('KawaiSliderComponent states', () => {
     readonly value = signal<number>(40);
     readonly disabled = signal<boolean>(false);
     readonly readonly = signal<boolean>(false);
-    readonly readonlyStyle = signal<'hollow' | 'normal' | 'track'>('hollow');
+    readonly readonlyStyle = signal<'locked' | 'hollow' | 'normal' | 'track'>('locked');
     readonly invalid = signal<boolean>(false);
     readonly touched = signal<boolean>(false);
     touches = 0;
@@ -744,18 +744,18 @@ describe('KawaiSliderComponent states', () => {
     await fixture.whenStable();
     expect(slider.handle.getAttribute('aria-readonly')).toBe('true');
     expect(slider.host.querySelector<HTMLInputElement>('input.field')?.readOnly).toBe(true);
-    expect(slider.host.classList).toContain('readonly-hollow');
+    expect(slider.host.classList).toContain('readonly-locked');
     await tryEverything();
     expect(fixture.componentInstance.value()).toBe(40);
 
     fixture.componentInstance.readonlyStyle.set('track');
     await fixture.whenStable();
     expect(slider.host.classList).toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-hollow');
+    expect(slider.host.classList).not.toContain('readonly-locked');
     fixture.componentInstance.readonlyStyle.set('normal');
     await fixture.whenStable();
     expect(slider.host.classList).not.toContain('readonly-track');
-    expect(slider.host.classList).not.toContain('readonly-hollow');
+    expect(slider.host.classList).not.toContain('readonly-locked');
   });
 
   it('says "invalid" only once touched', async () => {
@@ -1018,7 +1018,7 @@ describe('KawaiSliderComponent handle', () => {
 describe('KawaiSliderComponent looks', () => {
   @Component({
     template: `
-      <kawai-slider id="glass" variant="glass" label="Volume" />
+      <kawai-slider id="glass" look="glass" label="Volume" />
       <kawai-slider id="plain" label="Volume" />
     `,
     imports: [KawaiSliderComponent],
@@ -1044,9 +1044,11 @@ describe('KawaiSliderComponent looks', () => {
       providers: [
         // The default variant with a look of its own, as an app adds one.
         provideKawaiDefaults({
-          slider: {
-            variants: {
-              primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+          looks: {
+            plain: {
+              slider: {
+                primary: { handle: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } } },
+              },
             },
           },
         }),
@@ -1058,7 +1060,7 @@ describe('KawaiSliderComponent looks', () => {
 
   it('has the built-in glass', () => {
     expect(style({ id: 'glass', name: '--_kawai-slider-variant-track-border-color' })).toBe(
-      'var(--kawai-sys-color-glass-border)',
+      'var(--kawai-sys-color-border-contrast)',
     );
     expect(style({ id: 'glass', name: '--_kawai-slider-variant-track-backdrop-filter' })).toBe(
       'var(--kawai-sys-glass-backdrop-filter)',

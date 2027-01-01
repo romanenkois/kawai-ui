@@ -12,7 +12,7 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
  * which Enter or Space selects. The map layer is a vertical column, which Up and Down move
  * through.
  *
- * Last, the `glass` variant on a busy backdrop.
+ * Last, the `glass` look on a busy backdrop.
  */
 @Component({
   selector: 'app-segmented-control-page',
@@ -50,7 +50,7 @@ type Layer = 'terrain' | 'latitude' | 'biome' | 'temperature';
       <h2>Glass</h2>
       <div class="glass">
         <kawai-segmented-control
-          variant="glass"
+          look="glass"
           [label]="{ text: 'Layer', position: 'hidden' }"
           [options]="layers"
           [(value)]="layer"

@@ -35,7 +35,12 @@
       <span class="thumb">
         <span class="looks"></span>
         @if (loading()) {
-          <kawai-spinner variant="current" size="md" [motion]="styling.motion()" />
+          <kawai-spinner
+            variant="current"
+            size="md"
+            [look]="styling.look()"
+            [motion]="styling.motion()"
+          />
         } @else if (showIcons()) {
           <svg class="icon" viewBox="0 0 16 16" focusable="false">
             @if (value()) {

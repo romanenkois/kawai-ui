@@ -3,7 +3,15 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type {
   KawaiSliderDisplayKind,
@@ -18,22 +26,20 @@ import type {
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
 /**
- * The slider variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ slider: { variants } })` registers the names here, so templates and the
- * registry type-check them (see `KawaiButtonVariantRegistry`). Built in: `primary` (the default),
- * a primary fill and handle on a neutral track, and `glass`, the same fill and handle on a
- * frosted, see-through track, for a slider over an image or a busy background.
+ * The slider variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
+ * Built in: `primary`, a primary fill and handle on a neutral track.
  */
 export interface KawaiSliderVariantRegistry {
   primary: true;
-  glass: true;
 }
 
-/** A slider variant name: a built-in one or one an app registered in {@link KawaiSliderVariantRegistry}. */
-export type KawaiSliderVariant = Extract<keyof KawaiSliderVariantRegistry, string>;
+/** A slider variant's name: one the look has, the app's own look unless given. */
+export type KawaiSliderVariant<Look = KawaiAppLookName> = KawaiLookVariant<'slider', Look>;
 
-/** The variants the library defines. */
-export type KawaiSliderBuiltInVariant = 'primary' | 'glass';
+/** The variants the library defines, in each of its looks. */
+export type KawaiSliderBuiltInVariant = 'primary';
 
 /**
  * Every color of a slider variant, by part and state, and the optional looks (blur, shadow,
@@ -45,7 +51,12 @@ export interface KawaiSliderVariantValues {
   focusRingColor: string;
   fill: KawaiVariantLooks & {
     background: string;
+    /** Read-only with `readonlyStyle: 'locked'`. */
     readonly: KawaiVariantLooks & {
+      background: string;
+    };
+    /** Read-only with `readonlyStyle: 'hollow'`. Its outline is `background`. */
+    hollow: KawaiVariantLooks & {
       background: string;
     };
     disabled: KawaiVariantLooks & {
@@ -58,11 +69,18 @@ export interface KawaiSliderVariantValues {
     hover: KawaiVariantLooks & {
       background: string;
     };
+    /** Read-only with `readonlyStyle: 'locked'`. */
     readonly: KawaiVariantLooks & {
+      background: string;
+      borderColor: string;
+    };
+    /** Read-only with `readonlyStyle: 'hollow'`. Its outline is the fill's `background`. */
+    hollow: KawaiVariantLooks & {
       background: string;
     };
     disabled: KawaiVariantLooks & {
       background: string;
+      borderColor: string;
     };
   };
   tick: {
@@ -73,9 +91,6 @@ export interface KawaiSliderVariantValues {
   };
   label: {
     color: string;
-    disabled: {
-      color: string;
-    };
   };
   scaleLabel: {
     color: string;
@@ -84,6 +99,16 @@ export interface KawaiSliderVariantValues {
     background: string;
     /** A ring inside the track's edge, under the fill. Left out: none. */
     borderColor?: string;
+    /** Read-only with `readonlyStyle: 'locked'`. */
+    readonly: KawaiVariantLooks & {
+      background: string;
+      borderColor?: string;
+    };
+    /** The whole slider also fades (`--kawai-sys-opacity-disabled`). */
+    disabled: KawaiVariantLooks & {
+      background: string;
+      borderColor?: string;
+    };
   };
   tooltip: KawaiVariantLooks & {
     background: string;
@@ -94,23 +119,30 @@ export interface KawaiSliderVariantValues {
     color: string;
   };
   field: {
+    /** Left out: none. */
+    background?: string;
     borderColor: string;
+    /** Left out: none. Gone while read-only or disabled. */
+    shadow?: string;
     color: string;
+    readonly: {
+      background: string;
+      borderColor: string;
+    };
     disabled: {
       color: string;
+      background: string;
+      borderColor: string;
     };
   };
 }
 
 /**
- * A slider variant as `provideKawaiDefaults({ slider: { variants } })` takes it: any values,
+ * A slider variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiSliderVariantConfig = KawaiVariantConfig<
-  KawaiSliderVariantValues,
-  KawaiSliderVariant
->;
+export type KawaiSliderVariantConfig = KawaiVariantConfig<KawaiSliderVariantValues>;
 
 /**
  * The slider sizes, for declaration merging (see {@link KawaiSliderVariantRegistry}). Built in: `sm`, `md` (the default, today's look) and `lg`. The pointer target is the 24px-tall track row at every size.
@@ -144,11 +176,14 @@ export interface KawaiSliderSizeOptions {
 
 /** The slider's configuration with every value filled in: the shape of its library defaults. */
 export interface KawaiSliderDefaults {
-  variant: KawaiSliderVariant;
-  variants: Record<KawaiSliderBuiltInVariant, KawaiSliderVariantValues>;
+  look: KawaiLook;
+  variant: KawaiSliderBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<KawaiLookBuiltIn, Record<KawaiSliderBuiltInVariant, KawaiSliderVariantValues>>;
   size: KawaiSliderSize;
   sizes: Record<KawaiSliderBuiltInSize, KawaiSliderSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   haptics: KawaiHaptics;
   label: KawaiLabelOptions;
   /** The value display. `null` at a level turns it off. */
@@ -176,10 +211,13 @@ export interface KawaiSliderDefaults {
  * (`label.text`). Anything left out comes from the level above.
  */
 export interface KawaiSliderDefaultsConfig {
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiSliderVariant;
-  /** New variants, or changes to existing ones, merged value by value per level. See {@link KawaiSliderVariantConfig}. */
-  variants?: Partial<Record<KawaiSliderVariant, KawaiSliderVariantConfig>>;
+  /**
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
+   */
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'slider'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
@@ -192,6 +230,11 @@ export interface KawaiSliderDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /**
    * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
    * level. See {@link KawaiHaptics}.

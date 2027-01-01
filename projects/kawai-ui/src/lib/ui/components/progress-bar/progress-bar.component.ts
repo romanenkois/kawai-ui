@@ -5,7 +5,6 @@ import {
   ElementRef,
   NgZone,
   PLATFORM_ID,
-  Signal,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -23,12 +22,13 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { optionalBooleanAttribute } from '../../../utils/attributes';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KawaiProgressBarCheckpointDirective } from './progress-bar-templates.directive';
@@ -135,8 +135,8 @@ interface CheckpointView {
   imports: [KawaiLabelDirective, NgTemplateOutlet, ProgressBarTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiProgressBarComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiProgressBarComponent),
     },
   ],
   host: {
@@ -149,7 +149,7 @@ interface CheckpointView {
     '[class.falling]': 'falling()',
   },
 })
-export class KawaiProgressBarComponent {
+export class KawaiProgressBarComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _ngZone = inject(NgZone);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -234,10 +234,16 @@ export class KawaiProgressBarComponent {
   /** Native `aria-describedby` of the bar, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `progressBar.variants` in `provideKawaiDefaults()`. Default `primary`. See
+   * What the progress bar is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiProgressBarVariantRegistry}.
    */
-  readonly variant = input<KawaiProgressBarVariant>();
+  readonly variant = input<KawaiProgressBarVariant<Look>>();
   /**
    * A name from `progressBar.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiProgressBarSizeRegistry}.
@@ -288,7 +294,8 @@ export class KawaiProgressBarComponent {
     KawaiProgressBarSizeOptions
   >({
     component: 'progress-bar',
-    key: (level) => level.progressBar,
+    key: 'progressBar',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,

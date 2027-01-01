@@ -141,6 +141,8 @@ export async function openStory(page, origin, id, theme, options = {}) {
   if (!themed) {
     return `kawai-theme="${theme}" was not applied`;
   }
+  // Storybook's own font swaps in once it has loaded, which moves the layout.
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await settleTransitions(page);
   return null;
 }

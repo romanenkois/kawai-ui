@@ -14,6 +14,7 @@ export default meta;
  * `injectKawaiTheme().set(theme, { target, from })` switches `kawai-theme` inside a view
  * transition: a crossfade, or with `from` a circle growing from the button pressed. Here the
  * target is this panel; left out it is `<html>`. No fade with reduced motion, the shared
- * `motion: 'none'` key or in browsers without view transitions.
+ * `motion: 'none'` key or in browsers without view transitions. `injectKawaiContrast()` does the
+ * same for `kawai-contrast`.
  */
 export const Default: StoryObj<ThemeSwitchDemoComponent> = {};

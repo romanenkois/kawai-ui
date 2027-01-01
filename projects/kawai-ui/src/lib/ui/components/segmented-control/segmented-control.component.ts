@@ -1,7 +1,6 @@
 import {
   Component,
   ElementRef,
-  Signal,
   booleanAttribute,
   computed,
   effect,
@@ -16,7 +15,7 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
@@ -24,7 +23,9 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from './segmented-control.constant';
 import {
@@ -85,9 +86,8 @@ let nextId = 0;
   imports: [KawaiLabelDirective, KawaiTooltipDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> =>
-        inject(KawaiSegmentedControlComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiSegmentedControlComponent),
     },
   ],
   host: {
@@ -103,7 +103,10 @@ let nextId = 0;
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiSegmentedControlComponent<T extends string> {
+export class KawaiSegmentedControlComponent<
+  T extends string,
+  Look extends KawaiLook = KawaiAppLookName,
+> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _defaultLevels = injectKawaiDefaults();
@@ -176,15 +179,27 @@ export class KawaiSegmentedControlComponent<T extends string> {
   /** Native `aria-describedby` of the group of options, e.g. the id of the app's error text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `segmentedControl.variants` in `provideKawaiDefaults()`. Default `tertiary`. See
+   * What the segmented control is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiSegmentedControlVariantRegistry}.
    */
-  readonly variant = input<KawaiSegmentedControlVariant>();
+  readonly variant = input<KawaiSegmentedControlVariant<Look>>();
   /**
    * A name from `segmentedControl.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiSegmentedControlSizeRegistry}.
    */
   readonly size = input<KawaiSegmentedControlSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `segmentedControl.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the segmented control moves: `none`, `subtle` (default) or `expressive`. Beats
    * `segmentedControl.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -228,10 +243,12 @@ export class KawaiSegmentedControlComponent<T extends string> {
     KawaiSegmentedControlSizeOptions
   >({
     component: 'segmented-control',
-    key: (level) => level.segmentedControl,
+    key: 'segmentedControl',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_SEGMENTED_CONTROL_DEFAULTS,
   });
   /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */

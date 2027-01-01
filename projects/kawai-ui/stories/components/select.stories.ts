@@ -13,6 +13,7 @@ import {
   KawaiButtonComponent,
   KawaiDropdownComponent,
   KawaiDropdownTriggerDirective,
+  type KawaiLook,
   type KawaiMotion,
   type KawaiPopupRender,
   type KawaiPopupSide,
@@ -32,11 +33,10 @@ import {
   type KawaiSelectSize,
   KawaiSelectSuffixDirective,
   KawaiSelectValueDirective,
-  type KawaiSelectVariant,
   KawaiTextFieldComponent,
   provideKawaiDefaults,
 } from '../../src/public-api';
-import { glassBackdrop, solidGlassStory } from '../shared/glass-backdrop';
+import { glassBackdrop, raisedStory, strongGlassStory } from '../shared/glass-backdrop';
 import { hapticsStory } from '../shared/haptics-story';
 import {
   LABEL_ARGS,
@@ -63,7 +63,7 @@ interface Args extends LabelArgs {
   disabled: boolean;
   positionSide: KawaiPopupSide;
   render: KawaiPopupRender;
-  variant: KawaiSelectVariant;
+  look: KawaiLook;
   size: KawaiSelectSize;
   motion: KawaiMotion;
   valueChange: (value: string | null) => void;
@@ -173,7 +173,7 @@ const meta: Meta<Args> = {
     disabled: false,
     positionSide: 'bottom',
     render: 'top-layer',
-    variant: 'primary-hollow',
+    look: 'plain',
     size: 'md',
     motion: 'subtle',
     valueChange: fn(),
@@ -195,7 +195,7 @@ const meta: Meta<Args> = {
       options: ['top', 'right', 'bottom', 'left'],
     },
     render: { control: 'inline-radio', options: ['top-layer', 'inline', 'contained'] },
-    variant: { control: 'inline-radio', options: ['primary-hollow', 'glass'] },
+    look: { control: 'inline-radio', options: ['plain', 'glass'] },
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
     motion: { control: 'inline-radio', options: ['none', 'subtle', 'expressive'] },
   },
@@ -221,7 +221,7 @@ const meta: Meta<Args> = {
         [disabled]="disabled"
         [position]="positionSide"
         [render]="render"
-        [variant]="variant"
+        [look]="look"
         [size]="size"
         [motion]="motion"
         (valueChange)="value = $event; valueChange($event)"
@@ -517,23 +517,23 @@ export const Sizes: Story = {
 };
 
 /**
- * `variant="glass"`: a frosted, see-through field and list, for a select over an image or a map. The
- * default glass level (`clear`) may lose contrast over a busy backdrop; `kawai-glass="solid"` keeps
- * it.
+ * `look="glass"`: a frosted, see-through field and list, for a select over an image or a map. At
+ * normal contrast it may be hard to read over a busy backdrop; `kawai-contrast="strong"` makes it
+ * nearly opaque.
  */
 export const Glass: Story = {
-  // Clear glass may lose text contrast over the backdrop: `test:a11y` skips that one rule here.
+  // See-through glass may lose text contrast: `test:a11y` skips that one rule here.
   tags: ['screenshot', 'clear-glass'],
   decorators: [glassBackdrop],
   render: () => ({
     props: { options: BIOMES.slice(0, 5) },
     template: `
       <div style="display: grid; gap: 1.5rem; justify-self: stretch; min-block-size: 20rem; align-content: start">
-        <kawai-select id="glass-readonly" variant="glass" [label]="{ text: 'Map', position: 'border' }"
+        <kawai-select id="glass-readonly" look="glass" [label]="{ text: 'Map', position: 'border' }"
           [options]="['Harbour']" value="Harbour" readonly />
-        <kawai-select id="glass-disabled" variant="glass" [label]="{ text: 'Seed', position: 'border' }"
+        <kawai-select id="glass-disabled" look="glass" [label]="{ text: 'Seed', position: 'border' }"
           [options]="['4127']" value="4127" disabled />
-        <kawai-select id="glass-select" variant="glass" optionMark="checkbox"
+        <kawai-select id="glass-select" look="glass" optionMark="checkbox"
           [label]="{ text: 'Biome', position: 'border' }" [options]="options" value="Desert" />
       </div>
     `,
@@ -542,10 +542,13 @@ export const Glass: Story = {
 };
 
 /**
- * The same inside `kawai-glass="solid"` (on `<html>` or any element): the opaque glass level, whose
+ * The same inside `kawai-contrast="strong"` (on `<html>` or any element): nearly opaque glass, whose
  * text keeps 4.5:1 and whose control borders 3:1 over any backdrop.
  */
-export const GlassSolid: Story = solidGlassStory(Glass);
+export const GlassStrong: Story = strongGlassStory(Glass);
+
+/** `look="raised"`: a field and a list with soft shadows and no borders. Read-only and disabled ones lie flat. */
+export const Raised: Story = { ...raisedStory(Glass), tags: ['screenshot'] };
 
 /** The label in the top border, on one line. */
 export const LabelInBorder: Story = { args: { labelPosition: 'border' } };

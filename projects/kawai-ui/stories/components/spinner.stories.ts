@@ -163,7 +163,7 @@ export const Shapes: Story = {
     template: `
       <div
         style="display: grid; grid-template-columns: repeat(4, auto); gap: 1.5rem 3rem;
-          justify-items: center; font-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+          justify-items: center; font-size: 2.5rem; color: var(--kawai-sys-color-primary-text)"
       >
         @for (shape of shapes; track shape) {
           <div style="display: flex; gap: 1rem">
@@ -188,7 +188,7 @@ export const Shapes: Story = {
 export const InText: Story = {
   render: () => ({
     template: `
-      <p style="font-size: 1.25rem; color: var(--kawai-sys-color-primary)">
+      <p style="font-size: 1.25rem; color: var(--kawai-sys-color-primary-text)">
         <kawai-spinner /> Fetching the latest numbers…
       </p>
     `,
@@ -218,7 +218,7 @@ export const CustomComponent: Story = {
       <kawai-spinner
         [shape]="dots"
         aria-label="Loading results"
-        style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+        style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary-text)"
       />
     `,
   }),
@@ -240,7 +240,7 @@ export const AppDefaults: Story = {
       <div style="display: flex; align-items: center; gap: 1.5rem">
         <kawai-spinner
           aria-label="Loading results"
-          style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary)"
+          style="--kawai-comp-spinner-size: 2.5rem; color: var(--kawai-sys-color-primary-text)"
         />
         <kawai-button status="loading">Save</kawai-button>
       </div>
@@ -257,7 +257,7 @@ export const AppCustomComponent: Story = {
   ],
   render: () => ({
     template: `
-      <p style="font-size: 1.25rem; color: var(--kawai-sys-color-primary)">
+      <p style="font-size: 1.25rem; color: var(--kawai-sys-color-primary-text)">
         <kawai-spinner /> Fetching the latest numbers…
       </p>
     `,

@@ -23,6 +23,11 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     --kawai-comp-slider-track-size,
     var(--_kawai-slider-size-track-size)
   );
+  --_kawai-slider-track-background: var(--_kawai-slider-variant-track-background);
+  --_kawai-slider-track-border-color: var(--_kawai-slider-variant-track-border-color, transparent);
+  --_kawai-slider-track-backdrop-filter: var(--_kawai-slider-variant-track-backdrop-filter, none);
+  --_kawai-slider-track-shadow: var(--_kawai-slider-variant-track-shadow, none);
+  --_kawai-slider-track-border-gradient: var(--_kawai-slider-variant-track-border-gradient, none);
   --_kawai-slider-fill-background: var(--_kawai-slider-variant-fill-background);
   --_kawai-slider-fill-border-color: var(--_kawai-slider-fill-background);
   --_kawai-slider-handle-background: var(--_kawai-slider-variant-handle-background);
@@ -69,21 +74,19 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 /*
- * `readonlyStyle: 'hollow'` (the default): the fill and handle keep their color only as an
- * outline, so the slider reads as set but not to be moved.
+ * `readonlyStyle: 'locked'` (the default): gray, and the handle without its ring, so the slider
+ * reads as set but not to be moved.
  */
-:host(.readonly-hollow) {
-  --_kawai-slider-track-size: var(
-    --kawai-comp-slider-track-size,
-    var(--_kawai-slider-size-track-size)
+:host(.readonly-locked) {
+  --_kawai-slider-track-background: var(--_kawai-slider-variant-track-background-readonly);
+  --_kawai-slider-track-border-color: var(
+    --_kawai-slider-variant-track-border-color-readonly,
+    transparent
   );
   --_kawai-slider-fill-background: var(--_kawai-slider-variant-fill-background-readonly);
-  --_kawai-slider-fill-border-color: var(--_kawai-slider-variant-fill-background);
   --_kawai-slider-handle-background: var(--_kawai-slider-variant-handle-background-readonly);
   --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
-  --_kawai-slider-handle-border-color: var(--_kawai-slider-variant-handle-background);
-  /* The fill is the surface here, so its marks take the outline's color. */
-  --_kawai-slider-tick-color-checked: var(--_kawai-slider-fill-border-color);
+  --_kawai-slider-handle-border-color: var(--_kawai-slider-variant-handle-border-color-readonly);
   --_kawai-slider-fill-backdrop-filter: var(
     --_kawai-slider-variant-fill-backdrop-filter-readonly,
     none
@@ -102,23 +105,88 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     --_kawai-slider-variant-handle-border-gradient-readonly,
     none
   );
+  --_kawai-slider-track-backdrop-filter: var(
+    --_kawai-slider-variant-track-backdrop-filter-readonly,
+    none
+  );
+  --_kawai-slider-track-shadow: var(--_kawai-slider-variant-track-shadow-readonly, none);
+  --_kawai-slider-track-border-gradient: var(
+    --_kawai-slider-variant-track-border-gradient-readonly,
+    none
+  );
   --_kawai-slider-handle-backdrop-filter-hover: var(--_kawai-slider-handle-backdrop-filter);
   --_kawai-slider-handle-shadow-hover: var(--_kawai-slider-handle-shadow);
   --_kawai-slider-handle-border-gradient-hover: var(--_kawai-slider-handle-border-gradient);
 }
 
-/* Disabled, or inside a `<fieldset disabled>`: muted. Exempt from contrast minimums (1.4.3). */
+/*
+ * `readonlyStyle: 'hollow'`: the fill and handle keep their color only as an
+ * outline, so the slider reads as set but not to be moved.
+ */
+:host(.readonly-hollow) {
+  --_kawai-slider-track-size: var(
+    --kawai-comp-slider-track-size,
+    var(--_kawai-slider-size-track-size)
+  );
+  --_kawai-slider-fill-background: var(--_kawai-slider-variant-fill-background-hollow);
+  --_kawai-slider-fill-border-color: var(--_kawai-slider-variant-fill-background);
+  --_kawai-slider-handle-background: var(--_kawai-slider-variant-handle-background-hollow);
+  --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
+  --_kawai-slider-handle-border-color: var(--_kawai-slider-variant-fill-background);
+  /* The fill is the surface here, so its marks take the outline's color. */
+  --_kawai-slider-tick-color-checked: var(--_kawai-slider-fill-border-color);
+  --_kawai-slider-fill-backdrop-filter: var(
+    --_kawai-slider-variant-fill-backdrop-filter-hollow,
+    none
+  );
+  --_kawai-slider-fill-shadow: var(--_kawai-slider-variant-fill-shadow-hollow, none);
+  --_kawai-slider-fill-border-gradient: var(
+    --_kawai-slider-variant-fill-border-gradient-hollow,
+    none
+  );
+  --_kawai-slider-handle-backdrop-filter: var(
+    --_kawai-slider-variant-handle-backdrop-filter-hollow,
+    none
+  );
+  --_kawai-slider-handle-shadow: var(--_kawai-slider-variant-handle-shadow-hollow, none);
+  --_kawai-slider-handle-border-gradient: var(
+    --_kawai-slider-variant-handle-border-gradient-hollow,
+    none
+  );
+  --_kawai-slider-handle-backdrop-filter-hover: var(--_kawai-slider-handle-backdrop-filter);
+  --_kawai-slider-handle-shadow-hover: var(--_kawai-slider-handle-shadow);
+  --_kawai-slider-handle-border-gradient-hover: var(--_kawai-slider-handle-border-gradient);
+}
+
+/*
+ * Disabled, or inside a `<fieldset disabled>`: as locked, and faded (below). Exempt from contrast
+ * minimums (1.4.3).
+ */
 :host(.disabled),
 :host(:has(.input:disabled)) {
   --_kawai-slider-track-size: var(
     --kawai-comp-slider-track-size,
     var(--_kawai-slider-size-track-size)
   );
+  --_kawai-slider-track-background: var(--_kawai-slider-variant-track-background-disabled);
+  --_kawai-slider-track-border-color: var(
+    --_kawai-slider-variant-track-border-color-disabled,
+    transparent
+  );
+  --_kawai-slider-track-backdrop-filter: var(
+    --_kawai-slider-variant-track-backdrop-filter-disabled,
+    none
+  );
+  --_kawai-slider-track-shadow: var(--_kawai-slider-variant-track-shadow-disabled, none);
+  --_kawai-slider-track-border-gradient: var(
+    --_kawai-slider-variant-track-border-gradient-disabled,
+    none
+  );
   --_kawai-slider-fill-background: var(--_kawai-slider-variant-fill-background-disabled);
   --_kawai-slider-fill-border-color: var(--_kawai-slider-fill-background);
   --_kawai-slider-handle-background: var(--_kawai-slider-variant-handle-background-disabled);
   --_kawai-slider-handle-background-hover: var(--_kawai-slider-handle-background);
-  --_kawai-slider-handle-border-color: var(--_kawai-slider-variant-handle-border-color);
+  --_kawai-slider-handle-border-color: var(--_kawai-slider-variant-handle-border-color-disabled);
   --_kawai-slider-tick-color-checked: var(--_kawai-slider-variant-tick-color-checked);
   --_kawai-slider-fill-backdrop-filter: var(
     --_kawai-slider-variant-fill-backdrop-filter-disabled,
@@ -148,9 +216,19 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   color: var(--_kawai-slider-variant-label-color);
 }
 
-:host(.disabled) .label,
-:host(:has(.input:disabled)) .label {
-  color: var(--_kawai-slider-variant-label-color-disabled);
+/* `disabledStyle: 'all'`. */
+:host(.kawai-disabled-all.disabled) .label,
+:host(.kawai-disabled-all:has(.input:disabled)) .label {
+  opacity: var(--kawai-sys-opacity-disabled);
+}
+
+/*
+ * As one group, so the track doesn't show through the handle. It costs a glass track its blur,
+ * which sees no further than the group. Not while it has keyboard focus: the ring would fade too.
+ */
+:host(.disabled) .body:not(:has(:focus-visible)),
+.body:has(.input:disabled) {
+  opacity: var(--kawai-sys-opacity-disabled);
 }
 
 /* The control and the value display: beside it (`end`), or above or below it. */
@@ -261,11 +339,11 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   overflow: hidden;
   block-size: var(--_kawai-slider-track-size);
   border-radius: var(--kawai-comp-slider-track-radius, var(--kawai-sys-radius-sm));
-  background: var(--_kawai-slider-variant-track-background);
+  background: var(--_kawai-slider-track-background);
 
   @include looks.part(
-    var(--_kawai-slider-variant-track-backdrop-filter, none),
-    var(--_kawai-slider-variant-track-shadow, none)
+    var(--_kawai-slider-track-backdrop-filter),
+    var(--_kawai-slider-track-shadow)
   );
 }
 
@@ -275,15 +353,14 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     transparent,
     transparent,
     none,
-    var(--_kawai-slider-variant-track-border-gradient, none),
+    var(--_kawai-slider-track-border-gradient),
     $duration,
     $easing,
     $fade: false,
     $ring-width: var(--kawai-sys-border-width)
   );
 
-  box-shadow: inset 0 0 0 var(--kawai-sys-border-width)
-    var(--_kawai-slider-variant-track-border-color, transparent);
+  box-shadow: inset 0 0 0 var(--kawai-sys-border-width) var(--_kawai-slider-track-border-color);
 }
 
 .fill {
@@ -462,7 +539,7 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   border-radius: 0;
   background: none;
   fill: var(--_kawai-slider-knob-fill);
-  stroke: var(--_kawai-slider-knob-fill);
+  stroke: var(--_kawai-slider-handle-border-color);
   stroke-width: var(
     --kawai-comp-slider-handle-border-width,
     calc(2 * var(--kawai-sys-border-width))
@@ -472,11 +549,6 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
 
 .knob-svg path {
   vector-effect: non-scaling-stroke;
-}
-
-/* Off the line they need no ring around them; only the read-only outline has its own color. */
-:host(.readonly-hollow:not(.disabled)) .knob-svg {
-  stroke: var(--_kawai-slider-handle-border-color);
 }
 
 :host(.pointing:not(.vertical):not(.opposite)) .zone {
@@ -524,7 +596,7 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--_kawai-slider-knob-fill);
+  color: var(--_kawai-slider-fill-border-color);
 }
 
 :host(:not(.pointer-focus)) .input:focus-visible ~ .knob {
@@ -646,7 +718,8 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   );
   border: var(--kawai-sys-border-width) solid var(--_kawai-slider-variant-field-border-color);
   border-radius: var(--kawai-comp-slider-field-radius, var(--kawai-sys-radius-sm));
-  background: none;
+  background: var(--_kawai-slider-variant-field-background, none);
+  box-shadow: var(--_kawai-slider-variant-field-shadow, none);
   color: var(--_kawai-slider-variant-field-color);
   font: inherit;
   font-variant-numeric: tabular-nums;
@@ -660,8 +733,17 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
   margin: 0;
 }
 
+.field:read-only {
+  border-color: var(--_kawai-slider-variant-field-border-color-readonly);
+  background: var(--_kawai-slider-variant-field-background-readonly);
+  box-shadow: none;
+}
+
 :host(.disabled) .field,
 .field:disabled {
+  border-color: var(--_kawai-slider-variant-field-border-color-disabled);
+  background: var(--_kawai-slider-variant-field-background-disabled);
+  box-shadow: none;
   color: var(--_kawai-slider-variant-field-color-disabled);
 }
 
@@ -885,6 +967,14 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     --_kawai-slider-handle-border-color: Canvas;
   }
 
+  :host(.readonly-locked) {
+    --_kawai-slider-fill-background: CanvasText;
+    --_kawai-slider-fill-border-color: CanvasText;
+    --_kawai-slider-handle-background: CanvasText;
+    --_kawai-slider-handle-background-hover: CanvasText;
+    --_kawai-slider-handle-border-color: Canvas;
+  }
+
   :host(.readonly-hollow) {
     --_kawai-slider-fill-background: Canvas;
     --_kawai-slider-handle-background: Canvas;
@@ -910,8 +1000,17 @@ $easing: var(--kawai-comp-slider-motion-easing, var(--kawai-sys-motion-easing-st
     background: CanvasText;
   }
 
-  :host(.disabled) .label,
-  :host(:has(.input:disabled)) .label,
+  /* The system's gray says it. */
+  :host(.disabled) .body:not(:has(:focus-visible)),
+  .body:has(.input:disabled),
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(.input:disabled)) .label {
+    opacity: 1;
+  }
+
+  :host(.kawai-disabled-all.disabled) .label,
+  :host(.kawai-disabled-all:has(.input:disabled)) .label,
+  :host(.disabled) .display,
   :host(.disabled) .field {
     color: GrayText;
   }

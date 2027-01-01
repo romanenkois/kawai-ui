@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Signal,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -19,14 +18,16 @@ import {
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { injectKawaiHaptics } from '../../../utils/haptics';
 import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_MOTION } from '../../../utils/motion';
+import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
 import { KawaiDeepPartial } from '../../../utils/options';
 import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';
 import { KAWAI_NUMBER_STEPPER_DEFAULTS } from './number-stepper.constant';
@@ -71,7 +72,7 @@ interface NumberStepperRoll {
  * a value outside the limits, or not whole, steps to the nearest whole number inside them.
  * The buttons use `aria-disabled` at the limits so they keep focus while clicking. `disabled`
  * and `readonly` keep the field and buttons focusable, but nothing changes the value; only
- * `disabled` looks muted.
+ * `disabled` looks faded.
  *
  * `label` takes the text or {@link KawaiLabelOptions}; it sits above the field, or beside it
  * with `position: 'start'`. `strings` names
@@ -86,8 +87,8 @@ interface NumberStepperRoll {
   imports: [KawaiLabelDirective],
   viewProviders: [
     {
-      provide: HOST_MOTION,
-      useFactory: (): Signal<KawaiMotion | undefined> => inject(KawaiNumberStepperComponent).motion,
+      provide: HOST_STYLING,
+      useFactory: (): HostStyling => inject(KawaiNumberStepperComponent),
     },
   ],
   host: {
@@ -95,11 +96,12 @@ interface NumberStepperRoll {
     '[class]': 'styling.hostClass()',
     '[class.label-start]': "labelOptions().position === 'start'",
     '[class.disabled]': 'disabled()',
+    '[class.readonly]': 'readonly()',
     '[class.rolling]': 'rolls().length > 0',
     '(focusout)': 'leave($event)',
   },
 })
-export class KawaiNumberStepperComponent {
+export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookName> {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly _document = inject(DOCUMENT);
 
@@ -161,15 +163,27 @@ export class KawaiNumberStepperComponent {
   /** Native `aria-describedby` of the field, e.g. the id of the app's error or hint text. */
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' });
   /**
-   * The look: a name from `numberStepper.variants` in `provideKawaiDefaults()`. Default `primary-hollow`. See
+   * What the number stepper is made of: `plain`, `raised`, `glass` or a look of the app's own,
+   * defined under `looks` in `provideKawaiDefaults()`. Default `plain`. See
+   * {@link KawaiLookRegistry}.
+   */
+  readonly look = input<Look>();
+  /**
+   * The colors: a variant its look has. Default `primary`. See
    * {@link KawaiNumberStepperVariantRegistry}.
    */
-  readonly variant = input<KawaiNumberStepperVariant>();
+  readonly variant = input<KawaiNumberStepperVariant<Look>>();
   /**
    * A name from `numberStepper.sizes` in `provideKawaiDefaults()`: `sm`, `md` (default) or `lg` built in.
    * See {@link KawaiNumberStepperSizeRegistry}.
    */
   readonly size = input<KawaiNumberStepperSize>();
+  /**
+   * What fades while it is disabled: `control` (default), or `all`, the label too. Beats
+   * `numberStepper.disabledStyle` and the shared `disabledStyle` key in `provideKawaiDefaults()`. See
+   * {@link KawaiDisabledStyle}.
+   */
+  readonly disabledStyle = input<KawaiDisabledStyle>();
   /**
    * How much the number stepper moves: `none`, `subtle` (default) or `expressive`. Beats
    * `numberStepper.motion` and the shared `motion` key in `provideKawaiDefaults()`. See
@@ -219,10 +233,12 @@ export class KawaiNumberStepperComponent {
     KawaiNumberStepperSizeOptions
   >({
     component: 'number-stepper',
-    key: (level) => level.numberStepper,
+    key: 'numberStepper',
+    look: this.look,
     variant: this.variant,
     size: this.size,
     motion: this.motion,
+    disabledStyle: this.disabledStyle,
     defaults: KAWAI_NUMBER_STEPPER_DEFAULTS,
   });
   /** Plays the haptic of a user's action; see {@link injectKawaiHaptics}. */

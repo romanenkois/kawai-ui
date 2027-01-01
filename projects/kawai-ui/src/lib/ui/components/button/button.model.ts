@@ -3,7 +3,15 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
+import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
+import type {
+  KawaiAppLookName,
+  KawaiLook,
+  KawaiLookAnyVariant,
+  KawaiLookBuiltIn,
+  KawaiLookVariant,
+} from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling/styling.model';
 
@@ -15,9 +23,9 @@ import type { KawaiVariantConfig, KawaiVariantLooks } from '../../shared/styling
 export type KawaiButtonStatus = 'idle' | 'loading' | 'success' | 'error';
 
 /**
- * The button variants, for declaration merging: an app that adds its own in
- * `provideKawaiDefaults({ button: { variants } })` registers the names here, so templates and
- * the registry type-check them.
+ * The button variants every built-in look has, for declaration merging. An app that adds one to
+ * those looks registers its name here, so templates and `looks` in `provideKawaiDefaults()`
+ * type-check it; a look of the app's own lists its variants itself (see {@link KawaiLookRegistry}).
  *
  * ```ts
  * declare module 'kawai-ui' {
@@ -28,12 +36,11 @@ export type KawaiButtonStatus = 'idle' | 'loading' | 'success' | 'error';
  * ```
  *
  * Built in: `primary` (filled with the primary color: the one main action of a view, so at most
- * one per view), `primary-hollow` (outlined, primary-colored text; the default), `secondary` and
+ * one per view; the default), `primary-hollow` (outlined, primary-colored text), `secondary` and
  * `secondary-hollow` (the same with the secondary color), `danger` and `danger-hollow` (for
  * destructive actions), `tertiary` (text only, the quietest) and `bare` (no fill, no border, the
  * text color of what it sits in: for making an icon or a word clickable; pair it with size
- * `none`) and `glass` (a frosted, see-through face with the text color, for buttons over an image
- * or a busy background; a solid fill while `success` or `error`).
+ * `none`).
  */
 export interface KawaiButtonVariantRegistry {
   primary: true;
@@ -44,13 +51,12 @@ export interface KawaiButtonVariantRegistry {
   'danger-hollow': true;
   tertiary: true;
   bare: true;
-  glass: true;
 }
 
-/** A button variant name: a built-in one or one an app registered in {@link KawaiButtonVariantRegistry}. */
-export type KawaiButtonVariant = Extract<keyof KawaiButtonVariantRegistry, string>;
+/** A button variant's name: one the look has, the app's own look unless given. */
+export type KawaiButtonVariant<Look = KawaiAppLookName> = KawaiLookVariant<'button', Look>;
 
-/** The variants the library defines. */
+/** The variants the library defines, in each of its looks. */
 export type KawaiButtonBuiltInVariant =
   | 'primary'
   | 'primary-hollow'
@@ -59,8 +65,7 @@ export type KawaiButtonBuiltInVariant =
   | 'danger'
   | 'danger-hollow'
   | 'tertiary'
-  | 'bare'
-  | 'glass';
+  | 'bare';
 
 /** The colors of the button face in one state. */
 export interface KawaiButtonColors {
@@ -82,6 +87,7 @@ export interface KawaiButtonVariantValues extends KawaiButtonFace {
   loading: KawaiButtonFace;
   success: KawaiButtonFace;
   error: KawaiButtonFace;
+  /** The button's content also fades (`--kawai-sys-opacity-disabled`). */
   disabled: KawaiButtonFace;
   /** The optional field label. */
   label: { color: string };
@@ -89,14 +95,11 @@ export interface KawaiButtonVariantValues extends KawaiButtonFace {
 }
 
 /**
- * A button variant as `provideKawaiDefaults({ button: { variants } })` takes it: any values,
+ * A button variant as a look takes it (`looks` in `provideKawaiDefaults()`): any values,
  * `extends` to start from another variant, `class` for a host class. See
  * {@link KawaiVariantConfig}.
  */
-export type KawaiButtonVariantConfig = KawaiVariantConfig<
-  KawaiButtonVariantValues,
-  KawaiButtonVariant
->;
+export type KawaiButtonVariantConfig = KawaiVariantConfig<KawaiButtonVariantValues>;
 
 /** The native `type` of the inner `<button>`. `button` unless set, so it never submits by accident. */
 export type KawaiButtonType = 'button' | 'submit' | 'reset';
@@ -200,11 +203,17 @@ export interface KawaiButtonStrings {
 export interface KawaiButtonDefaults {
   /** The optional field label above or beside the button. */
   label: KawaiLabelOptions;
-  variant: KawaiButtonVariant;
-  variants: Record<KawaiButtonBuiltInVariant, KawaiButtonVariantValues>;
+  look: KawaiLook;
+  variant: KawaiButtonBuiltInVariant;
+  /** The built-in values by look, then by variant. */
+  looks: Record<
+    KawaiLookBuiltIn,
+    Partial<Record<KawaiButtonBuiltInVariant, KawaiButtonVariantValues>>
+  >;
   size: KawaiButtonSize;
   sizes: Record<KawaiButtonBuiltInSize, KawaiButtonSizeOptions>;
   motion: KawaiMotion;
+  disabledStyle: KawaiDisabledStyle;
   haptics: KawaiHaptics;
   width: KawaiButtonWidth;
   overflow: KawaiButtonOverflow;
@@ -213,18 +222,18 @@ export interface KawaiButtonDefaults {
 
 /**
  * The `button` part of `provideKawaiDefaults()`. Same values as the inputs, minus content
- * (`label.text`) and state (`status`, `disabled`), plus the `variants` and `sizes` registries.
+ * (`label.text`) and state (`status`, `disabled`), plus the `sizes` registry.
  * Anything left out comes from the level above.
  */
 export interface KawaiButtonDefaultsConfig {
   label?: KawaiLabelDefaultsConfig;
-  /** A name from `variants` at any level. An unknown name warns in dev mode and falls back to the default. */
-  variant?: KawaiButtonVariant;
   /**
-   * New variants, or changes to existing ones, merged value by value per level: a route can change
-   * only `primary.hover.background`. See {@link KawaiButtonVariantConfig}.
+   * The look: `plain`, `raised`, `glass` or one of the app's own; beats the shared `look` key. An
+   * unknown name warns in dev mode and falls back.
    */
-  variants?: Partial<Record<KawaiButtonVariant, KawaiButtonVariantConfig>>;
+  look?: KawaiLook;
+  /** A variant the look has. An unknown name warns in dev mode and falls back to the default. */
+  variant?: KawaiLookAnyVariant<'button'>;
   /**
    * A name from `sizes` at any level; beats the shared `size` key. An unknown name warns in dev
    * mode and falls back to `md`.
@@ -240,6 +249,11 @@ export interface KawaiButtonDefaultsConfig {
    * key at any level. See {@link KawaiMotion}.
    */
   motion?: KawaiMotion;
+  /**
+   * What fades while it is disabled: `control`, or `all`, the label too; beats the shared
+   * `disabledStyle` key at any level. See {@link KawaiDisabledStyle}.
+   */
+  disabledStyle?: KawaiDisabledStyle;
   /**
    * What the user feels on a phone; combines with the shared `haptics` key, which it beats at any
    * level. See {@link KawaiHaptics}.

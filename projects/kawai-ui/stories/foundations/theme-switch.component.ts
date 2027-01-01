@@ -4,12 +4,14 @@ import {
   KawaiButtonComponent,
   KawaiNumberStepperComponent,
   KawaiSwitchComponent,
+  injectKawaiContrast,
   injectKawaiTheme,
 } from '../../src/public-api';
 
 /**
- * A panel with a theme of its own, switched by `injectKawaiTheme()`: the toggle crossfades it,
- * the other button reveals the new theme in a circle from itself.
+ * A panel with a theme and a contrast of its own, switched by `injectKawaiTheme()` and
+ * `injectKawaiContrast()`: the toggle crossfades it, the second button reveals the new theme in a
+ * circle from itself, the third turns strong contrast on and off.
  */
 @Component({
   selector: 'kawai-sb-theme-switch',
@@ -41,6 +43,9 @@ import {
       <kawai-button id="reveal" variant="secondary" (click)="toggle($event)">
         Reveal {{ next() }} from here
       </kawai-button>
+      <kawai-button id="contrast" variant="tertiary" (click)="toggleContrast()">
+        {{ strong() ? 'Normal' : 'Strong' }} contrast
+      </kawai-button>
     </div>
     <div class="sample">
       <kawai-switch label="Wireframe" [value]="true" />
@@ -50,14 +55,17 @@ import {
   imports: [KawaiButtonComponent, KawaiNumberStepperComponent, KawaiSwitchComponent],
   host: {
     '[attr.kawai-theme]': 'theme()',
+    '[attr.kawai-contrast]': "strong() ? 'strong' : 'normal'",
   },
 })
 export class ThemeSwitchDemoComponent {
   private readonly _elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly _theme = injectKawaiTheme();
+  private readonly _contrast = injectKawaiContrast();
 
   protected readonly theme = signal<'light' | 'dark'>('light');
+  protected readonly strong = signal<boolean>(false);
 
   protected next(): 'light' | 'dark' {
     return this.theme() === 'light' ? 'dark' : 'light';
@@ -71,5 +79,15 @@ export class ThemeSwitchDemoComponent {
     void this._theme.set(next, { target: this._elementRef.nativeElement, from: from }).then(() => {
       this.theme.set(next);
     });
+  }
+
+  protected toggleContrast(): void {
+    const strong = !this.strong();
+
+    void this._contrast
+      .set(strong ? 'strong' : 'normal', { target: this._elementRef.nativeElement })
+      .then(() => {
+        this.strong.set(strong);
+      });
   }
 }
