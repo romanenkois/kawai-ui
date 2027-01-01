@@ -770,6 +770,14 @@ const CHECKS = [
         await input.click();
         await settleAnimations(page);
       }
+      // It comes back once the app has rendered. Never: `verify` says so.
+      await page
+        .waitForFunction(
+          () => document.querySelector('#storybook-root #all .input').indeterminate,
+          null,
+          { timeout: 2000 },
+        )
+        .catch(() => undefined);
     },
     elements: { input: '#all .input' },
     verify: ({ input }) =>
