@@ -23,7 +23,7 @@ import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,
 } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import type { FieldBoxComponent } from '../field/field-box.component';
 import type {
   KawaiPopupAnchor,
@@ -231,6 +231,14 @@ export class SelectFieldController<T, C extends SelectFieldConfig> {
     // The border has room for one line only.
     return label.position === 'border' ? { ...label, truncate: true } : label;
   });
+  /** The label shows its required mark. */
+  readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this._inputs.required(),
+      locked: this._inputs.disabled() || this._inputs.readonly(),
+    }),
+  );
   readonly hintInBorder = computed<boolean>(
     () =>
       this.resolve({

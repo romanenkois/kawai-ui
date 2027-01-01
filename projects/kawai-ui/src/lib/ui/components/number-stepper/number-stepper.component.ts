@@ -24,7 +24,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
@@ -272,6 +272,14 @@ export class KawaiNumberStepperComponent<Look extends KawaiLook = KawaiAppLookNa
       own: (level) => level.numberStepper?.label,
       input: this.label(),
       defaults: KAWAI_NUMBER_STEPPER_DEFAULTS.label,
+    }),
+  );
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.required(),
+      locked: this.disabled() || this.readonly(),
     }),
   );
   private readonly _stringsValue = computed<KawaiNumberStepperStrings>(() =>

@@ -21,7 +21,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
@@ -160,8 +160,8 @@ export class KawaiSegmentedControlComponent<
   readonly disabled = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
    * A value must be chosen: screen readers say "required" on the group. Radio semantics only:
-   * a group of toggle buttons has no way to say it. Forms set it from their required validator.
-   * It doesn't validate by itself.
+   * a group of toggle buttons has no way to say it, so its label has no mark either. Forms set it
+   * from their required validator. It doesn't validate by itself.
    */
   readonly required = input<boolean, unknown>(false, { transform: booleanAttribute });
   /**
@@ -275,6 +275,14 @@ export class KawaiSegmentedControlComponent<
         // Depends on the instance: only a toggle button promises to unpress.
         fallback: this.deselectable() ? 'toggle' : KAWAI_SEGMENTED_CONTROL_DEFAULTS.semantics,
       }) === 'radio',
+  );
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.radio() && this.required(),
+      locked: this.disabled(),
+    }),
   );
   /** What screen readers hear: `invalid`, once `touched`. */
   protected readonly invalidHeard = computed<boolean>(() => this.invalid() && this.touched());

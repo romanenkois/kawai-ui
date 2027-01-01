@@ -73,6 +73,8 @@ export interface KawaiNumberStepperVariantValues extends KawaiVariantLooks {
   focusRingColor: string;
   label: {
     color: string;
+    /** The `*` of a required control. Left out: the label's own color. */
+    requiredMarkColor?: string;
   };
   input: {
     color: string;

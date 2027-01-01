@@ -29,7 +29,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import {
   CheckboxHostStyle,
   HOST_CHECKBOX_STYLE,
@@ -302,6 +302,14 @@ export class KawaiCheckboxComponent<Look extends KawaiLook = KawaiAppLookName> {
       own: (level) => level.checkbox?.label,
       input: this.label(),
       defaults: KAWAI_CHECKBOX_DEFAULTS.label,
+    }),
+  );
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.required(),
+      locked: this.disabled() || this.readonly(),
     }),
   );
   protected readonly readonlyStyleValue = computed<KawaiCheckboxReadonlyStyle>(() =>

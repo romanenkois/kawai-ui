@@ -42,6 +42,10 @@
   --_kawai-field-content-opacity: 1;
   --_kawai-field-label-color: var(--_kawai-#{$component}-variant-label-color);
   --_kawai-field-label-opacity: 1;
+  --_kawai-field-label-required-mark-color: var(
+    --_kawai-#{$component}-variant-label-required-mark-color,
+    currentcolor
+  );
   --_kawai-field-hint-color: var(--_kawai-#{$component}-variant-hint-color);
   --_kawai-field-error-text-color: var(--_kawai-#{$component}-variant-error-text-color);
   --_kawai-field-prefix-color: var(--_kawai-#{$component}-variant-prefix-color);

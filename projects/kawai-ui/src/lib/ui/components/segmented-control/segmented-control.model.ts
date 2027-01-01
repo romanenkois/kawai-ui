@@ -97,6 +97,8 @@ export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
   focusRingColor: string;
   label: {
     color: string;
+    /** The `*` of a required control. Left out: the label's own color. */
+    requiredMarkColor?: string;
   };
   option: KawaiVariantLooks & {
     color: string;

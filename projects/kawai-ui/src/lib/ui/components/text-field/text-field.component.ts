@@ -29,7 +29,7 @@ import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../
 import { injectKawaiStyling } from '../../../utils/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
 import { FieldBoxComponent } from '../../shared/field/field-box.component';
 import { FieldCounter, isCounterShown, joinMessages } from '../../shared/field/field.util';
@@ -394,6 +394,14 @@ export class KawaiTextFieldComponent<Look extends KawaiLook = KawaiAppLookName> 
     // The border has room for one line only.
     return label.position === 'border' ? { ...label, truncate: true } : label;
   });
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.required(),
+      locked: this.disabled() || this.readonly(),
+    }),
+  );
   protected readonly hintInBorder = computed<boolean>(
     () =>
       resolveValueChain({

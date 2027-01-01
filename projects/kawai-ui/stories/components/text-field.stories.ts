@@ -46,6 +46,7 @@ interface Args extends LabelArgs {
   clearButton: boolean;
   passwordButton: boolean;
   autocomplete: string;
+  required: boolean;
   readonly: boolean;
   disabled: boolean;
   /** Story only: `--kawai-comp-text-field-label-width`. */
@@ -88,6 +89,7 @@ const field = (content = ''): string => `
     [clearButton]="clearButton"
     [passwordButton]="passwordButton"
     [autocomplete]="autocomplete || undefined"
+    [required]="required"
     [readonly]="readonly"
     [disabled]="disabled"
     (valueChange)="value = $event; valueChange($event)"
@@ -133,6 +135,7 @@ const meta: Meta<Args> = {
     clearButton: false,
     passwordButton: true,
     autocomplete: '',
+    required: false,
     readonly: false,
     disabled: false,
     labelWidth: '',
@@ -186,6 +189,9 @@ const meta: Meta<Args> = {
     clearButton: { description: '`clearButton`: shown while there is text to clear.' },
     passwordButton: { description: '`passwordButton`: show/hide, with `type="password"`.' },
     autocomplete: { description: '`autocomplete`: set it on passwords.' },
+    required: {
+      description: '`required`: `*` after the label, and screen readers say "required".',
+    },
     readonly: { description: "`readonly`: can't be edited, but doesn't look disabled." },
     disabled: { description: "`disabled`: can't be edited, looks faded, stays focusable." },
     labelWidth: {
@@ -494,6 +500,14 @@ export const AppDefaults: Story = {
 };
 
 /**
+ * `required` puts a `*` after the label, in the border too. Change it, or turn it off, with the
+ * label's `requiredMark`.
+ */
+export const Required: Story = {
+  args: { required: true, labelPosition: 'border' },
+};
+
+/**
  * In a reactive form, which sets `disabled`, `required`, `invalid` and `touched` but has no error
  * texts, so the app binds `error`. With Signal Forms (`[formField]`) the schema's `message` shows
  * by itself. Empty the field and leave it to see the error.
@@ -508,7 +522,7 @@ export const InForm: Story = {
     },
     template: `
       <kawai-text-field
-        label="Save name (required)"
+        label="Save name"
         clearButton
         [formControl]="name"
         [error]="name.touched && name.invalid ? 'Give the save a name' : undefined"

@@ -145,6 +145,8 @@ export interface KawaiTextFieldVariantValues extends KawaiVariantLooks {
   };
   label: {
     color: string;
+    /** The `*` of a required control. Left out: the label's own color. */
+    requiredMarkColor?: string;
   };
   placeholder: {
     color: string;

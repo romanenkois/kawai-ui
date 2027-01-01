@@ -71,6 +71,8 @@ export interface KawaiCheckboxVariantValues {
   mark: KawaiCheckboxMarkValues;
   label: {
     color: string;
+    /** The `*` of a required control. Left out: the label's own color. */
+    requiredMarkColor?: string;
   };
   hint: {
     color: string;

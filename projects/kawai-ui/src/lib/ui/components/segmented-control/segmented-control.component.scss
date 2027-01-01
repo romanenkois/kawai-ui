@@ -82,6 +82,10 @@ $option-radius: var(
 .label {
   min-inline-size: 0;
   color: var(--_kawai-segmented-control-variant-label-color);
+  --_kawai-label-required-mark-color: var(
+    --_kawai-segmented-control-variant-label-required-mark-color,
+    currentcolor
+  );
 }
 
 /* Disabled, or inside a `<fieldset disabled>`: a flat tray; the options fade (below). */

@@ -181,6 +181,7 @@
   .label {
     min-inline-size: 0;
     color: var(--_kawai-field-label-color);
+    --_kawai-label-required-mark-color: var(--_kawai-field-label-required-mark-color);
     opacity: var(--_kawai-field-label-opacity);
   }
 

@@ -55,6 +55,8 @@ export class FieldBoxComponent {
 
   /** The label, drawn here only with `position: 'border'`. */
   readonly label = input.required<KawaiLabelOptions>();
+  /** The label in the border shows its required mark. */
+  readonly labelRequired = input<boolean>(false);
   /** The id of the control the label names. */
   readonly controlId = input.required<string>();
   /**

@@ -2867,6 +2867,59 @@ const CHECKS = [
       `header ${header.left}-${header.right}, indicator ${indicator.left}-${indicator.right}, ` +
         `text ${text.left}-${text.right}`,
   },
+  {
+    story: 'components-segmented-control--vertical-label-at-start-required',
+    name: 'Segmented control: a required label beside a column stays level with the first option',
+    elements: { label: '.label .kawai-label-text', first: '.options button:nth-child(1) span' },
+    verify: ({ label, first }) =>
+      (first.height > 30 && near(label.textMiddle, first.textMiddle)) ||
+      `first option ${first.height}px tall; text middles: label ${label.textMiddle}px, ` +
+        `first option ${first.textMiddle}px`,
+  },
+  {
+    story: 'directives-label--required',
+    name: 'Label: the required mark comes right after a short text, and a long text is cut off before it',
+    elements: {
+      short: '#required-short',
+      shortText: '#required-short .kawai-label-text',
+      long: '#required-long',
+      longText: '#required-long .kawai-label-text',
+    },
+    verify: ({ short, shortText, long, longText }) =>
+      (near(shortText.left, short.left) &&
+        shortText.scrollWidth <= shortText.clientWidth &&
+        shortText.right < short.right - 40 &&
+        longText.scrollWidth > longText.clientWidth &&
+        longText.right < long.right - 4 &&
+        long.scrollWidth <= long.clientWidth) ||
+      `short label ${short.left} to ${short.right}px, its text to ${shortText.right}px; long label to ` +
+        `${long.right}px, its text to ${longText.right}px`,
+  },
+  {
+    story: 'directives-label--required',
+    name: 'Label: `align: end` puts the text and its required mark at the end together',
+    elements: { label: '#required-end', text: '#required-end .kawai-label-text' },
+    verify: ({ label, text }) =>
+      (text.left > label.left + 40 &&
+        text.right < label.right - 4 &&
+        text.right > label.right - 20) ||
+      `label ${label.left} to ${label.right}px, text ${text.left} to ${text.right}px`,
+  },
+  {
+    story: 'directives-label--required',
+    dir: 'rtl',
+    name: 'Label: right to left, the required mark is on the left of the text',
+    elements: {
+      short: '#required-short',
+      shortText: '#required-short .kawai-label-text',
+      long: '#required-long',
+      longText: '#required-long .kawai-label-text',
+    },
+    verify: ({ short, shortText, long, longText }) =>
+      (near(shortText.right, short.right) && longText.left > long.left + 4) ||
+      `short label to ${short.right}px, its text to ${shortText.right}px; long label from ` +
+        `${long.left}px, its text from ${longText.left}px`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */

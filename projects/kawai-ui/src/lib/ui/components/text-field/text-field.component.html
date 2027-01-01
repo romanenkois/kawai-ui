@@ -6,6 +6,7 @@
       [class.kawai-label-hidden]="labelOptions().position === 'hidden'"
       [for]="inputId"
       [kawaiLabel]="labelOptions()"
+      [required]="labelRequired()"
     ></label>
   }
 }
@@ -15,6 +16,7 @@
   component="text-field"
   [styling]="styling"
   [label]="labelOptions()"
+  [labelRequired]="labelRequired()"
   [controlId]="inputId"
   [controlKey]="multiline()"
   [hint]="hint()"

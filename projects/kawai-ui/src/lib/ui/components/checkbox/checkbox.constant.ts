@@ -208,6 +208,8 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
     tooltip: {},
     align: 'start',
     position: 'end',
+    requiredMark: '*',
+    requiredMarkWhen: 'always',
   },
   readonlyStyle: 'locked',
 };

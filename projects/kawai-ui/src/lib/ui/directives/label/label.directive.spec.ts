@@ -3,15 +3,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
+import type { KawaiDeepPartial } from '../../../utils/options';
 import { KawaiButtonComponent } from '../../components/button/button.component';
+import { KawaiCheckboxComponent } from '../../components/checkbox/checkbox.component';
+import { KawaiMultiSelectComponent } from '../../components/multi-select/multi-select.component';
 import { KawaiNumberStepperComponent } from '../../components/number-stepper/number-stepper.component';
 import { KawaiProgressBarComponent } from '../../components/progress-bar/progress-bar.component';
 import { KawaiRangeSliderComponent } from '../../components/range-slider/range-slider.component';
 import { KawaiSegmentedControlComponent } from '../../components/segmented-control/segmented-control.component';
+import { KawaiSelectComponent } from '../../components/select/select.component';
 import { KawaiSliderComponent } from '../../components/slider/slider.component';
 import { KawaiSwitchComponent } from '../../components/switch/switch.component';
+import { KawaiTextFieldComponent } from '../../components/text-field/text-field.component';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';
 import { KawaiLabelDirective } from './label.directive';
+import type { KawaiLabelOptions } from './label.model';
 import { resolveHeadingChain, resolveLabelChain } from './label.util';
 
 /**
@@ -133,12 +139,16 @@ describe('KawaiLabelDirective', () => {
 });
 
 describe('resolveLabelChain', () => {
-  it('turns the tooltip off for a hidden label, but not for a heading', () => {
+  it('turns the tooltip and the mark off for a hidden label, but not for a heading', () => {
     const levels = [{ label: { position: 'hidden' as const } }];
     const none = (): undefined => undefined;
     expect(
       resolveLabelChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
         .tooltip,
+    ).toBeNull();
+    expect(
+      resolveLabelChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
+        .requiredMark,
     ).toBeNull();
     expect(
       resolveHeadingChain({ levels: levels, own: none, input: 'A', defaults: KAWAI_LABEL_DEFAULTS })
@@ -225,4 +235,270 @@ describe('label positions in every control', () => {
     }
     await expectNoAxeViolations(root);
   });
+});
+
+/** An app's own label; `data-scroll-width` stands in for clipped text, as above. */
+@Component({
+  template: `
+    <label id="bare" for="email" [kawaiLabel]="options()" [required]="required()"></label>
+    <input id="email" [required]="required()" />
+    <label id="static" for="name" kawaiLabel="Name" required></label>
+    <input id="name" required />
+  `,
+  imports: [KawaiLabelDirective],
+})
+class RequiredLabelComponent {
+  readonly options = signal<KawaiDeepPartial<KawaiLabelOptions>>({ text: 'Email' });
+  readonly required = signal<boolean>(true);
+}
+
+describe('the required mark of kawaiLabel', () => {
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+  let fixture: ComponentFixture<RequiredLabelComponent>;
+
+  function label(id: string): HTMLElement {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`);
+    if (!element) {
+      throw new Error(`#${id} not rendered`);
+    }
+    return element;
+  }
+  function mark(id: string): string | null {
+    return label(id).getAttribute('data-kawai-required-mark');
+  }
+
+  beforeEach(async () => {
+    appDefaults.set({});
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    fixture = TestBed.createComponent(RequiredLabelComponent);
+    await fixture.whenStable();
+  });
+
+  it('shows while required, and leaves the text alone', async () => {
+    expect(mark('bare')).toBe('*');
+    expect(mark('static')).toBe('*');
+    expect(label('bare').textContent).toBe('Email');
+
+    fixture.componentInstance.required.set(false);
+    await fixture.whenStable();
+    expect(mark('bare')).toBeNull();
+    expect(label('bare').textContent).toBe('Email');
+    expect(label('bare').children).toHaveLength(0);
+  });
+
+  it('takes its text from the defaults, and null turns it off', async () => {
+    appDefaults.set({ label: { requiredMark: '(required)' } });
+    await fixture.whenStable();
+    expect(mark('bare')).toBe('(required)');
+
+    fixture.componentInstance.options.set({ text: 'Email', requiredMark: null });
+    await fixture.whenStable();
+    expect(mark('bare')).toBeNull();
+    expect(mark('static')).toBe('(required)');
+  });
+
+  it('follows the text and aligns it with the mark while it can be cut off', async () => {
+    fixture.componentInstance.options.set({ text: 'Your email', align: 'end' });
+    await fixture.whenStable();
+    expect(label('bare').querySelector('.kawai-label-text')?.textContent).toBe('Your email');
+    expect(label('bare').style.justifyContent).toBe('end');
+
+    fixture.componentInstance.options.set({ text: 'Your email', truncate: false });
+    await fixture.whenStable();
+    expect(label('bare').children).toHaveLength(0);
+    expect(label('bare').textContent).toBe('Your email');
+    expect(mark('bare')).toBe('*');
+  });
+
+  it('has no mark without a text', async () => {
+    fixture.componentInstance.options.set({ text: '' });
+    await fixture.whenStable();
+    expect(mark('bare')).toBeNull();
+  });
+
+  it('opens the tooltip when the text beside the mark is cut off', async () => {
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: Element,
+    ): number {
+      return this.classList.contains('kawai-label-text') ? 200 : 0;
+    });
+    appDefaults.set({ tooltip: { showDelay: 0 } });
+    await fixture.whenStable();
+
+    label('bare').dispatchEvent(new MouseEvent('mouseenter'));
+    expect(document.body.querySelector('.kawai-tooltip')?.textContent).toBe('Email');
+    label('bare').dispatchEvent(new FocusEvent('focusout'));
+    vi.restoreAllMocks();
+  });
+
+  it('has no axe violations', async () => {
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+  });
+});
+
+/** Every control that can be required, in every state that matters for the mark. */
+@Component({
+  template: `
+    <kawai-checkbox
+      id="checkbox"
+      label="Label"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+    <kawai-multi-select
+      id="multi-select"
+      label="Label"
+      [options]="options"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+    <kawai-number-stepper
+      id="number-stepper"
+      label="Label"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+    <kawai-segmented-control
+      id="segmented-control"
+      label="Label"
+      [options]="[]"
+      [required]="required()"
+      [disabled]="disabled()"
+    />
+    <kawai-select
+      id="select"
+      label="Label"
+      [options]="options"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+    <kawai-switch
+      id="switch"
+      label="Label"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+    <kawai-text-field
+      id="text-field"
+      label="Label"
+      [required]="required()"
+      [disabled]="disabled()"
+      [readonly]="readonly()"
+    />
+  `,
+  imports: [
+    KawaiCheckboxComponent,
+    KawaiMultiSelectComponent,
+    KawaiNumberStepperComponent,
+    KawaiSegmentedControlComponent,
+    KawaiSelectComponent,
+    KawaiSwitchComponent,
+    KawaiTextFieldComponent,
+  ],
+})
+class RequiredControlsComponent {
+  readonly options = ['Ocean', 'Desert'];
+  readonly required = signal<boolean>(true);
+  readonly disabled = signal<boolean>(false);
+  readonly readonly = signal<boolean>(false);
+}
+
+describe('the required mark in every control', () => {
+  const controls = [
+    'checkbox',
+    'multi-select',
+    'number-stepper',
+    'segmented-control',
+    'select',
+    'switch',
+    'text-field',
+  ];
+  const appDefaults = signal<KawaiDefaultsConfig>({});
+  let fixture: ComponentFixture<RequiredControlsComponent>;
+
+  /** The controls whose label shows `*`. */
+  function marked(): string[] {
+    const root = fixture.nativeElement as HTMLElement;
+    return controls.filter((control) =>
+      root.querySelector(`#${control} .label[data-kawai-required-mark='*']`),
+    );
+  }
+
+  beforeEach(async () => {
+    appDefaults.set({});
+    TestBed.configureTestingModule({ providers: [provideKawaiDefaults(appDefaults)] });
+    fixture = TestBed.createComponent(RequiredControlsComponent);
+    await fixture.whenStable();
+  });
+
+  it('shows by default while required', async () => {
+    expect(marked()).toEqual(controls);
+    await expectNoAxeViolations(fixture.nativeElement as HTMLElement);
+
+    fixture.componentInstance.required.set(false);
+    await fixture.whenStable();
+    expect(marked()).toEqual([]);
+  });
+
+  it('shows in the border too', async () => {
+    appDefaults.set({ label: { position: 'border' }, checkbox: { label: { position: 'border' } } });
+    await fixture.whenStable();
+    expect(marked()).toEqual(controls);
+  });
+
+  it('stays while disabled or read-only, unless it is only for editable controls', async () => {
+    fixture.componentInstance.disabled.set(true);
+    await fixture.whenStable();
+    expect(marked()).toEqual(controls);
+
+    appDefaults.set({ label: { requiredMarkWhen: 'editable' } });
+    await fixture.whenStable();
+    expect(marked()).toEqual([]);
+
+    fixture.componentInstance.disabled.set(false);
+    await fixture.whenStable();
+    expect(marked()).toEqual(controls);
+
+    fixture.componentInstance.readonly.set(true);
+    await fixture.whenStable();
+    expect(marked()).toEqual(['segmented-control']); // it has no read-only state
+  });
+
+  it('can be off for one component', async () => {
+    appDefaults.set({ switch: { label: { requiredMark: null } } });
+    await fixture.whenStable();
+    expect(marked()).toEqual(controls.filter((control) => control !== 'switch'));
+  });
+
+  it("takes its color from the variant, and the label's own without one", async () => {
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#text-field');
+    const color = '--_kawai-text-field-variant-label-required-mark-color';
+    expect(field?.style.getPropertyValue(color)).toBe('');
+
+    appDefaults.set({
+      looks: { plain: { textField: { primary: { label: { requiredMarkColor: 'red' } } } } },
+    });
+    await fixture.whenStable();
+    expect(field?.style.getPropertyValue(color)).toBe('red');
+  });
+});
+
+/** A group of toggles can't say that it is required, so its label doesn't either. */
+@Component({
+  template: `<kawai-segmented-control label="Label" [options]="[]" semantics="toggle" required />`,
+  imports: [KawaiSegmentedControlComponent],
+})
+class RequiredTogglesComponent {}
+
+it('a segmented control of toggles has no required mark', async () => {
+  const fixture = TestBed.createComponent(RequiredTogglesComponent);
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  expect(root.querySelector('.label')?.textContent).toBe('Label');
+  expect(root.querySelector('[data-kawai-required-mark]')).toBeNull();
 });

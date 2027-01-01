@@ -136,6 +136,8 @@ export interface KawaiSwitchVariantValues {
   };
   label: {
     color: string;
+    /** The `*` of a required control. Left out: the label's own color. */
+    requiredMarkColor?: string;
   };
   state: {
     color: string;

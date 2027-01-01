@@ -35,6 +35,7 @@ interface Args extends LabelArgs {
   arrowKeys: KawaiSegmentedControlArrowKeys | undefined;
   orientation: KawaiSegmentedControlOrientation;
   optionAlign: KawaiSegmentedControlOptionAlign | undefined;
+  required: boolean;
   disabled: boolean;
   /** Story only: `--kawai-comp-segmented-control-label-width`. */
   labelWidth: string;
@@ -65,6 +66,7 @@ const meta: Meta<Args> = {
     arrowKeys: undefined,
     orientation: 'horizontal',
     optionAlign: undefined,
+    required: false,
     disabled: false,
     labelWidth: '',
     optionPaddingY: '',
@@ -101,6 +103,10 @@ const meta: Meta<Args> = {
       control: 'inline-radio',
       options: ['start', 'center', 'end'],
     },
+    required: {
+      description:
+        '`required`: `*` after the label, and screen readers say "required"; only as a radio group.',
+    },
     disabled: {
       description:
         '`disabled`: every option stays focusable (`aria-disabled`) but none can be pressed. One option: its own `disabled`.',
@@ -134,6 +140,7 @@ const meta: Meta<Args> = {
         [arrowKeys]="arrowKeys"
         [orientation]="orientation"
         [optionAlign]="optionAlign"
+        [required]="required"
         [disabled]="disabled"
         (valueChange)="value = $event; valueChange($event)"
       />
@@ -243,6 +250,11 @@ export const VerticalLabelAtStart: Story = {
  */
 export const VerticalLabelAtStartPadded: Story = {
   args: { ...VerticalLabelAtStart.args, optionPaddingY: '0.5rem' },
+};
+
+/** The same while `required`: the `*` after the label is level with the first option too. */
+export const VerticalLabelAtStartRequired: Story = {
+  args: { ...VerticalLabelAtStartPadded.args, required: true },
 };
 
 /** Option labels that don't fit a column are truncated too, each option as wide as the control. */

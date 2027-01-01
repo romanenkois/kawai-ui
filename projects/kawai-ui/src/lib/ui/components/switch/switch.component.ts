@@ -26,7 +26,7 @@ import { injectKawaiStyling } from '../../../utils/styling';
 import { touchAfterClick } from '../../../utils/touch';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
-import { resolveLabelChain } from '../../directives/label/label.util';
+import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
@@ -289,6 +289,14 @@ export class KawaiSwitchComponent<Look extends KawaiLook = KawaiAppLookName> imp
       own: (level) => level.switch?.label,
       input: this.label(),
       defaults: KAWAI_SWITCH_DEFAULTS.label,
+    }),
+  );
+  /** The label shows its required mark. */
+  protected readonly labelRequired = computed<boolean>(() =>
+    marksRequired({
+      label: this.labelOptions(),
+      required: this.required(),
+      locked: this.disabled() || this.readonly(),
     }),
   );
   private readonly _indicatorValue = computed<KawaiSwitchIndicator | null>(() =>
