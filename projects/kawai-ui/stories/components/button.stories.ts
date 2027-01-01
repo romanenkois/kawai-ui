@@ -99,7 +99,7 @@ const meta: Meta<Args> = {
     ...LABEL_ARGS,
     labelText: '',
     buttonText: 'Save',
-    variant: 'primary-hollow',
+    variant: 'primary',
     size: 'md',
     width: 'content',
     overflow: 'wrap',
@@ -210,7 +210,7 @@ const meta: Meta<Args> = {
 export default meta;
 type Story = StoryObj<Args>;
 
-/** The default variant is `primary-hollow`: outlined, for most actions. */
+/** The default variant is `primary`: filled, for the main action. */
 export const Default: Story = { tags: ['modes', 'screenshot'] };
 
 /** Filled: the one main action of a view. */

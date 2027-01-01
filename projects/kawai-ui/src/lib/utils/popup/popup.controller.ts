@@ -130,6 +130,7 @@ export class PopupController implements StackedPopup {
   private readonly _scroller: Signal<ElementRef<HTMLElement> | undefined>;
   private readonly _layers: () => readonly HTMLElement[];
   private readonly _initialFocus: (() => HTMLElement | null) | undefined;
+  private readonly _hidesFirstRing: (() => boolean) | undefined;
   private readonly _givesAnchorWidth: boolean;
 
   private readonly _state = signal<PopupState>('closed');
@@ -231,7 +232,8 @@ export class PopupController implements StackedPopup {
    * For a list: `scroller` is the part that scrolls when only some of the content does (a search
    * box above it stays put); it may have a `max-block-size` of its own. `initialFocus` brings the
    * list to where it starts, on every opening, and returns what gets the focus, unless something
-   * inside has `autofocus` or the popup was open from the start. `givesAnchorWidth` writes the
+   * inside has `autofocus` or the popup was open from the start. While `hidesFirstRing` says so
+   * (it was opened with the mouse), that shows no focus ring. `givesAnchorWidth` writes the
    * anchor's width on the box, as `--_kawai-popup-anchor-width`.
    *
    * While `mayOpen` is false (a disabled control) nothing shows, whatever `open` says: a bound
@@ -254,6 +256,7 @@ export class PopupController implements StackedPopup {
     layers: () => readonly HTMLElement[];
     scroller?: Signal<ElementRef<HTMLElement> | undefined>;
     initialFocus?: () => HTMLElement | null;
+    hidesFirstRing?: () => boolean;
     givesAnchorWidth?: boolean;
   }) {
     this.boxId = params.boxId;
@@ -270,6 +273,7 @@ export class PopupController implements StackedPopup {
     this._layers = params.layers;
     this._scroller = params.scroller ?? params.content;
     this._initialFocus = params.initialFocus;
+    this._hidesFirstRing = params.hidesFirstRing;
     this._givesAnchorWidth = params.givesAnchorWidth ?? false;
     popups.set(params.component, this);
 
@@ -1160,8 +1164,10 @@ export class PopupController implements StackedPopup {
     const initial = this._initialFocus?.() ?? null;
     const target =
       autofocusTarget(this._content().nativeElement) ?? (params.fromStart ? null : initial);
+    const isRingHidden = this._hidesFirstRing?.() ?? false;
     if (target && target !== focusedElement(target)) {
-      target.focus({ preventScroll: true });
+      // Left to the browser unless it is known to be the mouse.
+      target.focus({ preventScroll: true, focusVisible: isRingHidden ? false : undefined });
     }
   }
 

@@ -29,7 +29,7 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
           color: 'var(--kawai-sys-color-text-muted)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -90,7 +90,7 @@ export const KAWAI_TEXT_FIELD_DEFAULTS: Readonly<KawaiTextFieldDefaults> = {
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },

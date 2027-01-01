@@ -51,8 +51,10 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-light-fill-strong',
   '--kawai-ref-light-fill-thumb',
   '--kawai-ref-light-track',
+  '--kawai-ref-light-track-strong',
   '--kawai-ref-light-switch-off',
   '--kawai-ref-light-shadow',
+  '--kawai-ref-light-shadow-thumb',
   '--kawai-ref-light-shadow-raised',
   '--kawai-ref-light-success',
   '--kawai-ref-light-on-success',
@@ -79,8 +81,10 @@ export const KAWAI_REF_TOKENS = [
   '--kawai-ref-dark-fill-strong',
   '--kawai-ref-dark-fill-thumb',
   '--kawai-ref-dark-track',
+  '--kawai-ref-dark-track-strong',
   '--kawai-ref-dark-switch-off',
   '--kawai-ref-dark-shadow',
+  '--kawai-ref-dark-shadow-thumb',
   '--kawai-ref-dark-shadow-raised',
   '--kawai-ref-dark-success',
   '--kawai-ref-dark-on-success',
@@ -122,7 +126,7 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-fill-strong',
   /** The chosen part on a `fill`: the segmented control's pill. */
   '--kawai-sys-color-fill-thumb',
-  /** The empty part of a slider or a progress bar. */
+  /** The empty part of a slider or a progress bar. Under strong contrast the fill is 3:1 on it. */
   '--kawai-sys-color-track',
   /** The track of a switch that is off. */
   '--kawai-sys-color-switch-off',
@@ -139,6 +143,8 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-on-danger',
   /** The shadow of what floats above the page: a popup, a tooltip. */
   '--kawai-sys-shadow-raised',
+  /** The small shadow of the segmented control's pill. */
+  '--kawai-sys-shadow-thumb',
   /**
    * How opaque the glass tint is. Set by the contrast (`kawai-contrast`): 60% at normal, 90% at
    * strong, where text on glass keeps 4.5:1 over any backdrop.
@@ -177,6 +183,16 @@ export const KAWAI_SYS_TOKENS = [
   '--kawai-sys-color-glass-border',
   /** Glass's edge highlight plus a soft drop shadow. */
   '--kawai-sys-shadow-glass',
+  /**
+   * The parts of `glass` that aren't the tint: see-through at normal contrast, and at strong what
+   * `plain` has there. The tray of a segmented control is the tint itself then.
+   */
+  '--kawai-sys-color-glass-tray',
+  '--kawai-sys-color-glass-thumb',
+  '--kawai-sys-color-glass-track',
+  '--kawai-sys-color-glass-switch-off',
+  /** The pill of a glass segmented control: a highlight along its top and a small shadow. */
+  '--kawai-sys-shadow-glass-thumb',
   /** Not declared by default, so components inherit the app's font. */
   '--kawai-sys-font-family',
   '--kawai-sys-font-size-sm',
@@ -386,6 +402,9 @@ export const KAWAI_COMP_TOKENS = [
   '--kawai-comp-segmented-control-gap',
   '--kawai-comp-segmented-control-label-width',
   '--kawai-comp-segmented-control-radius',
+  /** The room between the tray's edge and its options. */
+  '--kawai-comp-segmented-control-padding',
+  '--kawai-comp-segmented-control-option-radius',
   '--kawai-comp-segmented-control-option-padding',
   '--kawai-comp-segmented-control-option-padding-y',
   '--kawai-comp-segmented-control-option-padding-x',

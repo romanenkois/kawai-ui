@@ -47,7 +47,7 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -106,7 +106,7 @@ export const KAWAI_CHECKBOX_DEFAULTS: Readonly<KawaiCheckboxDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },

@@ -112,7 +112,9 @@ const DELAY_MS = 600;
       <p class="note" aria-live="polite">Valid: {{ planet().valid() }}</p>
 
       <h2>In a dropdown</h2>
-      <kawai-button [kawaiDropdownTrigger]="filter">Filter: {{ filterText() }}</kawai-button>
+      <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="filter"
+        >Filter: {{ filterText() }}</kawai-button
+      >
       <kawai-dropdown #filter>
         <kawai-select label="Biome" clearButton [options]="biomes" [(value)]="filterBiome" />
       </kawai-dropdown>

@@ -59,8 +59,9 @@ export interface KawaiAccordionLayoutOptions {
    */
   innerCorners: KawaiAccordionInnerCorners;
   /**
-   * Draw the outline, and in attached layout the line between header and body. Color and width
-   * come from the variant's `borderColor` and `--kawai-comp-accordion-border-width`.
+   * Draw the outline, and in attached layout the line between header and body, where the variant
+   * has one. Colors and width come from the variant's `borderColor` and `dividerColor`, and
+   * `--kawai-comp-accordion-border-width`.
    */
   border: boolean;
 }
@@ -90,6 +91,8 @@ export interface KawaiAccordionVariantValues extends KawaiVariantLooks {
   color: string;
   background: string;
   borderColor: string;
+  /** Attached layout only: the line between header and body. Left out: none. */
+  dividerColor?: string;
   focusRingColor: string;
   header: {
     disabled: {

@@ -42,9 +42,12 @@ $border-gradient: var(--_kawai-accordion-variant-border-gradient, none);
   border: $border;
 }
 
-/* The line between header and body takes the gradient border too, as a border image. */
+/*
+ * The line between header and body: only in a variant that has one. It takes the gradient border
+ * too, as a border image.
+ */
 :host(.bordered:not(.separated)) .body {
-  border-block-start: $border;
+  border-block-start: $border-width solid var(--_kawai-accordion-variant-divider-color, transparent);
   border-image: $border-gradient 1;
 }
 

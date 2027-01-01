@@ -107,7 +107,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-variant-handle-background-readonly
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-background);
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-fill-background);
   /* The fill is the surface here, so its marks take the outline's color. */
   --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-fill-border-color);
   --_kawai-range-slider-fill-backdrop-filter: var(
@@ -155,7 +155,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
     --_kawai-range-slider-variant-handle-background-disabled
   );
   --_kawai-range-slider-handle-background-hover: var(--_kawai-range-slider-handle-background);
-  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-variant-handle-border-color);
+  --_kawai-range-slider-handle-border-color: var(--_kawai-range-slider-handle-background);
   --_kawai-range-slider-tick-color-checked: var(--_kawai-range-slider-variant-tick-color-checked);
   --_kawai-range-slider-fill-backdrop-filter: var(
     --_kawai-range-slider-variant-fill-backdrop-filter-disabled,
@@ -527,7 +527,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   border-radius: 0;
   background: none;
   fill: var(--_kawai-range-slider-knob-fill);
-  stroke: var(--_kawai-range-slider-knob-fill);
+  stroke: var(--_kawai-range-slider-handle-border-color);
   stroke-width: var(
     --kawai-comp-range-slider-handle-border-width,
     calc(2 * var(--kawai-sys-border-width))
@@ -537,11 +537,6 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
 
 .knob-svg path {
   vector-effect: non-scaling-stroke;
-}
-
-/* Off the line they need no ring around them; only the read-only outline has its own color. */
-:host(.readonly-hollow:not(.disabled)) .knob-svg {
-  stroke: var(--_kawai-range-slider-handle-border-color);
 }
 
 :host(.pointing:not(.vertical):not(.opposite)) .zone {
@@ -589,7 +584,7 @@ $easing: var(--kawai-comp-range-slider-motion-easing, var(--kawai-sys-motion-eas
   border: 0;
   border-radius: 0;
   background: none;
-  color: var(--_kawai-range-slider-knob-fill);
+  color: var(--_kawai-range-slider-fill-border-color);
 }
 
 :host(:not(.pointer-focus)) .input:focus-visible ~ .knob {

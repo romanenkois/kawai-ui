@@ -745,7 +745,7 @@ describe('KawaiSwitchComponent looks', () => {
 
   it('has the built-in glass', () => {
     expect(style({ id: 'glass', name: '--_kawai-switch-variant-track-border-color' })).toBe(
-      'var(--kawai-sys-color-glass-border)',
+      'var(--kawai-sys-color-border-contrast)',
     );
     expect(style({ id: 'glass', name: '--_kawai-switch-variant-track-backdrop-filter' })).toBe(
       'var(--kawai-sys-glass-backdrop-filter)',

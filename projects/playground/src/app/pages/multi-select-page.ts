@@ -133,7 +133,7 @@ const DELAY_MS = 400;
         [(value)]="sector"
       />
       <p class="note">{{ sectorText() }}</p>
-      <kawai-button (click)="long.toggleAll()">
+      <kawai-button variant="primary-hollow" (click)="long.toggleAll()">
         {{ long.allChosen() === true ? 'Leave all sectors' : 'Take all sectors' }}
       </kawai-button>
 

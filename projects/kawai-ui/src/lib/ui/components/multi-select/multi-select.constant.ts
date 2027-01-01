@@ -29,7 +29,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
           color: 'var(--kawai-sys-color-text-muted)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },
@@ -55,7 +55,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
         list: {
           color: 'var(--kawai-sys-color-text)',
           background: 'var(--kawai-sys-color-surface-raised)',
-          borderColor: 'var(--kawai-sys-color-border)',
+          borderColor: 'var(--kawai-sys-color-divider)',
           shadow: 'var(--kawai-sys-shadow-raised)',
         },
         option: {
@@ -120,7 +120,7 @@ export const KAWAI_MULTI_SELECT_DEFAULTS: Readonly<KawaiMultiSelectDefaults> = {
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },

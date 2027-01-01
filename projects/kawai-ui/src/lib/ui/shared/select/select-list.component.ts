@@ -353,7 +353,7 @@ export class SelectListComponent {
     this._active.set(index);
     // Not from a control in the header the user is typing in.
     if (this._elementRef.nativeElement.matches(':focus-within')) {
-      this._element(index)?.focus({ preventScroll: true });
+      this._element(index)?.focus({ preventScroll: true, focusVisible: false });
     }
   }
 

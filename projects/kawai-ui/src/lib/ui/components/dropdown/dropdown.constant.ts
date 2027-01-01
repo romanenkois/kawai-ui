@@ -12,7 +12,7 @@ export const KAWAI_DROPDOWN_DEFAULTS: Readonly<KawaiDropdownDefaults> = {
       primary: {
         color: 'var(--kawai-sys-color-text)',
         background: 'var(--kawai-sys-color-surface-raised)',
-        borderColor: 'var(--kawai-sys-color-border)',
+        borderColor: 'var(--kawai-sys-color-divider)',
         shadow: 'var(--kawai-sys-shadow-raised)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },

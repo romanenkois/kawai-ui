@@ -128,11 +128,14 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
 }
 
 /*
- * Read-only: outlined, no fill and no hover. On, the checked color moves to the border and the
- * thumb, so a themed "on" color carries over, and the icon takes the thumb's checked color.
+ * Read-only: outlined, no fill and no hover. The thumb takes the outline's color: a gray off, the
+ * checked color on, so a themed "on" color carries over. The icon takes the usable thumb's color.
  */
 :host(.readonly) {
   --_kawai-switch-track-background: var(--_kawai-switch-variant-track-background-readonly);
+  --_kawai-switch-track-border-color: var(--_kawai-switch-variant-track-border-color-readonly);
+  --_kawai-switch-thumb-background: var(--_kawai-switch-track-border-color);
+  --_kawai-switch-icon-color: var(--_kawai-switch-variant-thumb-background);
   --_kawai-switch-track-background-hover: var(--_kawai-switch-track-background);
   --_kawai-switch-track-border-color-hover: var(--_kawai-switch-track-border-color);
   --_kawai-switch-track-backdrop-filter: var(
@@ -161,7 +164,7 @@ $easing: var(--kawai-comp-switch-motion-easing, var(--kawai-sys-motion-easing-st
  */
 :host(.readonly:not(.filled)) {
   --_kawai-switch-thumb-border-width: calc(var(--_kawai-switch-border-width) * 2);
-  --_kawai-switch-thumb-border-color: var(--_kawai-switch-variant-thumb-background);
+  --_kawai-switch-thumb-border-color: var(--_kawai-switch-track-border-color);
   --_kawai-switch-thumb-background: var(--_kawai-switch-track-background);
   --_kawai-switch-icon-color: var(--_kawai-switch-thumb-border-color);
 }

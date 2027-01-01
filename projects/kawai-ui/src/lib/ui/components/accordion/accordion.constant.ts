@@ -12,8 +12,8 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
     plain: {
       primary: {
         color: 'var(--kawai-sys-color-text)',
-        background: 'var(--kawai-sys-color-surface)',
-        borderColor: 'var(--kawai-sys-color-border)',
+        background: 'var(--kawai-sys-color-fill)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
         header: {
           disabled: {
@@ -54,15 +54,15 @@ export const KAWAI_ACCORDION_DEFAULTS: Readonly<KawaiAccordionDefaults> = {
       bodyPaddingX: 'var(--kawai-sys-space-md)',
     },
     md: {
-      fontSize: 'var(--kawai-sys-font-size-sm)',
-      headerPaddingY: 'var(--kawai-sys-space-sm)',
+      fontSize: 'var(--kawai-sys-font-size-md)',
+      headerPaddingY: 'var(--kawai-sys-space-md)',
       headerPaddingX: 'var(--kawai-sys-space-lg)',
       bodyPaddingY: 'var(--kawai-sys-space-md)',
       bodyPaddingX: 'var(--kawai-sys-space-lg)',
     },
     lg: {
-      fontSize: 'var(--kawai-sys-font-size-md)',
-      headerPaddingY: 'var(--kawai-sys-space-md)',
+      fontSize: 'var(--kawai-sys-font-size-lg)',
+      headerPaddingY: 'var(--kawai-sys-space-lg)',
       headerPaddingX: 'var(--kawai-sys-space-xl)',
       bodyPaddingY: 'var(--kawai-sys-space-lg)',
       bodyPaddingX: 'var(--kawai-sys-space-xl)',

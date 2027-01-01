@@ -184,7 +184,7 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
    */
   readonly look = input<Look>();
   /**
-   * What the button is for: a variant its look has. Default `primary-hollow`. See
+   * What the button is for: a variant its look has. Default `primary`. See
    * {@link KawaiButtonVariantRegistry}.
    */
   readonly variant = input<KawaiButtonVariant<Look>>();

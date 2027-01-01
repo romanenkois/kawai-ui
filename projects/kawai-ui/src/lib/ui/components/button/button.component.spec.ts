@@ -190,13 +190,15 @@ describe('KawaiButtonComponent', () => {
       expect(variant({ id: 'danger', value: 'background' })).toBe('var(--kawai-sys-color-danger)');
     });
 
-    it('uses primary-hollow once no level sets a variant, live', async () => {
+    it('uses primary once no level sets a variant, live', async () => {
       await set(() => {
         appDefaults.set({});
       });
-      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent');
-      expect(variant({ id: 'plain', value: 'border-color' })).toBe('var(--kawai-sys-color-border)');
-      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-primary-text)');
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)');
+      expect(variant({ id: 'plain', value: 'border-color' })).toBe(
+        'var(--kawai-sys-color-primary)',
+      );
+      expect(variant({ id: 'plain', value: 'color' })).toBe('var(--kawai-sys-color-on-primary)');
     });
 
     it('sets every state of the variant on the host', () => {
@@ -209,9 +211,7 @@ describe('KawaiButtonComponent', () => {
       expect(variant({ id: 'plain', value: 'background-disabled' })).toBe(
         'var(--kawai-sys-color-surface-hover)',
       );
-      expect(variant({ id: 'plain', value: 'label-color' })).toBe(
-        'var(--kawai-sys-color-text-muted)',
-      );
+      expect(variant({ id: 'plain', value: 'label-color' })).toBe('var(--kawai-sys-color-text)');
       expect(variant({ id: 'plain', value: 'focus-ring-color' })).toBe(
         'var(--kawai-sys-color-primary)',
       );
@@ -264,7 +264,8 @@ describe('KawaiButtonComponent', () => {
       });
       expect(variant({ id: 'plain', value: 'color' })).toBe('red');
       expect(variant({ id: 'plain', value: 'color-hover' })).toBe('red');
-      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // the default variant's
+      // The default variant's, `primary`.
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)');
     });
 
     it('lets a nearer level change one value of a built-in variant', async () => {
@@ -294,7 +295,7 @@ describe('KawaiButtonComponent', () => {
       await set(() => {
         appDefaults.set({ button: { variant: 'ghost' } });
       });
-      expect(variant({ id: 'plain', value: 'background' })).toBe('transparent'); // primary-hollow
+      expect(variant({ id: 'plain', value: 'background' })).toBe('var(--kawai-sys-color-primary)'); // the default
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('variant `ghost`'));
     });
 
@@ -1215,7 +1216,7 @@ describe('KawaiButtonComponent looks', () => {
           looks: {
             plain: {
               button: {
-                'primary-hollow': { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
+                primary: { shadow: '0 0 4px red', hover: { shadow: '0 0 8px red' } },
               },
             },
           },

@@ -934,7 +934,7 @@ describe('KawaiProgressBarComponent looks', () => {
 
   it('has the built-in glass', () => {
     expect(style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-background' })).toBe(
-      'var(--kawai-sys-color-glass)',
+      'var(--kawai-sys-color-glass-track)',
     );
     expect(
       style({ id: 'glass', name: '--_kawai-progress-bar-variant-track-backdrop-filter' }),

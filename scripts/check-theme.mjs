@@ -123,10 +123,11 @@ const pairs = [
   // The mark of a locked box, and the check on a switch's thumb.
   ['text', 'fill-strong', 3],
   ['primary', 'on-primary', 3],
-  // The progress bar's fill on its track, in each status.
-  ['primary', 'surface-active', 3],
-  ['success', 'surface-active', 3],
-  ['danger', 'surface-active', 3],
+  // The fill of a slider and a progress bar on its track, in each status, under strong contrast.
+  // At normal contrast it may be less, as the borders are.
+  ['primary', 'track-strong', 3],
+  ['success', 'track-strong', 3],
+  ['danger', 'track-strong', 3],
 ];
 for (const mode of ['light', 'dark']) {
   for (const [fg, bg, min] of pairs) {

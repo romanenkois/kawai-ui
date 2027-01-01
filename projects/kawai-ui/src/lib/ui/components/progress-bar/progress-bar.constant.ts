@@ -14,8 +14,8 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
     plain: {
       primary: {
         track: {
-          background: 'var(--kawai-sys-color-surface-active)',
-          borderColor: 'var(--kawai-sys-color-border)',
+          background: 'var(--kawai-sys-color-track)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
         },
         fill: {
           background: 'var(--kawai-sys-color-primary)',
@@ -39,7 +39,7 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
         },
         endMark: {
           background: 'var(--kawai-sys-color-primary)',
@@ -58,8 +58,8 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
     glass: {
       primary: {
         track: {
-          background: 'var(--kawai-sys-color-glass)',
-          borderColor: 'var(--kawai-sys-color-glass-border)',
+          background: 'var(--kawai-sys-color-glass-track)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
           shadow: 'var(--kawai-sys-shadow-glass)',
         },
@@ -85,7 +85,7 @@ export const KAWAI_PROGRESS_BAR_DEFAULTS: Readonly<KawaiProgressBarDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
         },
         endMark: {
           background: 'var(--kawai-sys-color-primary)',

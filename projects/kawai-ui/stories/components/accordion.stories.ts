@@ -274,7 +274,10 @@ export const Glass: Story = {
  */
 export const GlassStrong: Story = strongGlassStory(Glass);
 
-/** `[layout]="{ border: false }"` removes the outline and the line between header and body. */
+/**
+ * `[layout]="{ border: false }"` removes the outline, which `plain` only draws under strong
+ * contrast and `glass` always, and the line between header and body of a variant that has one.
+ */
 export const NoBorder: Story = { args: { layoutBorder: false } };
 
 /** A heading too long for the header is truncated; the full text shows in a tooltip. */

@@ -24,10 +24,10 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           },
         },
         handle: {
-          background: 'var(--kawai-sys-color-primary)',
-          borderColor: 'var(--kawai-sys-color-surface)',
+          background: 'var(--kawai-sys-color-on-primary)',
+          borderColor: 'var(--kawai-sys-color-primary)',
           hover: {
-            background: 'var(--kawai-sys-color-primary-hover)',
+            background: 'var(--kawai-sys-color-on-primary)',
           },
           readonly: {
             background: 'var(--kawai-sys-color-surface)',
@@ -43,7 +43,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -52,7 +52,8 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           color: 'var(--kawai-sys-color-text-muted)',
         },
         track: {
-          background: 'var(--kawai-sys-color-border)',
+          background: 'var(--kawai-sys-color-track)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
         },
         tooltip: {
           background: 'var(--kawai-sys-color-surface-raised)',
@@ -84,10 +85,10 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           },
         },
         handle: {
-          background: 'var(--kawai-sys-color-primary)',
-          borderColor: 'var(--kawai-sys-color-surface)',
+          background: 'var(--kawai-sys-color-on-primary)',
+          borderColor: 'var(--kawai-sys-color-primary)',
           hover: {
-            background: 'var(--kawai-sys-color-primary-hover)',
+            background: 'var(--kawai-sys-color-on-primary)',
           },
           readonly: {
             background: 'var(--kawai-sys-color-surface)',
@@ -103,7 +104,7 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -112,8 +113,8 @@ export const KAWAI_RANGE_SLIDER_DEFAULTS: Readonly<KawaiRangeSliderDefaults> = {
           color: 'var(--kawai-sys-color-text-muted)',
         },
         track: {
-          background: 'var(--kawai-sys-color-glass)',
-          borderColor: 'var(--kawai-sys-color-glass-border)',
+          background: 'var(--kawai-sys-color-glass-track)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
           shadow: 'var(--kawai-sys-shadow-glass)',
         },

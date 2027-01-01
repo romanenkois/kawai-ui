@@ -11,22 +11,25 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
   looks: {
     plain: {
       primary: {
-        borderColor: 'var(--kawai-sys-color-border)',
+        background: 'var(--kawai-sys-color-fill)',
+        borderColor: 'var(--kawai-sys-color-border-contrast)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
         },
         option: {
-          color: 'var(--kawai-sys-color-primary-text)',
+          color: 'var(--kawai-sys-color-text-muted)',
           hover: {
-            background: 'var(--kawai-sys-color-surface-hover)',
-            color: 'var(--kawai-sys-color-primary-text)',
+            background: 'var(--kawai-sys-color-surface-active)',
+            color: 'var(--kawai-sys-color-text)',
           },
           checked: {
-            background: 'var(--kawai-sys-color-surface-hover)',
+            background: 'var(--kawai-sys-color-fill-thumb)',
+            borderColor: 'var(--kawai-sys-color-border-contrast)',
+            shadow: 'var(--kawai-sys-shadow-thumb)',
             color: 'var(--kawai-sys-color-text)',
             fontWeight: 'var(--kawai-sys-font-weight-bold)',
           },
@@ -38,13 +41,13 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
     },
     glass: {
       primary: {
-        background: 'var(--kawai-sys-color-glass)',
-        borderColor: 'var(--kawai-sys-color-glass-edge)',
+        background: 'var(--kawai-sys-color-glass-tray)',
+        borderColor: 'var(--kawai-sys-color-glass-border)',
         backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         shadow: 'var(--kawai-sys-shadow-glass)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -56,7 +59,9 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
             color: 'var(--kawai-sys-color-text)',
           },
           checked: {
-            background: 'var(--kawai-sys-color-surface-hover)',
+            background: 'var(--kawai-sys-color-glass-thumb)',
+            borderColor: 'var(--kawai-sys-color-border-contrast)',
+            shadow: 'var(--kawai-sys-shadow-glass-thumb)',
             color: 'var(--kawai-sys-color-text)',
             fontWeight: 'var(--kawai-sys-font-weight-bold)',
           },
@@ -78,7 +83,7 @@ export const KAWAI_SEGMENTED_CONTROL_DEFAULTS: Readonly<KawaiSegmentedControlDef
     md: {
       fontSize: 'var(--kawai-sys-font-size-md)',
       optionPaddingX: 'var(--kawai-sys-space-md)',
-      optionPaddingY: '0',
+      optionPaddingY: 'calc(1.5 * var(--kawai-sys-space-2xs))',
       optionMinSize: 'var(--kawai-sys-size-target-min)',
     },
     lg: {

@@ -91,6 +91,8 @@ export interface KawaiSwitchVariantValues {
     };
     readonly: KawaiVariantLooks & {
       background: string;
+      /** While off, also the thumb's ring and icon. While on, they take `checked.background`. */
+      borderColor: string;
     };
     disabled: KawaiVariantLooks & {
       background: string;

@@ -145,7 +145,7 @@ const meta: Meta<Args> = {
       renamed: 0,
     },
     template: `
-      <kawai-button id="trigger" [kawaiDropdownTrigger]="actions" aria-label="More actions">⋯</kawai-button>
+      <kawai-button variant="primary-hollow" id="trigger" [kawaiDropdownTrigger]="actions" aria-label="More actions">⋯</kawai-button>
       <kawai-dropdown
         #actions
         id="dropdown"
@@ -202,7 +202,7 @@ export const Positions: Story = {
         @for (side of sides; track side) {
           @for (align of aligns; track align) {
             <div>
-              <kawai-button [id]="'position-' + side + '-' + align" width="8rem" [kawaiDropdownTrigger]="box">{{ side }} {{ align }}</kawai-button>
+              <kawai-button variant="primary-hollow" [id]="'position-' + side + '-' + align" width="8rem" [kawaiDropdownTrigger]="box">{{ side }} {{ align }}</kawai-button>
               <kawai-dropdown #box [position]="{ side: side, align: align }">
                 <p style="margin: 0; inline-size: 9rem">On the {{ side }}, lined up at the {{ align }}.</p>
               </kawai-dropdown>
@@ -226,15 +226,15 @@ export const AtTheEdges: Story = {
     template: `
       <div id="edges" style="position: relative; block-size: 100vh; min-block-size: 20rem">
         <div style="position: absolute; inset-block-end: 1rem; inset-inline-start: 1rem">
-          <kawai-button id="edge-bottom" [kawaiDropdownTrigger]="bottom">At the bottom</kawai-button>
+          <kawai-button variant="primary-hollow" id="edge-bottom" [kawaiDropdownTrigger]="bottom">At the bottom</kawai-button>
           <kawai-dropdown #bottom id="edge-bottom-dropdown"><p style="${PLAIN_TEXT}">No room below, so it opens above its button.</p></kawai-dropdown>
         </div>
         <div style="position: absolute; inset-block-start: 1rem; inset-inline-end: 1rem">
-          <kawai-button id="edge-side" [kawaiDropdownTrigger]="side">At the side</kawai-button>
+          <kawai-button variant="primary-hollow" id="edge-side" [kawaiDropdownTrigger]="side">At the side</kawai-button>
           <kawai-dropdown #side id="edge-side-dropdown"><p style="${PLAIN_TEXT}">Wider than its button, so it moves back into view.</p></kawai-dropdown>
         </div>
         <div style="position: absolute; inset-block-start: 40%; inset-inline-start: 1rem">
-          <kawai-button id="edge-tall" [kawaiDropdownTrigger]="tall">Taller than the screen</kawai-button>
+          <kawai-button variant="primary-hollow" id="edge-tall" [kawaiDropdownTrigger]="tall">Taller than the screen</kawai-button>
           <kawai-dropdown #tall id="edge-tall-dropdown">
             @for (line of lines; track line) {
               <p style="${PLAIN_TEXT}">Line {{ line }} of a long text.</p>
@@ -278,7 +278,7 @@ export const AtAPoint: Story = {
       >
         Click anywhere in here
       </div>
-      <kawai-button id="point-corner" style="margin-block-start: 1rem" (click)="card.toggle({ anchor: { x: 40, y: 40 } })">In the corner of the screen</kawai-button>
+      <kawai-button variant="primary-hollow" id="point-corner" style="margin-block-start: 1rem" (click)="card.toggle({ anchor: { x: 40, y: 40 } })">In the corner of the screen</kawai-button>
       <kawai-dropdown #card id="point-dropdown" [position]="{ side: 'right', align: 'start' }">
         <div style="display: grid; gap: 0.5rem; justify-items: start">
           <strong>Tile {{ spot.x }}, {{ spot.y }}</strong>
@@ -306,7 +306,7 @@ export const StayOpen: Story = {
         style="block-size: 16rem; overflow: auto; border: 1px solid var(--kawai-sys-color-border)"
       >
         <div style="block-size: 48rem; padding: 6rem 1rem">
-          <kawai-button id="stay-open" [kawaiDropdownTrigger]="pinned">Pin the card</kawai-button>
+          <kawai-button variant="primary-hollow" id="stay-open" [kawaiDropdownTrigger]="pinned">Pin the card</kawai-button>
           <kawai-dropdown #pinned id="stay-dropdown" [dismiss]="false">
             <p style="${PLAIN_TEXT}">Scroll: it stays with its button.</p>
           </kawai-dropdown>
@@ -326,11 +326,11 @@ export const Nested: Story = {
   render: () => ({
     props: { ocean: true, desert: false },
     template: `
-      <kawai-button id="nested-outer" [kawaiDropdownTrigger]="filter">Filter</kawai-button>
+      <kawai-button variant="primary-hollow" id="nested-outer" [kawaiDropdownTrigger]="filter">Filter</kawai-button>
       <kawai-dropdown #filter id="nested-outer-dropdown" size="lg">
         <div style="display: grid; gap: 0.75rem; justify-items: start">
           <kawai-text-field label="Name" />
-          <kawai-button id="nested-inner" [kawaiDropdownTrigger]="biomes">Biomes</kawai-button>
+          <kawai-button variant="primary-hollow" id="nested-inner" [kawaiDropdownTrigger]="biomes">Biomes</kawai-button>
           <kawai-dropdown #biomes id="nested-inner-dropdown" position="right">
             <div style="display: grid; gap: 0.5rem">
               <kawai-switch label="Ocean" [(value)]="ocean" />
@@ -355,7 +355,7 @@ export const Inline: Story = {
     template: `
       <div style="position: relative; block-size: 14rem">
         <div id="inline-clip" style="overflow: hidden; block-size: 4rem; padding: 1rem; border: 1px solid var(--kawai-sys-color-border)">
-          <kawai-button id="inline" [kawaiDropdownTrigger]="box">Open under the drawer</kawai-button>
+          <kawai-button variant="primary-hollow" id="inline" [kawaiDropdownTrigger]="box">Open under the drawer</kawai-button>
           <kawai-dropdown #box id="inline-dropdown" render="inline" [dismiss]="false">
             <p style="margin: 0; inline-size: 20rem">The box around the button doesn't cut it off, and the drawer covers it.</p>
           </kawai-dropdown>
@@ -463,7 +463,7 @@ export const ContentTemplate: Story = {
     template: `
       <div style="display: flex; gap: 1rem">
         @for (row of rows; track row) {
-          <kawai-button [kawaiDropdownTrigger]="shared" (click)="active = row">{{ row }}</kawai-button>
+          <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="shared" (click)="active = row">{{ row }}</kawai-button>
         }
       </div>
       <kawai-dropdown #shared>
@@ -491,7 +491,7 @@ export const Sizes: Story = {
       <div style="display: grid; grid-template-columns: repeat(3, 9rem)">
         @for (size of sizes; track size) {
           <div>
-            <kawai-button [id]="'size-' + size" [kawaiDropdownTrigger]="box">{{ size }}</kawai-button>
+            <kawai-button variant="primary-hollow" [id]="'size-' + size" [kawaiDropdownTrigger]="box">{{ size }}</kawai-button>
             <kawai-dropdown #box [id]="'size-' + size + '-dropdown'" [size]="size" [dismiss]="false" [(open)]="open[size]">
               <p style="margin: 0">Size {{ size }}</p>
             </kawai-dropdown>
@@ -514,7 +514,7 @@ export const Looks: Story = {
       <div style="display: grid; grid-template-columns: repeat(2, 12rem)">
         @for (look of looks; track look) {
           <div>
-            <kawai-button [kawaiDropdownTrigger]="box">{{ look }}</kawai-button>
+            <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="box">{{ look }}</kawai-button>
             <kawai-dropdown #box [look]="look" [dismiss]="false"><p style="margin: 0">Look {{ look }}</p></kawai-dropdown>
           </div>
         }
@@ -562,7 +562,7 @@ export const Motion: Story = {
     template: `
       <div style="display: flex; gap: 1rem">
         @for (motion of motions; track motion) {
-          <kawai-button [kawaiDropdownTrigger]="box">{{ motion }}</kawai-button>
+          <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="box">{{ motion }}</kawai-button>
           <kawai-dropdown #box [motion]="motion"><p style="${PLAIN_TEXT}">This one moves with motion {{ motion }}.</p></kawai-dropdown>
         }
       </div>
@@ -584,9 +584,9 @@ export const WithAppDefaults: Story = {
   render: () => ({
     template: `
       <div style="display: grid; gap: 1rem; justify-items: start">
-        <kawai-button [kawaiDropdownTrigger]="defaults">From app defaults</kawai-button>
+        <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="defaults">From app defaults</kawai-button>
         <kawai-dropdown #defaults><p style="${PLAIN_TEXT}">On the right, with the lg padding.</p></kawai-dropdown>
-        <kawai-button [kawaiDropdownTrigger]="own">Its own position</kawai-button>
+        <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="own">Its own position</kawai-button>
         <kawai-dropdown #own position="bottom"><p style="${PLAIN_TEXT}">Below, with the lg padding.</p></kawai-dropdown>
       </div>
     `,

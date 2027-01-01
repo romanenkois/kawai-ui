@@ -14,10 +14,10 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
       primary: {
         focusRingColor: 'var(--kawai-sys-color-primary)',
         track: {
-          background: 'var(--kawai-sys-color-surface)',
-          borderColor: 'var(--kawai-sys-color-border)',
+          background: 'var(--kawai-sys-color-switch-off)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
           hover: {
-            background: 'var(--kawai-sys-color-surface-hover)',
+            background: 'var(--kawai-sys-color-switch-off)',
           },
           checked: {
             background: 'var(--kawai-sys-color-primary)',
@@ -27,6 +27,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
           readonly: {
             background: 'var(--kawai-sys-color-surface)',
+            borderColor: 'var(--kawai-sys-color-switch-off)',
           },
           disabled: {
             background: 'var(--kawai-sys-color-surface-hover)',
@@ -40,7 +41,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         thumb: {
-          background: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-on-primary)',
           checked: {
             background: 'var(--kawai-sys-color-on-primary)',
           },
@@ -49,7 +50,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         icon: {
-          color: 'var(--kawai-sys-color-surface)',
+          color: 'var(--kawai-sys-color-switch-off)',
           checked: {
             color: 'var(--kawai-sys-color-primary)',
           },
@@ -58,7 +59,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -75,12 +76,12 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
       primary: {
         focusRingColor: 'var(--kawai-sys-color-primary)',
         track: {
-          background: 'var(--kawai-sys-color-glass)',
-          borderColor: 'var(--kawai-sys-color-glass-border)',
+          background: 'var(--kawai-sys-color-glass-switch-off)',
+          borderColor: 'var(--kawai-sys-color-border-contrast)',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
           shadow: 'var(--kawai-sys-shadow-glass)',
           hover: {
-            background: 'var(--kawai-sys-color-glass-hover-layer)',
+            background: 'transparent',
           },
           checked: {
             background: 'var(--kawai-sys-color-primary)',
@@ -90,6 +91,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
           readonly: {
             background: 'var(--kawai-sys-color-glass)',
+            borderColor: 'var(--kawai-sys-color-text-muted)',
             backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
             shadow: 'var(--kawai-sys-shadow-glass)',
           },
@@ -106,7 +108,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         thumb: {
-          background: 'var(--kawai-sys-color-text-muted)',
+          background: 'var(--kawai-sys-color-on-primary)',
           checked: {
             background: 'var(--kawai-sys-color-on-primary)',
           },
@@ -115,7 +117,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         icon: {
-          color: 'var(--kawai-sys-color-surface)',
+          color: 'var(--kawai-sys-color-switch-off)',
           checked: {
             color: 'var(--kawai-sys-color-primary)',
           },
@@ -124,7 +126,7 @@ export const KAWAI_SWITCH_DEFAULTS: Readonly<KawaiSwitchDefaults> = {
           },
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },

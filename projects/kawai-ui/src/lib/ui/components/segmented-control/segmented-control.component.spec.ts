@@ -1006,7 +1006,7 @@ describe('KawaiSegmentedControlComponent looks', () => {
   it('has the built-in glass', () => {
     expect(
       style({ id: 'glass', name: '--_kawai-segmented-control-variant-option-background-checked' }),
-    ).toBe('var(--kawai-sys-color-surface-hover)');
+    ).toBe('var(--kawai-sys-color-glass-thumb)');
     expect(style({ id: 'glass', name: '--_kawai-segmented-control-variant-backdrop-filter' })).toBe(
       'var(--kawai-sys-glass-backdrop-filter)',
     );

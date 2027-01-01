@@ -11,7 +11,7 @@ import type { KawaiButtonDefaults } from './button.model';
 export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
   label: KAWAI_LABEL_DEFAULTS,
   look: 'plain',
-  variant: 'primary-hollow',
+  variant: 'primary',
   looks: {
     plain: {
       primary: {
@@ -43,7 +43,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'var(--kawai-sys-color-surface-hover)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       'primary-hollow': {
@@ -75,7 +75,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       secondary: {
@@ -107,11 +107,11 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'var(--kawai-sys-color-surface-hover)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       'secondary-hollow': {
-        color: 'var(--kawai-sys-color-secondary)',
+        color: 'var(--kawai-sys-color-text)',
         background: 'transparent',
         borderColor: 'var(--kawai-sys-color-border)',
         hover: {
@@ -120,12 +120,12 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           borderColor: 'var(--kawai-sys-color-border)',
         },
         loading: {
-          color: 'var(--kawai-sys-color-secondary)',
+          color: 'var(--kawai-sys-color-text)',
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
         success: {
-          color: 'var(--kawai-sys-color-secondary)',
+          color: 'var(--kawai-sys-color-text)',
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
@@ -139,7 +139,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       danger: {
@@ -171,7 +171,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'var(--kawai-sys-color-surface-hover)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       'danger-hollow': {
@@ -203,25 +203,25 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'transparent',
           borderColor: 'var(--kawai-sys-color-border)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       tertiary: {
-        color: 'var(--kawai-sys-color-primary-text)',
+        color: 'var(--kawai-sys-color-text-muted)',
         background: 'transparent',
         borderColor: 'transparent',
         hover: {
-          color: 'var(--kawai-sys-color-primary-text)',
+          color: 'var(--kawai-sys-color-text)',
           background: 'var(--kawai-sys-color-surface-hover)',
           borderColor: 'transparent',
         },
         loading: {
-          color: 'var(--kawai-sys-color-primary-text)',
+          color: 'var(--kawai-sys-color-text-muted)',
           background: 'transparent',
           borderColor: 'transparent',
         },
         success: {
-          color: 'var(--kawai-sys-color-primary-text)',
+          color: 'var(--kawai-sys-color-text-muted)',
           background: 'transparent',
           borderColor: 'transparent',
         },
@@ -235,7 +235,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'transparent',
           borderColor: 'transparent',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
       bare: {
@@ -255,7 +255,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           background: 'transparent',
           borderColor: 'transparent',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
     },
@@ -294,7 +294,7 @@ export const KAWAI_BUTTON_DEFAULTS: Readonly<KawaiButtonDefaults> = {
           borderColor: 'var(--kawai-sys-color-text-muted)',
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
-        label: { color: 'var(--kawai-sys-color-text-muted)' },
+        label: { color: 'var(--kawai-sys-color-text)' },
         focusRingColor: 'var(--kawai-sys-color-primary)',
       },
     },

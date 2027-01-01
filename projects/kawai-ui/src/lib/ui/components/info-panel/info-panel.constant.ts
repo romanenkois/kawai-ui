@@ -12,7 +12,7 @@ export const KAWAI_INFO_PANEL_DEFAULTS: Readonly<KawaiInfoPanelDefaults> = {
     plain: {
       primary: {
         title: {
-          color: 'var(--kawai-sys-color-secondary)',
+          color: 'var(--kawai-sys-color-text)',
         },
         note: {
           color: 'var(--kawai-sys-color-text-muted)',

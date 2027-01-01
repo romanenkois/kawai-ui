@@ -34,7 +34,7 @@ export type KawaiButtonStatus = 'idle' | 'loading' | 'success' | 'error';
  * ```
  *
  * Built in: `primary` (filled with the primary color: the one main action of a view, so at most
- * one per view), `primary-hollow` (outlined, primary-colored text; the default), `secondary` and
+ * one per view; the default), `primary-hollow` (outlined, primary-colored text), `secondary` and
  * `secondary-hollow` (the same with the secondary color), `danger` and `danger-hollow` (for
  * destructive actions), `tertiary` (text only, the quietest) and `bare` (no fill, no border, the
  * text color of what it sits in: for making an icon or a word clickable; pair it with size

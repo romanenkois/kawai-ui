@@ -29,7 +29,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           color: 'var(--kawai-sys-color-text-muted)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },
@@ -51,7 +51,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
         list: {
           color: 'var(--kawai-sys-color-text)',
           background: 'var(--kawai-sys-color-surface-raised)',
-          borderColor: 'var(--kawai-sys-color-border)',
+          borderColor: 'var(--kawai-sys-color-divider)',
           shadow: 'var(--kawai-sys-shadow-raised)',
         },
         option: {
@@ -60,7 +60,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           hover: { background: 'var(--kawai-sys-color-surface-hover)' },
           checked: {
             color: 'var(--kawai-sys-color-text)',
-            background: 'transparent',
+            background: 'var(--kawai-sys-color-surface-hover)',
             hover: { background: 'var(--kawai-sys-color-surface-hover)' },
           },
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
@@ -116,7 +116,7 @@ export const KAWAI_SELECT_DEFAULTS: Readonly<KawaiSelectDefaults> = {
           backdropFilter: 'var(--kawai-sys-glass-backdrop-filter)',
         },
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: { color: 'var(--kawai-sys-color-text-muted)' },
         },
         placeholder: { color: 'var(--kawai-sys-color-text-muted)' },

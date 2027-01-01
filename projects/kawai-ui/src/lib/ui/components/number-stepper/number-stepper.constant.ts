@@ -15,7 +15,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
         borderColor: 'var(--kawai-sys-color-border)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },
@@ -27,10 +27,10 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
           },
         },
         button: {
-          color: 'var(--kawai-sys-color-primary-text)',
+          color: 'var(--kawai-sys-color-text-muted)',
           hover: {
             background: 'var(--kawai-sys-color-surface-hover)',
-            color: 'var(--kawai-sys-color-primary-text)',
+            color: 'var(--kawai-sys-color-text)',
           },
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
@@ -46,7 +46,7 @@ export const KAWAI_NUMBER_STEPPER_DEFAULTS: Readonly<KawaiNumberStepperDefaults>
         shadow: 'var(--kawai-sys-shadow-glass)',
         focusRingColor: 'var(--kawai-sys-color-primary)',
         label: {
-          color: 'var(--kawai-sys-color-text-muted)',
+          color: 'var(--kawai-sys-color-text)',
           disabled: {
             color: 'var(--kawai-sys-color-text-muted)',
           },

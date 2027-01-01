@@ -372,7 +372,7 @@ export const OwnSelectAll: Story = {
             </span>
           </ng-template>
         </kawai-multi-select>
-        <kawai-button style="justify-self: start" (click)="biomes.toggleAll()">{{ biomes.allChosen() === true ? 'Clear' : 'Choose all' }}</kawai-button>
+        <kawai-button variant="primary-hollow" style="justify-self: start" (click)="biomes.toggleAll()">{{ biomes.allChosen() === true ? 'Clear' : 'Choose all' }}</kawai-button>
       </div>
     `,
   }),
@@ -581,7 +581,7 @@ export const InDropdown: Story = {
   render: () => ({
     props: { options: BIOMES, chosen: ['Tundra'] },
     template: `
-      <kawai-button [kawaiDropdownTrigger]="filter">Filter</kawai-button>
+      <kawai-button variant="primary-hollow" [kawaiDropdownTrigger]="filter">Filter</kawai-button>
       <kawai-dropdown #filter>
         <kawai-multi-select label="Biomes" [options]="options" [value]="chosen"
           (valueChange)="chosen = $event" />

@@ -500,7 +500,7 @@ const CHECKS = [
   })),
   {
     story: 'components-segmented-control--default',
-    // The span is what is seen; options after the first also carry the 1px divider.
+    // The span is what is seen.
     name: 'Segmented control: options share the width equally, whatever their text',
     elements: {
       list: '.options button:nth-child(1) span',
@@ -512,8 +512,30 @@ const CHECKS = [
       `options ${list.width}px, ${grid.width}px, ${map.width}px`,
   },
   {
+    story: 'components-segmented-control--default',
+    name: 'Segmented control: the chosen option floats in the tray, its corner inside the tray’s',
+    elements: { box: '.options', chosen: '.options button[aria-checked="true"] span' },
+    verify: ({ box, chosen }) =>
+      (chosen.top > box.top + 1 &&
+        chosen.boxShadow !== 'none' &&
+        chosen.background !== box.background &&
+        parseFloat(chosen.radius) > 0 &&
+        parseFloat(chosen.radius) < parseFloat(box.radius)) ||
+      `tray ${box.background} from ${box.top}px, corner ${box.radius}; option ` +
+        `${chosen.background} from ${chosen.top}px, corner ${chosen.radius}, ${chosen.boxShadow}`,
+  },
+  {
+    story: 'components-segmented-control--default',
+    moreContrast: true,
+    name: 'Segmented control: strong contrast outlines the tray and the chosen option',
+    elements: { box: '.options', chosen: '.options button[aria-checked="true"] span' },
+    verify: ({ box, chosen }) =>
+      (alphaOf(box.borderColor) === 1 && alphaOf(chosen.outlineColor) === 1) ||
+      `tray ${box.borderColor}, option ${chosen.outlineColor}`,
+  },
+  {
     story: 'components-segmented-control--vertical',
-    // Options after the first carry the divider on top instead of at the start.
+    // `contentWidth`: inside the tray's padding.
     name: 'Segmented control: vertical stacks the options, each as wide as the control and 24px tall',
     elements: {
       box: '.options',
@@ -524,15 +546,12 @@ const CHECKS = [
     verify: ({ box, first, second, last }) =>
       (first.height >= 24 &&
         last.height >= 24 &&
-        near(first.width, box.clientWidth) &&
-        near(last.width, box.clientWidth) &&
-        second.top >= first.bottom - 0.5 &&
-        second.borderBlockStartWidth > 0 &&
-        second.borderInlineStartWidth === 0) ||
-      `box ${box.clientWidth}px, options ${first.width}x${first.height}px and ` +
+        near(first.width, box.contentWidth) &&
+        near(last.width, box.contentWidth) &&
+        second.top >= first.bottom - 0.5) ||
+      `box ${box.contentWidth}px, options ${first.width}x${first.height}px and ` +
         `${last.width}x${last.height}px; second at ` +
-        `${second.top}px under ${first.bottom}px; second borders: top ` +
-        `${second.borderBlockStartWidth}px, start ${second.borderInlineStartWidth}px`,
+        `${second.top}px under ${first.bottom}px`,
   },
   {
     story: 'components-segmented-control--vertical-label-at-start',
@@ -563,8 +582,8 @@ const CHECKS = [
       text: '.options button:nth-child(2) span',
     },
     verify: ({ box, long, text }) =>
-      (near(long.width, box.clientWidth) && text.scrollWidth > text.clientWidth) ||
-      `box ${box.clientWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
+      (near(long.width, box.contentWidth) && text.scrollWidth > text.clientWidth) ||
+      `box ${box.contentWidth}px, option ${long.width}px; label ${text.scrollWidth}/` +
         `${text.clientWidth}px`,
   },
   {
@@ -2203,6 +2222,28 @@ const CHECKS = [
   },
   {
     story: 'components-select--default',
+    name: 'Select: opened with the mouse, the option with the focus shows no ring',
+    act: async (page) => {
+      await page.click('#storybook-root .trigger');
+      await settlePopups(page);
+    },
+    elements: { option: '[role="option"]:focus' },
+    verify: ({ option }) => option.outlineStyle === 'none' || `ring ${option.outlineStyle}`,
+  },
+  {
+    story: 'components-select--default',
+    dir: 'rtl', // a page of its own: the check before leaves the list open
+    name: 'Select: opened with the keyboard, the option with the focus shows its ring',
+    act: async (page) => {
+      await page.focus('#storybook-root .trigger');
+      await page.keyboard.press('ArrowDown');
+      await settlePopups(page);
+    },
+    elements: { option: '[role="option"]:focus' },
+    verify: ({ option }) => option.outlineStyle === 'solid' || `ring ${option.outlineStyle}`,
+  },
+  {
+    story: 'components-select--default',
     name: 'Looks: a select whose field draws none makes no stacking context for it',
     elements: { frame: '.frame' },
     verify: ({ frame }) => frame.isolation === 'auto' || `frame ${frame.isolation}`,
@@ -2638,6 +2679,8 @@ function measure(elements) {
           whiteSpace: style.whiteSpace,
           borderBlockStartWidth: parseFloat(style.borderBlockStartWidth),
           borderInlineStartWidth: parseFloat(style.borderInlineStartWidth),
+          outlineColor: style.outlineColor,
+          outlineStyle: style.outlineStyle,
         },
       ];
     }),

@@ -85,7 +85,7 @@ export type KawaiSegmentedControlBuiltInVariant = 'primary';
  * normally `var(--kawai-sys-…)` references.
  */
 export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
-  /** The track behind the options. Left out: transparent. */
+  /** The tray the options sit in. Left out: transparent. */
   background?: string;
   borderColor: string;
   focusRingColor: string;
@@ -103,6 +103,8 @@ export interface KawaiSegmentedControlVariantValues extends KawaiVariantLooks {
     };
     checked: KawaiVariantLooks & {
       background: string;
+      /** A line inside the checked option's edge. Left out: none. */
+      borderColor?: string;
       color: string;
       fontWeight: string;
     };
