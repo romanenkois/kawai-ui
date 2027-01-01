@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { InjectionToken, Signal, computed, inject, untracked } from '@angular/core';
+import { ErrorHandler, InjectionToken, Signal, computed, inject, untracked } from '@angular/core';
 
 import { KawaiDefaultsConfig, injectKawaiDefaults } from '../defaults/kawai-defaults';
 import type {
@@ -31,11 +31,16 @@ interface ResolvedHaptics {
  * one motor. Get it with {@link HAPTIC_PLAYER}.
  */
 class HapticPlayer {
+  private readonly _document = inject(DOCUMENT);
+  private readonly _errorHandler = inject(ErrorHandler);
+
   private _playedAt = -Infinity;
 
-  constructor(private readonly _document: Document) {}
-
-  /** What comes too early is dropped. Never `limit`: the end of a fast drag would be lost. */
+  /**
+   * What comes too early is dropped. Never `limit`: the end of a fast drag would be lost. What an
+   * app's function throws goes to Angular's `ErrorHandler`, as an output's listener does, so the
+   * control still finishes what it was doing.
+   */
   play(params: { kind: KawaiHapticKind; haptic: Haptic }): void {
     const { kind, haptic } = params;
 
@@ -51,7 +56,11 @@ class HapticPlayer {
     this._playedAt = now;
 
     if (typeof haptic === 'function') {
-      haptic(kind);
+      try {
+        haptic(kind);
+      } catch (error: unknown) {
+        this._errorHandler.handleError(error);
+      }
       return;
     }
 
@@ -72,13 +81,13 @@ class HapticPlayer {
  * build knows to drop.
  */
 export const HAPTIC_PLAYER = /* @__PURE__ */ new InjectionToken<HapticPlayer>('HAPTIC_PLAYER', {
-  factory: (): HapticPlayer => new HapticPlayer(inject(DOCUMENT)),
+  factory: (): HapticPlayer => new HapticPlayer(),
 });
 
 /**
  * Resolves a component's `haptics` through the defaults chain, and returns what plays a kind. Call
  * it in a field initializer, and the function last in the handler of a user's action, once the value
- * is set and the outputs have fired: an app's function that throws then undoes nothing.
+ * is set and the outputs have fired.
  *
  * The levels combine from the farthest to the nearest: the shared `haptics` keys, the component's
  * own keys (which beat the shared ones at any level, as with `motion`), then the input.

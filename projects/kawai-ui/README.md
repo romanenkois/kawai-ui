@@ -525,7 +525,7 @@ The function is given what happened (`KawaiHapticKind`), and an object sets a le
 ```ts
 provideKawaiDefaults({ haptics: { press: 0 } }); // everything but plain button presses
 provideKawaiDefaults({ haptics: true, slider: { haptics: { step: 0 } } }); // sliders at their ends only
-provideKawaiDefaults({ haptics: { limit: () => navigator.vibrate([24, 50, 24]) } }); // a double buzz
+provideKawaiDefaults({ haptics: { limit: () => navigator.vibrate?.([24, 50, 24]) } }); // a double buzz
 ```
 
 Only the user's own action plays, never a change from your code or a form, and nothing while a control
@@ -533,8 +533,8 @@ is blocked. At most one plays every 30 ms on the whole page; only `limit` always
 
 `true` and `false` only switch haptics on and off, and what plays comes from the nearest number or
 function: `[haptics]="true"` on one control of a page that turned them off still plays your app's
-function. A number or a function also switches them on, so let your users' own setting, which you
-should offer, decide every key you set:
+function. An object or a function also switches them on, so let your users' own setting, which you
+should offer, decide every key and every input you set:
 
 ```ts
 const haptics = signal(true); // the user's setting
@@ -545,6 +545,10 @@ provideKawaiDefaults(
     slider: { haptics: haptics() && { step: 0 } },
   })),
 );
+```
+
+```html
+<kawai-range-slider label="Price" [haptics]="haptics() && { step: 0 }" />
 ```
 
 ### Custom themes

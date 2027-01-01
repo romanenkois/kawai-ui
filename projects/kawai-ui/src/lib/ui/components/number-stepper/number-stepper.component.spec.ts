@@ -774,12 +774,14 @@ describe('KawaiNumberStepperComponent haptics', () => {
       [max]="4"
       [readonly]="readonly()"
       [(value)]="rooms"
+      (touch)="touched()"
     />`,
     imports: [KawaiNumberStepperComponent],
   })
   class HapticsComponent {
     readonly rooms = signal<number | null>(2);
     readonly readonly = signal<boolean>(false);
+    touched = (): void => undefined;
   }
 
   let fixture: ComponentFixture<HapticsComponent>;
@@ -830,6 +832,14 @@ describe('KawaiNumberStepperComponent haptics', () => {
     await fixture.whenStable();
     button('decrease').click();
     expect(played).toEqual(['step', 'limit', 'limit']);
+  });
+
+  it('comes after touch, which a click that focuses nothing emits', () => {
+    fixture.componentInstance.touched = (): void => {
+      played.push('touch');
+    };
+    button('increase').click();
+    expect(played).toEqual(['touch', 'step']);
   });
 
   it('plays for the arrow keys, never for typing, code or while read-only', async () => {

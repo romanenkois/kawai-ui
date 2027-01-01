@@ -10,7 +10,7 @@
     [attr.aria-label]="decreaseName()"
     [attr.aria-controls]="inputId"
     [attr.aria-disabled]="blocked() || atMin()"
-    (click)="step(-1); clicked()"
+    (click)="clicked(-1)"
   >
     <span class="looks" aria-hidden="true"></span>
     <span class="glyph">−</span>
@@ -56,7 +56,7 @@
     [attr.aria-label]="increaseName()"
     [attr.aria-controls]="inputId"
     [attr.aria-disabled]="blocked() || atMax()"
-    (click)="step(1); clicked()"
+    (click)="clicked(1)"
   >
     <span class="looks" aria-hidden="true"></span>
     <span class="glyph">+</span>

@@ -598,7 +598,7 @@ export class KawaiSliderComponent {
     this.dragging.set(true);
     if (!onHandle) {
       this.jumping.set(true);
-      this._moveTo({ event: event, rail: rail, gesture: this._gesture });
+      this._moveAndPlay({ event: event, rail: rail, gesture: this._gesture });
     }
   }
 
@@ -621,7 +621,7 @@ export class KawaiSliderComponent {
 
     this.dragging.set(true);
     this.jumping.set(false);
-    this._moveTo({ event: event, rail: rail, gesture: gesture });
+    this._moveAndPlay({ event: event, rail: rail, gesture: gesture });
   }
 
   /** The pointer let go, also outside the slider (pointer capture): commit. */
@@ -634,13 +634,17 @@ export class KawaiSliderComponent {
     }
 
     const tapped = this._travelOf({ event: event, gesture: gesture }).across <= TAP_SLOP;
+    let placed: number | null = null;
     if (gesture.waiting && !gesture.onHandle && tapped) {
       // A tap on the track: the handle goes there.
       this.jumping.set(true);
-      this._moveTo({ event: event, rail: rail, gesture: gesture });
+      placed = this._moveTo({ event: event, rail: rail, gesture: gesture });
     }
 
     this._endGesture();
+    if (placed !== null) {
+      this._playMove(placed);
+    }
   }
 
   /** The browser took the pointer, to scroll the page: the value goes back, with no commit. */
@@ -790,18 +794,31 @@ export class KawaiSliderComponent {
 
   // #region Private methods
 
-  /** Moves the handle to the pointer's place along the rail, less where it was grabbed. */
-  private _moveTo(params: { event: PointerEvent; rail: HTMLElement; gesture: Gesture }): void {
+  /**
+   * Moves the handle to the pointer's place along the rail, less where it was grabbed. Returns the
+   * new value when it changed.
+   */
+  private _moveTo(params: {
+    event: PointerEvent;
+    rail: HTMLElement;
+    gesture: Gesture;
+  }): number | null {
     const { event, rail, gesture } = params;
 
     const place = this._placeOf({ event: event, rail: rail });
     if (!place) {
-      return;
+      return null;
     }
 
     const next = valueAt({ fraction: place.at - gesture.offset, scale: this.scale() });
-    if (this._change(next)) {
-      this._playMove(next);
+    return this._change(next) ? next : null;
+  }
+
+  /** Moves the handle, like {@link _moveTo}, and plays its haptic. */
+  private _moveAndPlay(params: { event: PointerEvent; rail: HTMLElement; gesture: Gesture }): void {
+    const placed = this._moveTo(params);
+    if (placed !== null) {
+      this._playMove(placed);
     }
   }
 

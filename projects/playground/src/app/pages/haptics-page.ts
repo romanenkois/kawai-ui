@@ -119,7 +119,10 @@ export class HapticsPage {
   }
 
   protected setMode(mode: Mode | null): void {
-    if (!mode) return;
+    if (!mode) {
+      return;
+    }
+
     this.mode.set(mode);
     pageDefaults.set({ haptics: mode === 'own' ? this.play : mode === 'browser' });
   }

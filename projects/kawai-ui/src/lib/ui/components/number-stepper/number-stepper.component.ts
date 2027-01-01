@@ -341,23 +341,10 @@ export class KawaiNumberStepperComponent {
 
   // #region Template methods
 
-  protected step(delta: number): void {
-    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
-      return;
-    }
-
-    const value = this.value();
-    let next: number;
-    if (value === null) {
-      next = 0;
-    } else if (Number.isInteger(value)) {
-      next = value + delta;
-    } else {
-      next = delta > 0 ? Math.ceil(value) : Math.floor(value);
-    }
-
-    const changed = this._commit(this._clamp(next));
-    this._roll({ from: value, to: this.value() });
+  /** A click of − (`-1`) or + (`1`): a step, then `touch` (see {@link touchAfterClick}). */
+  protected clicked(delta: number): void {
+    const changed = this._step(delta);
+    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
     if (changed) {
       this._playStep();
     }
@@ -408,14 +395,30 @@ export class KawaiNumberStepperComponent {
     this.touch.emit();
   }
 
-  /** A click of − or +: see {@link touchAfterClick}. */
-  protected clicked(): void {
-    touchAfterClick({ host: this._elementRef.nativeElement, touch: this.touch });
-  }
-
   // #endregion Template methods
 
   // #region Private methods
+
+  /** One step down (`-1`) or up (`1`); whether the value changed. */
+  private _step(delta: number): boolean {
+    if ((delta < 0 && this.atMin()) || (delta > 0 && this.atMax())) {
+      return false;
+    }
+
+    const value = this.value();
+    let next: number;
+    if (value === null) {
+      next = 0;
+    } else if (Number.isInteger(value)) {
+      next = value + delta;
+    } else {
+      next = delta > 0 ? Math.ceil(value) : Math.floor(value);
+    }
+
+    const changed = this._commit(this._clamp(next));
+    this._roll({ from: value, to: this.value() });
+    return changed;
+  }
 
   /**
    * Starts the value's roll after a step by the buttons or the arrow keys, never while the user

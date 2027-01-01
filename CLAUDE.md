@@ -9,7 +9,7 @@ kawai-ui is an Angular v22 component library, built with ng-packagr. The workspa
 - `src/lib/ui/components/<name>/`: components
 - `src/lib/ui/directives/<name>/`: directives (`tooltip/`: `kawaiTooltip`; `label/`: `kawaiLabel`, which renders every component label and heading and is also public for apps)
 - `src/lib/ui/shared/<name>/`: pieces several components share (e.g. `heading/`: `KawaiHeadingLevel`; `slider/`: the `KawaiSlider*` types the slider and range slider share)
-- `src/lib/defaults/`: `provideKawaiDefaults()` and `KawaiDefaultsConfig` (one key per component, plus the shared `label` key for every label and heading)
+- `src/lib/defaults/`: `provideKawaiDefaults()` and `KawaiDefaultsConfig` (one key per component, plus the shared keys `haptics`, `label`, `motion`, `size` and `strings`)
 - `src/lib/utils/`: internal helpers such as `resolveOptionsChain()`
 - `src/lib/theme/tokens.ts`: the TypeScript list of every design token
 - `src/lib/theme/theme.ts`: `injectKawaiTheme()`, which switches `kawai-theme` with a view transition

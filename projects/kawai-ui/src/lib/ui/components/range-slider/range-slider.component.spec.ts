@@ -869,6 +869,7 @@ describe('KawaiRangeSliderComponent haptics', () => {
         [collision]="collision()"
         [disabled]="disabled()"
         [(value)]="value"
+        (valueCommit)="committed()"
       />
     `,
     imports: [KawaiRangeSliderComponent],
@@ -877,6 +878,7 @@ describe('KawaiRangeSliderComponent haptics', () => {
     readonly value = signal<KawaiRangeSliderValue>({ start: 20, end: 60 });
     readonly collision = signal<KawaiRangeSliderCollision>('block');
     readonly disabled = signal<boolean>(false);
+    committed = (): void => undefined;
   }
 
   let fixture: ComponentFixture<HapticsComponent>;
@@ -923,6 +925,30 @@ describe('KawaiRangeSliderComponent haptics', () => {
     key({ handle: start, name: 'ArrowRight' });
     expect(fixture.componentInstance.value()).toEqual({ start: 70, end: 70 });
     expect(played).toEqual(['step', 'step']);
+
+    key({ handle: start, name: 'End' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 100, end: 100 });
+    expect(played).toEqual(['step', 'step', 'limit']);
+  });
+
+  it('plays limit for a value off the scale that goes to the end it is shown at', async () => {
+    fixture.componentInstance.value.set({ start: 3, end: 60 });
+    await fixture.whenStable();
+    key({ handle: slider.start, name: 'Home' });
+    expect(fixture.componentInstance.value()).toEqual({ start: 0, end: 60 });
+    expect(played).toEqual(['limit']);
+  });
+
+  it('comes after valueCommit for a tap on the track and the keys', () => {
+    fixture.componentInstance.committed = (): void => {
+      played.push('commit');
+    };
+    const { zone, end } = slider;
+    const at = { x: 160, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    pointer({ target: zone, type: 'pointerup', at: at });
+    key({ handle: end, name: 'End' });
+    expect(played).toEqual(['commit', 'step', 'commit', 'limit']);
   });
 
   it('plays for a tap on the track and a screen reader', () => {

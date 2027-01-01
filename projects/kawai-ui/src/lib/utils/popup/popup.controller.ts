@@ -409,8 +409,12 @@ export class PopupController implements StackedPopup {
     this._changes++;
     this._closeReason = reason;
     this._setOpen(false);
-    if (reason === 'escape' || reason === 'outside-click') {
-      this._userToggled?.(false);
+    const userToggled = this._userToggled;
+    if (userToggled && (reason === 'escape' || reason === 'outside-click')) {
+      // The stack listens outside Angular's zone; a trigger's press comes from inside it.
+      this._ngZone.run(() => {
+        userToggled(false);
+      });
     }
   }
 

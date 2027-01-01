@@ -192,9 +192,9 @@ export class KawaiDropdownComponent implements OnChanges {
    * What the user feels on a phone when they open or close it: `false` (default), `true` for the
    * browser's vibration, or your own. Plays `open` and `close` for a press on its trigger, and
    * `close` for Escape and a click outside; nothing for `show()`, `hide()` and `toggle()`. A
-   * `kawai-button` as the trigger plays its own `press`, which then takes the place of both. Beats
-   * `dropdown.haptics` and the shared `haptics` key in `provideKawaiDefaults()`. See
-   * {@link KawaiHaptics}.
+   * `kawai-button` as the trigger plays its own `press` first, and `open` or `close` is then
+   * dropped, unless it comes more than 30 ms later. Beats `dropdown.haptics` and the shared
+   * `haptics` key in `provideKawaiDefaults()`. See {@link KawaiHaptics}.
    */
   readonly haptics = input<KawaiHaptics>();
   /**

@@ -1,4 +1,4 @@
-import { Component, effect, signal, viewChild } from '@angular/core';
+import { Component, ErrorHandler, effect, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
@@ -1459,6 +1459,46 @@ describe('KawaiDropdownComponent haptics', () => {
     await press(trigger);
     expect(isOpen('actions')).toBe(true);
     expect(played).toEqual(['press']);
+  });
+
+  it('closes every dropdown a click is outside of, also when the function throws', async () => {
+    const error = new Error('no motor');
+    await renderWith({
+      host: HostComponent,
+      defaults: {
+        haptics: () => {
+          throw error;
+        },
+      },
+    });
+    const handleError = vi
+      .spyOn(TestBed.inject(ErrorHandler), 'handleError')
+      .mockReturnValue(undefined);
+    await press(element('#kawai button'));
+    await press(element('#nested-trigger'));
+    expect(isOpen('nested')).toBe(true);
+
+    handleError.mockClear();
+    await press(element('#after'));
+    expect(isOpen('nested')).toBe(false);
+    expect(isOpen('actions')).toBe(false);
+    expect(handleError.mock.calls).toEqual([[error], [error]]);
+  });
+
+  it("plays in Angular's zone for Escape and a click outside", async () => {
+    const inZone: boolean[] = [];
+    let isInZone = (): boolean => false;
+    await renderWith({
+      host: HostComponent,
+      defaults: { haptics: { open: 0, close: () => inZone.push(isInZone()) } },
+    });
+    isInZone = followZone();
+
+    await press(element('#native'));
+    await pressKey('Escape');
+    await press(element('#native'));
+    await press(element('#after'));
+    expect(inZone).toEqual([true, true]);
   });
 
   it('plays open for a button trigger whose press is silent', async () => {

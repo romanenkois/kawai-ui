@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, ErrorHandler, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
@@ -156,22 +156,22 @@ describe('haptics', () => {
       expect(log).toEqual(['set on', 'on', 'set off', 'off', 'clicked', 'press']);
     });
 
-    it('keeps the change when a function throws', () => {
-      // `preventDefault()`: the error is expected, so it isn't printed.
-      const reported = vi.fn((event: Event) => {
-        event.preventDefault();
-      });
-      window.addEventListener('error', reported);
-      app.set({
-        haptics: () => {
-          throw new Error('no motor');
-        },
-      });
+    it("hands what a function throws to Angular's ErrorHandler, and keeps the change", () => {
+      const handleError = vi
+        .spyOn(TestBed.inject(ErrorHandler), 'handleError')
+        .mockReturnValue(undefined);
+      const error = new Error('no motor');
+      const fail = (): void => {
+        throw error;
+      };
+      app.set({ haptics: fail });
       toggleTwice();
-      window.removeEventListener('error', reported);
-
-      expect(reported).toHaveBeenCalledTimes(2);
+      expect(handleError.mock.calls).toEqual([[error], [error]]);
       expect(fixture.componentInstance.log).toEqual(['set on', 'set off']);
+
+      // Also where no Angular listener would catch it, such as a dropdown's click outside.
+      TestBed.inject(HAPTIC_PLAYER).play({ kind: 'close', haptic: fail });
+      expect(handleError).toHaveBeenCalledTimes(3);
     });
 
     it('does nothing where the browser cannot vibrate', () => {

@@ -1089,6 +1089,7 @@ describe('KawaiSliderComponent haptics', () => {
         [step]="10"
         [readonly]="readonly()"
         [(value)]="value"
+        (valueCommit)="committed()"
       />
     `,
     imports: [KawaiSliderComponent],
@@ -1096,6 +1097,7 @@ describe('KawaiSliderComponent haptics', () => {
   class HapticsComponent {
     readonly value = signal<number>(20);
     readonly readonly = signal<boolean>(false);
+    committed = (): void => undefined;
   }
 
   let fixture: ComponentFixture<HapticsComponent>;
@@ -1148,6 +1150,18 @@ describe('KawaiSliderComponent haptics', () => {
     handle.dispatchEvent(new Event('input', { bubbles: true }));
     expect(fixture.componentInstance.value()).toBe(10);
     expect(played).toEqual(['step', 'step', 'limit', 'step']);
+  });
+
+  it('comes after valueCommit for a tap on the track and the keys', () => {
+    fixture.componentInstance.committed = (): void => {
+      played.push('commit');
+    };
+    const { zone, handle } = slider;
+    const at = { x: 106, pointerType: 'touch' };
+    pointer({ target: zone, type: 'pointerdown', at: at });
+    pointer({ target: zone, type: 'pointerup', at: at });
+    key({ handle: handle, name: 'Home' });
+    expect(played).toEqual(['commit', 'step', 'commit', 'limit']);
   });
 
   it('plays nothing when a drag is cancelled, for a typed value, code, or while read-only', async () => {
