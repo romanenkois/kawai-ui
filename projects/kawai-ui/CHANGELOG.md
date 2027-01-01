@@ -76,6 +76,27 @@ changes are marked **Breaking**, each with what to change in your app.
     `KawaiPopupSide` and `KawaiPopupAlign`), `KawaiPopupDismissOptions`, `KawaiPopupRender`,
     `KawaiDropdownShowOptions`, `KawaiDropdownDefaults`, `KawaiDropdownDefaultsConfig` and the
     variant and size types every component has, with `KAWAI_DROPDOWN_DEFAULTS`.
+- **Haptics**: a short buzz on a phone when the user presses or changes a control, off by default.
+  The accordion, button, checkbox, dropdown, multi-select, number stepper, range slider, segmented
+  control, select, slider and switch take `haptics` (`KawaiHaptics`). Set it on one instance, for
+  one component with `<component>.haptics`, or for everything below a level with the shared
+  `haptics` key: `provideKawaiDefaults({ haptics: true })`. A component's own key beats the shared
+  one at any level.
+  - `true`: the browser's vibration, 24 ms. Only Chrome on Android vibrates; anywhere else it does
+    nothing.
+  - A function plays your own, such as Capacitor's in an installed app, on an iPhone too. It is
+    given what happened (`KawaiHapticKind`): `on`, `off`, `select`, `deselect`, `step`, `limit` (a
+    stepper or slider lands on its lowest or highest value), `open`, `close` or `press`.
+  - An object sets a length in milliseconds (`0`: silent) or a function for the kinds it names:
+    `{ press: 0 }` is everything but plain button presses.
+  - `true` and `false` only switch it on and off; what plays is the nearest number or function. An
+    object or a function also switches it on, so let your users' own setting decide every one you
+    set, as the README shows.
+  - Only the user's own action plays, after the value is set and the outputs have fired: never code
+    or a form, nothing while blocked, and nothing on a link (`<a kawai-button>`). At most one plays
+    every 30 ms on the whole page; `limit` always does.
+  - It doesn't follow `motion` or `prefers-reduced-motion`, which are about what is seen.
+  - Exported types: `KawaiHaptics`, `KawaiHapticKind`, `KawaiHapticFunction` and `KawaiHapticMap`.
 - **Label**: one more value of `position`, `end`: after the control, in the same line. Only the
   checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
   whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
