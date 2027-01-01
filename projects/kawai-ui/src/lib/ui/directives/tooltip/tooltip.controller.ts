@@ -162,6 +162,7 @@ export class TooltipController {
   private readonly _tabStop: Signal<boolean>;
   private readonly _describes: boolean;
   private readonly _owner: Signal<HTMLElement> | undefined;
+  private readonly _clipped: Signal<HTMLElement> | undefined;
   private readonly _resolved: Signal<KawaiTooltipOptions | null>;
   /** The variant's colors and the size's lengths, set on the tooltip as private properties. */
   private readonly _styling: KawaiStyling;
@@ -194,19 +195,22 @@ export class TooltipController {
    * the tooltip as a description, for text the host's accessible name already has (a progress
    * bar checkpoint). `owner` is the element whose focus, or focus inside it, opens the tooltip,
    * for a host nothing in the DOM links to its control (the text field's hint and error); such a
-   * host is never a tab stop.
+   * host is never a tab stop. `clipped` is the element that cuts the text off, where that is one
+   * inside the host (a label with a required mark after its text).
    */
   constructor(params: {
     options: Signal<string | KawaiDeepPartial<KawaiTooltipOptions> | null>;
     tabStop?: Signal<boolean>;
     describes?: boolean;
     owner?: Signal<HTMLElement>;
+    clipped?: Signal<HTMLElement>;
   }) {
-    const { options, tabStop = TAB_STOP_ALLOWED, describes = true, owner } = params;
+    const { options, tabStop = TAB_STOP_ALLOWED, describes = true, owner, clipped } = params;
 
     this._tabStop = tabStop;
     this._describes = describes;
     this._owner = owner;
+    this._clipped = clipped;
 
     this._resolved = computed<KawaiTooltipOptions | null>(() =>
       resolveOptionsChain({
@@ -253,6 +257,7 @@ export class TooltipController {
       earlyRead: (): { tabStop: boolean } => {
         this._resolved();
         this._tabStop();
+        this._clipped?.();
         if (!this._connected) {
           this._connect();
         }
@@ -423,7 +428,7 @@ export class TooltipController {
 
     const { text, position, onlyWhenTruncated: truncationOnly } = options;
     const host = this._elementRef.nativeElement;
-    if (truncationOnly && !isClipped(host)) {
+    if (truncationOnly && !isClipped(this._clipped?.() ?? host)) {
       return;
     }
 
@@ -651,7 +656,7 @@ export class TooltipController {
       this._tabStop() &&
       !!options?.text &&
       options.onlyWhenTruncated &&
-      isClipped(host)
+      isClipped(this._clipped?.() ?? host)
     );
   }
 

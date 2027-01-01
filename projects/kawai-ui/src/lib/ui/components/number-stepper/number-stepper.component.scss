@@ -37,6 +37,10 @@ $easing: var(--kawai-comp-number-stepper-motion-easing, var(--kawai-sys-motion-e
 .label {
   min-inline-size: 0;
   color: var(--_kawai-number-stepper-variant-label-color);
+  --_kawai-label-required-mark-color: var(
+    --_kawai-number-stepper-variant-label-required-mark-color,
+    currentcolor
+  );
 }
 
 /* Read-only: a flat fill with no lines. */

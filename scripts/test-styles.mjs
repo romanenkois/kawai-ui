@@ -282,6 +282,18 @@ const LABELLED_CONTROLS = [
   ['progress-bar', 'Progress bar', 'kawai-progress-bar', '.body'],
 ];
 
+/** The label of every control in the story of colored required marks. */
+const REQUIRED_MARKS = {
+  checkbox: '#color-checkbox .label',
+  multiSelect: '#color-multi-select .label',
+  numberStepper: '#color-number-stepper .label',
+  segmentedControl: '#color-segmented-control .label',
+  select: '#color-select .label',
+  switch: '#color-switch .label',
+  textField: '#color-text-field .label',
+  border: '#color-border .label',
+};
+
 /**
  * `elements` maps names to selectors inside the story root; `verify` gets each one's
  * measurements (see `measure` below) and returns `true` or why it failed. `dir: 'rtl'` opens the
@@ -2867,6 +2879,88 @@ const CHECKS = [
       `header ${header.left}-${header.right}, indicator ${indicator.left}-${indicator.right}, ` +
         `text ${text.left}-${text.right}`,
   },
+  {
+    story: 'components-segmented-control--vertical-label-at-start-required',
+    name: 'Segmented control: a required label beside a column stays level with the first option',
+    elements: { label: '.label .kawai-label-text', first: '.options button:nth-child(1) span' },
+    verify: ({ label, first }) =>
+      (first.height > 30 && near(label.textMiddle, first.textMiddle)) ||
+      `first option ${first.height}px tall; text middles: label ${label.textMiddle}px, ` +
+        `first option ${first.textMiddle}px`,
+  },
+  {
+    story: 'directives-label--required',
+    name: 'Label: the required mark comes right after a short text, and a long text is cut off before it',
+    elements: {
+      short: '#required-short',
+      shortText: '#required-short .kawai-label-text',
+      long: '#required-long',
+      longText: '#required-long .kawai-label-text',
+    },
+    verify: ({ short, shortText, long, longText }) =>
+      (near(shortText.left, short.left) &&
+        shortText.scrollWidth <= shortText.clientWidth &&
+        shortText.right < short.right - 40 &&
+        longText.scrollWidth > longText.clientWidth &&
+        longText.right < long.right - 4 &&
+        long.scrollWidth <= long.clientWidth) ||
+      `short label ${short.left} to ${short.right}px, its text to ${shortText.right}px; long label to ` +
+        `${long.right}px, its text to ${longText.right}px`,
+  },
+  {
+    story: 'directives-label--required',
+    name: 'Label: `align: end` puts the text and its required mark at the end together',
+    elements: { label: '#required-end', text: '#required-end .kawai-label-text' },
+    verify: ({ label, text }) =>
+      (text.left > label.left + 40 &&
+        text.right < label.right - 4 &&
+        text.right > label.right - 20) ||
+      `label ${label.left} to ${label.right}px, text ${text.left} to ${text.right}px`,
+  },
+  {
+    story: 'directives-label--required',
+    dir: 'rtl',
+    name: 'Label: right to left, the required mark is on the left of the text',
+    elements: {
+      short: '#required-short',
+      shortText: '#required-short .kawai-label-text',
+      long: '#required-long',
+      longText: '#required-long .kawai-label-text',
+    },
+    verify: ({ short, shortText, long, longText }) =>
+      (near(shortText.right, short.right) && longText.left > long.left + 4) ||
+      `short label to ${short.right}px, its text to ${shortText.right}px; long label from ` +
+        `${long.left}px, its text from ${longText.left}px`,
+  },
+  {
+    story: 'directives-label--required-mark-color',
+    name: 'Label: `requiredMarkColor` colors the mark of every control, and not its label',
+    elements: REQUIRED_MARKS,
+    verify: (labels) => {
+      const wrong = Object.entries(labels).filter(
+        ([, { color, afterColor }]) =>
+          afterColor === color || afterColor !== labels.checkbox.afterColor,
+      );
+      return (
+        wrong.length === 0 ||
+        wrong
+          .map(([name, { color, afterColor }]) => `${name}: label ${color}, mark ${afterColor}`)
+          .join('; ')
+      );
+    },
+  },
+  {
+    story: 'directives-label--required-mark-color',
+    forcedColors: true,
+    name: 'Label: under forced colors a colored required mark has its label’s color, gray too',
+    elements: { usable: '#color-text-field .label', disabled: '#color-disabled .label' },
+    verify: ({ usable, disabled }) =>
+      (usable.afterColor === usable.color &&
+        disabled.afterColor === disabled.color &&
+        disabled.color !== usable.color) ||
+      `usable: label ${usable.color}, mark ${usable.afterColor}; disabled: label ${disabled.color}, ` +
+        `mark ${disabled.afterColor}`,
+  },
 ];
 
 /** In the page: what `verify` gets for each named element, or `null` when it isn't there. */
@@ -2916,6 +3010,7 @@ function measure(elements) {
           overflowClipMargin: style.overflowClipMargin,
           boxShadow: style.boxShadow,
           afterBackgroundImage: getComputedStyle(element, '::after').backgroundImage,
+          afterColor: getComputedStyle(element, '::after').color,
           opacity: Number(style.opacity),
           beforeOpacity: Number(getComputedStyle(element, '::before').opacity),
           beforeContent: getComputedStyle(element, '::before').content,

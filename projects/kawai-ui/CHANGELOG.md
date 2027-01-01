@@ -117,6 +117,19 @@ changes are marked **Breaking**, each with what to change in your app.
   checkbox has it, as its default; every other control treats it as `top`, so you can set it for the
   whole app. Code that lists every `KawaiLabelPosition` (a `Record`, an exhaustive `switch`) needs it
   too.
+- **Label**: a mark after the label of a required control, `*` by default. The checkbox, multi-select,
+  number stepper, segmented control, select, switch and text field show it while they are `required`,
+  which a form with a required validator sets. A label too long for its place is cut off before it, and
+  screen readers skip it, since the control itself says "required".
+  - `label.requiredMark`: any other text, or `null` for none. `label.requiredMarkWhen`: `always`
+    (default), or `editable` to hide it while the control is disabled or read-only. Both also through
+    `provideKawaiDefaults()`, per component or for all with the `label` key.
+  - It has the label's color; a variant changes that with `label.requiredMarkColor`.
+  - On your own field, put `required` on its label too: `<label kawaiLabel="Email" for="email" required>`.
+  - Reactive forms' `Validators.requiredTrue` doesn't make a checkbox or switch `required`. For the mark,
+    give the control `[Validators.required, Validators.requiredTrue]`.
+  - Not on a segmented control with `semantics="toggle"`, which can't say "required" to screen readers.
+  - Exported type: `KawaiLabelRequiredMarkWhen`.
 - **Looks**: every component and `kawaiTooltip` takes `look`, what it is made of; `variant` stays what it
   is for. `plain` (default) is flat with faint lines, `raised` is new and has soft shadows in place of
   lines, `glass` is frosted and see-through. All three have the same variants, so there is now a `danger`
@@ -288,6 +301,10 @@ changes are marked **Breaking**, each with what to change in your app.
   buttons have neutral text.
 - **Breaking** **Glass**: a look, no longer a variant. `variant="glass"` is `look="glass"`, on a button
   `look="glass" variant="secondary-hollow"`, in a tooltip's options `{ look: 'glass' }`.
+- **Breaking** **Number stepper**, **Segmented control**, **Switch**, **Text field**: a `required` one shows a
+  `*` after its label. If your label says it already, as in "Name (required)", take that out of the text,
+  or turn the mark off for the whole app: `provideKawaiDefaults({ label: { requiredMark: null } })`. Code
+  that builds a whole `KawaiLabelOptions` object needs `requiredMark` and `requiredMarkWhen` too.
 - **Breaking** **Range slider**, **Slider**, **Switch**: `readonlyStyle` is `locked` by default, a flat gray
   fill. For the old default, `provideKawaiDefaults({ switch: { readonlyStyle: 'hollow' } })`, and the same
   for the sliders. In a variant, `readonly` now holds the values of `locked`, and the new `hollow` those

@@ -23,7 +23,12 @@
     @if (label().position === 'border') {
       <span class="line" [class.none]="label().align === 'start'"></span>
       @for (key of [controlKey()]; track key) {
-        <label class="label" [for]="controlId()" [kawaiLabel]="label()"></label>
+        <label
+          class="label"
+          [for]="controlId()"
+          [kawaiLabel]="label()"
+          [required]="labelRequired()"
+        ></label>
       }
     }
     <span

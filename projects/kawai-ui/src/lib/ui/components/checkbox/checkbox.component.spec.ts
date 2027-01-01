@@ -503,6 +503,31 @@ describe('KawaiCheckboxComponent in forms', () => {
     expect(control.value).toBe(true);
   });
 
+  it('is required with `Validators.required` beside `requiredTrue`, which does not say so itself', async () => {
+    @Component({
+      template: `<kawai-checkbox label="I accept" [formControl]="accept" />`,
+      imports: [KawaiCheckboxComponent, ReactiveFormsModule],
+    })
+    class RequiredComponent {
+      readonly accept = new FormControl<boolean>(false, {
+        nonNullable: true,
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        validators: [Validators.required, Validators.requiredTrue],
+      });
+    }
+    const fixture = TestBed.createComponent(RequiredComponent);
+    await fixture.whenStable();
+    const { host, input } = parts({ root: fixture.nativeElement as HTMLElement });
+    expect(input.required).toBe(true);
+    expect(host.querySelector('[data-kawai-required-mark]')).not.toBeNull();
+    expect(fixture.componentInstance.accept.invalid).toBe(true);
+
+    input.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.accept.valid).toBe(true);
+    expect(input.required).toBe(true);
+  });
+
   it('shows the form value again when the form takes a toggle back at once', async () => {
     @Component({
       template: `<kawai-checkbox label="Clouds" [formControl]="clouds" />`,

@@ -4,6 +4,7 @@
     [class.kawai-label-hidden]="field.labelOptions().position === 'hidden'"
     [for]="field.triggerId"
     [kawaiLabel]="field.labelOptions()"
+    [required]="field.labelRequired()"
   ></label>
 }
 
@@ -12,6 +13,7 @@
   component="select"
   [styling]="styling"
   [label]="field.labelOptions()"
+  [labelRequired]="field.labelRequired()"
   [controlId]="field.triggerId"
   [hint]="hint()"
   [hintId]="field.hintId"

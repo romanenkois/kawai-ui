@@ -241,6 +241,7 @@ $easing: var(--_kawai-field-motion-easing);
   flex: 0 1 auto;
   min-inline-size: 0;
   color: var(--_kawai-field-label-color);
+  --_kawai-label-required-mark-color: var(--_kawai-field-label-required-mark-color);
   font-size: var(--_kawai-field-label-font-size);
 }
 

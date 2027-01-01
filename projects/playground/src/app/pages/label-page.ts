@@ -14,8 +14,8 @@ import { KawaiLabelDirective, KawaiNumberStepperComponent, provideKawaiDefaults 
     <section class="page">
       <h1>Label</h1>
       <form class="form" (submit)="$event.preventDefault()">
-        <label kawaiLabel="Email" for="email"></label>
-        <input id="email" type="email" autocomplete="email" />
+        <label kawaiLabel="Email" for="email" required></label>
+        <input id="email" type="email" autocomplete="email" required />
 
         <label
           kawaiLabel="Delivery instructions for the courier, if any"
@@ -35,7 +35,7 @@ import { KawaiLabelDirective, KawaiNumberStepperComponent, provideKawaiDefaults 
       <p class="note">
         All three labels are end-aligned and beside their control by this page's
         <code>label</code> defaults. The second one is cut off: hover it, or focus its field with
-        the keyboard.
+        the keyboard. The first field is required, so its label has the <code>*</code>.
       </p>
     </section>
   `,
