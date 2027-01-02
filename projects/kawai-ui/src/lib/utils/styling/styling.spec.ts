@@ -1,40 +1,40 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
-import { KawaiAccordionBodyDirective } from '../ui/components/accordion/accordion-templates.directive';
-import { KawaiAccordionComponent } from '../ui/components/accordion/accordion.component';
-import { KAWAI_ACCORDION_DEFAULTS } from '../ui/components/accordion/accordion.constant';
-import { KawaiBreadcrumbsComponent } from '../ui/components/breadcrumbs/breadcrumbs.component';
-import { KawaiButtonComponent } from '../ui/components/button/button.component';
-import { KAWAI_BUTTON_DEFAULTS } from '../ui/components/button/button.constant';
-import { KawaiCheckboxComponent } from '../ui/components/checkbox/checkbox.component';
-import { KAWAI_CHECKBOX_DEFAULTS } from '../ui/components/checkbox/checkbox.constant';
-import { KawaiDropdownComponent } from '../ui/components/dropdown/dropdown.component';
-import { KAWAI_DROPDOWN_DEFAULTS } from '../ui/components/dropdown/dropdown.constant';
-import { KawaiInfoPanelComponent } from '../ui/components/info-panel/info-panel.component';
-import { KawaiMenuComponent } from '../ui/components/menu/menu.component';
-import { KAWAI_MENU_DEFAULTS } from '../ui/components/menu/menu.constant';
-import { KawaiMultiSelectComponent } from '../ui/components/multi-select/multi-select.component';
-import { KAWAI_MULTI_SELECT_DEFAULTS } from '../ui/components/multi-select/multi-select.constant';
-import { KawaiNumberStepperComponent } from '../ui/components/number-stepper/number-stepper.component';
-import { KAWAI_NUMBER_STEPPER_DEFAULTS } from '../ui/components/number-stepper/number-stepper.constant';
-import { KawaiProgressBarComponent } from '../ui/components/progress-bar/progress-bar.component';
-import { KAWAI_PROGRESS_BAR_DEFAULTS } from '../ui/components/progress-bar/progress-bar.constant';
-import { KawaiRangeSliderComponent } from '../ui/components/range-slider/range-slider.component';
-import { KAWAI_RANGE_SLIDER_DEFAULTS } from '../ui/components/range-slider/range-slider.constant';
-import { KawaiSegmentedControlComponent } from '../ui/components/segmented-control/segmented-control.component';
-import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from '../ui/components/segmented-control/segmented-control.constant';
-import { KawaiSelectComponent } from '../ui/components/select/select.component';
-import { KAWAI_SELECT_DEFAULTS } from '../ui/components/select/select.constant';
-import { KawaiSliderComponent } from '../ui/components/slider/slider.component';
-import { KAWAI_SLIDER_DEFAULTS } from '../ui/components/slider/slider.constant';
-import { KawaiSpinnerComponent } from '../ui/components/spinner/spinner.component';
-import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
-import { KAWAI_SWITCH_DEFAULTS } from '../ui/components/switch/switch.constant';
-import { KawaiTextFieldComponent } from '../ui/components/text-field/text-field.component';
-import { KAWAI_TEXT_FIELD_DEFAULTS } from '../ui/components/text-field/text-field.constant';
-import { KAWAI_TOOLTIP_STYLE_DEFAULTS } from '../ui/directives/tooltip/tooltip.constant';
+import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../defaults/kawai-defaults';
+import { KawaiAccordionBodyDirective } from '../../ui/components/accordion/accordion-templates.directive';
+import { KawaiAccordionComponent } from '../../ui/components/accordion/accordion.component';
+import { KAWAI_ACCORDION_DEFAULTS } from '../../ui/components/accordion/accordion.constant';
+import { KawaiBreadcrumbsComponent } from '../../ui/components/breadcrumbs/breadcrumbs.component';
+import { KawaiButtonComponent } from '../../ui/components/button/button.component';
+import { KAWAI_BUTTON_DEFAULTS } from '../../ui/components/button/button.constant';
+import { KawaiCheckboxComponent } from '../../ui/components/checkbox/checkbox.component';
+import { KAWAI_CHECKBOX_DEFAULTS } from '../../ui/components/checkbox/checkbox.constant';
+import { KawaiDropdownComponent } from '../../ui/components/dropdown/dropdown.component';
+import { KAWAI_DROPDOWN_DEFAULTS } from '../../ui/components/dropdown/dropdown.constant';
+import { KawaiInfoPanelComponent } from '../../ui/components/info-panel/info-panel.component';
+import { KawaiMenuComponent } from '../../ui/components/menu/menu.component';
+import { KAWAI_MENU_DEFAULTS } from '../../ui/components/menu/menu.constant';
+import { KawaiMultiSelectComponent } from '../../ui/components/multi-select/multi-select.component';
+import { KAWAI_MULTI_SELECT_DEFAULTS } from '../../ui/components/multi-select/multi-select.constant';
+import { KawaiNumberStepperComponent } from '../../ui/components/number-stepper/number-stepper.component';
+import { KAWAI_NUMBER_STEPPER_DEFAULTS } from '../../ui/components/number-stepper/number-stepper.constant';
+import { KawaiProgressBarComponent } from '../../ui/components/progress-bar/progress-bar.component';
+import { KAWAI_PROGRESS_BAR_DEFAULTS } from '../../ui/components/progress-bar/progress-bar.constant';
+import { KawaiRangeSliderComponent } from '../../ui/components/range-slider/range-slider.component';
+import { KAWAI_RANGE_SLIDER_DEFAULTS } from '../../ui/components/range-slider/range-slider.constant';
+import { KawaiSegmentedControlComponent } from '../../ui/components/segmented-control/segmented-control.component';
+import { KAWAI_SEGMENTED_CONTROL_DEFAULTS } from '../../ui/components/segmented-control/segmented-control.constant';
+import { KawaiSelectComponent } from '../../ui/components/select/select.component';
+import { KAWAI_SELECT_DEFAULTS } from '../../ui/components/select/select.constant';
+import { KawaiSliderComponent } from '../../ui/components/slider/slider.component';
+import { KAWAI_SLIDER_DEFAULTS } from '../../ui/components/slider/slider.constant';
+import { KawaiSpinnerComponent } from '../../ui/components/spinner/spinner.component';
+import { KawaiSwitchComponent } from '../../ui/components/switch/switch.component';
+import { KAWAI_SWITCH_DEFAULTS } from '../../ui/components/switch/switch.constant';
+import { KawaiTextFieldComponent } from '../../ui/components/text-field/text-field.component';
+import { KAWAI_TEXT_FIELD_DEFAULTS } from '../../ui/components/text-field/text-field.constant';
+import { KAWAI_TOOLTIP_STYLE_DEFAULTS } from '../../ui/directives/tooltip/tooltip.constant';
 import {
   fillVariant,
   registryEntry,
@@ -624,7 +624,7 @@ describe('a name no level defines', () => {
   });
 });
 
-declare module '../ui/components/switch/switch.model' {
+declare module '../../ui/components/switch/switch.model' {
   interface KawaiSwitchVariantRegistry {
     quiet: true;
     unset: true;

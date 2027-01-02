@@ -22,11 +22,15 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
-import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
-import { injectKawaiStyling } from '../../../utils/styling';
+import { warnAboutHostAria } from '../../../utils/control/host-aria';
+import { optionalBooleanAttribute } from '../../../utils/options/attributes';
+import {
+  KawaiDeepPartial,
+  resolveOptionsChain,
+  resolveValueChain,
+} from '../../../utils/options/options';
+import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
+import { injectKawaiStyling } from '../../../utils/styling/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';

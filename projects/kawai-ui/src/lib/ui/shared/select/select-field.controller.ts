@@ -13,14 +13,18 @@ import {
 } from '@angular/core';
 
 import { KawaiDefaultsConfig, injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { warnAboutHostAria } from '../../../utils/host-aria';
-import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { warnAboutHostAria } from '../../../utils/control/host-aria';
+import { readKey } from '../../../utils/list/read-key';
+import { Typeahead, findByText, isTyping } from '../../../utils/list/typeahead';
+import {
+  KawaiDeepPartial,
+  resolveOptionsChain,
+  resolveValueChain,
+} from '../../../utils/options/options';
 import { firstTabStop, focusedElement } from '../../../utils/popup/popup-dom';
 import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
 import { PARENT_POPUP, PopupController, PopupTrigger } from '../../../utils/popup/popup.controller';
-import { readKey } from '../../../utils/read-key';
-import type { KawaiStyling } from '../../../utils/styling';
-import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
+import type { KawaiStyling } from '../../../utils/styling/styling';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,

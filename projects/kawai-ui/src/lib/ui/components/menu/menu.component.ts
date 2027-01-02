@@ -21,17 +21,21 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { optionalBooleanAttribute } from '../../../utils/attributes';
-import { injectKawaiHaptics } from '../../../utils/haptics';
-import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
-import { KawaiDeepPartial, resolveOptionsChain, resolveValueChain } from '../../../utils/options';
+import { injectKawaiHaptics } from '../../../utils/control/haptics';
+import { warnAboutHostAria } from '../../../utils/control/host-aria';
+import { Typeahead, findByText, isTyping } from '../../../utils/list/typeahead';
+import { optionalBooleanAttribute } from '../../../utils/options/attributes';
+import {
+  KawaiDeepPartial,
+  resolveOptionsChain,
+  resolveValueChain,
+} from '../../../utils/options/options';
 import { isPoint } from '../../../utils/popup/popup-anchor';
 import { focusedElement } from '../../../utils/popup/popup-dom';
 import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
 import { PopupController } from '../../../utils/popup/popup.controller';
-import { injectKawaiStyling } from '../../../utils/styling';
-import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
+import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
+import { injectKawaiStyling } from '../../../utils/styling/styling';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';

@@ -1,6 +1,6 @@
 import { Directive, ElementRef, booleanAttribute, computed, inject, input } from '@angular/core';
 
-import { KawaiDeepPartial } from '../../../utils/options';
+import { KawaiDeepPartial } from '../../../utils/options/options';
 import { TooltipController } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 

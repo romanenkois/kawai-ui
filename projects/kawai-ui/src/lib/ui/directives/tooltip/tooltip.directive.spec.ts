@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
+import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
 import type { KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KawaiTooltipDirective } from './tooltip.directive';

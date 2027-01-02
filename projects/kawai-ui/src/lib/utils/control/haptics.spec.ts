@@ -1,14 +1,14 @@
 import { Component, ErrorHandler, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { KawaiDefaultsConfig, provideKawaiDefaults } from '../defaults/kawai-defaults';
-import { KawaiButtonComponent } from '../ui/components/button/button.component';
-import { KawaiSwitchComponent } from '../ui/components/switch/switch.component';
+import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../defaults/kawai-defaults';
+import { KawaiButtonComponent } from '../../ui/components/button/button.component';
+import { KawaiSwitchComponent } from '../../ui/components/switch/switch.component';
 import type {
   KawaiHapticKind,
   KawaiHapticMap,
   KawaiHaptics,
-} from '../ui/shared/haptics/haptics.model';
+} from '../../ui/shared/haptics/haptics.model';
 import { HAPTIC_PLAYER } from './haptics';
 
 /** What the page's own level says; the app's is in the suite. */

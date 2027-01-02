@@ -1,5 +1,5 @@
 import type { KawaiDefaultsConfig } from '../../../defaults/kawai-defaults';
-import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options';
+import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options/options';
 import type { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import type { KawaiLabelDefaultsConfig, KawaiLabelOptions } from './label.model';
 

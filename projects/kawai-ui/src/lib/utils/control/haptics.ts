@@ -1,14 +1,14 @@
 import { DOCUMENT } from '@angular/common';
 import { ErrorHandler, InjectionToken, Signal, computed, inject, untracked } from '@angular/core';
 
-import { KawaiDefaultsConfig, injectKawaiDefaults } from '../defaults/kawai-defaults';
+import { KawaiDefaultsConfig, injectKawaiDefaults } from '../../defaults/kawai-defaults';
 import type {
   KawaiHapticFunction,
   KawaiHapticKind,
   KawaiHapticMap,
   KawaiHaptics,
-} from '../ui/shared/haptics/haptics.model';
-import { merge } from './options';
+} from '../../ui/shared/haptics/haptics.model';
+import { merge } from '../options/options';
 
 /** How long the browser vibrates where no level says, in ms: what felt right on a phone. */
 const DEFAULT_LENGTH_MS = 24;

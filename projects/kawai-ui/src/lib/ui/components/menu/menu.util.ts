@@ -1,4 +1,4 @@
-import { plainText, readKey } from '../../../utils/read-key';
+import { plainText, readKey } from '../../../utils/list/read-key';
 import type { KawaiMenuItemKeys } from './menu.model';
 
 /** Where the focus goes as a menu opens: on the menu itself, with no item marked, or on an item. */

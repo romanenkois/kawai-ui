@@ -1,5 +1,5 @@
 import type { KawaiPopupDismissOptions, KawaiPopupRender } from '../../ui/shared/popup/popup.model';
-import { KawaiDeepPartial, resolveOptionsChain } from '../options';
+import { KawaiDeepPartial, resolveOptionsChain } from '../options/options';
 
 /**
  * Resolves a popup's `dismiss`, farthest level first. Two library defaults depend on other

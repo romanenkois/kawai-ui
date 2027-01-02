@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiDeepPartial } from '../../../utils/options/options';
 import type {
   KawaiAppLookName,
   KawaiLook,

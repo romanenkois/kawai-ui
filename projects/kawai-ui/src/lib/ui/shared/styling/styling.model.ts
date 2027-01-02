@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiDeepPartial } from '../../../utils/options/options';
 
 /**
  * What every variant entry may hold besides its colors: `extends`, the name of another variant

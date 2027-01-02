@@ -1,10 +1,10 @@
 import { Signal, computed, effect, isDevMode } from '@angular/core';
 
-import { injectKawaiDefaults } from '../defaults/kawai-defaults';
-import type { KawaiDisabledStyle } from '../ui/shared/disabled/disabled.model';
-import type { KawaiLook, KawaiLookComponent } from '../ui/shared/look/look.model';
-import type { KawaiMotion } from '../ui/shared/motion/motion.model';
-import { isPlainObject, merge } from './options';
+import { injectKawaiDefaults } from '../../defaults/kawai-defaults';
+import type { KawaiDisabledStyle } from '../../ui/shared/disabled/disabled.model';
+import type { KawaiLook, KawaiLookComponent } from '../../ui/shared/look/look.model';
+import type { KawaiMotion } from '../../ui/shared/motion/motion.model';
+import { isPlainObject, merge } from '../options/options';
 
 /** The look every other one falls back to. */
 const PLAIN_LOOK = 'plain';

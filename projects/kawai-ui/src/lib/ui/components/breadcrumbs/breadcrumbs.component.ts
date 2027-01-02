@@ -22,10 +22,10 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
-import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
-import { injectKawaiStyling } from '../../../utils/styling';
+import { warnAboutHostAria } from '../../../utils/control/host-aria';
+import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options/options';
+import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
+import { injectKawaiStyling } from '../../../utils/styling/styling';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { resolveStringsChain } from '../../shared/strings/strings.util';

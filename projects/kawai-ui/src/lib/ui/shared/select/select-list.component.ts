@@ -18,8 +18,8 @@ import {
   viewChildren,
 } from '@angular/core';
 
+import { Typeahead, findByText, isTyping } from '../../../utils/list/typeahead';
 import { hasTabStop } from '../../../utils/popup/popup-dom';
-import { Typeahead, findByText, isTyping } from '../../../utils/typeahead';
 import { KawaiSpinnerComponent } from '../../components/spinner/spinner.component';
 import { isClipped } from '../../directives/tooltip/tooltip.controller';
 import { joinMessages } from '../field/field.util';

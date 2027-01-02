@@ -13,12 +13,12 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { injectKawaiHaptics } from '../../../utils/haptics';
-import { warnAboutHostAria } from '../../../utils/host-aria';
-import { HOST_STYLING, HostStyling } from '../../../utils/host-styling';
-import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options';
-import { injectKawaiStyling } from '../../../utils/styling';
-import { touchAfterClick } from '../../../utils/touch';
+import { injectKawaiHaptics } from '../../../utils/control/haptics';
+import { warnAboutHostAria } from '../../../utils/control/host-aria';
+import { touchAfterClick } from '../../../utils/control/touch';
+import { KawaiDeepPartial, resolveValueChain } from '../../../utils/options/options';
+import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
+import { injectKawaiStyling } from '../../../utils/styling/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { marksRequired, resolveLabelChain } from '../../directives/label/label.util';

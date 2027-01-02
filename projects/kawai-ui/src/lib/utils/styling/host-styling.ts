@@ -1,7 +1,7 @@
 import { InjectionToken, Signal } from '@angular/core';
 
-import type { KawaiLook } from '../ui/shared/look/look.model';
-import type { KawaiMotion } from '../ui/shared/motion/motion.model';
+import type { KawaiLook } from '../../ui/shared/look/look.model';
+import type { KawaiMotion } from '../../ui/shared/motion/motion.model';
 
 /** A component's own `look` and `motion` inputs, `undefined` while the instance leaves them out. */
 export interface HostStyling {

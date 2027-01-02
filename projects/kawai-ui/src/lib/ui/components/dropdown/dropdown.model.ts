@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options';
+import type { KawaiDeepPartial } from '../../../utils/options/options';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type {
   KawaiAppLookName,

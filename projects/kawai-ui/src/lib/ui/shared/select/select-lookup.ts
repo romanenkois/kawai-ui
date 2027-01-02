@@ -1,5 +1,5 @@
-import { isPlainObject } from '../../../utils/options';
-import { plainText } from '../../../utils/read-key';
+import { plainText } from '../../../utils/list/read-key';
+import { isPlainObject } from '../../../utils/options/options';
 import type { KawaiSelectCompare } from './select.model';
 import { SelectRow, isSameValue } from './select.util';
 

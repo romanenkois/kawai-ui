@@ -1,6 +1,6 @@
 import { afterEveryRender, isDevMode } from '@angular/core';
 
-import { TOOLTIP_ID_PREFIX } from '../ui/directives/tooltip/tooltip.controller';
+import { TOOLTIP_ID_PREFIX } from '../../ui/directives/tooltip/tooltip.controller';
 
 /**
  * Dev mode: warns once per attribute when `aria-*` sits on a component's host, where it doesn't

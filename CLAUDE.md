@@ -10,7 +10,7 @@ kawai-ui is an Angular v22 component library, built with ng-packagr. The workspa
 - `src/lib/ui/directives/<name>/`: directives (`tooltip/`: `kawaiTooltip`; `label/`: `kawaiLabel`, which renders every component label and heading and is also public for apps)
 - `src/lib/ui/shared/<name>/`: pieces several components share (e.g. `heading/`: `KawaiHeadingLevel`; `slider/`: the `KawaiSlider*` types the slider and range slider share)
 - `src/lib/defaults/`: `provideKawaiDefaults()` and `KawaiDefaultsConfig` (one key per component, plus the shared keys `disabledStyle`, `haptics`, `label`, `look`, `looks`, `motion`, `size` and `strings`)
-- `src/lib/utils/`: internal helpers such as `resolveOptionsChain()`
+- `src/lib/utils/`: internal helpers, sorted by what they are for: `options/` (`resolveOptionsChain()`, attribute transforms), `styling/` (`injectKawaiStyling()`), `control/` (what a control does on its host: haptics, `touch`, misplaced `aria-*`), `list/` (typing to a row, reading keys off items) and `popup/`. Imported by file, no barrels
 - `src/lib/theme/tokens.ts`: the TypeScript list of every design token
 - `src/lib/theme/theme.ts`: `injectKawaiTheme()`, which switches `kawai-theme` with a view transition; `contrast.ts`: `injectKawaiContrast()`, the same for `kawai-contrast`
 - `styles/kawai-theme.css`: the theme stylesheet, shipped as `kawai-ui/styles/kawai-theme.css`

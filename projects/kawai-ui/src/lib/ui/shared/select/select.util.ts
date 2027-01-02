@@ -1,5 +1,5 @@
-import { isPlainObject } from '../../../utils/options';
-import { plainText, readKey } from '../../../utils/read-key';
+import { plainText, readKey } from '../../../utils/list/read-key';
+import { isPlainObject } from '../../../utils/options/options';
 import type { KawaiSelectCompare, KawaiSelectOptionKey } from './select.model';
 
 /** How a select reads its options: its `option…` inputs. */

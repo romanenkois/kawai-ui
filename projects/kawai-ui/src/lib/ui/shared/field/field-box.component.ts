@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import type { KawaiStyling } from '../../../utils/styling';
+import type { KawaiStyling } from '../../../utils/styling/styling';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { FieldGapsDirective } from './field-gaps.directive';
