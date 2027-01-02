@@ -30,6 +30,7 @@
     "test:screenshots": "node scripts/test-screenshots.mjs",
     "test:storybook-dev": "node scripts/test-storybook-dev.mjs",
     "test:bundle": "node scripts/test-bundle.mjs",
+    "imports": "node scripts/import-report.mjs",
     "test:pack": "node scripts/test-pack.mjs",
     "test:pack:floor": "node scripts/test-pack.mjs --angular floor",
     "release:check": "npm run check:changelog && npm run lint && npm test -- --watch=false && npm run check:theme && npm run build:playground && npm run test:a11y && npm run test:styles && npm run test:screenshots && npm run test:pack -- --ssr && npm run test:bundle && npm run test:pack:floor && npm publish ./dist/kawai-ui --dry-run",

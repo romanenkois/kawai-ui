@@ -93,6 +93,8 @@ The playground (`projects/playground`) imports only `'kawai-ui'`. Its header bad
 | `npm run test:pack`          | the tarball installs into a clean app and builds (`-- --ssr`: and renders on the server)              |
 | `npm run test:pack:floor`    | the same, on the lowest Angular the peer range allows                                                 |
 
+`npm run imports` checks nothing: it writes a page (`dist/import-report.html`) about how the library's files import each other, compared with the last commit (`-- --ref <commit>` for another one).
+
 Browser checks need `npx playwright install chromium-headless-shell` once. `test:screenshots`
 runs in the Playwright Docker image, so its baselines match CI's: it needs Docker
 (`KAWAI_DOCKER="sudo docker" npm run test:screenshots` where Docker needs sudo). After an intended look change, `npm run test:screenshots -- --update` rewrites them.

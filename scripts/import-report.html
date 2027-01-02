@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>kawai-ui import report</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #101217);
+        --ink: light-dark(#16181d, #eceef2);
+        --mute: light-dark(#5b616d, #9ba2af);
+        --red: light-dark(#d30f33, #ff6b84);
+        --fill: light-dark(#e41138, #e0284a);
+        --soft: light-dark(#f0f1f4, #1d2028);
+        --line: light-dark(#d9dde4, #333945);
+        --bar: light-dark(#b4bac6, #4a5263);
+        --good: light-dark(#1f7a3a, #6fce8c);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html {
+        scroll-padding-top: 20px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .band {
+        padding: clamp(28px, 4vw, 56px) max(4vw, 16px);
+      }
+      .in {
+        max-width: 1240px;
+        margin: auto;
+      }
+      .soft {
+        background: var(--soft);
+      }
+      h1 {
+        font-size: clamp(30px, 4.2vw, 46px);
+        line-height: 1.08;
+        font-weight: 800;
+        margin: 0 0 12px;
+        max-width: 24ch;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(24px, 3vw, 32px);
+        line-height: 1.1;
+        font-weight: 800;
+        margin: 0 0 10px;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 26px 0 6px;
+      }
+      p {
+        max-width: 70ch;
+        margin: 0 0 16px;
+      }
+      code {
+        font:
+          0.9em ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: inherit;
+      }
+      .head {
+        background: var(--fill);
+        color: #fff;
+      }
+      .head nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        margin-top: 20px;
+      }
+      .head nav a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+      }
+      .mute {
+        color: var(--mute);
+      }
+      .small {
+        font-size: 14px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 2px;
+      }
+      .cand {
+        border-top: 1px solid var(--line);
+      }
+      .cand:last-of-type {
+        border-bottom: 1px solid var(--line);
+      }
+      .cand summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+        gap: 6px 24px;
+        padding: 14px 4px;
+        cursor: pointer;
+        list-style: none;
+        align-items: center;
+      }
+      .cand summary::-webkit-details-marker {
+        display: none;
+      }
+      .cand summary b {
+        display: block;
+        font-size: 17px;
+      }
+      .cand summary b::before {
+        content: '+';
+        display: inline-block;
+        width: 1em;
+        color: var(--red);
+      }
+      .cand[open] summary b::before {
+        content: '−';
+      }
+      .cand .more {
+        padding: 0 4px 18px calc(4px + 1em);
+      }
+      .bars {
+        display: grid;
+        gap: 4px;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .bars span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .bars i {
+        display: block;
+        height: 13px;
+        border-radius: 3px;
+        background: var(--bar);
+        flex: none;
+        width: var(--w);
+        max-width: calc(100% - 90px);
+      }
+      .bars .n i {
+        background: var(--fill);
+      }
+      .v {
+        font-weight: 600;
+      }
+      .v.ok {
+        color: var(--good);
+      }
+      .v.no {
+        color: var(--red);
+      }
+      .nums {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+        gap: 20px;
+        margin: 22px 0 28px;
+      }
+      .nums div {
+        border-top: 3px solid var(--ink);
+        padding-top: 10px;
+      }
+      .nums strong {
+        display: block;
+        font-size: 34px;
+        line-height: 1.1;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+        gap: 12px 48px;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .rows li {
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 7px 0;
+        border-top: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      .rows li > :last-child {
+        flex: none;
+      }
+      .pick {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+      @media (min-width: 900px) {
+        .pick {
+          grid-template-columns: 290px minmax(0, 1fr);
+        }
+        #files {
+          max-height: 720px !important;
+        }
+      }
+      input {
+        font:
+          16px system-ui,
+          sans-serif;
+        height: 44px;
+        width: 100%;
+        padding: 0 14px;
+        border: 1px solid var(--mute);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      #files {
+        max-height: 230px;
+        overflow-y: auto;
+        margin-top: 8px;
+      }
+      #files button {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        text-align: start;
+        border: 0;
+        background: none;
+        color: inherit;
+        font:
+          15px/1.3 system-ui,
+          sans-serif;
+        padding: 10px;
+        min-height: 44px;
+        align-items: center;
+        border-radius: 8px;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      #files button:hover {
+        background: var(--soft);
+      }
+      #files button[aria-pressed='true'] {
+        background: var(--fill);
+        color: #fff;
+      }
+      .src {
+        margin-top: 24px;
+      }
+      .src h3 {
+        margin: 0;
+        padding-bottom: 6px;
+        border-bottom: 2px solid var(--ink);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 16px;
+      }
+      .src h3 span {
+        font-weight: 400;
+        font-size: 14px;
+        color: var(--mute);
+      }
+      .name {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+        gap: 4px 24px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .name > div > code:first-child {
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .name p {
+        margin: 2px 0 0;
+        color: var(--mute);
+        font-size: 14px;
+      }
+      @media (max-width: 640px) {
+        .cand summary,
+        .name {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band head">
+      <div class="in">
+        <h1 id="t">Import report</h1>
+        <p id="lead"></p>
+        <nav>
+          <a href="#next">What to clean up next</a><a href="#diff">Before and after</a
+          ><a href="#file">One file at a time</a>
+        </nav>
+      </div>
+    </header>
+    <section class="band" id="next">
+      <div class="in">
+        <h2>What to clean up next</h2>
+        <p>
+          Each row asks: what if everything outside this folder imported from one
+          <code>index.ts</code>, like <code>utils/</code> does now? Grey is the imports today, red
+          is what would be left. Open a row for the reason behind its verdict.
+        </p>
+        <div id="cands"></div>
+        <h3 id="tt">Type imports</h3>
+        <p>
+          Every name in these is a type, but the line says <code>import</code>, not
+          <code>import type</code>. The compiled code is the same. ESLint's
+          <code>@typescript-eslint/consistent-type-imports</code> can find and fix them.
+        </p>
+        <details>
+          <summary>Show the lines</summary>
+          <ul class="rows small" id="types"></ul>
+        </details>
+      </div>
+    </section>
+    <section class="band soft" id="diff">
+      <div class="in">
+        <h2 id="dt">Before and after</h2>
+        <p id="dp"></p>
+        <div class="nums" id="nums"></div>
+        <div class="cols" id="dl"></div>
+      </div>
+    </section>
+    <section class="band" id="file">
+      <div class="in">
+        <h2>One file at a time</h2>
+        <p>Every name a file imports: what it is, and the lines that use it.</p>
+        <div class="pick">
+          <div>
+            <input id="q" type="search" placeholder="Find a file" aria-label="Find a file" />
+            <div id="files"></div>
+          </div>
+          <div id="one" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+    <footer class="band soft"><div class="in small mute" id="foot"></div></footer>
+    <script>
+      {
+        const D = __DATA__;
+        const $ = (i) => document.getElementById(i),
+          esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
+          n = (c, w) => c + ' ' + w + (c === 1 ? '' : 's');
+        const F = D.files,
+          base = (f) => f.slice(f.lastIndexOf('/') + 1),
+          short = (f) => f.replace(/^lib\//, '').replace(/^ui\/(components\/)?/, '');
+        // Every line number links into VS Code.
+        const at = (f, l, t) => {
+          const c = `<code>${esc(t ?? short(f) + ':' + l)}</code>`;
+          return `<a href="vscode://file${esc(encodeURI(D.root + '/' + f))}:${l}">${c}</a>`;
+        };
+        const cname = (c) => c.dir.replace(/^lib\/(ui\/)?/, '') + '/',
+          left = (c) => c.skip.map((s) => base(s));
+        const judge = (c) =>
+          c.loop
+            ? ['no', 'Makes a runtime loop']
+            : c.reach.length && c.dir.startsWith('lib/ui/shared')
+              ? ['', 'Works today, easy to break']
+              : ['ok', 'Safe'];
+        const safe = D.cands.filter((c) => judge(c)[0] === 'ok'),
+          top = safe[0];
+        $('t').textContent = `${cname(top)} is the next folder worth a barrel`;
+        $('lead').textContent =
+          `It would turn ${top.stmts} imports in ${top.files} files into ${top.stmtsAfter}${
+            top.skip.length
+              ? `, if ${left(top)
+                  .join(', ')
+                  .replace(/, ([^,]*)$/, ' and $1')} stay out of it`
+              : ''
+          }. Expect fewer import statements, not shorter files: the import blocks would go from ${top.lines} lines to about ${top.linesAfter}.`;
+        const mx = Math.max(...D.cands.map((c) => c.stmts));
+        $('cands').innerHTML = D.cands
+          .map((c, i) => {
+            const [k, v] = judge(c);
+            let m = '';
+            if (c.loop)
+              m += `<p>Each file here needs the next one at runtime, and the last one needs the first:</p><ul class="rows small">${c.loop.map((f) => `<li><code>${esc(short(f))}</code></li>`).join('')}</ul>`;
+            else if (k === '')
+              m += `<p>These files in the folder import components or directives at runtime, which your rule for the <code>utils/</code> barrel forbids. No loop today, because those import only types back. The first runtime import back could close one.</p><ul class="rows small">${c.reach.map((e) => `<li>${at(e.from, e.line)}<span>${esc(base(e.to))}</span></li>`).join('')}</ul>`;
+            else
+              m += `<p>Nothing that goes through it leads back to it at runtime.${c.skip.length ? ' The folders left out are the ones that import components or directives at runtime. Files keep importing them directly.' : ''}</p>`;
+            m += `<p class="mute small">${n(c.files, 'file')} import from it, naming ${n(c.targets, 'different file')}. Import lines: ${c.lines} now, about ${c.linesAfter} after. ${c.exists ? 'It already has an <code>index.ts</code>, but the internal files others need may not be in it.' : 'It has no <code>index.ts</code> yet.'}</p>`;
+            return `<details class="cand" ${i < 1 || c === top ? 'open' : ''}><summary><span><b>${esc(cname(c))}</b>${c.skip.length ? `<span class="small mute">without ${esc(left(c).join(', '))}</span>` : ''}</span><span class="bars"><span><i style="--w:${(c.stmts / mx) * 100}%"></i>${c.stmts} now</span><span class="n"><i style="--w:${(c.stmtsAfter / mx) * 100}%"></i>${c.stmtsAfter} after</span></span><span class="v ${k}">${v}</span></summary><div class="more">${m}</div></details>`;
+          })
+          .join('');
+        const T = [];
+        F.forEach((f, i) =>
+          D.imports[i].forEach((m) => {
+            if (m.type && !m.kw) T.push([f, m]);
+          }),
+        );
+        $('tt').textContent = `${n(T.length, 'import')} could say "import type"`;
+        $('types').innerHTML = T.map(
+          ([f, m]) => `<li>${at(f, m.line)}<span>${n(m.names.length, 'name')}</span></li>`,
+        ).join('');
+        const d = D.diff,
+          dS = d.now.stmts - d.before.stmts,
+          dL = d.now.lines - d.before.lines,
+          sg = (x) => (x > 0 ? '+' + x : x < 0 ? '−' + -x : '0');
+        $('dt').textContent =
+          `${Math.abs(dS)} ${dS <= 0 ? 'fewer' : 'more'} imports, ${Math.abs(dL)} ${dL <= 0 ? 'fewer' : 'more'} import lines`;
+        $('dp').textContent =
+          `Compared with ${D.ref}. ` +
+          (dS < 0 && dL > 0
+            ? 'The statements merged, but a merged import no longer fits on one line, so it takes one line per name. Files read from fewer places without getting shorter.'
+            : '');
+        $('nums').innerHTML = [
+          ['Imports between files', d.before.stmts, d.now.stmts],
+          ['Lines of import blocks', d.before.lines, d.now.lines],
+          ['Imports that name an exact file', d.before.deep, d.now.deep],
+          ['Runtime loops', d.before.loops, d.now.loops],
+        ]
+          .map(([l, a, b]) => `<div><strong>${a} → ${b}</strong>${l}</div>`)
+          .join('');
+        const ch = d.files.slice().sort((a, b) => a[2] - a[1] - (b[2] - b[1])),
+          li = (x) =>
+            `<li><code>${esc(short(x[0]))}</code><span>${x[1]} → ${x[2]} <b>(${sg(x[2] - x[1])})</b></span></li>`;
+        const S = ch.filter((x) => x[2] < x[1]),
+          L = ch.filter((x) => x[2] > x[1]).reverse();
+        const col = (t, a) =>
+          `<div><h3>${n(a.length, 'file')} ${t}</h3><ul class="rows small">${a.slice(0, 8).map(li).join('')}</ul>${a.length > 8 ? `<details><summary>${a.length - 8} more</summary><ul class="rows small">${a.slice(8).map(li).join('')}</ul></details>` : ''}</div>`;
+        $('dl').innerHTML = col('got a longer import block', L) + col('got a shorter one', S);
+        const st = { f: F.find((f) => f.endsWith('accordion.component.ts')) || F[0] };
+        const grp = (t) => {
+          if (!t.startsWith('lib')) return '';
+          const p = t.split('/');
+          return p[1] === 'ui'
+            ? p[2] === 'components'
+              ? 'components/' + p[3]
+              : p[2] + '/'
+            : p[1] + '/';
+        };
+        const files = () => {
+          const q = $('q').value.trim().toLowerCase();
+          $('files').innerHTML =
+            F.map((f, i) => [f, i])
+              .filter(([f, i]) => f.toLowerCase().includes(q) && (q || !f.endsWith('index.ts')))
+              .sort((a, b) => D.info[b[1]][0] - D.info[a[1]][0])
+              .map(
+                ([f, i]) =>
+                  `<button type="button" data-i="${i}" aria-pressed="${f === st.f}"><span>${esc(base(f) === 'index.ts' ? short(f) : base(f))}</span><span>${n(D.info[i][0], 'line')}</span></button>`,
+              )
+              .join('') || '<p class="mute">No file has that in its name.</p>';
+        };
+        const how = {
+          called: 'called',
+          type: 'as a type',
+          read: 'read',
+          injected: 'injected',
+          passed: 'passed on',
+          created: 'created',
+          extends: 'extended or implemented',
+          decorator: 'as the decorator',
+        };
+        const one = () => {
+          const i = F.indexOf(st.f),
+            [il, tot] = D.info[i],
+            ms = D.imports[i],
+            g = {};
+          const my = st.f.slice(0, st.f.lastIndexOf('/'));
+          ms.forEach((m) => {
+            const k =
+              m.to == null ? m.spec : F[m.to].startsWith(my + '/') ? 'Same folder' : grp(F[m.to]);
+            (g[k] ??= []).push(m);
+          });
+          const by = [];
+          F.forEach((f, j) =>
+            D.imports[j].forEach((m) => {
+              if (m.to === i || m.names.some((x) => x[0] != null && D.syms[x[0]][2] === i))
+                by.push([f, m.line]);
+            }),
+          );
+          const body = Object.entries(g)
+            .map(
+              ([k, a]) =>
+                `<div class="src"><h3>${esc(k)}<span>${n(a.length, 'import')}, ${n(
+                  a.reduce((s, m) => s + m.n, 0),
+                  'line',
+                )}</span></h3>${a
+                  .map((m) =>
+                    m.names
+                      .map(([s, nm, u]) => {
+                        const y = s != null ? D.syms[s] : null,
+                          us = Object.entries(u);
+                        return `<div class="name"><div><code>${esc(nm)}</code> ${y ? `<span class="mute">${y[1]}</span>` : ''}${y && y[4] ? `<p>${esc(y[4])}</p>` : ''}${y ? `<p>${at(F[y[2]], y[3])}</p>` : ''}</div><div class="small">${
+                          us
+                            .map(
+                              ([h, l]) =>
+                                `<div>${how[h] || h}${l.length > 1 ? ` ${l.length} times` : ''}: ${l.length > 1 ? 'lines' : 'line'} ${l
+                                  .slice(0, 6)
+                                  .map((x) => at(st.f, x, x))
+                                  .join(
+                                    ', ',
+                                  )}${l.length > 6 ? ` and ${l.length - 6} more` : ''}</div>`,
+                            )
+                            .join('') || 'not used'
+                        }</div></div>`;
+                      })
+                      .join(''),
+                  )
+                  .join('')}</div>`,
+            )
+            .join('');
+          $('one').innerHTML =
+            `<h2>${esc(base(st.f))}</h2><p class="mute"><code>${esc(st.f)}</code><br>${n(ms.length, 'import')} taking ${il} of ${n(tot, 'line')}. ${n(new Set(by.map((b) => b[0])).size, 'file')} import something from it.</p>${body || '<p>It imports nothing.</p>'}${by.length ? `<details class="src"><summary>Files that import it</summary><ul class="rows small">${by.map(([f, l]) => `<li>${at(f, l)}</li>`).join('')}</ul></details>` : ''}`;
+        };
+        $('q').oninput = files;
+        $('files').onclick = (e) => {
+          const b = e.target.closest('button');
+          if (!b) return;
+          st.f = F[b.dataset.i];
+          document
+            .querySelectorAll('#files button')
+            .forEach((x) => x.setAttribute('aria-pressed', x === b));
+          one();
+        };
+        $('foot').textContent =
+          `Read from ${D.at} with the TypeScript parser. Specs, the testing folder and Sass @use lines are left out. "After" numbers are estimates: one import statement per file and kind (types or not), wrapped at 100 columns. Usage inside .html templates is not listed.`;
+        files();
+        one();
+      }
+    </script>
+  </body>
+</html>
