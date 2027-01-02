@@ -16,16 +16,17 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { injectKawaiHaptics } from '../../../utils/control/haptics';
-import { warnAboutHostAria } from '../../../utils/control/host-aria';
-import { optionalBooleanAttribute } from '../../../utils/options/attributes';
 import {
+  HOST_STYLING,
+  HostStyling,
   KawaiDeepPartial,
+  injectKawaiHaptics,
+  injectKawaiStyling,
+  optionalBooleanAttribute,
   resolveOptionsChain,
   resolveValueChain,
-} from '../../../utils/options/options';
-import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
-import { injectKawaiStyling } from '../../../utils/styling/styling';
+  warnAboutHostAria,
+} from '../../../utils';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';

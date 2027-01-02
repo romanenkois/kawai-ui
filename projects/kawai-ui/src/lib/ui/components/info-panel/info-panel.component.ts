@@ -12,10 +12,13 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { optionalBooleanAttribute } from '../../../utils/options/attributes';
-import { resolveValueChain } from '../../../utils/options/options';
-import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
-import { injectKawaiStyling } from '../../../utils/styling/styling';
+import {
+  HOST_STYLING,
+  HostStyling,
+  injectKawaiStyling,
+  optionalBooleanAttribute,
+  resolveValueChain,
+} from '../../../utils';
 import { KawaiHeadingLevel } from '../../shared/heading/heading.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';

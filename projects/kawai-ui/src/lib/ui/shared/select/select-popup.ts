@@ -1,6 +1,6 @@
 import { InjectionToken, Provider, inject } from '@angular/core';
 
-import { PARENT_POPUP, PopupController } from '../../../utils/popup/popup.controller';
+import { PARENT_POPUP, PopupController } from '../../../utils';
 
 /** The popup of the select around a slot, given by the select itself. Library internal. */
 export const SELECT_POPUP = new InjectionToken<PopupController | null>('SELECT_POPUP');

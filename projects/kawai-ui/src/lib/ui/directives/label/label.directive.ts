@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils/options/options';
+import { KawaiDeepPartial, resolveOptionsChain } from '../../../utils';
 import { TooltipController } from '../tooltip/tooltip.controller';
 import { KawaiTooltipOptions } from '../tooltip/tooltip.model';
 import { KAWAI_LABEL_DEFAULTS } from './label.constant';

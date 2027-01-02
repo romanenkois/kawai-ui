@@ -5,7 +5,7 @@ import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kaw
 import { expectNoAxeViolations } from '../../../testing/axe';
 import { recordHaptics } from '../../../testing/haptics';
 import { followZone } from '../../../testing/zone';
-import { KawaiDeepPartial } from '../../../utils/options/options';
+import { KawaiDeepPartial } from '../../../utils';
 import {
   KawaiPopupAnchor,
   KawaiPopupDismissOptions,

@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options/options';
+import type { KawaiDeepPartial } from '../../../utils';
 import type { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 
 export type KawaiLabelAlign = 'start' | 'center' | 'end';

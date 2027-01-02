@@ -23,13 +23,17 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { injectKawaiHaptics } from '../../../utils/control/haptics';
-import { plainText } from '../../../utils/list/read-key';
-import { optionalBooleanAttribute } from '../../../utils/options/attributes';
-import { KawaiDeepPartial } from '../../../utils/options/options';
-import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
-import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
-import { injectKawaiStyling } from '../../../utils/styling/styling';
+import {
+  HOST_STYLING,
+  HostStyling,
+  KawaiDeepPartial,
+  PopupController,
+  injectKawaiHaptics,
+  injectKawaiStyling,
+  optionalBooleanAttribute,
+  plainText,
+  popupOf,
+} from '../../../utils';
 import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';

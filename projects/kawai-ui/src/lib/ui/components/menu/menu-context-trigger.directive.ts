@@ -1,7 +1,6 @@
 import { Directive, ElementRef, inject, input, output } from '@angular/core';
 
-import { focusedElement } from '../../../utils/popup/popup-dom';
-import { PARENT_POPUP, popupOf } from '../../../utils/popup/popup.controller';
+import { PARENT_POPUP, focusedElement, popupOf } from '../../../utils';
 import { KawaiMenuComponent } from './menu.component';
 import type { KawaiMenuRequest } from './menu.model';
 import { menuFocusOf } from './menu.util';

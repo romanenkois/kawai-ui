@@ -17,18 +17,21 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { injectKawaiHaptics } from '../../../utils/control/haptics';
-import { warnAboutHostAria } from '../../../utils/control/host-aria';
-import { optionalBooleanAttribute } from '../../../utils/options/attributes';
 import {
+  HOST_STYLING,
+  HostStyling,
   KawaiDeepPartial,
+  PARENT_POPUP,
+  PopupController,
+  injectKawaiHaptics,
+  injectKawaiStyling,
+  optionalBooleanAttribute,
+  popupOf,
   resolveOptionsChain,
+  resolvePopupDismiss,
   resolveValueChain,
-} from '../../../utils/options/options';
-import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
-import { PARENT_POPUP, PopupController, popupOf } from '../../../utils/popup/popup.controller';
-import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
-import { injectKawaiStyling } from '../../../utils/styling/styling';
+  warnAboutHostAria,
+} from '../../../utils';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';

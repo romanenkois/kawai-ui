@@ -21,21 +21,24 @@ import {
 } from '@angular/core';
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { injectKawaiHaptics } from '../../../utils/control/haptics';
-import { warnAboutHostAria } from '../../../utils/control/host-aria';
-import { Typeahead, findByText, isTyping } from '../../../utils/list/typeahead';
-import { optionalBooleanAttribute } from '../../../utils/options/attributes';
 import {
+  HOST_STYLING,
+  HostStyling,
   KawaiDeepPartial,
+  PopupController,
+  Typeahead,
+  findByText,
+  focusedElement,
+  injectKawaiHaptics,
+  injectKawaiStyling,
+  isPoint,
+  isTyping,
+  optionalBooleanAttribute,
   resolveOptionsChain,
+  resolvePopupDismiss,
   resolveValueChain,
-} from '../../../utils/options/options';
-import { isPoint } from '../../../utils/popup/popup-anchor';
-import { focusedElement } from '../../../utils/popup/popup-dom';
-import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
-import { PopupController } from '../../../utils/popup/popup.controller';
-import { HOST_STYLING, HostStyling } from '../../../utils/styling/host-styling';
-import { injectKawaiStyling } from '../../../utils/styling/styling';
+  warnAboutHostAria,
+} from '../../../utils';
 import type { KawaiHaptics } from '../../shared/haptics/haptics.model';
 import type { KawaiAppLookName, KawaiLook } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';

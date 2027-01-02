@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
-import type { KawaiDeepPartial } from '../../../utils/options/options';
+import type { KawaiDeepPartial } from '../../../utils';
 import { KawaiButtonComponent } from '../../components/button/button.component';
 import { KawaiCheckboxComponent } from '../../components/checkbox/checkbox.component';
 import { KawaiMultiSelectComponent } from '../../components/multi-select/multi-select.component';

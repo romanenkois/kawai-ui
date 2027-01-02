@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options/options';
+import type { KawaiDeepPartial } from '../../../utils';
 import type { KawaiBreadcrumbsStrings } from '../../components/breadcrumbs/breadcrumbs.model';
 import type { KawaiButtonStrings } from '../../components/button/button.model';
 import type { KawaiMultiSelectStrings } from '../../components/multi-select/multi-select.model';

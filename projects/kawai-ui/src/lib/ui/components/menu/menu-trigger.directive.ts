@@ -1,7 +1,6 @@
 import { Directive, input } from '@angular/core';
 
-import { PopupTriggerController } from '../../../utils/popup/popup-trigger.controller';
-import { PopupController, popupOf } from '../../../utils/popup/popup.controller';
+import { PopupController, PopupTriggerController, popupOf } from '../../../utils';
 import { KawaiMenuComponent } from './menu.component';
 import { MenuStart, menuFocusOf } from './menu.util';
 

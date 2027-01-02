@@ -11,14 +11,15 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_CONTRAST_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
-import { TOOLTIP_ID_PREFIX } from '../../../utils/control/tooltip-id';
 import {
+  HOST_STYLING,
   KawaiDeepPartial,
+  KawaiStyling,
+  TOOLTIP_ID_PREFIX,
+  injectKawaiStyling,
   isPlainObject,
   resolveOptionsChain,
-} from '../../../utils/options/options';
-import { HOST_STYLING } from '../../../utils/styling/host-styling';
-import { KawaiStyling, injectKawaiStyling } from '../../../utils/styling/styling';
+} from '../../../utils';
 import type { KawaiLook, KawaiLookAnyVariant } from '../../shared/look/look.model';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import { KAWAI_TOOLTIP_DEFAULTS, KAWAI_TOOLTIP_STYLE_DEFAULTS } from './tooltip.constant';

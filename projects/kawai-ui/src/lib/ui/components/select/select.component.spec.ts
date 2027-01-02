@@ -6,7 +6,7 @@ import { FormField, disabled, form, readonly, required } from '@angular/forms/si
 import { KawaiDefaultsConfig, provideKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { expectNoAxeViolations } from '../../../testing/axe';
 import { recordHaptics } from '../../../testing/haptics';
-import { Typeahead, findByText, foldText } from '../../../utils/list/typeahead';
+import { Typeahead, findByText, foldText } from '../../../utils';
 import type { KawaiMotion } from '../../shared/motion/motion.model';
 import type { KawaiPopupRender, KawaiPopupSide } from '../../shared/popup/popup.model';
 import {

@@ -13,18 +13,23 @@ import {
 } from '@angular/core';
 
 import { KawaiDefaultsConfig, injectKawaiDefaults } from '../../../defaults/kawai-defaults';
-import { warnAboutHostAria } from '../../../utils/control/host-aria';
-import { readKey } from '../../../utils/list/read-key';
-import { Typeahead, findByText, isTyping } from '../../../utils/list/typeahead';
 import {
   KawaiDeepPartial,
+  KawaiStyling,
+  PARENT_POPUP,
+  PopupController,
+  PopupTrigger,
+  Typeahead,
+  findByText,
+  firstTabStop,
+  focusedElement,
+  isTyping,
+  readKey,
   resolveOptionsChain,
+  resolvePopupDismiss,
   resolveValueChain,
-} from '../../../utils/options/options';
-import { firstTabStop, focusedElement } from '../../../utils/popup/popup-dom';
-import { resolvePopupDismiss } from '../../../utils/popup/popup-options';
-import { PARENT_POPUP, PopupController, PopupTrigger } from '../../../utils/popup/popup.controller';
-import type { KawaiStyling } from '../../../utils/styling/styling';
+  warnAboutHostAria,
+} from '../../../utils';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,

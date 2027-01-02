@@ -1,4 +1,4 @@
-import type { KawaiDeepPartial } from '../../../utils/options/options';
+import type { KawaiDeepPartial } from '../../../utils';
 import type {
   KawaiLabelDefaultsConfig,
   KawaiLabelOptions,

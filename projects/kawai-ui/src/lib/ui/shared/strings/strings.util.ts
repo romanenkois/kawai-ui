@@ -1,5 +1,5 @@
 import type { KawaiDefaultsConfig } from '../../../defaults/kawai-defaults';
-import { KawaiDeepPartial, merge } from '../../../utils/options/options';
+import { KawaiDeepPartial, merge } from '../../../utils';
 import type { KawaiStrings } from './strings.model';
 
 /**
