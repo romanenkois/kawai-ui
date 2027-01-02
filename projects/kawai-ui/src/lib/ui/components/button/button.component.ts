@@ -20,6 +20,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { injectKawaiHaptics } from '../../../utils/control/haptics';
+import { isTooltipDescription } from '../../../utils/control/tooltip-id';
 import { optionalBooleanAttribute } from '../../../utils/options/attributes';
 import {
   KawaiDeepPartial,
@@ -32,7 +33,6 @@ import { KawaiLabelDirective } from '../../directives/label/label.directive';
 import { KawaiLabelOptions } from '../../directives/label/label.model';
 import { resolveLabelChain } from '../../directives/label/label.util';
 import { KAWAI_TOOLTIP_DEFAULTS } from '../../directives/tooltip/tooltip.constant';
-import { TOOLTIP_ID_PREFIX } from '../../directives/tooltip/tooltip.controller';
 import { KawaiTooltipDirective } from '../../directives/tooltip/tooltip.directive';
 import { KawaiTooltipOptions } from '../../directives/tooltip/tooltip.model';
 import type { KawaiDisabledStyle } from '../../shared/disabled/disabled.model';
@@ -627,14 +627,6 @@ export class KawaiButtonComponent<Look extends KawaiLook = KawaiAppLookName> {
   }
 
   // #endregion Template methods
-}
-
-/** Whether every id in `aria-describedby` is a `kawaiTooltip` describing the host while open. */
-function isTooltipDescription(value: string): boolean {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((id) => id.startsWith(TOOLTIP_ID_PREFIX));
 }
 
 /** The dev-mode warning for an `aria-*` attribute left on the `<kawai-button>` host. */

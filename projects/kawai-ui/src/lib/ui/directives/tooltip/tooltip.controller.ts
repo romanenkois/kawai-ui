@@ -11,6 +11,7 @@ import {
 
 import { injectKawaiDefaults } from '../../../defaults/kawai-defaults';
 import { KAWAI_CONTRAST_ATTRIBUTE, KAWAI_THEME_ATTRIBUTE } from '../../../theme/tokens';
+import { TOOLTIP_ID_PREFIX } from '../../../utils/control/tooltip-id';
 import {
   KawaiDeepPartial,
   isPlainObject,
@@ -88,9 +89,6 @@ const CLOSING_CLASS = 'kawai-tooltip-closing';
 
 /** The private property the focus ring of such a host reads: the tooltip variant's ring color. */
 const FOCUS_RING_PROPERTY = '--_kawai-tooltip-variant-focus-ring-color';
-
-/** Start of every tooltip's id, so code that reads `aria-describedby` can tell them apart. */
-export const TOOLTIP_ID_PREFIX = 'kawai-tooltip-';
 
 let nextId = 0;
 

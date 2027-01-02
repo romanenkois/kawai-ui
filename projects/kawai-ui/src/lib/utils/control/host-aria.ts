@@ -1,6 +1,6 @@
 import { afterEveryRender, isDevMode } from '@angular/core';
 
-import { TOOLTIP_ID_PREFIX } from '../../ui/directives/tooltip/tooltip.controller';
+import { isTooltipDescription } from './tooltip-id';
 
 /**
  * Dev mode: warns once per attribute when `aria-*` sits on a component's host, where it doesn't
@@ -39,12 +39,4 @@ export function warnAboutHostAria(params: {
       }
     },
   });
-}
-
-/** Whether every id in `aria-describedby` is a `kawaiTooltip` describing the host while open. */
-function isTooltipDescription(value: string): boolean {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((id) => id.startsWith(TOOLTIP_ID_PREFIX));
 }
