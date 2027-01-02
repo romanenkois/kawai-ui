@@ -6,6 +6,17 @@ const FOCUSABLE =
   'select:not(:disabled), textarea:not(:disabled), summary, iframe, audio[controls], ' +
   'video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]';
 
+/** Set to anything but `none`, these make an element hold the `position: fixed` ones in it. */
+const HOLDS_FIXED: readonly string[] = [
+  'transform',
+  'translate',
+  'rotate',
+  'scale',
+  'perspective',
+  'filter',
+  'backdrop-filter',
+];
+
 /** The parent, out of a slot or a shadow root too. */
 function parentOf(element: Element): Element | null {
   if (element.assignedSlot) {
@@ -120,6 +131,67 @@ export function visibleArea(element: Element): PopupRect {
   );
 }
 
+/** An element that holds the `position: fixed` ones in it, and the CSS property that makes it. */
+export interface FixedContainer {
+  element: Element;
+  property: string;
+}
+
+/**
+ * The nearest ancestor that holds `element` although it is `position: fixed`, so that its
+ * `overflow` cuts it off too; `null` when that is the viewport, as it mostly is.
+ */
+export function fixedContainer(element: Element): FixedContainer | null {
+  const view = element.ownerDocument.defaultView;
+  const { body, documentElement } = element.ownerDocument;
+
+  for (
+    let ancestor = parentOf(element);
+    view && ancestor && ancestor !== body && ancestor !== documentElement;
+    ancestor = parentOf(ancestor)
+  ) {
+    const property = holdsFixed(view.getComputedStyle(ancestor));
+    if (property) {
+      return { element: ancestor, property: property };
+    }
+    if (isInTopLayer(ancestor)) {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Whether the element is an open popover or modal dialog: nothing around it holds it. */
+function isInTopLayer(element: Element): boolean {
+  return (
+    (element.hasAttribute('popover') && element.matches(':popover-open')) ||
+    (element.localName === 'dialog' && element.matches(':modal'))
+  );
+}
+
+/** The property that makes an element hold what is `position: fixed` in it, if one does. */
+function holdsFixed(style: CSSStyleDeclaration): string | null {
+  const property = HOLDS_FIXED.find((name) => {
+    const value = style.getPropertyValue(name);
+    return value !== '' && value !== 'none';
+  });
+  if (property) {
+    return property;
+  }
+  if (/\b(layout|paint|strict|content)\b/.test(style.getPropertyValue('contain'))) {
+    return 'contain';
+  }
+  const changing = style.getPropertyValue('will-change').split(/,\s*/);
+  return HOLDS_FIXED.some((name) => changing.includes(name)) ? 'will-change' : null;
+}
+
+/** The part of the viewport that shows what is inside `container`: {@link visibleArea} and its own box. */
+export function visibleAreaInside(container: Element): PopupRect {
+  const area = visibleArea(container);
+  const style = container.ownerDocument.defaultView?.getComputedStyle(container);
+  return style && clips(style) ? intersectRects({ a: area, b: paddingBox(container) }) : area;
+}
+
 /** The nearest ancestor `element` scrolls in, or `null` when that is the page. */
 export function scrollContainer(element: Element): Element | null {
   const view = element.ownerDocument.defaultView;
@@ -156,12 +228,17 @@ function clippingAncestors(element: Element): Element[] {
     if (position === 'absolute' && style.position === 'static') {
       continue;
     }
-    if ([style.overflowX, style.overflowY].some((overflow) => overflow && overflow !== 'visible')) {
+    if (clips(style)) {
       clippers.push(ancestor);
     }
     position = style.position;
   }
   return clippers;
+}
+
+/** Whether an element's `overflow` cuts its content off. */
+function clips(style: CSSStyleDeclaration): boolean {
+  return [style.overflowX, style.overflowY].some((overflow) => overflow && overflow !== 'visible');
 }
 
 /** Inside an element's border and scrollbars, where its content shows. */

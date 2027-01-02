@@ -43,7 +43,7 @@ import {
 } from './popup-dom';
 import { PopupPlacement, PopupRect, placePopup } from './popup-placement';
 import { PopupCloseReason, StackedPopup, popupStackOf } from './popup-stack';
-import { PopupWarning, placeWarnings, sharingWarning } from './popup-warnings';
+import { PopupWarning, cutOffWarning, placeWarnings, sharingWarning } from './popup-warnings';
 
 /** The class `kawaiTooltip` gives its tooltip, which lives in `<body>`: a press on it is inside. */
 const TOOLTIP_CLASS = 'kawai-tooltip';
@@ -1311,6 +1311,10 @@ export class PopupController implements StackedPopup {
         trigger: this._trigger()?.element() ?? null,
         anchor: this._anchor?.element ?? null,
       }),
+      // While its anchor is out of view, the box is hidden anyway.
+      this._anchorInView
+        ? cutOffWarning({ render: this._render(), box: this._box().nativeElement })
+        : null,
     ]);
   }
 

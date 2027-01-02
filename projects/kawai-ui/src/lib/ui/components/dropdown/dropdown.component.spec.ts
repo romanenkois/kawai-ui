@@ -1290,6 +1290,20 @@ class UnpositionedComponent {}
 })
 class SharedInlineComponent {}
 
+/** `held` is around the box: what keeps an `inline` one in it is the spec's to add. */
+@Component({
+  template: `
+    <div id="held" style="overflow-y: hidden">
+      <button id="held-trigger" type="button" [kawaiDropdownTrigger]="inside">Open</button>
+      <kawai-dropdown #inside id="inside" [render]="render()">Text</kawai-dropdown>
+    </div>
+  `,
+  imports: [KawaiDropdownComponent, KawaiDropdownTriggerDirective],
+})
+class CutOffComponent {
+  readonly render = signal<KawaiPopupRender>('inline');
+}
+
 describe('KawaiDropdownComponent dev-mode warnings', () => {
   beforeEach(() => {
     recordWarnings();
@@ -1335,6 +1349,62 @@ describe('KawaiDropdownComponent dev-mode warnings', () => {
     await render(SharedInlineComponent);
 
     expect(warnings).toEqual([expect.stringContaining('Give each trigger its own')]);
+  });
+
+  describe('an inline one cut off', () => {
+    let host: CutOffComponent;
+
+    beforeEach(async () => {
+      host = (await render(CutOffComponent)).componentInstance;
+      boxes.set('held-trigger', { left: 20, top: 10, width: 80, height: 30 });
+      boxes.set('inside', { left: 0, top: 0, width: 200, height: 100 });
+      holdIn({ width: 300, height: 60 });
+    });
+
+    /** jsdom has no layout: the size of the element around the box. */
+    function holdIn(size: { width: number; height: number }): void {
+      const held = element('#held');
+      boxes.set('held', { left: 0, top: 0, ...size });
+      vi.spyOn(held, 'clientWidth', 'get').mockReturnValue(size.width);
+      vi.spyOn(held, 'clientHeight', 'get').mockReturnValue(size.height);
+    }
+
+    it.each([
+      ['transform', 'translateX(0px)'],
+      ['filter', 'blur(1px)'],
+      ['contain', 'layout'],
+      ['will-change', 'opacity, transform'],
+    ])('names the `%s` that holds it, once', async (property, value) => {
+      element('#held').style.setProperty(property, value);
+      await press(element('#held-trigger'));
+      await pressKey('Escape');
+      await press(element('#held-trigger'));
+
+      expect(warnings).toEqual([expect.stringContaining(`the \`${property}\` on <div>`)]);
+    });
+
+    it('says nothing when only an `overflow` is around it', async () => {
+      await press(element('#held-trigger'));
+
+      expect(warnings).toEqual([]);
+    });
+
+    it('says nothing when it fits in what holds it', async () => {
+      element('#held').style.setProperty('transform', 'translateX(0px)');
+      holdIn({ width: 300, height: 200 });
+      await press(element('#held-trigger'));
+
+      expect(warnings).toEqual([]);
+    });
+
+    it('says nothing in the top layer, which nothing holds', async () => {
+      element('#held').style.setProperty('transform', 'translateX(0px)');
+      host.render.set('top-layer');
+      await settle();
+      await press(element('#held-trigger'));
+
+      expect(warnings).toEqual([]);
+    });
   });
 });
 

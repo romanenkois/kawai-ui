@@ -1,5 +1,14 @@
 import type { KawaiPopupRender } from '../../ui/shared/popup/popup.model';
-import { containsNode, scrollContainer, tabStopBetween } from './popup-dom';
+import {
+  containsNode,
+  fixedContainer,
+  rectOf,
+  scrollContainer,
+  tabStopBetween,
+  viewportRect,
+  visibleAreaInside,
+} from './popup-dom';
+import { intersectRects } from './popup-placement';
 
 /** A dev-mode warning; `about` keeps a popup from repeating it. */
 export interface PopupWarning {
@@ -71,6 +80,43 @@ export function placeWarnings(params: {
     });
   }
   return warnings;
+}
+
+/**
+ * An `inline` box gets out of every `overflow` (`position: fixed`), unless something around it holds
+ * it: then it is cut off there. Read once the box is in its place.
+ */
+export function cutOffWarning(params: {
+  render: KawaiPopupRender;
+  box: HTMLElement;
+}): PopupWarning | null {
+  const { render, box } = params;
+
+  const container = render === 'inline' ? fixedContainer(box) : null;
+  if (!container) {
+    return null;
+  }
+
+  // What the edge of the screen cuts off is not the container's doing.
+  const shown = intersectRects({ a: rectOf(box), b: viewportRect(box.ownerDocument) });
+  const area = visibleAreaInside(container.element);
+  const hidden = Math.max(
+    area.left - shown.left,
+    area.top - shown.top,
+    shown.right - area.right,
+    shown.bottom - area.bottom,
+  );
+  // Under a pixel is rounding.
+  if (hidden < 1) {
+    return null;
+  }
+  return {
+    about: 'cut-off',
+    message:
+      `with \`render: 'inline'\`, it is cut off: the \`${container.property}\` on ` +
+      `<${container.element.localName}> around it holds it there, inside an \`overflow\` it would ` +
+      "otherwise get out of. Take one of the two away, or use `render: 'top-layer'`.",
+  };
 }
 
 function isNextTabStop(params: { trigger: HTMLElement; box: HTMLElement }): boolean {
