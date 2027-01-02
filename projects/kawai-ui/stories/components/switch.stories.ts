@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   type Meta,
@@ -325,26 +326,33 @@ export const Loading: Story = {
  * is done, then sets it back.
  */
 export const SlowApply: Story = {
-  render: (args) => ({
-    props: {
-      ...args,
-      busy: false,
-      on: false,
-      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
-        this.on = next;
-        this.busy = true;
-        setTimeout(() => (this.busy = false), 3000);
+  render: (args) => {
+    // Signals: without zone.js, a timer that changes plain props draws nothing.
+    const on = signal<boolean>(false);
+    const busy = signal<boolean>(false);
+    return {
+      props: {
+        ...args,
+        on: on,
+        busy: busy,
+        apply: (next: boolean): void => {
+          on.set(next);
+          busy.set(true);
+          setTimeout(() => {
+            busy.set(false);
+          }, 3000);
+        },
       },
-    },
-    template: `
-      <kawai-switch
-        label="Rebuild chunks"
-        [value]="on"
-        [loading]="busy"
-        (valueChange)="apply($event); valueChange($event)"
-      />
-    `,
-  }),
+      template: `
+        <kawai-switch
+          label="Rebuild chunks"
+          [value]="on()"
+          [loading]="busy()"
+          (valueChange)="apply($event); valueChange($event)"
+        />
+      `,
+    };
+  },
 };
 
 /**
@@ -353,28 +361,36 @@ export const SlowApply: Story = {
  * bound value and emits it; the app ignores a `valueChange` equal to its own value.
  */
 export const ApplyFails: Story = {
-  render: (args) => ({
-    props: {
-      ...args,
-      busy: false,
-      on: false,
-      apply: function (this: { busy: boolean; on: boolean }, next: boolean): void {
-        if (next === this.on) {
-          return;
-        } // the switch going back after the failure
-        this.busy = true;
-        setTimeout(() => (this.busy = false), 3000);
+  render: (args) => {
+    const on = false;
+    // A signal: without zone.js, a timer that changes a plain prop draws nothing.
+    const busy = signal<boolean>(false);
+    return {
+      props: {
+        ...args,
+        on: on,
+        busy: busy,
+        apply: (next: boolean): void => {
+          // The switch going back after the failure.
+          if (next === on) {
+            return;
+          }
+          busy.set(true);
+          setTimeout(() => {
+            busy.set(false);
+          }, 3000);
+        },
       },
-    },
-    template: `
-      <kawai-switch
-        label="Rebuild chunks"
-        [value]="on"
-        [loading]="busy"
-        (valueChange)="apply($event); valueChange($event)"
-      />
-    `,
-  }),
+      template: `
+        <kawai-switch
+          label="Rebuild chunks"
+          [value]="on"
+          [loading]="busy()"
+          (valueChange)="apply($event); valueChange($event)"
+        />
+      `,
+    };
+  },
 };
 
 /** A label wider than the component is truncated; the full text shows in a tooltip. */
